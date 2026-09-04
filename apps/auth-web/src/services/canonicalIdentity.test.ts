@@ -2,8 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createCanonicalLoginChallenge,
   createCanonicalPasswordResetChallenge,
+  currentCanonicalStorefrontOrganization,
   loginCanonicalConsole,
   loginCanonicalConsoleWithOtp,
+  loginCanonicalStorefront,
+  loginCanonicalStorefrontEntry,
+  loginCanonicalStorefrontEntryWithOtp,
   resetCanonicalPassword,
 } from './canonicalIdentity';
 
@@ -12,6 +16,7 @@ const CALLBACK_STATE = 's'.repeat(32);
 const VALID_CSRF = 'csrf-token-at-least-sixteen-characters';
 const VALID_PROOF = 'signed-return-target-proof';
 const CONSOLE_DESTINATION = 'http://127.0.0.1:4173/scopes/platform/platform%3Apreview/cockpit';
+const STOREFRONT_DESTINATION = 'http://127.0.0.1:3000/';
 
 beforeEach(() => {
   const values = new Map<string, string>();
@@ -20,6 +25,28 @@ beforeEach(() => {
       getItem: (key: string) => values.get(key) ?? null,
       setItem: (key: string, value: string) => values.set(key, value),
     },
+  });
+});
+
+describe('canonical storefront session', () => {
+  it('recognizes the already signed-in L1 before reopening consumer registration', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({
+      target: 'storefront',
+      governance: { organization: 'mall:l1-hongtai' },
+      actor: 'principal:one',
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(currentCanonicalStorefrontOrganization()).resolves.toBe('mall:l1-hongtai');
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe('http://127.0.0.1:3001/api/v1/identity/session');
+    expect(init).toMatchObject({ method: 'GET', credentials: 'include', redirect: 'error' });
+  });
+
+  it('treats an absent storefront session as unauthenticated', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({ code: 'AUTHENTICATION_REQUIRED' }, 401)));
+    await expect(currentCanonicalStorefrontOrganization()).resolves.toBeNull();
   });
 });
 
@@ -176,6 +203,85 @@ describe('canonical console identity', () => {
     expect(exchangeBody.verifier).not.toBe(sessionBody.authorization.challenge);
   });
 
+  it('logs a newly registered consumer into its exact storefront membership before redirecting', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(sessionCreated('storefront', 'membership:storefront-one')))
+      .mockResolvedValueOnce(jsonResponse(ticketExchanged(STOREFRONT_DESTINATION)));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(loginCanonicalStorefront(
+      '+8613800138000',
+      'Generated!Password2',
+      'membership:storefront-one',
+    )).resolves.toEqual({
+      membership: 'membership:storefront-one',
+      redirectUrl: STOREFRONT_DESTINATION,
+    });
+
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({
+      provider: 'password',
+      subject: '+8613800138000',
+      password: 'Generated!Password2',
+      membership: 'membership:storefront-one',
+      target: 'storefront',
+    });
+  });
+
+  it('opens a single storefront membership directly with a phone OTP', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(sessionCreated('storefront', 'membership:storefront-one')))
+      .mockResolvedValueOnce(jsonResponse(ticketExchanged(STOREFRONT_DESTINATION)));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(loginCanonicalStorefrontEntryWithOtp(
+      '13800138000',
+      'challenge:login:1234567890',
+      '123456',
+    )).resolves.toEqual({
+      kind: 'authenticated',
+      membership: 'membership:storefront-one',
+      redirectUrl: STOREFRONT_DESTINATION,
+    });
+
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    expect(body).toMatchObject({
+      provider: 'phone_otp',
+      subject: '+8613800138000',
+      challenge: 'challenge:login:1234567890',
+      code: '123456',
+      target: 'storefront',
+    });
+    expect(body).not.toHaveProperty('password');
+    expect(body).not.toHaveProperty('membership');
+  });
+
+  it('returns storefront membership choices without changing their IDs', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({
+      principal: 'principal-consumer',
+      memberships: [
+        { id: 'membership:mall-a', client: 'storefront' },
+        { id: 'membership:mall-b', client: 'storefront' },
+      ],
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await loginCanonicalStorefrontEntry('13800138000', 'Original!Password1');
+
+    expect(result).toMatchObject({
+      kind: 'selection',
+      context: {
+        identifier: '+8613800138000',
+        loginMethod: 'password',
+        memberships: [
+          { id: 'membership:mall-a', target: 'storefront' },
+          { id: 'membership:mall-b', target: 'storefront' },
+        ],
+      },
+    });
+  });
+
   it('maps a canonical console membership selection to the approved admin UI model', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({
       principal: 'principal-owner',
@@ -218,13 +324,13 @@ describe('canonical console identity', () => {
   });
 });
 
-function sessionCreated(): Readonly<Record<string, unknown>> {
+function sessionCreated(target: 'console' | 'storefront' = 'console', membership = 'membership-console-owner'): Readonly<Record<string, unknown>> {
   return {
     session: 'session-reference',
     csrf: VALID_CSRF,
     expiresIn: 3_600,
-    membership: 'membership-console-owner',
-    target: 'console',
+    membership,
+    target,
     callback: {
       ticket: SESSION_TICKET,
       state: CALLBACK_STATE,

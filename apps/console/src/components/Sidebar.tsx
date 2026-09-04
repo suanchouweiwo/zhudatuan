@@ -18,7 +18,7 @@ export function Sidebar({ active, collapsed, displayName, roleLabel, mainItems, 
   return (
     <aside className={`consolesidebar${collapsed ? ' iscollapsed' : ''}`} aria-label="主导航">
       <div className="sidebarbrand">
-        <span className="sidebarproductmark" aria-hidden="true">F</span>
+        <span className="sidebarproductmark" aria-hidden="true"><img src="/brand/zhudatuan-mark-blue.svg" alt="" /></span>
         <span className="sidebarbrandcopy"><strong>主打团</strong><small>经营与权限管理</small></span>
         <button className="sidebartoggle" type="button" onClick={onToggle}
           aria-label={collapsed ? '展开导航' : '收起导航'} aria-expanded={!collapsed}>
@@ -29,7 +29,8 @@ export function Sidebar({ active, collapsed, displayName, roleLabel, mainItems, 
       <nav aria-label="工作台与治理系统" className="sidebarnavigation">
         {mainItems.map((item) => {
           const label = navigationLabel(item);
-          return <button key={item.moduleId} type="button" onClick={() => onNavigate(item.suffix)} data-status={item.status}
+          return <button key={item.moduleId} type="button" onClick={() => onNavigate(item.suffix)} data-module={item.moduleId}
+            data-status={item.status}
             aria-disabled={item.status === 'disabled' ? true : undefined}
             aria-label={label} aria-current={item.moduleId === active ? 'page' : undefined}
             title={collapsed ? label : undefined}>

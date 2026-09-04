@@ -7,6 +7,7 @@ import { bodyRecord, integerField, textField } from '../../foundation/interface/
 import type { OperationRequest, OperationUsecase } from '../../foundation/application/OperationHandler';
 import { KMS_CLIENT } from '../../foundation/infrastructure/KmsClient';
 import { DATABASE_POOL } from '../../foundation/persistence/Pool';
+import { requireGovernanceContext } from '../../foundation/security/AccessContext';
 import { StepupPolicy } from '../../foundation/security/StepupPolicy';
 import { IDENTITY_SECURITY_KEYS } from '../../foundation/infrastructure/SecretStore';
 import { PasswordPolicy } from './domain/policy/PasswordPolicy';
@@ -17,10 +18,10 @@ import { RETURN_TARGETS } from './infrastructure/ReturnTargetCatalog';
 import { ReturnTargetSigner } from './infrastructure/ReturnTargetSigner';
 import { authTarget, consumeChallenge, requestCookie, sessionCookies } from './IdentitySecurity';
 import { accessPort } from '../access/AccessPort';
-import { memberPort } from '../member/MemberPort';
+import { memberPort, type MemberInvite } from '../member/MemberPort';
 import { organizationPort } from '../organization/OrganizationPort';
-import { canonicalMobile } from './IdentitySubject';
-import { consumeSmsLoginChallenge, recordInvalidSmsLoginChallenge, resolveBoundMobilePrincipal, verifySmsLoginChallenge } from './SmsLogin';
+import { canonicalIdentitySubject, canonicalMobile } from './IdentitySubject';
+import { consumeSmsLoginChallenge, recordInvalidSmsLoginChallenge, resolveBoundMobilePrincipal, resolvePasswordLoginCredential, verifySmsLoginChallenge } from './SmsLogin';
 
 export const IDENTITY_CORE_OPERATION_IDS = Object.freeze([
   'identity.sessions.create',
@@ -31,6 +32,7 @@ export const IDENTITY_CORE_OPERATION_IDS = Object.freeze([
   'identity.sessions.revoke',
   'identity.challenges.create',
   'identity.invitations.read',
+  'identity.storefronts.read',
   'identity.invitations.create',
   'identity.invitations.revoke',
   'identity.members.create',
@@ -45,21 +47,33 @@ export const IDENTITY_CORE_OPERATION_IDS = Object.freeze([
   'identity.stepup.complete',
 ] as const satisfies readonly OperationId[]);
 
-export const IDENTITY_REGISTRATION_OPERATION_IDS = Object.freeze([
+const IDENTITY_REGISTRATION_CORE_OPERATION_IDS = Object.freeze([
   'identity.sessions.create',
   'identity.tickets.exchange',
   'identity.session.read',
   'identity.session.delete',
   'identity.challenges.create',
   'identity.invitations.read',
+  'identity.storefronts.read',
   'identity.invitations.create',
   'identity.invitations.revoke',
   'identity.members.create',
   'identity.password.reset',
+  'identity.password.verify',
+  'identity.mobile.challenge',
+  'identity.mobile.manage',
+  'identity.stepup.start',
+  'identity.stepup.complete',
+] as const satisfies readonly OperationId[]);
+
+export const IDENTITY_REGISTRATION_OPERATION_IDS = Object.freeze([
+  ...IDENTITY_REGISTRATION_CORE_OPERATION_IDS,
+  'identity.wechat.session',
+  'identity.wechat.bind',
 ] as const satisfies readonly OperationId[]);
 
 export function identityRegistrationOperations(context: ModuleContext): OperationUsecase {
-  return identityCoreOperations(context, IDENTITY_REGISTRATION_OPERATION_IDS, true);
+  return identityCoreOperations(context, IDENTITY_REGISTRATION_CORE_OPERATION_IDS, true);
 }
 
 export function identityOperations(context: ModuleContext): OperationUsecase {
@@ -84,27 +98,34 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
           const authorization = AuthTransaction.start(body.authorization);
           const provider = body.provider === undefined ? 'password' : textField(body, 'provider', 32);
           if (provider !== 'password' && provider !== 'phone_otp') throw new Error('CREDENTIAL_PROVIDER_INVALID');
-          const normalizedSubject = provider === 'phone_otp' ? canonicalMobile(textField(body, 'subject', 32)) : textField(body, 'subject');
+          const normalizedSubject = provider === 'phone_otp'
+            ? canonicalMobile(textField(body, 'subject', 32))
+            : canonicalIdentitySubject(textField(body, 'subject'));
           const subject = digest(normalizedSubject);
+          const passwordMobile = provider === 'password' && /^\+[1-9][0-9]{7,14}$/.test(normalizedSubject)
+            ? normalizedSubject
+            : undefined;
+          const mobileLookup = passwordMobile === undefined
+            ? undefined
+            : await kms.encrypt('identity/mobile', passwordMobile, { purpose: 'password_login' });
+          const mobileTokens = passwordMobile === undefined
+            ? undefined
+            : [subject, mobileLookup!.fingerprint, createHash('sha256').update(passwordMobile).digest('hex')];
           return {
             body,
             provider,
             authorization,
             subject,
+            mobileTokens,
           };
         },
-        execute: async (request, database, { body, provider, authorization, subject }) => {
+        execute: async (request, database, { body, provider, authorization, subject, mobileTokens }) => {
           let found: Readonly<{ principal_id: string; credential_version: number }> | undefined;
           let loginChallenge: string | undefined;
           let loginCode: string | undefined;
           if (provider === 'password') {
-            const credential = await database.query<{ principal_id: string; secret_hash: string | null; credential_version: number }>(
-              `select credential.principal_id,credential.secret_hash,principal.credential_version
-            from identity.credential credential join identity.principal principal on principal.id=credential.principal_id
-            where credential.provider='password' and credential.subject_hash=$1 and credential.status='active' and principal.status='active' for update`,
-              [subject]
-            );
-            const credentialFound = credential.rows[0];
+            const credentialFound = await resolvePasswordLoginCredential(database,
+              mobileTokens === undefined ? { subjectHash: subject } : { subjectHash: subject, mobileTokens });
             if (!(await passwords.verify(textField(body, 'password', 128), credentialFound?.secret_hash ?? null))) {
               reject(401, 'CREDENTIAL_INVALID');
             }
@@ -193,18 +214,16 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
       'identity.tickets.exchange': async (request, database) => {
         const currentToken = requestCookie(request.input.headers.cookie, 'shop_session');
         if (!currentToken) reject(401, 'AUTHENTICATION_REQUIRED');
-        const token = randomBytes(48).toString('base64url');
-        const csrf = randomBytes(32).toString('base64url');
-        const exchanged = await tickets.consume(database, request.input.body, currentToken, token);
+        const exchanged = await tickets.consume(database, request.input.body, currentToken);
         const expiresIn = Math.max(1, Math.min(43_200, Math.floor((exchanged.sessionExpiresAt.getTime() - Date.now()) / 1_000)));
         return {
           status: 200,
           body: { returnTarget: exchanged.returnTarget, expiresIn },
-          headers: sessionCookies(token, csrf, expiresIn),
         };
       },
       'identity.session.read': async (request, database) => {
         const access = requireAccess(request);
+        const governance = requireGovernanceContext(access);
         const permissions = [...new Set(access.membership.grants.flatMap((grant) => grant.permissions).filter((permission) => !access.membership.denies.includes(permission)))].sort();
         const scopes = [...new Map(access.membership.grants.map((grant) => [grant.scope.id, grant.scope] as const)).values()];
         const csrf = requestCookie(request.input.headers.cookie, 'shop_csrf');
@@ -230,6 +249,14 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
             capabilities: access.capabilities,
             assurance: access.assurance,
             target: access.actor.target,
+            governance: {
+              level: governance.governanceLevel,
+              exactOwner: governance.isExactOwner,
+              organization: governance.organizationId,
+            },
+            ...(member.displayName === null ? {} : {
+              profile: { display_name: member.displayName, employee_no: null },
+            }),
             security: { hasLocalCredential: credential.rows.length > 0, phoneMasked: mobile === null ? null : maskMobile(mobile), passwordChangedAt: credential.rows[0]?.rotated_at?.toISOString() ?? null },
             syncedAt: new Date().toISOString(),
             ...(csrf === undefined ? {} : { csrf }),
@@ -288,37 +315,37 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
           const id = `challenge:${randomUUID()}`;
           const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
           const purpose = textField(body, 'purpose');
-          if (registrationOnly && purpose !== 'registration' && purpose !== 'password_reset') reject(400, 'CHALLENGE_PURPOSE_INVALID');
+          if (registrationOnly && purpose !== 'registration' && purpose !== 'login' && purpose !== 'password_reset') reject(400, 'CHALLENGE_PURPOSE_INVALID');
           if (!['registration', 'login', 'password_reset', 'wechat_bind'].includes(purpose)) throw new Error('CHALLENGE_PURPOSE_INVALID');
           const requestedDestination = textField(body, 'destination').trim();
           const destination = purpose === 'registration' || purpose === 'login' || purpose === 'password_reset'
             ? canonicalMobile(requestedDestination) : requestedDestination;
           const destinationHash = digest(destination);
-          const inviteHash = purpose === 'registration' ? digest(textField(body, 'invite')) : undefined;
-          const legacyMobileToken = purpose === 'login' ? createHash('sha256').update(destination).digest('hex') : undefined;
+          const registration = purpose === 'registration' ? registrationReference(body) : undefined;
+          const registrationHash = registration === undefined ? undefined
+            : digest(registration.kind === 'invite' ? registration.value : `storefront:${registration.value}`);
+          const resolvesBoundMobile = purpose === 'login' || purpose === 'password_reset';
+          const legacyMobileToken = resolvesBoundMobile ? createHash('sha256').update(destination).digest('hex') : undefined;
           const [envelope, recipient, mobileLookup] = await Promise.all([
             kms.encrypt('identity/challenge', code, { challenge: id, purpose }),
             kms.encrypt('identity/destination', destination, { challenge: id, purpose }),
-            purpose === 'login' ? kms.encrypt('identity/mobile', destination, { challenge: id, purpose }) : Promise.resolve(undefined),
+            resolvesBoundMobile ? kms.encrypt('identity/mobile', destination, { challenge: id, purpose }) : Promise.resolve(undefined),
           ]);
-          return { body, id, code, purpose, destinationHash, inviteHash, legacyMobileToken, envelope, recipient, mobileLookup };
+          return { body, id, code, purpose, destinationHash, registration, registrationHash, legacyMobileToken, envelope, recipient, mobileLookup };
         },
         execute: async (request, database, prepared) => {
-          const { body, id, code, purpose, destinationHash, inviteHash, legacyMobileToken, envelope, recipient, mobileLookup } = prepared;
+          const { body, id, code, purpose, destinationHash, registration, registrationHash, legacyMobileToken, envelope, recipient, mobileLookup } = prepared;
           if (purpose === 'registration') {
-            if (!inviteHash) throw new Error('INVITE_INVALID');
-            await requireValidInvite(memberPort.assertRegistrationInvite(database, inviteHash, destinationHash));
+            if (!registration || !registrationHash) throw new Error('REGISTRATION_CONTEXT_INVALID');
+            if (registration.kind === 'invite') {
+              await requireValidInvite(memberPort.assertRegistrationInvite(database, registrationHash, destinationHash));
+            } else {
+              await requireValidStorefront(memberPort.storefrontRegistration(database, registration.value));
+            }
           }
           let principal = typeof body.principal === 'string' ? body.principal : null;
-          if (purpose === 'login') {
+          if (purpose === 'login' || purpose === 'password_reset') {
             principal = await resolveBoundMobilePrincipal(database, [destinationHash, mobileLookup!.fingerprint, legacyMobileToken!]);
-          } else if (purpose === 'password_reset') {
-            const credential = await database.query<{ principal_id: string }>(
-              `select principal_id from identity.credential
-            where provider='password' and subject_hash=$1 and status='active'`,
-              [destinationHash]
-            );
-            principal = credential.rows[0]?.principal_id ?? null;
           }
           const result = await database.query(
             `with challenge as (
@@ -326,7 +353,7 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
           values($1,$2,$3,$4,$5,0,clock_timestamp()+interval '10 minutes',clock_timestamp()) returning id,purpose,expires_at
         ), secret as (insert into identity.challengesecret(challenge_id,code_ciphertext,code_key_version,destination_ciphertext,destination_key_version,created_at)
           values($1,$6,$7,$8,$9,clock_timestamp())) select * from challenge`,
-            [id, principal, purpose, destinationHash, codeDigest(id, inviteHash === undefined ? code : `${code}:${inviteHash}`), envelope.ciphertext, envelope.keyVersion, recipient.ciphertext, recipient.keyVersion]
+            [id, principal, purpose, destinationHash, codeDigest(id, registrationHash === undefined ? code : `${code}:${registrationHash}`), envelope.ciphertext, envelope.keyVersion, recipient.ciphertext, recipient.keyVersion]
           );
           await database.query(
             `insert into runtime.job(id,kind,owner,payload,state,priority,available_at,created_at,updated_at)
@@ -343,6 +370,25 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
         const result = await memberPort.invite(database, digest(textField(body, 'invite')));
         return rowResult(result);
       },
+      'identity.storefronts.read': async (request, database) => {
+        const body = bodyRecord(request);
+        const storefront = await requireValidStorefront(memberPort.storefrontRegistration(database, storefrontSlug(body)));
+        return {
+          status: 200,
+          body: {
+            terms_title: storefront.terms_title,
+            terms_body: storefront.terms_body,
+            privacy_title: storefront.privacy_title,
+            privacy_body: storefront.privacy_body,
+            terms_hash: storefront.terms_hash,
+            application_id: storefront.application_id,
+            application_slug: storefront.application_slug,
+            organization_id: storefront.organization_id,
+            organization_name: storefront.organization_name,
+            target_client: 'storefront',
+          },
+        };
+      },
       'identity.invitations.create': async (request, database) => {
         const access = requireAccess(request);
         const body = bodyRecord(request);
@@ -350,6 +396,7 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
         const requestedTarget = body.targetClient;
         if (requestedTarget !== undefined && requestedTarget !== 'storefront' && requestedTarget !== 'operator') throw new Error('INVALID_INVITATION_INPUT');
         const targetClient = registrationOnly ? 'operator' : requestedTarget ?? 'storefront';
+        const governanceLevel = invitationGovernanceLevel(body.governanceLevel, targetClient);
         const invitationScope = access.scope.kind === 'platform' && targetClient === 'operator'
           ? textField(body, 'tenantId') : access.scope.id;
         if (access.scope.kind === 'platform' && targetClient === 'operator') {
@@ -359,16 +406,19 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
           if (target.rows[0]?.id !== invitationScope) reject(403, 'PERMISSION_DENIED');
           await database.query(`select set_config('app.scope_id',$1,true)`, [invitationScope]);
         }
-        const { exactOwner } = await requireInvitationManager(request, database, registrationOnly);
+        requireInvitationManager(request);
+        if (governanceLevel === 'senior_administrator' && !requireGovernanceContext(access).isExactOwner) {
+          reject(403, 'PERMISSION_DENIED');
+        }
         if (registrationOnly && requestedTarget !== undefined && requestedTarget !== 'operator') throw new Error('INVALID_INVITATION_INPUT');
-        if (targetClient === 'operator' && !exactOwner) reject(403, 'PERMISSION_DENIED');
         const maxUses = integerField(body, 'maxUses', 1);
         const expiresAt = inviteExpiry(body.expiresAt);
         if (label.length < 2 || maxUses > 500 || (targetClient === 'operator' && maxUses !== 1)) throw new Error('INVALID_INVITATION_INPUT');
         if (targetClient === 'operator' && access.scope.kind !== 'platform'
           && (access.scope.kind !== 'tenant' || access.scope.id !== access.scope.tenant)) throw new Error('INVITATION_SCOPE_INVALID');
         if (targetClient === 'storefront' && access.scope.kind !== 'mall') throw new Error('INVITATION_SCOPE_INVALID');
-        const destinationHash = targetClient === 'operator' ? digest(canonicalMobile(textField(body, 'destination', 32))) : null;
+        const destination = targetClient === 'operator' ? canonicalMobile(textField(body, 'destination', 32)) : null;
+        const destinationHash = destination === null ? null : digest(destination);
         const requestedStorefront = typeof body.storefrontOrganization === 'string' && body.storefrontOrganization.trim().length > 0
           ? body.storefrontOrganization.trim() : null;
         const storefronts = targetClient === 'operator'
@@ -378,34 +428,41 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
               and ($2::text is null or storefront.id=$2) order by storefront.id limit 2`, [invitationScope, requestedStorefront])
           : { rows: [] };
         if (targetClient === 'operator' && storefronts.rows.length !== 1) throw new Error('STOREFRONT_SCOPE_REQUIRED');
-        const roleId = targetClient === 'operator' ? 'role-zhudatuan-pending-operator' : 'role-zhudatuan-storefront-member';
+        const roleId = targetClient === 'operator'
+          ? governanceLevel === 'senior_administrator'
+            ? seniorAdministratorRoleId(invitationScope)
+            : 'role-zhudatuan-pending-operator'
+          : invitationScope === 'mall-zhudatuan'
+            ? 'role-zhudatuan-storefront-member'
+            : `role-zhudatuan-storefront-member:${invitationScope}`;
         const role = await database.query<{ id: string }>(`select role.id from access.role role where role.id=$1
         and role.status='active' and role.scope_id=$2
-        and ($1<>'role-zhudatuan-pending-operator' or not exists(
-          select 1 from access.rolepermission pendingpermission where pendingpermission.role_id=role.id))`, [roleId, invitationScope]);
+        and ($3::text is distinct from 'administrator' or not exists(
+          select 1 from access.rolepermission pendingpermission where pendingpermission.role_id=role.id))`,
+        [roleId, invitationScope, governanceLevel]);
         if (role.rows[0]?.id !== roleId) throw new Error('EMPLOYEE_ROLE_NOT_FOUND');
         const policy = await database.query<{ id: string; terms_hash: string }>(`select id,terms_hash from identity.registrationpolicy
         where effective_at<=clock_timestamp() and (retired_at is null or retired_at>clock_timestamp()) order by version desc limit 1`);
         if (!policy.rows[0]) throw new Error('INVITE_INVALID');
         const id = `invite:${randomUUID()}`;
-        const code = randomBytes(24).toString('base64url');
+        const code = `${'ABCDEF'.charAt(randomInt(6))}${'ABCDEF'.charAt(randomInt(6))}${randomBytes(4).toString('hex').toUpperCase()}`;
         const result = await database.query(
           `insert into member.invite(id,organization_id,label,destination_hash,token_hash,expires_at,created_by,
         role_id,allowed_destination_hash,max_uses,use_count,effective_at,status,created_at,registration_policy_id,terms_hash,version,
-        target_client,storefront_organization_id)
-        values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,0,clock_timestamp(),'active',clock_timestamp(),$11,$12,0,$13,$14)
+        target_client,storefront_organization_id,destination_masked)
+        values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,0,clock_timestamp(),'active',clock_timestamp(),$11,$12,0,$13,$14,$15)
         returning id,label,case target_client when 'operator' then 'console' else target_client end target,
           max_uses,use_count,effective_at starts_at,expires_at,status,created_at,version`,
           [id, invitationScope, label, destinationHash ?? digest(id), digest(code), expiresAt, access.membership.id,
             role.rows[0].id, destinationHash, maxUses, policy.rows[0].id, policy.rows[0].terms_hash,
-            targetClient, storefronts.rows[0]?.id ?? null]
+            targetClient, storefronts.rows[0]?.id ?? null, destination === null ? null : maskInvitationMobile(destination)]
         );
         const saved = result.rows[0];
         if (!saved) throw new Error('INVITE_INVALID');
-        return { status: 201, body: { ...saved, code }, headers: { etag: '"0"' } };
+        return { status: 201, body: { ...saved, code, ...(governanceLevel === null ? {} : { governanceLevel }) }, headers: { etag: '"0"' } };
       },
       'identity.invitations.revoke': async (request, database) => {
-        const { exactOwner } = await requireInvitationManager(request, database, registrationOnly);
+        const { invitationAuthority } = requireInvitationManager(request);
         const body = bodyRecord(request);
         const reason = textField(body, 'reason', 1000);
         if (reason.length < 4) throw new Error('CHANGE_REASON_REQUIRED');
@@ -417,7 +474,7 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
           and (target_client<>'operator' or $4::boolean)
           and status='active' and ($2::bigint is null or version=$2)
         returning id,label,target_client,max_uses,use_count,effective_at starts_at,expires_at,status,created_at,version`,
-          [id, request.input.expectedVersion ?? null, registrationOnly, exactOwner]
+          [id, request.input.expectedVersion ?? null, registrationOnly, invitationAuthority]
         );
         if (result.rows[0]) return rowResult(result);
         const current = await database.query<{ status: string; version: number }>(
@@ -425,7 +482,7 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
         where id=$1 and access.scope_allowed(organization_id)
           and (not $2::boolean or (target_client='operator' and organization_id='tenant-zhudatuan'))
           and (target_client<>'operator' or $3::boolean)`,
-          [id, registrationOnly, exactOwner]
+          [id, registrationOnly, invitationAuthority]
         );
         if (!current.rows[0]) throw new Error('INVITATION_NOT_FOUND');
         if (request.input.expectedVersion !== undefined && current.rows[0].version !== request.input.expectedVersion) throw new Error('VERSION_CONFLICT');
@@ -447,6 +504,7 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
             password,
             principal,
             mobile,
+            authorization: body.authorization === undefined ? null : AuthTransaction.start(body.authorization),
             assurance: `assurance:${randomUUID()}`,
             member: `member:${randomUUID()}`,
             membership: `membership:${randomUUID()}`,
@@ -456,53 +514,123 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
           };
         },
         execute: async (request, database, prepared) => {
-          const { body, subject, password, principal, mobile, assurance, member, membership, operatorMembership, credential, scopes } = prepared;
+          const { body, subject, password, principal, mobile, authorization, assurance, member, membership, operatorMembership, credential, scopes } = prepared;
           const subjectHash = digest(subject);
           await database.query('select pg_advisory_xact_lock(hashtext($1))', [subjectHash]);
-          const existing = await database.query(
-            `select 1 from identity.credential
-            where provider='password' and subject_hash=$1 and status='active'`,
+          const mobileTokens = [subjectHash, mobile.fingerprint, createHash('sha256').update(subject).digest('hex')];
+          const boundPrincipal = await resolveBoundMobilePrincipal(database, mobileTokens);
+          let existing = await database.query<{ principal_id: string; credential_version: number }>(
+            `select credential.principal_id,principal.credential_version
+            from identity.credential credential join identity.principal principal on principal.id=credential.principal_id
+            where credential.provider='password' and credential.subject_hash=$1 and credential.status='active'
+              and principal.status='active' order by credential.created_at,credential.id limit 1
+            for update of credential,principal`,
             [subjectHash]
           );
-          if (existing.rows[0]) reject(409, 'IDENTITY_SUBJECT_EXISTS');
-          const inviteHash = digest(textField(body, 'invite'));
-          await consumeChallenge(database, textField(body, 'challenge'), textField(body, 'code'),
-            (challenge, code) => codeDigest(challenge, `${code}:${inviteHash}`), undefined,
-            { purpose: 'registration', destinationHash: subjectHash });
-          const invitation = await requireValidInvite(memberPort.consumeInvite(database, inviteHash, subjectHash));
-          const organization = invitation.organization_id;
-          if (body.termsAccepted !== true || body.termsHash !== invitation.terms_hash) throw new Error('TERMS_ACCEPTANCE_REQUIRED');
-          await database.query(`insert into identity.principal(id,status,created_at,updated_at) values($1,'active',clock_timestamp(),clock_timestamp())`, [principal]);
-          await database.query(
-            `insert into identity.credential(id,principal_id,provider,subject_hash,secret_hash,status,created_at)
-          values($1,$2,'password',$3,$4,'active',clock_timestamp())`,
-            [credential, principal, subjectHash, password]
-          );
-          await memberPort.create(database, {
-            member,
-            principal,
-            display: textField(body, 'displayName'),
-            status: 'active',
-            mobileCiphertext: mobile.ciphertext,
-            mobileFingerprint: subjectHash,
-            mobileMasked: `${subject.slice(0, 3)}****${subject.slice(-4)}`,
-          });
-          await database.query(
-            `insert into identity.assurance(id,principal_id,method,level,evidence_hash,verified_at,expires_at)
-            values($1,$2,'phone_otp',2,$3,clock_timestamp(),clock_timestamp()+interval '365 days')`,
-            [assurance, principal, subjectHash]
-          );
+          if (boundPrincipal !== null && existing.rows[0]?.principal_id !== boundPrincipal) {
+            existing = await database.query<{ principal_id: string; credential_version: number }>(
+              `select principal.id principal_id,principal.credential_version from identity.principal principal
+              where principal.id=$1 and principal.status='active'
+                and exists (select 1 from identity.credential credential where credential.principal_id=principal.id
+                  and credential.provider='password' and credential.status='active')
+              for update of principal`,
+              [boundPrincipal]
+            );
+            if (!existing.rows[0]) reject(409, 'IDENTITY_SUBJECT_EXISTS');
+          }
+          if (existing.rows[0] && authorization === null) reject(409, 'IDENTITY_SUBJECT_EXISTS');
+          const registration = registrationReference(body);
+          const registrationHash = digest(registration.kind === 'invite' ? registration.value : `storefront:${registration.value}`);
+          const deferredPhoneVerification = registration.kind === 'storefront' && body.phoneVerification === 'checkout';
+          if (!deferredPhoneVerification) {
+            await consumeChallenge(database, textField(body, 'challenge'), textField(body, 'code'),
+              (challenge, code) => codeDigest(challenge, `${code}:${registrationHash}`), undefined,
+              { purpose: 'registration', destinationHash: subjectHash });
+          }
+          let registrationTarget: MemberInvite;
+          if (registration.kind === 'invite') {
+            registrationTarget = await requireValidInvite(memberPort.consumeInvite(database, registrationHash, subjectHash, operatorMembership));
+          } else {
+            const storefront = await requireValidStorefront(memberPort.storefrontRegistration(database, registration.value));
+            registrationTarget = {
+              id: `storefront:${storefront.application_id}`,
+              organization_id: storefront.organization_id,
+              created_by: '',
+              role_id: storefront.role_id,
+              target_client: 'storefront',
+              terms_hash: storefront.terms_hash,
+              storefront_organization_id: null,
+              governance_level: null,
+            };
+            await database.query(`select set_config('app.registration_mall_id',$1,true)`, [storefront.organization_id]);
+            if (deferredPhoneVerification) {
+              await database.query(`select set_config('app.registration_phone_verification','checkout',true)`);
+            }
+          }
+          if (authorization !== null && registrationTarget.target_client !== 'storefront') throw new Error('AUTH_RETURN_TARGET_INVALID');
+          const organization = registrationTarget.organization_id;
+          if (body.termsAccepted !== true || body.termsHash !== registrationTarget.terms_hash) throw new Error('TERMS_ACCEPTANCE_REQUIRED');
+          let resolvedPrincipal = principal;
+          let resolvedMember = member;
+          let credentialVersion = 1;
+          let result: Readonly<Record<string, unknown>>;
           const scopeKind = await organizationPort.kind(database, organization);
-          const result =
-            invitation.target_client === 'operator'
+          if (existing.rows[0]) {
+            resolvedPrincipal = existing.rows[0].principal_id;
+            credentialVersion = existing.rows[0].credential_version;
+            const profile = await database.query<{ id: string }>(
+              `select id from member.profile where principal_id=$1 and status='active' for update`,
+              [resolvedPrincipal]
+            );
+            if (!profile.rows[0]) throw new Error('MEMBER_PROFILE_NOT_FOUND');
+            resolvedMember = profile.rows[0].id;
+            const current = await database.query<Record<string, unknown>>(
+              `select * from access.membership where member_id=$1 and organization_id=$2 and client='storefront'`,
+              [resolvedMember, organization]
+            );
+            if (current.rows[0] && current.rows[0].status !== 'active') reject(403, 'MEMBERSHIP_INACTIVE');
+            result = current.rows[0] ?? await accessPort.createRegistration(database, {
+              membership,
+              member: resolvedMember,
+              principal: resolvedPrincipal,
+              organization,
+              role: registrationTarget.role_id,
+              scopeKind,
+              scopes: [scopes[0], scopes[1], scopes[2]],
+            });
+          } else {
+            await database.query(`insert into identity.principal(id,status,created_at,updated_at) values($1,'active',clock_timestamp(),clock_timestamp())`, [principal]);
+            await database.query(
+              `insert into identity.credential(id,principal_id,provider,subject_hash,secret_hash,status,created_at)
+            values($1,$2,'password',$3,$4,'active',clock_timestamp())`,
+              [credential, principal, subjectHash, password]
+            );
+            await memberPort.create(database, {
+              member,
+              principal,
+              display: textField(body, 'displayName'),
+              status: 'active',
+              mobileCiphertext: mobile.ciphertext,
+              mobileFingerprint: subjectHash,
+              mobileMasked: `${subject.slice(0, 3)}****${subject.slice(-4)}`,
+            });
+            if (!deferredPhoneVerification) {
+              await database.query(
+                `insert into identity.assurance(id,principal_id,method,level,evidence_hash,verified_at,expires_at)
+                values($1,$2,'phone_otp',2,$3,clock_timestamp(),clock_timestamp()+interval '365 days')`,
+                [assurance, principal, subjectHash]
+              );
+            }
+            result = registrationTarget.target_client === 'operator'
               ? await accessPort.createOperatorRegistration(database, {
                   storefrontMembership: membership,
                   operatorMembership,
+                  governanceParentMembership: registrationTarget.created_by,
                   member,
                   principal,
                   operatorOrganization: organization,
-                  storefrontOrganization: invitation.storefront_organization_id!,
-                  operatorRole: invitation.role_id,
+                  storefrontOrganization: registrationTarget.storefront_organization_id!,
+                  operatorRole: registrationTarget.role_id,
                   storefrontRole: 'role-zhudatuan-storefront-member',
                   storefrontScopes: [scopes[0], scopes[1], scopes[2]],
                   operatorScopes: [scopes[3], scopes[4]],
@@ -512,18 +640,57 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
                   member,
                   principal,
                   organization,
-                  role: invitation.role_id,
+                  role: registrationTarget.role_id,
                   scopeKind,
                   scopes: [scopes[0], scopes[1], scopes[2]],
                 });
-          if (typeof body.wechatToken === 'string') await bindWechat(database, tokenHash(body.wechatToken), principal, membership);
-          await publishIdentityEvent(database, 'identity.member.registered', principal, organization, request.input.idempotency!, {
-            principal,
-            member,
-            membership,
-            ...(invitation.target_client === 'operator' ? { operatorMembership } : {}),
+          }
+          const registeredMembership = String(result.id);
+          if (typeof body.wechatToken === 'string') await bindWechat(database, tokenHash(body.wechatToken), resolvedPrincipal, registeredMembership);
+          await publishIdentityEvent(database, 'identity.member.registered', resolvedPrincipal, organization, request.input.idempotency!, {
+            principal: resolvedPrincipal,
+            member: resolvedMember,
+            membership: registeredMembership,
+            ...(registrationTarget.target_client === 'operator' ? { operatorMembership } : {}),
+            ...(registrationTarget.governance_level === null ? {} : { governanceLevel: registrationTarget.governance_level }),
           });
-          return { status: 201, body: result };
+          const responseBody = {
+            ...result,
+            ...(registrationTarget.governance_level === null ? {} : { governanceLevel: registrationTarget.governance_level }),
+          };
+          if (authorization === null) return { status: 201, body: responseBody };
+          const session = `session:${randomUUID()}`;
+          const token = randomBytes(48).toString('base64url');
+          const csrf = randomBytes(32).toString('base64url');
+          const accessVersion = Number(result.access_version);
+          if (!Number.isSafeInteger(accessVersion) || accessVersion < 1 || result.client !== 'storefront') throw new Error('MEMBERSHIP_INACTIVE');
+          const sessionAssurance = deferredPhoneVerification ? 1 : 2;
+          await database.query(
+            `insert into identity.session(id,principal_id,membership_id,token_hash,credential_version,access_version,client,ip_hash,user_agent,device_label,assurance_level,expires_at,last_seen_at,created_at)
+            values($1,$2,$3,$4,$5,$6,'storefront',$7,$8,$9,$10,clock_timestamp()+interval '12 hours',clock_timestamp(),clock_timestamp())`,
+            [session, resolvedPrincipal, registeredMembership, tokenHash(token), credentialVersion, accessVersion,
+              digest(request.input.headers['x-peer-address'] ?? 'unknown'), String(request.input.headers['user-agent'] ?? 'unknown').slice(0, 512),
+              String(request.input.headers['x-device-id'] ?? 'browser').slice(0, 128), sessionAssurance]
+          );
+          if (!deferredPhoneVerification) {
+            await database.query(
+              `insert into identity.assurance(id,principal_id,session_id,method,level,evidence_hash,verified_at,expires_at)
+              values($1,$2,$3,'phone_otp',2,$4,clock_timestamp(),clock_timestamp()+interval '12 hours')`,
+              [`assurance:${randomUUID()}`, resolvedPrincipal, session, createHash('sha256').update(textField(body, 'challenge')).digest('hex')]
+            );
+          }
+          await publishIdentityEvent(database, 'identity.session.created', session, registeredMembership, request.input.idempotency!, {
+            principal: resolvedPrincipal,
+            membership: registeredMembership,
+            assurance: sessionAssurance,
+            loginMethod: deferredPhoneVerification ? 'registration_password' : 'registration_otp',
+          });
+          const callback = await tickets.issue(database, session, 'storefront', authorization);
+          return {
+            status: 201,
+            body: { ...responseBody, authentication: { session, csrf, expiresIn: 43_200, membership: registeredMembership, target: 'storefront', callback } },
+            headers: sessionCookies(token, csrf, 43_200),
+          };
         },
       }),
       'identity.members.manage': async (request, database) => {
@@ -568,12 +735,24 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
           await database.query('update access.membership set employee_no=$2 where id=$1', [membership, typeof body.employeeNo === 'string' ? body.employeeNo.trim() || null : null]);
           return { status: 201, body: { ...result, membershipId: membership, memberId: member, userId: principal } };
         }
-        const target = await database.query<{ member_id: string }>(
-          `select member_id from access.membership where id=$1
-        and access.scope_allowed(organization_id) for update`,
-          [membershipId]
+        const target = await database.query<{
+          member_id: string;
+          governance_level: 'owner' | 'senior_administrator' | 'administrator' | 'member';
+        }>(
+          `select membership.member_id,target_governance.governance_level
+          from access.membership membership
+          join member.profile profile on profile.id=membership.member_id
+          cross join lateral access.resolve_governance(
+            membership.id,profile.principal_id,$2,$3) target_governance
+          where membership.id=$1 and access.scope_allowed(membership.organization_id)
+          for update of membership`,
+          [membershipId, access.scope.kind, access.scope.id]
         );
         if (!target.rows[0]) throw new Error('MEMBERSHIP_NOT_FOUND');
+        if (!requireGovernanceContext(access).isExactOwner
+          && (target.rows[0].governance_level === 'owner' || target.rows[0].governance_level === 'senior_administrator')) {
+          reject(403, 'PERMISSION_DENIED');
+        }
         if (action === 'status') {
           const status = body.status === 'offboarded' ? 'left' : body.status;
           if (!['active', 'suspended', 'left'].includes(String(status))) throw new Error('MEMBERSHIP_STATUS_INVALID');
@@ -604,18 +783,13 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
       },
       'identity.members.reset': async (request, database) => {
         const access = requireAccess(request);
+        const governance = requireGovernanceContext(access);
         const reason = textField(bodyRecord(request), 'reason', 500).trim();
         if (reason.length < 4) reject(422, 'CHANGE_REASON_REQUIRED');
         const expectedVersion = request.input.expectedVersion;
         if (expectedVersion === undefined) reject(400, 'EXPECTED_VERSION_REQUIRED');
 
-        const root = await database.query(`select 1 from access.membership membership
-          join access.membershiprole assignment on assignment.membership_id=membership.id
-            and assignment.role_id='role-platform-owner-v2'
-            and assignment.effective_at<=clock_timestamp()
-            and (assignment.expires_at is null or assignment.expires_at>clock_timestamp())
-          where membership.id=$1 and membership.status='active'`, [access.membership.id]);
-        if (!root.rows[0]) reject(403, 'PERMISSION_DENIED');
+        if (!governance.isExactOwner) reject(403, 'PERMISSION_DENIED');
 
         const target = await database.query<{
           member_id: string; principal_id: string; principal_status: string; principal_version: number; organization_id: string;
@@ -631,12 +805,9 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
         if (selected.principal_id === access.actor.id) reject(409, 'OWNER_MEMBERSHIP_PROTECTED');
         if (Number(selected.principal_version) !== expectedVersion) reject(409, 'VERSION_CONFLICT');
 
-        const protectedOwner = await database.query(`select 1 from access.membership membership
-          join access.membershiprole assignment on assignment.membership_id=membership.id
-            and assignment.role_id='role-platform-owner-v2'
-            and assignment.effective_at<=clock_timestamp()
-            and (assignment.expires_at is null or assignment.expires_at>clock_timestamp())
-          where membership.member_id=$1 and membership.status='active'`, [selected.member_id]);
+        const protectedOwner = await database.query(`select 1 from access.membership owner_membership
+          where owner_membership.id=$1 and owner_membership.member_id=$2 and owner_membership.status='active'`,
+        [governance.ownerMembershipId ?? null, selected.member_id]);
         if (protectedOwner.rows[0]) reject(409, 'OWNER_MEMBERSHIP_PROTECTED');
 
         const memberships = await database.query<{ id: string; organization_id: string }>(
@@ -751,7 +922,7 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
         await database.query(
           `insert into identity.assurance(id,principal_id,session_id,method,level,evidence_hash,verified_at,expires_at)
         values($1,$2,$3,'password',2,$4,$5::timestamptz,$5::timestamptz+interval '10 minutes')`,
-          [`assurance:${randomUUID()}`, access.actor.id, access.actor.session, digest(access.actor.session), verifiedAt]
+          [`assurance:${randomUUID()}`, access.actor.id, access.actor.session, sessionDigest(access.actor.session), verifiedAt]
         );
         await database.query(
           `update identity.session set assurance_level=greatest(assurance_level,2),last_seen_at=clock_timestamp()
@@ -825,7 +996,10 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
           return { access, body, mobile, envelope };
         },
         execute: async (_request, database, { access, body, mobile, envelope }) => {
+          const governance = requireGovernanceContext(access);
           await database.query("select pg_advisory_xact_lock(hashtext('zhudatuan:platform-owner-transfer:v1'))");
+          const destinationHash = digest(mobile);
+          await database.query('select pg_advisory_xact_lock(hashtext($1))', [destinationHash]);
           const profile = await database.query<{ mobile_ciphertext: string | null }>(
             `select mobile_ciphertext from member.profile where principal_id=$1 and status='active' for update`, [access.actor.id]);
           const current = profile.rows[0];
@@ -836,21 +1010,22 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
               and expires_at>clock_timestamp() limit 1`, [access.actor.id, sessionDigest(access.actor.session)]);
             if (!passwordEvidence.rows[0]) reject(403, 'MOBILE_ENROLLMENT_PASSWORD_REQUIRED');
           } else if (!stepup.accepts(true, access.assurance, new Date())) reject(403, 'MOBILE_CHANGE_STEP_UP_REQUIRED');
+          const boundPrincipal = await resolveBoundMobilePrincipal(database,
+            [destinationHash, envelope.fingerprint, createHash('sha256').update(mobile).digest('hex')]);
+          if (boundPrincipal !== null && boundPrincipal !== access.actor.id) reject(409, 'IDENTITY_SUBJECT_EXISTS');
           await consumeChallenge(database, textField(body, 'challenge'), textField(body, 'code'), codeDigest, access.actor.id,
-            { purpose: 'phone_change', destinationHash: digest(mobile), sessionHash: sessionDigest(access.actor.session) });
-          const owner = await database.query<{ exact_owner: boolean }>('select access.zhudatuan_owner_context() exact_owner');
-          if (owner.rows[0]?.exact_owner === true) {
+            { purpose: 'phone_change', destinationHash, sessionHash: sessionDigest(access.actor.session) });
+          if (governance.isExactOwner) {
             const changed = await database.query<{ profile: Readonly<Record<string, unknown>> }>(
               `select access.change_zhudatuan_owner_mobile($1,$2,$3,$4,$5,$6,$7,$8,$9) profile`,
               [access.actor.id, access.actor.session, textField(body, 'challenge'), envelope.ciphertext,
-                digest(mobile), envelope.fingerprint, maskMobile(mobile), sessionDigest(access.actor.session), sessionDigest(access.actor.session)]);
+                destinationHash, envelope.fingerprint, maskMobile(mobile), sessionDigest(access.actor.session), sessionDigest(access.actor.session)]);
             const result = changed.rows[0]?.profile;
             if (!result) throw new Error('MEMBER_PROFILE_NOT_FOUND');
             return { status: 200, body: result, headers: { ...sessionCookies('', '', 0), etag: `\"${String(result.version)}\"` } };
           }
           const credential = await database.query<{ id: string }>(`select id from identity.credential where principal_id=$1 and provider='password' and status='active' for update`, [access.actor.id]);
           if (!credential.rows[0]) throw new Error('CREDENTIAL_NOT_FOUND');
-          await database.query(`update identity.credential set subject_hash=$2,rotated_at=clock_timestamp() where id=$1`, [credential.rows[0].id, digest(mobile)]);
           const result = await memberPort.changeMobile(database, access.actor.id, envelope.ciphertext, envelope.fingerprint, maskMobile(mobile));
           await database.query(`update identity.assurance set expires_at=least(coalesce(expires_at,clock_timestamp()),clock_timestamp())
             where principal_id=$1 and method='phone_otp' and (expires_at is null or expires_at>clock_timestamp())`, [access.actor.id]);
@@ -887,7 +1062,7 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
           );
           await database.query(
             `insert into runtime.job(id,kind,owner,scope_id,payload,state,priority,available_at,created_at,updated_at)
-          values($1,'identitynotification','identity',$2,jsonb_build_object('challenge',$3),'queued',1,clock_timestamp(),clock_timestamp(),clock_timestamp())`,
+          values($1,'identitynotification','identity',$2,jsonb_build_object('challenge',$3::text),'queued',1,clock_timestamp(),clock_timestamp(),clock_timestamp())`,
             [`job:notify:${id}`, access.scope.id, id]
           );
           await publishIdentityEvent(database, 'identity.challenge.started', id, access.scope.id, request.input.idempotency!, { challenge: id, purpose: 'stepup' });
@@ -969,19 +1144,29 @@ function identityCoreOperations(context: ModuleContext, ownedOperations: readonl
   return new ModuleOperations('identity', pool, audit, selected, ownedOperations);
 }
 
-async function requireInvitationManager(request: OperationRequest, database: OperationDatabase, registrationOnly: boolean) {
+function requireInvitationManager(request: OperationRequest) {
   const access = requireAccess(request);
   const permission = access.membership.grants.some((grant) => grant.permissions.includes('identity.invitation.manage'));
   if (access.actor.target !== 'console' || !access.capabilities.includes(request.type) || !permission) reject(403, 'PERMISSION_DENIED');
-  const exactOwner = await zhudatuanInvitationOwner(database, registrationOnly);
-  if (registrationOnly && !exactOwner) reject(403, 'PERMISSION_DENIED');
-  return { access, exactOwner };
+  const governance = requireGovernanceContext(access);
+  const invitationAuthority = governance.isExactOwner || governance.governanceLevel === 'senior_administrator';
+  if (!invitationAuthority) reject(403, 'PERMISSION_DENIED');
+  return { access, invitationAuthority };
 }
 
-async function zhudatuanInvitationOwner(database: OperationDatabase, registrationOnly: boolean): Promise<boolean> {
-  const probe = registrationOnly ? 'access.zhudatuan_invitation_owner()' : 'access.zhudatuan_owner_context()';
-  const result = await database.query<{ exact_owner: boolean }>(`select ${probe} exact_owner`);
-  return result.rows[0]?.exact_owner === true;
+function invitationGovernanceLevel(value: unknown, targetClient: 'storefront' | 'operator'):
+  'administrator' | 'senior_administrator' | null {
+  if (targetClient !== 'operator') {
+    if (value !== undefined) throw new Error('INVALID_INVITATION_INPUT');
+    return null;
+  }
+  if (value === undefined || value === 'administrator') return 'administrator';
+  if (value === 'senior_administrator') return value;
+  throw new Error('INVALID_INVITATION_INPUT');
+}
+
+function seniorAdministratorRoleId(organization: string): string {
+  return `role-senior-administrator-v1:${organization}`;
 }
 
 async function requireValidInvite<T>(operation: Promise<T>): Promise<T> {
@@ -993,8 +1178,34 @@ async function requireValidInvite<T>(operation: Promise<T>): Promise<T> {
   }
 }
 
+type RegistrationReference = Readonly<{ kind: 'invite' | 'storefront'; value: string }>;
+
+function registrationReference(body: Readonly<Record<string, unknown>>): RegistrationReference {
+  const hasInvite = typeof body.invite === 'string' && body.invite.trim().length > 0;
+  const hasStorefront = typeof body.application === 'string' && body.application.trim().length > 0;
+  if (hasInvite === hasStorefront) throw new Error('REGISTRATION_CONTEXT_INVALID');
+  if (hasInvite) return Object.freeze({ kind: 'invite', value: textField(body, 'invite') });
+  return Object.freeze({ kind: 'storefront', value: storefrontSlug(body) });
+}
+
+function storefrontSlug(body: Readonly<Record<string, unknown>>): string {
+  const value = textField(body, 'application', 48).trim();
+  if (!/^[a-z0-9][a-z0-9-]{2,47}$/.test(value)) throw new Error('STOREFRONT_NOT_FOUND');
+  return value;
+}
+
+async function requireValidStorefront<T>(operation: Promise<T | undefined>): Promise<T> {
+  const storefront = await operation;
+  if (storefront === undefined) reject(404, 'STOREFRONT_NOT_FOUND');
+  return storefront;
+}
+
 function maskMobile(value: string): string {
   return `${value.slice(0, 3)}****${value.slice(-4)}`;
+}
+
+function maskInvitationMobile(value: string): string {
+  return maskMobile(/^\+86(1[3-9][0-9]{9})$/.exec(value)?.[1] ?? value);
 }
 
 interface FinancialActionRequest {

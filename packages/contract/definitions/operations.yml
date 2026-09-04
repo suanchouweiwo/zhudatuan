@@ -313,6 +313,35 @@ operations:
       - MVP21
       - MVP22
       - MVP23
+  - id: identity.storefronts.read
+    owner: identity
+    method: POST
+    path: /api/v1/identity/storefronts/resolve
+    audience: public
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
   - id: identity.invitations.create
     owner: identity
     method: POST
@@ -607,6 +636,28 @@ operations:
     requirements:
       - MVP03
       - OMS-004
+  - id: provisioning.malls.create
+    owner: provisioning
+    method: POST
+    path: /api/v1/provisioning/malls
+    audience: operator
+    permission: organization.layer.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP06
+      - MVP15
+  - id: provisioning.malls.read
+    owner: provisioning
+    method: GET
+    path: /api/v1/provisioning/malls/{mallid}
+    audience: operator
+    permission: organization.layer.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP06
+      - MVP15
   - id: access.center.read
     owner: access
     method: GET
@@ -791,6 +842,17 @@ operations:
     path: /api/v1/members
     audience: operator
     permission: member.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: member.invitations.read
+    owner: member
+    method: GET
+    path: /api/v1/member/invitations
+    audience: operator
+    permission: identity.invitation.manage
     idempotent: true
     schema: structural
     requirements:

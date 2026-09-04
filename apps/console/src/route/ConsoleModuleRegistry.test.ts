@@ -109,7 +109,7 @@ describe('registered Console modules', () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  it('preserves enabled defaults and the 12 main + support bottom layout', () => {
+  it('preserves enabled defaults with the platform-only merchant service entry', () => {
     expect(consoleModules.every(({ status }) => status === 'enabled')).toBe(true);
     expect(consoleModules.filter(({ navigation }) => navigation.placement === 'main').map(({ id }) => id)).toEqual([
       'cockpit', 'control', 'applications', 'products', 'orders', 'referral', 'channels',
@@ -117,6 +117,9 @@ describe('registered Console modules', () => {
     ]);
     expect(consoleModuleById.get('reports')?.navigation).toMatchObject({
       placement: 'main', group: 'overview', order: 15, icon: 'trend',
+    });
+    expect(consoleModuleById.get('control')?.navigation).toMatchObject({
+      placement: 'main', group: 'overview', label: '商家服务中心', icon: 'control', scopeKinds: ['platform'],
     });
     expect(consoleModuleById.get('support')?.navigation).toMatchObject({ placement: 'bottom', label: '客服系统' });
     expect(consoleModuleById.get('referral')?.navigation).toMatchObject({ preferredScopeKind: 'mall' });

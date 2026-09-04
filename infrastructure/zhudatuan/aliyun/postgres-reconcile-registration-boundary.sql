@@ -121,6 +121,37 @@ begin
       or exists(select 1 from pg_auth_members where roleid=boundary_owner and member<>authority) then
       raise exception 'ZHUDATUAN_REGISTRATION_BOUNDARY_OWNER_MEMBERSHIP_FORBIDDEN';
     end if;
+    -- Existing volumes may already have the hardened owner while one or both
+    -- caller grants are missing. Reconcile those ACLs as the function owner
+    -- before the idempotent path returns.
+    execute format('set local role %I',boundary_owner_name);
+    execute 'revoke all on function deployment.registration_bootstrap_boundary(text) from public';
+    for grantee_name in
+      select distinct grantee.rolname
+      from pg_proc function
+      cross join lateral aclexplode(coalesce(function.proacl,acldefault('f',function.proowner))) privilege
+      join pg_roles grantee on grantee.oid=privilege.grantee
+      where function.oid=bootstrap_boundary
+        and grantee.oid<>function.proowner
+        and grantee.rolname not in('zhudatuanbootstrap','shopmigration')
+    loop
+      execute format('revoke all on function deployment.registration_bootstrap_boundary(text) from %I',grantee_name);
+    end loop;
+    execute 'revoke all on function deployment.is_independent_registration_database() from public';
+    for grantee_name in
+      select distinct grantee.rolname
+      from pg_proc function
+      cross join lateral aclexplode(coalesce(function.proacl,acldefault('f',function.proowner))) privilege
+      join pg_roles grantee on grantee.oid=privilege.grantee
+      where function.oid=migration_boundary
+        and grantee.oid<>function.proowner
+        and grantee.rolname<>'shopmigration'
+    loop
+      execute format('revoke all on function deployment.is_independent_registration_database() from %I',grantee_name);
+    end loop;
+    execute 'grant execute on function deployment.registration_bootstrap_boundary(text) to zhudatuanbootstrap,shopmigration';
+    execute 'grant execute on function deployment.is_independent_registration_database() to shopmigration';
+    reset role;
     return;
   end if;
 
@@ -261,7 +292,8 @@ with role_oid as(
     'pricing:USAGE','public:USAGE','reporting:USAGE','risk:USAGE','runtime:USAGE'
   ]::text[],array[
     'access.business_membership_ancestor_scopes(text):EXECUTE','access.membership_version(text):EXECUTE',
-    'access.resolve_membership(text):EXECUTE','access.resolve_scope(text,text,text):EXECUTE','access.resolve_scope(text,text,text,text):EXECUTE',
+    'access.resolve_governance(text,text,text,text):EXECUTE','access.resolve_membership(text):EXECUTE',
+    'access.resolve_scope(text,text,text):EXECUTE','access.resolve_scope(text,text,text,text):EXECUTE',
     'access.web_audit_scope_allowed(text):EXECUTE','access.web_member_context(text,text):EXECUTE',
     'access.web_member_scope(text,text):EXECUTE','access.web_order_allowed(text,text):EXECUTE',
     'access.web_risk_scope_allowed(text):EXECUTE','access.web_scope_allowed(text):EXECUTE',
@@ -280,8 +312,9 @@ with role_oid as(
     'marketing.redemption:INSERT','marketing.redemption:SELECT','ordering.line:INSERT','ordering.line:SELECT',
     'ordering.orderrecord:INSERT','ordering.orderrecord:SELECT','ordering.suborder:INSERT','ordering.suborder:SELECT',
     'organization.organization:SELECT','organization.unitclosure:SELECT','payment.allocation:INSERT','payment.allocation:SELECT',
-    'payment.capture:INSERT','payment.capture:SELECT','payment.intent:INSERT','payment.intent:SELECT',
+    'payment.attempt:INSERT','payment.attempt:SELECT','payment.capture:INSERT','payment.capture:SELECT','payment.intent:INSERT','payment.intent:SELECT',
     'payment.intenttender:INSERT','payment.intenttender:SELECT','payment.payment:INSERT','payment.payment:SELECT',
+    'payment.prepay:INSERT','payment.prepay:SELECT',
     'pricing.price:SELECT','pricing.pricebook:SELECT','pricing.quote:INSERT','pricing.quote:SELECT','pricing.rule:SELECT',
     'qualification.policy:SELECT','qualification.policyversion:SELECT','qualification.profile:SELECT',
     'qualification.purchaselimit:SELECT','qualification.resource:SELECT','qualification.subject:SELECT','qualification.tag:SELECT',
@@ -296,7 +329,9 @@ with role_oid as(
     'marketing.campaign.version:UPDATE','marketing.redemption.state:UPDATE','marketing.redemption.updated_at:UPDATE',
     'ordering.orderrecord.fulfillment_state:UPDATE','ordering.orderrecord.lifecycle_state:UPDATE',
     'ordering.orderrecord.payment_state:UPDATE','ordering.orderrecord.updated_at:UPDATE','ordering.orderrecord.version:UPDATE',
-    'payment.intent.state:UPDATE','payment.intent.version:UPDATE','payment.intenttender.state:UPDATE',
+    'payment.attempt.completed_at:UPDATE','payment.attempt.payer_hash:UPDATE','payment.attempt.requested_at:UPDATE',
+    'payment.attempt.state:UPDATE','payment.intent.state:UPDATE','payment.intent.version:UPDATE','payment.intenttender.state:UPDATE',
+    'payment.prepay.parameters:UPDATE','payment.prepay.provider_request_id:UPDATE',
     'runtime.idempotency.response:UPDATE','runtime.idempotency.state:UPDATE'
   ]::text[],array[
     'access:USAGE','audit:USAGE','benefit:USAGE','capability:USAGE','cart:USAGE','catalog:USAGE','checkout:USAGE',
@@ -306,11 +341,16 @@ with role_oid as(
     'access.business_membership_ancestor_scopes(text):EXECUTE','access.membership_version(text):EXECUTE',
     'access.purchase_application_allowed(text):EXECUTE','access.purchase_audit_scope_allowed(text):EXECUTE',
     'access.purchase_benefit_account_allowed(text):EXECUTE','access.purchase_checkout_allowed(text):EXECUTE',
+    'access.purchase_checkout_context(text,text,text,text):EXECUTE',
+    'access.purchase_enqueue_payment_query(text,text,text,text,integer,integer):EXECUTE',
     'access.purchase_fulfillment_allowed(text):EXECUTE','access.purchase_intent_allowed(text):EXECUTE',
     'access.purchase_mall_allowed(text):EXECUTE','access.purchase_member_allowed(text):EXECUTE',
     'access.purchase_member_mall_allowed(text,text):EXECUTE','access.purchase_member_scope(text,text):EXECUTE',
-    'access.purchase_order_allowed(text):EXECUTE','access.purchase_quote_allowed(text):EXECUTE',
-    'access.purchase_risk_scope_allowed(text):EXECUTE','access.resolve_membership(text):EXECUTE',
+    'access.purchase_order_allowed(text):EXECUTE','access.purchase_order_quote(text,text,text):EXECUTE',
+    'access.purchase_payment_intent_context(text,text,text,text,text):EXECUTE',
+    'access.purchase_quote_allowed(text):EXECUTE',
+    'access.purchase_risk_scope_allowed(text):EXECUTE','access.resolve_governance(text,text,text,text):EXECUTE',
+    'access.resolve_membership(text):EXECUTE',
     'access.resolve_scope(text,text,text):EXECUTE','access.resolve_scope(text,text,text,text):EXECUTE',
     'benefit.purchase_available(text,text,text[]):EXECUTE','benefit.purchase_consume(text,text,text,text,text,bigint):EXECUTE',
     'benefit.purchase_reserve(text,text,text,text,text[],bigint[]):EXECUTE','capability.membership_operations(text):EXECUTE',

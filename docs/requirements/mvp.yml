@@ -427,6 +427,8 @@ requirements:
       - identity.mobile.manage
       - identity.stepup.start
       - identity.stepup.complete
+      - provisioning.malls.create
+      - provisioning.malls.read
       - member.profile.read
       - member.addresses.read
       - member.addresses.manage
@@ -486,6 +488,7 @@ requirements:
       - order
       - payment
       - pricing
+      - provisioning
       - runtime
       - verification
     tables:
@@ -508,6 +511,7 @@ requirements:
       - services/commerce/src/modules/order
       - services/commerce/src/modules/payment
       - services/commerce/src/modules/pricing
+      - services/commerce/src/modules/provisioning
       - services/commerce/src/modules/runtime
       - services/commerce/src/modules/verification
     unitTests:
@@ -1460,6 +1464,7 @@ requirements:
       - organization.stores.read
       - organization.stores.manage
       - member.members.read
+      - member.invitations.read
       - member.profile.read
       - member.addresses.read
       - member.addresses.manage
@@ -1710,6 +1715,8 @@ requirements:
       - identity.mobile.manage
       - identity.stepup.start
       - identity.stepup.complete
+      - provisioning.malls.create
+      - provisioning.malls.read
       - member.profile.read
       - member.addresses.read
       - member.addresses.manage
@@ -1769,6 +1776,7 @@ requirements:
       - order
       - payment
       - pricing
+      - provisioning
       - runtime
       - verification
     tables:
@@ -1791,6 +1799,7 @@ requirements:
       - services/commerce/src/modules/order
       - services/commerce/src/modules/payment
       - services/commerce/src/modules/pricing
+      - services/commerce/src/modules/provisioning
       - services/commerce/src/modules/runtime
       - services/commerce/src/modules/verification
     unitTests:
@@ -2746,6 +2755,7 @@ requirements:
       - organization.stores.read
       - organization.stores.manage
       - member.members.read
+      - member.invitations.read
       - member.profile.read
       - member.addresses.read
       - member.addresses.manage

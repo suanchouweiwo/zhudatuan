@@ -35,6 +35,32 @@ insert into capability.capability(id,kind,name,version,status) values
 insert into capability.operation(operation_id,capability_id,permission_code,audience) values
 {{OPERATIONCAPABILITIES}};
 
+insert into access.role(id,scope_id,name,status,version)
+select 'role-senior-administrator-v1:'||tenant.id,tenant.id,'高级管理员','active',1
+from organization.organization tenant
+where tenant.kind='tenant' and tenant.status='active'
+on conflict(id) do update
+set scope_id=excluded.scope_id,name=excluded.name,status='active',version=access.role.version+1;
+
+delete from access.rolepermission mapping
+using access.role role
+where mapping.role_id=role.id
+  and role.id='role-senior-administrator-v1:'||role.scope_id;
+
+insert into access.rolepermission(role_id,permission_id,effect)
+select distinct role.id,permission.id,'allow'
+from access.role role
+join capability.operation operation on operation.audience<>'public'
+join capability.capability capability on capability.id=operation.capability_id and capability.status='active'
+join access.permission permission on permission.code=operation.permission_code and permission.status='active'
+where role.id='role-senior-administrator-v1:'||role.scope_id
+  and permission.code not in(
+    'access.ownership.read','access.ownership.transfer','access.ownership.accept',
+    'identity.registration.reset',
+    'access.role.manage','access.scope.manage','capability.assignment.manage'
+  )
+on conflict do nothing;
+
 insert into capability.entitlement(id,scope_id,capability_id,state,quota,effective_at,expires_at,version)
 select 'platform:'||capability.id,'organization-platform-root',capability.id,'enabled',null,'1970-01-01T00:00:00Z',null,0
 from capability.capability capability
@@ -224,10 +250,11 @@ begin
     if resolved is null then
       select organization_id into resolved from access.membership where id=p_membership_id;
     end if;
-  elsif exists(select 1 from capability.operation where operation_id=p_operation and audience='member')
+  elsif (exists(select 1 from capability.operation where operation_id=p_operation and audience='member')
       or p_operation like 'cart.%' or p_operation like 'checkout.%' or p_operation in(
       'order.orders.create','order.aftersales.apply','payment.intents.create','benefit.accounts.read',
-      'notification.notifications.read','notification.preferences.manage','notification.endpoints.manage') then
+      'notification.notifications.read','notification.preferences.manage','notification.endpoints.manage'))
+      and exists(select 1 from access.membership where id=p_membership_id and client='storefront') then
     select profile.id into resolved from access.membership membership join member.profile profile on profile.id=membership.member_id where membership.id=p_membership_id;
   elsif p_operation in('order.orders.read','order.aftersales.read','support.cases.read','support.messages.read')
       and exists(select 1 from access.membership where id=p_membership_id and client='storefront') then

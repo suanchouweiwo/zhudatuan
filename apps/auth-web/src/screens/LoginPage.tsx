@@ -9,29 +9,43 @@ import { ShieldCheck, Lock, QrCode, Globe, Building2, CheckCircle2, AlertCircle,
 import { useMallContext } from '../context/MallContext';
 import { useSmsResendCountdown } from '../hooks/useSmsResendCountdown';
 import { Membership, PreAuthContext } from '../types';
+import { defaultTermsAccepted } from '../services/termsAcceptance';
 import {
   changeInitialPassword,
+  buildAccountLoginPath,
   buildCredentialLoginAction,
   requiresAuthoritativeMembershipSelection,
   resolveAdminLoginOrigin,
+  resolveH5LoginOrigin,
+  resolveMiniProgramLoginOrigin,
   resolveStorefrontLoginOrigin,
 } from '../services/auth';
 import {
   createCanonicalLoginChallenge,
   createCanonicalPasswordResetChallenge,
+  currentCanonicalStorefrontOrganization,
   loginCanonicalConsole,
   loginCanonicalConsoleWithOtp,
+  loginCanonicalStorefront,
+  loginCanonicalStorefrontEntry,
+  loginCanonicalStorefrontEntryWithOtp,
+  loginCanonicalStorefrontWithOtp,
   resetCanonicalPassword,
 } from '../services/canonicalIdentity';
 import {
   createCanonicalMember,
   createCanonicalRegistrationChallenge,
+  createCanonicalStorefrontRegistrationChallenge,
   canonicalRegistrationMobile,
   resolveCanonicalInvite,
+  resolveCanonicalStorefrontRegistration,
   type CanonicalInvitation,
+  type CanonicalStorefrontRegistration,
 } from '../services/canonicalRegistration';
 import { SMS_CODE_RESEND_SECONDS } from '../services/otpPolicy';
+import { automaticL6DisplayName, automaticRegistrationPassword } from '../services/consumerRegistration';
 import { registrationPresentation } from './registrationPresentation';
+import { runtimeConsumerFacadeOrigin } from '../services/consumerFacade';
 
 type AuthMethod = 'otp' | 'password' | 'work_weixin' | 'sso';
 
@@ -49,10 +63,23 @@ function maskMobile(value: string): string {
 export const LoginPage: React.FC = () => {
   const { currentDomain, acceptedTerms, setAcceptedTerms } = useMallContext();
   const isStorefrontEmbed = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('embed') === 'storefront';
-  const isCanonicalConsoleRequest = true;
+  const isCanonicalConsoleRequest = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('target') !== 'storefront';
+  const requestedStorefrontSurface = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('surface') : null;
+  const storefrontSurface = requestedStorefrontSurface === 'h5' || requestedStorefrontSurface === 'mini'
+    ? requestedStorefrontSurface
+    : 'web';
+  const [registrationDeepLink] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('invite')?.trim().slice(0, 255) ?? '';
+  });
+  const [storefrontRegistrationDeepLink] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('application')?.trim().slice(0, 48) ?? '';
+  });
 
   // 三段式结构沿用确认过的 3003 VI；尚未接通的高风险验证保持关闭。
   const [stage, setStage] = useState<1 | 2 | 3>(1);
+  // 消费者只走账号密码；手机号验证码保留给付款前核验，不能与登录入口混在一起。
   const [activeTab, setActiveTab] = useState<AuthMethod>('password');
   const [qrLoginChannel, setQrLoginChannel] = useState<'work_weixin' | 'wechat'>('work_weixin');
   const [ssoDomain, setSsoDomain] = useState('');
@@ -64,21 +91,21 @@ export const LoginPage: React.FC = () => {
   const [loginOtp, setLoginOtp] = useState({ code: '', challengeId: '', challengeMobile: '' });
   const { seconds: loginOtpSeconds, start: startLoginOtpCooldown, reset: resetLoginOtpCooldown } = useSmsResendCountdown();
   const [loginOtpSending, setLoginOtpSending] = useState(false);
-  const [registrationOpen, setRegistrationOpen] = useState(false);
+  const [registrationOpen, setRegistrationOpen] = useState(registrationDeepLink.length > 0 || storefrontRegistrationDeepLink.length > 0);
   const [registration, setRegistration] = useState({
     mobile: '',
     displayName: '',
-    inviteCode: '',
+    inviteCode: registrationDeepLink,
     code: '',
     challengeId: '',
     challengeMobile: '',
     password: '',
     confirmPassword: '',
   });
-  const [registrationInvite, setRegistrationInvite] = useState<CanonicalInvitation | null>(null);
-  const [registrationTermsAccepted, setRegistrationTermsAccepted] = useState(false);
+  const [registrationContext, setRegistrationContext] = useState<CanonicalInvitation | CanonicalStorefrontRegistration | null>(null);
+  const [registrationTermsAccepted, setRegistrationTermsAccepted] = useState(() => defaultTermsAccepted('invitation-unresolved'));
   const [registrationPolicyModal, setRegistrationPolicyModal] = useState<'terms' | 'privacy' | null>(null);
-  const [registrationBusy, setRegistrationBusy] = useState<'invite' | 'code' | 'submit' | null>(null);
+  const [registrationBusy, setRegistrationBusy] = useState<'context' | 'code' | 'submit' | null>(null);
   const { seconds: registrationCodeSeconds, start: startRegistrationCodeCooldown, reset: resetRegistrationCodeCooldown } = useSmsResendCountdown();
   const [registrationNotice, setRegistrationNotice] = useState('');
   const [formNotice, setFormNotice] = useState('');
@@ -86,6 +113,7 @@ export const LoginPage: React.FC = () => {
   const [resetForm, setResetForm] = useState({ mobile: '', code: '', challengeId: '', password: '', confirm: '' });
 
   // UI 视觉交互状态
+  const [isEnterpriseLogin, setIsEnterpriseLogin] = useState<boolean>(false);
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [formError, setFormError] = useState<string>('');
@@ -100,7 +128,74 @@ export const LoginPage: React.FC = () => {
   // 首次登录修改密码
   const [showForcePasswordModal, setShowForcePasswordModal] = useState<boolean>(false);
   const [newPassword, setNewPassword] = useState<string>('');
-  const registrationCopy = registrationPresentation(registrationInvite?.target);
+  const registrationCopy = registrationPresentation(registrationContext?.target,
+    registrationContext && 'governanceLevel' in registrationContext ? registrationContext.governanceLevel : undefined);
+  const isConsumerRegistration = registrationContext?.target === 'storefront';
+  const isSelfConsumerRegistration = registrationContext !== null && 'applicationSlug' in registrationContext;
+  const isQrConsumerRegistration = (registrationDeepLink.length > 0 || storefrontRegistrationDeepLink.length > 0)
+    && registrationContext?.target !== 'console';
+
+  useEffect(() => {
+    if (!registrationOpen || !isConsumerRegistration || !registrationContext?.organizationName) return;
+    const previousTitle = document.title;
+    document.title = `L6 消费者｜${registrationContext.organizationName}`;
+    return () => { document.title = previousTitle; };
+  }, [isConsumerRegistration, registrationContext?.organizationName, registrationOpen]);
+
+  useEffect(() => {
+    if (!registrationDeepLink) return;
+    let active = true;
+    setRegistrationBusy('context');
+    setFormError('');
+    void resolveCanonicalInvite(registrationDeepLink)
+      .then((invitation) => {
+        if (!active) return;
+        setRegistrationContext(invitation);
+        setRegistrationTermsAccepted(defaultTermsAccepted('invitation-resolved'));
+      setRegistrationNotice(`已进入【${invitation.organizationName}】L6 消费者通道`);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setRegistrationContext(null);
+        setRegistrationTermsAccepted(defaultTermsAccepted('invitation-unresolved'));
+        setFormError(error instanceof Error ? error.message : '邀请码验证失败');
+      })
+      .finally(() => {
+        if (active) setRegistrationBusy(null);
+      });
+    return () => { active = false; };
+  }, [registrationDeepLink]);
+
+  useEffect(() => {
+    if (!storefrontRegistrationDeepLink || registrationDeepLink) return;
+    let active = true;
+    setRegistrationBusy('context');
+    setFormError('');
+    void resolveCanonicalStorefrontRegistration(storefrontRegistrationDeepLink)
+      .then(async (storefront) => {
+        if (!active) return;
+        const activeOrganization = await currentCanonicalStorefrontOrganization().catch(() => null);
+        if (!active) return;
+        if (activeOrganization === storefront.organizationId) {
+          setRegistrationOpen(false);
+          window.location.replace(storefrontDestination('https://zhudatuan.com/'));
+          return;
+        }
+        setRegistrationContext(storefront);
+        setRegistrationTermsAccepted(defaultTermsAccepted('invitation-resolved'));
+        setRegistrationNotice(`验证本人手机号后，立即进入【${storefront.organizationName}】购物`);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setRegistrationContext(null);
+        setRegistrationTermsAccepted(defaultTermsAccepted('invitation-unresolved'));
+        setFormError(error instanceof Error ? error.message : '商城注册入口无效');
+      })
+      .finally(() => {
+        if (active) setRegistrationBusy(null);
+      });
+    return () => { active = false; };
+  }, [registrationDeepLink, storefrontRegistrationDeepLink]);
 
   const handleIdentifierChange = (val: string) => {
     setIdentifier(val);
@@ -114,10 +209,31 @@ export const LoginPage: React.FC = () => {
   };
 
   const selectAuthMethod = (method: AuthMethod) => {
+    if (!isCanonicalConsoleRequest && method === 'otp') return;
     setActiveTab(method);
     setFormError('');
     setFormNotice('');
     setFieldErrors({});
+  };
+
+  const storefrontDestination = (webDestination: string): string => {
+    if (storefrontSurface === 'web') return webDestination;
+    const consumerFacadeOrigin = runtimeConsumerFacadeOrigin();
+    if (storefrontSurface === 'h5' && consumerFacadeOrigin) return `${consumerFacadeOrigin}/`;
+    const localOrigin = import.meta.env.DEV ? 'http://127.0.0.1:3000' : undefined;
+    if (storefrontSurface === 'mini') {
+      return `${resolveMiniProgramLoginOrigin(import.meta.env.VITE_MINI_PROGRAM_ORIGIN || localOrigin, import.meta.env.DEV)}/`;
+    }
+    return `${resolveH5LoginOrigin(import.meta.env.VITE_H5_ORIGIN || localOrigin, import.meta.env.DEV)}/`;
+  };
+
+  const handleLoginModeToggle = () => {
+    if (isEnterpriseLogin) {
+      const configuredOrigin = import.meta.env.VITE_STOREFRONT_ORIGIN || (import.meta.env.DEV ? 'http://127.0.0.1:3000' : undefined);
+      window.location.assign(storefrontDestination(resolveStorefrontLoginOrigin(configuredOrigin, import.meta.env.DEV)));
+      return;
+    }
+    setIsEnterpriseLogin(true);
   };
 
   const fillDevelopmentAccount = (account: string) => {
@@ -180,8 +296,8 @@ export const LoginPage: React.FC = () => {
       return { ...current, [field]: value };
     });
     if (field === 'inviteCode') {
-      setRegistrationInvite(null);
-      setRegistrationTermsAccepted(false);
+      setRegistrationContext(null);
+      setRegistrationTermsAccepted(defaultTermsAccepted('invitation-unresolved'));
     }
     if (field === 'mobile' || field === 'inviteCode') resetRegistrationCodeCooldown();
     setFormError('');
@@ -190,8 +306,8 @@ export const LoginPage: React.FC = () => {
 
   const closeRegistration = () => {
     setRegistrationOpen(false);
-    setRegistrationInvite(null);
-    setRegistrationTermsAccepted(false);
+    if (!isSelfConsumerRegistration) setRegistrationContext(null);
+    setRegistrationTermsAccepted(defaultTermsAccepted(isSelfConsumerRegistration ? 'invitation-resolved' : 'invitation-unresolved'));
     setRegistrationPolicyModal(null);
     resetRegistrationCodeCooldown();
     setRegistrationBusy(null);
@@ -201,17 +317,17 @@ export const LoginPage: React.FC = () => {
   };
 
   const handleResolveRegistrationInvite = async () => {
-    setRegistrationBusy('invite');
+    setRegistrationBusy('context');
     setFormError('');
     setRegistrationNotice('');
     try {
       const invitation = await resolveCanonicalInvite(registration.inviteCode);
-      setRegistrationInvite(invitation);
-      setRegistrationTermsAccepted(false);
-      setRegistrationNotice(registrationPresentation(invitation.target).resolvedNotice);
+      setRegistrationContext(invitation);
+      setRegistrationTermsAccepted(defaultTermsAccepted('invitation-resolved'));
+      setRegistrationNotice(registrationPresentation(invitation.target, invitation.governanceLevel).resolvedNotice);
     } catch (error) {
-      setRegistrationInvite(null);
-      setRegistrationTermsAccepted(false);
+      setRegistrationContext(null);
+      setRegistrationTermsAccepted(defaultTermsAccepted('invitation-unresolved'));
       setFormError(error instanceof Error ? error.message : '邀请码验证失败');
     } finally {
       setRegistrationBusy(null);
@@ -219,15 +335,18 @@ export const LoginPage: React.FC = () => {
   };
 
   const handleSendRegistrationCode = async () => {
-    if (!registrationInvite) {
-      setFormError('请先验证企业邀请码');
+    if (!registrationContext) {
+      setFormError(isCanonicalConsoleRequest ? '请先验证企业邀请码' : '商城注册入口尚未就绪');
       return;
     }
     setRegistrationBusy('code');
     setFormError('');
     setRegistrationNotice('');
     try {
-      const challenge = await createCanonicalRegistrationChallenge(registration.mobile, registration.inviteCode);
+      const challenge = isSelfConsumerRegistration
+        ? await createCanonicalStorefrontRegistrationChallenge(registration.mobile,
+          (registrationContext as CanonicalStorefrontRegistration).applicationSlug)
+        : await createCanonicalRegistrationChallenge(registration.mobile, registration.inviteCode);
       const validitySeconds = Math.max(1, Math.floor((new Date(challenge.expiresAt).getTime() - Date.now()) / 1000));
       const mobile = canonicalRegistrationMobile(registration.mobile);
       setRegistration((current) => ({
@@ -237,7 +356,7 @@ export const LoginPage: React.FC = () => {
         challengeMobile: mobile,
       }));
       startRegistrationCodeCooldown(validitySeconds);
-      setRegistrationNotice(`验证码请求已提交至 ${maskMobile(registration.mobile)}。${SMS_CODE_RESEND_SECONDS} 秒后仍未收到可重新获取；多次请求请使用最后一条。`);
+      setRegistrationNotice(`验证码已发送至 ${maskMobile(registration.mobile)}。偶有运营商延迟；${SMS_CODE_RESEND_SECONDS} 秒后可重新获取，多次请求请使用最后一条。`);
     } catch (error) {
       setFormError(error instanceof Error ? error.message : '验证码发送失败');
     } finally {
@@ -247,37 +366,48 @@ export const LoginPage: React.FC = () => {
 
   const handleRegistrationSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!registrationInvite) return setFormError('请先验证企业邀请码');
+    if (!registrationContext) return setFormError(isCanonicalConsoleRequest ? '请先验证企业邀请码' : '商城注册入口尚未就绪');
     let mobile: string;
     try {
       mobile = canonicalRegistrationMobile(registration.mobile);
     } catch (error) {
       return setFormError(error instanceof Error ? error.message : '请输入有效的手机号');
     }
-    if (!registration.challengeId || registration.challengeMobile !== mobile) return setFormError('请为当前手机号重新获取验证码');
-    if (!/^\d{6}$/.test(registration.code.trim())) return setFormError('请输入 6 位短信验证码');
-    if (!registrationTermsAccepted) return setFormError('请先阅读并同意本次邀请绑定的服务协议与隐私政策');
-    if (!isStrongRegistrationPassword(registration.password)) return setFormError('密码须为 12–128 位，并同时包含大小写字母、数字和符号');
-    if (registration.password !== registration.confirmPassword) return setFormError('两次输入的密码不一致');
+    if (!isSelfConsumerRegistration && (!registration.challengeId || registration.challengeMobile !== mobile)) return setFormError('请为当前手机号重新获取验证码');
+    if (!isSelfConsumerRegistration && !/^\d{6}$/.test(registration.code.trim())) return setFormError('请输入 6 位短信验证码');
+    if (!registrationTermsAccepted) return setFormError('请先阅读并同意服务协议与隐私政策');
+    if ((!isConsumerRegistration || isSelfConsumerRegistration) && !isStrongRegistrationPassword(registration.password)) return setFormError('密码须为 12–128 位，并同时包含大小写字母、数字和符号');
+    if ((!isConsumerRegistration || isSelfConsumerRegistration) && registration.password !== registration.confirmPassword) return setFormError('两次输入的密码不一致');
     setRegistrationBusy('submit');
     setFormError('');
     try {
-      await createCanonicalMember({
+      const generatedPassword = isConsumerRegistration && !isSelfConsumerRegistration ? automaticRegistrationPassword() : registration.password;
+      const displayName = isConsumerRegistration ? automaticL6DisplayName(mobile) : registration.displayName;
+      const created = await createCanonicalMember({
         subject: registration.mobile,
-        password: registration.password,
-        displayName: registration.displayName,
-        inviteCode: registration.inviteCode,
-        challengeId: registration.challengeId,
-        code: registration.code,
+        password: generatedPassword,
+        displayName,
+        ...(isSelfConsumerRegistration
+          ? { applicationSlug: (registrationContext as CanonicalStorefrontRegistration).applicationSlug }
+          : { inviteCode: registration.inviteCode }),
+        ...(isSelfConsumerRegistration
+          ? { deferPhoneVerification: true }
+          : { challengeId: registration.challengeId, code: registration.code }),
         termsAccepted: registrationTermsAccepted,
-        termsHash: registrationInvite.termsHash,
+        termsHash: registrationContext.termsHash,
+        directLogin: isConsumerRegistration,
       });
+      if (created.target === 'storefront' && isConsumerRegistration) {
+        if (!created.redirectUrl) throw new Error('消费者登录会话未能建立，请重新获取验证码');
+        window.location.replace(storefrontDestination(created.redirectUrl));
+        return;
+      }
       setIdentifier(registration.mobile.trim());
       setPassword('');
       setRegistrationOpen(false);
       setRegistrationNotice('');
-      setRegistrationInvite(null);
-      setRegistrationTermsAccepted(false);
+      setRegistrationContext(null);
+      setRegistrationTermsAccepted(defaultTermsAccepted('invitation-unresolved'));
       resetRegistrationCodeCooldown();
       setRegistration({ mobile: '', displayName: '', inviteCode: '', code: '', challengeId: '', challengeMobile: '', password: '', confirmPassword: '' });
       setFormNotice(registrationCopy.successNotice);
@@ -348,6 +478,16 @@ export const LoginPage: React.FC = () => {
         return;
       }
 
+      const result = activeTab === 'otp'
+        ? await loginCanonicalStorefrontEntryWithOtp(identifier, loginOtp.challengeId, loginOtp.code)
+        : await loginCanonicalStorefrontEntry(identifier, password);
+      if (result.kind === 'authenticated') {
+        window.location.replace(storefrontDestination(result.redirectUrl));
+        return;
+      }
+      setPreAuthContext(result.context);
+      setStage(2);
+
     } catch (err: any) {
       setFormError(err.message || '认证失败');
     } finally {
@@ -355,7 +495,10 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const submitCredentialForm = (targetOrigin: string) => {
+  const submitCredentialForm = (
+    targetOrigin: string,
+    credential: Readonly<{ username: string; password: string }> = { username: identifier, password },
+  ) => {
     // A top-level form lets the destination host create its own __Host-
     // HttpOnly cookie. Credentials remain in the POST body and never enter the
     // URL, browser history or referrer.
@@ -364,7 +507,7 @@ export const LoginPage: React.FC = () => {
     form.action = buildCredentialLoginAction(targetOrigin);
     form.target = '_top';
     form.style.display = 'none';
-    for (const [name, value] of Object.entries({ username: identifier, password })) {
+    for (const [name, value] of Object.entries(credential)) {
       const input = document.createElement('input');
       input.type = 'hidden';
       input.name = name;
@@ -377,50 +520,15 @@ export const LoginPage: React.FC = () => {
 
   // 处理 PreAuth 上下文并路由到第2段或自动跳转
   const completeStorefrontLogin = async (membershipId: string) => {
-    // Credential discovery never creates a cookie. The final login is the only
-    // place that establishes the tracked, revocable HttpOnly device session.
-    let storefrontOrigin: string;
-    try {
-      const configuredOrigin = import.meta.env.VITE_STOREFRONT_ORIGIN || (import.meta.env.DEV ? 'http://127.0.0.1:3000' : undefined);
-      storefrontOrigin = resolveStorefrontLoginOrigin(configuredOrigin, import.meta.env.DEV);
-    } catch (error: any) {
-      setFormError(error.message || '商城登录目标配置无效');
-      return;
-    }
-
-    // When accounts.zhudatuan.com is the standalone shell, a relative fetch
-    // would set a host-only cookie on the wrong host and then loop back here.
-    // Transfer the browser to the storefront host before the final login.
-    if (isStorefrontEmbed && window.location.origin !== storefrontOrigin) {
-      setFormError('商城嵌入登录必须与商城同源，已停止提交账号凭证。');
-      return;
-    }
-
-    if (window.location.origin !== storefrontOrigin) {
-      submitCredentialForm(storefrontOrigin);
-      return;
-    }
-
-    const response = await fetch('/api/v1/auth/login', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ username: identifier, password }),
-    });
-
-    if (!response.ok) {
-      const payload = await response.json().catch(() => null);
-      throw new Error(payload?.error?.message || '登录失败，请检查账号与密码');
-    }
+    const result = preAuthContext?.loginMethod === 'otp'
+      ? await loginCanonicalStorefrontWithOtp(identifier, loginOtp.challengeId, loginOtp.code, membershipId)
+      : await loginCanonicalStorefront(identifier, password, membershipId);
 
     if (isStorefrontEmbed) {
-      // iframe 与商城同源；只通知父窗口刷新已建立的 HttpOnly 会话，不传递密码或票据。
       window.parent.postMessage({ type: 'smart-wing:storefront-login-complete', membershipId }, window.location.origin);
       return;
     }
-
-    // 商城同源登录页必须离开认证壳，进入已经建立真实会话的商城首页。
-    window.location.replace('/');
+    window.location.replace(storefrontDestination(result.redirectUrl));
   };
 
   const completeAdminLogin = () => {
@@ -576,16 +684,27 @@ export const LoginPage: React.FC = () => {
           <UserX className="w-12 h-12 text-slate-400 mx-auto mb-3" />
           <h4 className="text-base font-semibold text-slate-800 mb-1">未找到关联的企业福利计划</h4>
           <p className="text-xs text-slate-5-00 text-slate-500 mb-4 max-w-sm mx-auto">该账号当前未被录入任何企业的福利发放名单或运营后台。请联系您所在企业的 HR 或福利管理员进行绑定。</p>
-          <button
-            onClick={() => {
-              setStage(1);
-              setFormError('');
-            }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[var(--sw-brand)] bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            切换其他账号登录
-          </button>
+          <div className="flex flex-wrap justify-center gap-2">
+            {!isCanonicalConsoleRequest && (
+              <a
+                href={buildAccountLoginPath('console')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[var(--sw-brand)] hover:opacity-90 rounded-lg transition-opacity"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                进入运营后台
+              </a>
+            )}
+            <button
+              onClick={() => {
+                setStage(1);
+                setFormError('');
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[var(--sw-brand)] bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              切换其他账号登录
+            </button>
+          </div>
         </div>
       );
     }
@@ -761,7 +880,10 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className={`${isStorefrontEmbed ? 'min-h-screen bg-transparent' : 'min-h-screen bg-slate-50 flex flex-col justify-between'} overflow-x-hidden selection:bg-blue-100 selection:text-[var(--sw-brand)]`}>
+    <div
+      data-login-mode={isEnterpriseLogin ? 'enterprise' : 'consumer'}
+      className={`${isStorefrontEmbed ? 'min-h-screen bg-transparent' : `min-h-screen flex flex-col justify-between transition-colors duration-300 ${isEnterpriseLogin ? 'bg-slate-950' : 'bg-slate-50'}`} overflow-x-hidden selection:bg-blue-100 selection:text-[var(--sw-brand)]`}
+    >
       {import.meta.env.DEV && !isStorefrontEmbed && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-900 px-4 py-2 text-xs text-slate-300">
           <div className="flex items-center gap-2">
@@ -785,7 +907,7 @@ export const LoginPage: React.FC = () => {
       {/* 主布局：认证卡片叠压在蓝色品牌底板上（桌面端覆盖约 80%） */}
       <div className={isStorefrontEmbed ? 'flex min-h-screen items-center justify-center overflow-x-hidden bg-transparent p-0' : 'flex-1 flex items-center justify-center overflow-x-hidden p-4 sm:p-6 lg:p-12'}>
         <div
-          className={`relative w-full ${stage === 2 ? 'max-w-[680px]' : 'max-w-[520px]'} rounded-3xl bg-gradient-to-br from-[var(--sw-brand)] to-[var(--sw-brand-dark)] shadow-xl ${isStorefrontEmbed ? 'overflow-visible p-3' : 'overflow-hidden'}`}
+          className={`relative w-full ${stage === 2 ? 'max-w-[680px]' : 'max-w-[520px]'} rounded-3xl bg-gradient-to-br shadow-xl transition-colors duration-300 ${isEnterpriseLogin ? 'from-[var(--sw-brand-dark)] to-slate-950' : 'from-[var(--sw-brand)] to-[var(--sw-brand-dark)]'} ${isStorefrontEmbed ? 'overflow-visible p-3' : 'overflow-hidden'}`}
         >
           {isStorefrontEmbed && (
             <button
@@ -798,7 +920,7 @@ export const LoginPage: React.FC = () => {
             </button>
           )}
           {/* 蓝色品牌底板 */}
-          <div className={isStorefrontEmbed ? 'hidden' : 'min-h-[420px] p-8 text-white sm:p-12 lg:min-h-[606px] lg:pr-12'}>
+          <div className={isStorefrontEmbed || !isCanonicalConsoleRequest ? 'hidden' : 'min-h-[420px] p-8 text-white sm:p-12 lg:min-h-[606px] lg:pr-12'}>
             {/* 装饰模糊背景光晕 */}
             <div className="absolute -bottom-20 -left-20 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -829,7 +951,7 @@ export const LoginPage: React.FC = () => {
           </div>
 
           {/* 认证卡：桌面端由右向左叠压蓝色底板的 80% 区域 */}
-          <div className={isStorefrontEmbed ? 'relative z-10 w-full p-0' : `relative z-10 p-4 sm:p-6 lg:absolute lg:inset-y-6 lg:right-6 lg:flex lg:items-center lg:p-0 ${stage === 2 ? 'lg:w-[620px]' : 'lg:w-[460px]'}`}>
+          <div className={isStorefrontEmbed || !isCanonicalConsoleRequest ? 'relative z-10 w-full p-0' : `relative z-10 p-4 sm:p-6 lg:absolute lg:inset-y-6 lg:right-6 lg:flex lg:items-center lg:p-0 ${stage === 2 ? 'lg:w-[620px]' : 'lg:w-[460px]'}`}>
             <div className="w-full overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-2xl shadow-slate-900/15 transition-all duration-300">
               {/* 卡片顶部：3003 三段式身份流程 */}
               <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-white via-slate-50 to-blue-50/70 px-6 py-4 sm:px-8">
@@ -862,6 +984,17 @@ export const LoginPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  {stage === 1 && (
+                    <button
+                      type="button"
+                      onClick={handleLoginModeToggle}
+                      aria-pressed={isEnterpriseLogin}
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${isEnterpriseLogin ? 'border-[var(--sw-brand-dark)] bg-[var(--sw-brand-dark)] text-white hover:bg-slate-900' : 'border-blue-200 bg-white text-[var(--sw-brand)] hover:bg-blue-50'}`}
+                    >
+                      {isEnterpriseLogin ? <Store className="h-3.5 w-3.5" /> : <Building2 className="h-3.5 w-3.5" />}
+                      {isEnterpriseLogin ? '福利商城' : '企业管理'}
+                    </button>
+                  )}
                   <img src={`${import.meta.env.BASE_URL}brand/brand-mark.svg`} alt="" className="h-5 w-5 rounded-md" />
                   <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
                     {stage === 1 && '账号认证'}
@@ -876,12 +1009,12 @@ export const LoginPage: React.FC = () => {
                 {/* 阶段标题 */}
                 <div className="mb-6">
                   <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-                    {stage === 1 && '统一账号认证'}
+                    {stage === 1 && (isCanonicalConsoleRequest ? '统一账号认证' : '手机号登录')}
                     {stage === 2 && '选择你的工作台'}
                     {stage === 3 && '管理身份二次验证 (Step-Up)'}
                   </h2>
                   <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-                    {stage === 1 && '请选择适合您的登录方式与身份核验'}
+                    {stage === 1 && (isCanonicalConsoleRequest ? '请选择适合您的登录方式与身份核验' : '使用账号密码登录或注册；首次付款时再验证手机。')}
                     {stage === 2 && '同一账号，可在福利消费与运营管理之间自由切换。'}
                     {stage === 3 && '该高权限身份要求正式二次验证；当前服务尚未接通。'}
                   </p>
@@ -901,11 +1034,11 @@ export const LoginPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* 第一段：3003 四入口认证视觉；未接通入口不会模拟成功 */}
+                {/* 消费者仅密码登录；运营后台保留既有多种登录方式。 */}
                 {stage === 1 && (
                   <div className="flex h-[426px] flex-col gap-5">
-                    <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1 text-xs font-medium" role="tablist" aria-label="登录方式">
-                      <button
+                    <div className={`grid ${isCanonicalConsoleRequest ? (isEnterpriseLogin ? 'grid-cols-4' : 'grid-cols-2') : 'grid-cols-1'} gap-1 rounded-xl bg-slate-100 p-1 text-xs font-medium`} role="tablist" aria-label="登录方式">
+                      {isCanonicalConsoleRequest && <button
                         type="button"
                         onClick={() => selectAuthMethod('otp')}
                         className={`rounded-lg px-1 py-2 text-center transition-all ${activeTab === 'otp' ? 'bg-white font-bold text-[var(--sw-brand)] shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
@@ -913,7 +1046,7 @@ export const LoginPage: React.FC = () => {
                         aria-selected={activeTab === 'otp'}
                       >
                         手机验证码
-                      </button>
+                      </button>}
                       <button
                         type="button"
                         onClick={() => selectAuthMethod('password')}
@@ -923,28 +1056,32 @@ export const LoginPage: React.FC = () => {
                       >
                         密码登录
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => selectAuthMethod('work_weixin')}
-                        className={`rounded-lg px-1 py-2 text-center transition-all ${activeTab === 'work_weixin' ? 'bg-white font-bold text-[var(--sw-brand)] shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-                        role="tab"
-                        aria-selected={activeTab === 'work_weixin'}
-                      >
-                        {qrLoginChannel === 'wechat' ? '微信扫码' : '企微扫码'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => selectAuthMethod('sso')}
-                        className={`rounded-lg px-1 py-2 text-center transition-all ${activeTab === 'sso' ? 'bg-white font-bold text-[var(--sw-brand)] shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-                        role="tab"
-                        aria-selected={activeTab === 'sso'}
-                      >
-                        企业 SSO
-                      </button>
+                      {isEnterpriseLogin && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => selectAuthMethod('work_weixin')}
+                            className={`rounded-lg px-1 py-2 text-center transition-all ${activeTab === 'work_weixin' ? 'bg-white font-bold text-[var(--sw-brand)] shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                            role="tab"
+                            aria-selected={activeTab === 'work_weixin'}
+                          >
+                            {qrLoginChannel === 'wechat' ? '微信扫码' : '企微扫码'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => selectAuthMethod('sso')}
+                            className={`rounded-lg px-1 py-2 text-center transition-all ${activeTab === 'sso' ? 'bg-white font-bold text-[var(--sw-brand)] shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                            role="tab"
+                            aria-selected={activeTab === 'sso'}
+                          >
+                            企业 SSO
+                          </button>
+                        </>
+                      )}
                     </div>
 
                     <div id="login-method-panel" role="tabpanel" aria-live="polite">
-                      {activeTab === 'otp' && (
+                      {isCanonicalConsoleRequest && activeTab === 'otp' && (
                         <form onSubmit={handleStage1Submit} className="space-y-4">
                           <div className="space-y-1.5">
                             <label className="flex items-center gap-1 text-xs font-medium text-slate-700">
@@ -996,7 +1133,7 @@ export const LoginPage: React.FC = () => {
                             disabled={!acceptedTerms || loading}
                             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--sw-brand)] py-3 text-sm font-bold text-white disabled:bg-slate-300"
                           >
-                            {loading && <RefreshCw className="h-4 w-4 animate-spin" />}安全登录
+                            {loading && <RefreshCw className="h-4 w-4 animate-spin" />}{isCanonicalConsoleRequest ? '安全登录' : '登录并进入商城'}
                           </button>
                         </form>
                       )}
@@ -1073,7 +1210,7 @@ export const LoginPage: React.FC = () => {
                               新用户注册
                             </button>
                           </div>
-                          <p className="-mt-1 text-right text-[11px] leading-4 text-slate-400">持企业邀请码创建员工商城账号</p>
+                          <p className="-mt-1 text-right text-[11px] leading-4 text-slate-400">持商城邀请码创建消费者账号</p>
 
                           <button
                             type="submit"
@@ -1234,9 +1371,20 @@ export const LoginPage: React.FC = () => {
           <form onSubmit={handleRegistrationSubmit} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
             <div className="mb-6 flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--sw-brand)]">Member Registration</p>
-                <h3 className="mt-1 text-2xl font-bold text-slate-950">{registrationCopy.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-500">{registrationCopy.description}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--sw-brand)]">
+                  {isQrConsumerRegistration || isConsumerRegistration ? 'L6 Consumer' : 'Member Registration'}
+                </p>
+                <h3 className="mt-1 text-2xl font-bold text-slate-950">
+                  {isConsumerRegistration ? registrationContext?.organizationName : isQrConsumerRegistration ? '正在打开商城' : registrationCopy.title}
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-slate-500">
+                  {isConsumerRegistration ? `L6 消费者 · ${registrationCopy.description}` : registrationCopy.description}
+                </p>
+                {!isConsumerRegistration && registrationContext?.organizationName && (
+                  <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[var(--sw-brand)]">
+                    <Store className="h-3.5 w-3.5" />{registrationContext.organizationName}
+                  </p>
+                )}
               </div>
               <button type="button" onClick={closeRegistration} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="关闭注册">
                 <X className="h-5 w-5" />
@@ -1244,44 +1392,48 @@ export const LoginPage: React.FC = () => {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="space-y-1.5 text-xs font-medium text-slate-700">
-                姓名
-                <input
-                  value={registration.displayName}
-                  onChange={(e) => updateRegistration('displayName', e.target.value)}
-                  maxLength={60}
-                  required
-                  placeholder="请输入真实姓名"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--sw-brand)]"
-                />
-              </label>
-              <label className="space-y-1.5 text-xs font-medium text-slate-700">
-                <span className="flex items-center justify-between gap-2">
-                  企业邀请码
-                  {registrationInvite && <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600"><CheckCircle2 className="h-3 w-3" />已验证</span>}
-                </span>
-                <div className="flex gap-2">
-                  <input
-                    value={registration.inviteCode}
-                    onChange={(event) => updateRegistration('inviteCode', event.target.value)}
-                    maxLength={255}
-                    required
-                    autoComplete="off"
-                    placeholder="由企业福利管理员提供"
-                    className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono outline-none focus:ring-2 focus:ring-[var(--sw-brand)]"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleResolveRegistrationInvite}
-                    disabled={registrationBusy !== null || !registration.inviteCode.trim()}
-                    className="rounded-xl border border-blue-200 bg-blue-50 px-3 text-[11px] font-bold text-[var(--sw-brand)] disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
-                  >
-                    {registrationBusy === 'invite' ? '验证中' : '验证'}
-                  </button>
-                </div>
-              </label>
+              {!isQrConsumerRegistration && !isConsumerRegistration && (
+                <>
+                  <label className="space-y-1.5 text-xs font-medium text-slate-700">
+                    姓名
+                    <input
+                      value={registration.displayName}
+                      onChange={(e) => updateRegistration('displayName', e.target.value)}
+                      maxLength={60}
+                      required
+                      placeholder="请输入真实姓名"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--sw-brand)]"
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-xs font-medium text-slate-700">
+                    <span className="flex items-center justify-between gap-2">
+                      企业邀请码
+                      {registrationContext && <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600"><CheckCircle2 className="h-3 w-3" />已验证</span>}
+                    </span>
+                    <div className="flex gap-2">
+                      <input
+                        value={registration.inviteCode}
+                        onChange={(event) => updateRegistration('inviteCode', event.target.value)}
+                        maxLength={255}
+                        required
+                        autoComplete="off"
+                        placeholder="由商城管理员提供"
+                        className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono outline-none focus:ring-2 focus:ring-[var(--sw-brand)]"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleResolveRegistrationInvite}
+                        disabled={registrationBusy !== null || !registration.inviteCode.trim()}
+                        className="rounded-xl border border-blue-200 bg-blue-50 px-3 text-[11px] font-bold text-[var(--sw-brand)] disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
+                      >
+                        {registrationBusy === 'context' ? '验证中' : '验证'}
+                      </button>
+                    </div>
+                  </label>
+                </>
+              )}
               <label className="space-y-1.5 text-xs font-medium text-slate-700 sm:col-span-2">
-                登录手机号
+                {isSelfConsumerRegistration ? '登录手机号（付款时验证）' : '登录手机号'}
                 <input
                   value={registration.mobile}
                   onChange={(event) => updateRegistration('mobile', event.target.value)}
@@ -1289,11 +1441,11 @@ export const LoginPage: React.FC = () => {
                   required
                   inputMode="tel"
                   autoComplete="tel"
-                  placeholder="用于登录、验证与找回密码"
+                  placeholder={isSelfConsumerRegistration ? '先用于账号登录，首次付款时完成验证' : '用于登录、验证与找回密码'}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--sw-brand)]"
                 />
               </label>
-              <label className="space-y-1.5 text-xs font-medium text-slate-700 sm:col-span-2">
+              {!isSelfConsumerRegistration && <label className="space-y-1.5 text-xs font-medium text-slate-700 sm:col-span-2">
                 手机验证码
                 <div className="flex gap-2">
                   <input
@@ -1309,41 +1461,49 @@ export const LoginPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleSendRegistrationCode}
-                    disabled={registrationBusy !== null || registrationCodeSeconds > 0 || !registrationInvite || !registration.mobile.trim()}
+                    disabled={registrationBusy !== null || registrationCodeSeconds > 0 || !registrationContext || !registration.mobile.trim()}
                     className="rounded-xl border border-blue-200 bg-blue-50 px-4 text-xs font-bold text-[var(--sw-brand)] disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
                   >
                     {registrationBusy === 'code' ? '发送中…' : registrationCodeSeconds > 0 ? `${registrationCodeSeconds}s` : '获取验证码'}
                   </button>
                 </div>
-              </label>
-              <label className="space-y-1.5 text-xs font-medium text-slate-700">
-                设置密码
-                <input
-                  type="password"
-                  value={registration.password}
-                  onChange={(e) => updateRegistration('password', e.target.value)}
-                  minLength={12}
-                  maxLength={128}
-                  required
-                  autoComplete="new-password"
-                  placeholder="12位以上，含大小写、数字和符号"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--sw-brand)]"
-                />
-              </label>
-              <label className="space-y-1.5 text-xs font-medium text-slate-700">
-                确认密码
-                <input
-                  type="password"
-                  value={registration.confirmPassword}
-                  onChange={(e) => updateRegistration('confirmPassword', e.target.value)}
-                  minLength={12}
-                  maxLength={128}
-                  required
-                  autoComplete="new-password"
-                  placeholder="再次输入密码"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--sw-brand)]"
-                />
-              </label>
+              </label>}
+              {(!isQrConsumerRegistration && !isConsumerRegistration || isSelfConsumerRegistration) && (
+                <>
+                  <label className="space-y-1.5 text-xs font-medium text-slate-700">
+                    设置密码
+                    <input
+                      type="password"
+                      value={registration.password}
+                      onChange={(e) => updateRegistration('password', e.target.value)}
+                      minLength={12}
+                      maxLength={128}
+                      required
+                      autoComplete="new-password"
+                      placeholder="12位以上，含大小写、数字和符号"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--sw-brand)]"
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-xs font-medium text-slate-700">
+                    确认密码
+                    <input
+                      type="password"
+                      value={registration.confirmPassword}
+                      onChange={(e) => updateRegistration('confirmPassword', e.target.value)}
+                      minLength={12}
+                      maxLength={128}
+                      required
+                      autoComplete="new-password"
+                      placeholder="再次输入密码"
+                      aria-invalid={registration.confirmPassword.length > 0 && registration.password !== registration.confirmPassword}
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--sw-brand)]"
+                    />
+                    {registration.confirmPassword.length > 0
+                      && registration.password !== registration.confirmPassword
+                      ? <span role="alert" className="text-xs text-rose-500">两次输入的密码不一致</span> : null}
+                  </label>
+                </>
+              )}
             </div>
 
             {registrationNotice && <p className="mt-4 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700">{registrationNotice}</p>}
@@ -1353,20 +1513,20 @@ export const LoginPage: React.FC = () => {
                 type="checkbox"
                 checked={registrationTermsAccepted}
                 onChange={(event) => setRegistrationTermsAccepted(event.target.checked)}
-                disabled={!registrationInvite}
+                disabled={!registrationContext}
                 className="mt-1 h-4 w-4 rounded border-slate-300 accent-[var(--sw-brand)] disabled:cursor-not-allowed"
               />
               <span>
                 我已阅读并同意
-                <button type="button" disabled={!registrationInvite} onClick={() => setRegistrationPolicyModal('terms')} className="text-[var(--sw-brand)] hover:underline disabled:text-slate-400">《用户服务协议》</button>
+                <button type="button" disabled={!registrationContext} onClick={() => setRegistrationPolicyModal('terms')} className="text-[var(--sw-brand)] hover:underline disabled:text-slate-400">《用户服务协议》</button>
                 和
-                <button type="button" disabled={!registrationInvite} onClick={() => setRegistrationPolicyModal('privacy')} className="text-[var(--sw-brand)] hover:underline disabled:text-slate-400">《隐私保护政策》</button>
+                <button type="button" disabled={!registrationContext} onClick={() => setRegistrationPolicyModal('privacy')} className="text-[var(--sw-brand)] hover:underline disabled:text-slate-400">《隐私保护政策》</button>
                 ，并确认使用本人手机号注册。
               </span>
             </label>
             <button
               type="submit"
-              disabled={registrationBusy !== null || !registrationInvite || !registration.challengeId || !registrationTermsAccepted}
+              disabled={registrationBusy !== null || !registrationContext || (!isSelfConsumerRegistration && !registration.challengeId) || !registrationTermsAccepted}
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--sw-brand)] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-500/15 disabled:bg-slate-300"
             >
               {registrationBusy === 'submit' ? <RefreshCw className="h-4 w-4 animate-spin" /> : <UserCheck className="h-4 w-4" />}
@@ -1377,23 +1537,23 @@ export const LoginPage: React.FC = () => {
         </div>
       )}
 
-      {registrationPolicyModal && registrationInvite && (
+      {registrationPolicyModal && registrationContext && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
           <div className="flex max-h-[80vh] w-full max-w-lg flex-col rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2 text-base font-bold text-slate-900">
                 <FileText className="h-5 w-5 text-[var(--sw-brand)]" />
-                {registrationPolicyModal === 'terms' ? registrationInvite.termsTitle : registrationInvite.privacyTitle}
+                {registrationPolicyModal === 'terms' ? registrationContext.termsTitle : registrationContext.privacyTitle}
               </div>
               <button type="button" onClick={() => setRegistrationPolicyModal(null)} className="rounded-lg p-1 text-slate-400 hover:text-slate-600" aria-label="关闭注册条款">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto whitespace-pre-wrap pr-2 text-xs leading-6 text-slate-600">
-              {registrationPolicyModal === 'terms' ? registrationInvite.termsBody : registrationInvite.privacyBody}
+              {registrationPolicyModal === 'terms' ? registrationContext.termsBody : registrationContext.privacyBody}
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 text-[10px] text-slate-400">
-              <span>版本 {registrationInvite.termsHash.slice(0, 12)}…</span>
+              <span>版本 {registrationContext.termsHash.slice(0, 12)}…</span>
               <button type="button" onClick={() => setRegistrationPolicyModal(null)} className="rounded-xl bg-[var(--sw-brand)] px-5 py-2 text-xs font-semibold text-white">关闭</button>
             </div>
           </div>

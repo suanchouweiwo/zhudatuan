@@ -1,5 +1,5 @@
 import { Button } from '@shop/design';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useConsoleContext } from '../../entity/session/ConsoleContext';
@@ -9,6 +9,7 @@ import { formatDate } from '../../shared/ui/Format';
 import { pageCursor } from '../../shared/url/PageCursor';
 import { scopePath } from '../../shared/url/ScopePath';
 import { MemberInvitationDialog } from '../member/MemberInvitationDialog';
+import { memberInvitationAvailable } from '../member/MemberInvitationCommand';
 import { memberKey, readMembers } from '../member/MemberQuery';
 import { MemberRegistrationResetDialog } from '../member/MemberRegistrationResetDialog';
 import type { Member } from '../member/MemberSchema';
@@ -42,11 +43,13 @@ export function MemberAccessWorkspace({ primary }: { readonly primary: MemberAcc
     queryKey: accessKey(context, accessCursor),
     queryFn: ({ signal }) => readAccess(context, accessCursor, signal),
     enabled: canReadAccess,
+    placeholderData: keepPreviousData,
   });
   const memberQuery = useQuery({
     queryKey: memberKey(context, memberCursor),
     queryFn: ({ signal }) => readMembers(context, memberCursor, signal),
     enabled: canReadMembers,
+    placeholderData: keepPreviousData,
   });
   const accessItems = accessQuery.data?.items ?? [];
   const memberItems = memberQuery.data?.items ?? [];
@@ -57,9 +60,10 @@ export function MemberAccessWorkspace({ primary }: { readonly primary: MemberAcc
   const selected = rows.find((row) => row.id === activeSelectedId);
   const primaryData = primary === 'access' ? accessQuery.data : memberQuery.data;
   const primaryPending = primary === 'access' ? accessQuery.isPending : memberQuery.isPending;
+  const primaryFetching = primary === 'access' ? accessQuery.isFetching : memberQuery.isFetching;
   const primaryError = safeQueryError(primary === 'access' ? accessQuery.error : memberQuery.error);
   const secondaryError = safeQueryError(primary === 'access' ? memberQuery.error : accessQuery.error);
-  const invitationAvailable = context.session.permissions.includes('identity.invitation.manage') && context.session.capabilities.includes('identity.invitations.create') && context.session.csrf !== undefined;
+  const invitationEnabled = memberInvitationAvailable(context);
   const resetAvailable = context.session.permissions.includes('identity.registration.reset') && context.session.capabilities.includes('identity.members.reset') && context.session.csrf !== undefined;
   const roleCount = useMemo(() => new Set(rows.flatMap((row) => row.access?.roles.map((role) => role.role) ?? [])).size, [rows]);
   const activeCount = rows.filter((row) => rowStatus(row) === 'active').length;
@@ -90,7 +94,7 @@ export function MemberAccessWorkspace({ primary }: { readonly primary: MemberAcc
                 成员管理与邀请码
               </Button>
             ) : null}
-            {invitationAvailable ? (
+            {invitationEnabled ? (
               <Button className="memberaccessprimary" tone="primary" onPress={() => setInvitationOpen(true)}>
                 生成管理员邀请码
               </Button>
@@ -121,7 +125,7 @@ export function MemberAccessWorkspace({ primary }: { readonly primary: MemberAcc
             )}
 
             <div className="memberaccesslayout">
-              <section className="memberaccessroster" role="table" aria-label="成员管理">
+              <section className="memberaccessroster" role="table" aria-label="成员管理" aria-busy={primaryFetching}>
                 <div className="memberaccesssearch">
                   <label htmlFor="memberaccessfilter">搜索成员、员工号或角色</label>
                   <input id="memberaccessfilter" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="搜索姓名、账号或角色" />
@@ -158,12 +162,12 @@ export function MemberAccessWorkspace({ primary }: { readonly primary: MemberAcc
                   <span>本页 {primaryData.count} 条</span>
                   <Button
                     size="compact"
-                    isDisabled={nextCursor === undefined}
+                    isDisabled={nextCursor === undefined || primaryFetching}
                     onPress={() => {
-                      if (nextCursor !== undefined) setSearch(pageCursor(search, nextCursor));
+                      if (nextCursor !== undefined) setSearch(pageCursor(search, nextCursor), { preventScrollReset: true });
                     }}
                   >
-                    下一页
+                    {primaryFetching ? '加载中…' : '下一页'}
                   </Button>
                 </footer>
               </section>
@@ -223,6 +227,7 @@ function MemberDetail({ row, context, resetAvailable, onReset }: { readonly row:
           <Fact label="档案状态" value={row.member?.status ?? '未加载'} />
           <Fact label="成员状态" value={row.member?.membership_status ?? row.access?.status ?? '未知'} />
           <Fact label="授权关系" value={row.access?.status ?? '未加载'} />
+          <Fact label="治理邀请人" value={row.member?.governance_parent_name ?? (isOwner(row) ? '治理根节点' : '未记录')} />
           <Fact label="加入时间" value={formatDate(row.member?.joined_at ?? null)} />
         </section>
 
@@ -292,8 +297,7 @@ function mergeRows(members: readonly Member[], access: readonly AccessMembership
   const memberById = new Map(members.map((member) => [member.membership_id, member]));
   const accessById = new Map(access.map((membership) => [membership.id, membership]));
   const primaryIds = primary === 'members' ? members.map((member) => member.membership_id) : access.map((membership) => membership.id);
-  const secondaryIds = primary === 'members' ? access.map((membership) => membership.id) : members.map((member) => member.membership_id);
-  return [...new Set([...primaryIds, ...secondaryIds])].map((id) => {
+  return [...new Set(primaryIds)].map((id) => {
     const member = memberById.get(id);
     const membership = accessById.get(id);
     return { id, ...(member === undefined ? {} : { member }), ...(membership === undefined ? {} : { access: membership }) };

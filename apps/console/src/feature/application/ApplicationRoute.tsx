@@ -13,6 +13,26 @@ import type { Application } from './ApplicationSchema';
 import { applicationScopePresentation, type CommerceWorkspaceMode } from './ApplicationScope';
 import { ApplicationTable } from './ApplicationTable';
 import { CommerceSolutionCenter, commerceSolutionName, readCommerceSolution, type CommerceSolutionId } from './CommerceSolutionCenter';
+import {
+  canCreateMall,
+  completeMallCreateStepup,
+  createMall,
+  isMallMobileMissing,
+  isMallStepupRequired,
+  mallCreationError,
+  mallCreationRequiresStepup,
+  mallMobileEnrollmentRequired,
+  mallEnterpriseScopes,
+  mallProvisioningScope,
+  newMallCreateAttempt,
+  startMallCreateStepup,
+  type CreatedMall,
+  type MallCreateAttempt,
+  type MallCreateDraft,
+  type MallStepupChallenge,
+} from './MallCreateCommand';
+import { MallCreateDialog, type MallCreatePhase } from './MallCreateDialog';
+import { appConfig } from '../../shared/config/AppConfig';
 import './application-workspace.css';
 import './application-table.css';
 import './application-dialogs.css';
@@ -37,7 +57,18 @@ export function Component() {
   const [solutionOpen, setSolutionOpen] = useState(false);
   const [command, setCommand] = useState<ApplicationDialogState>();
   const [commandNotice, setCommandNotice] = useState<string>();
+  const [mallCreateOpen, setMallCreateOpen] = useState(false);
+  const [mallCreatePhase, setMallCreatePhase] = useState<MallCreatePhase>('form');
+  const [mallCreateError, setMallCreateError] = useState<string>();
+  const [mallCreateAttempt, setMallCreateAttempt] = useState<MallCreateAttempt>();
+  const [mallCreateChallenge, setMallCreateChallenge] = useState<MallStepupChallenge>();
+  const [mallCreateResult, setMallCreateResult] = useState<CreatedMall>();
+  const [mallStepupCompleted, setMallStepupCompleted] = useState(false);
+  const [mallMobileEnrollment, setMallMobileEnrollment] = useState(false);
   const presentation = applicationScopePresentation(context.scope.kind);
+  const provisioningScope = mallProvisioningScope(context);
+  const enterpriseScopes = mallEnterpriseScopes(context);
+  const mallCreateAvailable = canCreateMall(context, provisioningScope);
   const cursor = search.get('cursor') ?? undefined;
   const query = useQuery({
     queryKey: applicationKey(context, cursor),
@@ -58,9 +89,13 @@ export function Component() {
   const selectedSolution = readSolution(search);
   const q = (search.get('q') ?? '').trim().toLowerCase();
   const selectedId = search.get('selected') ?? undefined;
-  const selected = data?.items.find((record) => record.id === selectedId);
-  const rows = useMemo(() => (data?.items ?? []).filter((record) => matchesView(record, view) && (q === '' || searchable(record).includes(q))), [data?.items, q, view]);
-  const summary = useMemo(() => applicationSummary(data?.items ?? []), [data?.items]);
+  const records = useMemo(() => presentation.mode === 'management'
+    ? (data?.items ?? []).filter((record) => record.mall_id !== null && record.mall_id !== undefined)
+    : (data?.items ?? []), [data?.items, presentation.mode]);
+  const selected = records.find((record) => record.id === selectedId);
+  const rows = useMemo(() => records.filter((record) => matchesView(record, view)
+    && (q === '' || searchable(record).includes(q))), [q, records, view]);
+  const summary = useMemo(() => applicationSummary(records), [records]);
   const flow = commerceFlow(presentation.mode);
 
   const updateSearch = useCallback(
@@ -124,6 +159,124 @@ export function Component() {
     },
     [context, queryClient, search, setSearch]
   );
+
+  const closeMallCreate = () => {
+    if (mallCreatePhase === 'starting' || mallCreatePhase === 'verifying' || mallCreatePhase === 'creating') return;
+    setMallCreateOpen(false);
+    setMallCreatePhase('form');
+    setMallCreateError(undefined);
+    setMallCreateAttempt(undefined);
+    setMallCreateChallenge(undefined);
+    setMallCreateResult(undefined);
+    setMallStepupCompleted(false);
+    setMallMobileEnrollment(false);
+  };
+
+  const openMallCreate = () => {
+    closeRecord();
+    setCommand(undefined);
+    setSolutionOpen(false);
+    setFlowOpen(false);
+    setMallCreateError(undefined);
+    setMallCreatePhase('form');
+    setMallMobileEnrollment(mallMobileEnrollmentRequired(context));
+    setMallCreateOpen(true);
+  };
+
+  const openPrimaryAction = () => {
+    if (presentation.mode === 'management') {
+      openMallCreate();
+      return;
+    }
+    closeRecord();
+    setCommand(undefined);
+    setSolutionOpen(false);
+    setFlowOpen(true);
+  };
+
+  const requestMallStepup = async (attempt: MallCreateAttempt) => {
+    if (provisioningScope === undefined) {
+      setMallCreateError(mallCreationError(new Error('MALL_CREATE_NOT_AVAILABLE')));
+      setMallCreatePhase('form');
+      return;
+    }
+    setMallCreatePhase('starting');
+    try {
+      const challenge = await startMallCreateStepup(context, provisioningScope);
+      setMallCreateAttempt(attempt);
+      setMallCreateChallenge(challenge);
+      setMallCreatePhase('verification');
+    } catch (cause) {
+      if (isMallMobileMissing(cause)) {
+        setMallCreateError(undefined);
+        setMallCreatePhase('form');
+        setMallMobileEnrollment(true);
+        return;
+      }
+      setMallCreateError(mallCreationError(cause));
+      setMallCreatePhase('form');
+    }
+  };
+
+  const provisionMall = async (attempt: MallCreateAttempt) => {
+    if (provisioningScope === undefined) {
+      setMallCreateError(mallCreationError(new Error('MALL_CREATE_NOT_AVAILABLE')));
+      setMallCreatePhase('form');
+      return;
+    }
+    setMallCreatePhase('creating');
+    try {
+      const result = await createMall(context, provisioningScope, attempt);
+      setMallCreateResult(result);
+      setMallCreateError(undefined);
+      setMallCreatePhase('success');
+      await queryClient.invalidateQueries({ queryKey: applicationRootKey(context) });
+    } catch (cause) {
+      if (isMallStepupRequired(cause)) {
+        setMallStepupCompleted(false);
+        await requestMallStepup(attempt);
+        return;
+      }
+      setMallCreateError(mallCreationError(cause));
+      setMallCreatePhase('form');
+    }
+  };
+
+  const beginMallCreate = async (draft: MallCreateDraft) => {
+    if (!mallCreateAvailable || provisioningScope === undefined) {
+      setMallCreateError(mallCreationError(new Error('MALL_CREATE_NOT_AVAILABLE')));
+      return;
+    }
+    setMallCreateError(undefined);
+    const attempt = sameMallDraft(mallCreateAttempt, draft) ? mallCreateAttempt : newMallCreateAttempt(draft);
+    setMallCreateAttempt(attempt);
+    if (mallMobileEnrollmentRequired(context)) {
+      setMallCreatePhase('form');
+      setMallMobileEnrollment(true);
+      return;
+    }
+    if (mallCreationRequiresStepup(context) && !mallStepupCompleted) {
+      await requestMallStepup(attempt);
+      return;
+    }
+    await provisionMall(attempt);
+  };
+
+  const verifyAndCreateMall = async (code: string) => {
+    if (provisioningScope === undefined || mallCreateChallenge === undefined || mallCreateAttempt === undefined) return;
+    setMallCreateError(undefined);
+    setMallCreatePhase('verifying');
+    try {
+      await completeMallCreateStepup(context, provisioningScope, mallCreateChallenge.id, code);
+      setMallStepupCompleted(true);
+      setMallCreateChallenge(undefined);
+      await provisionMall(mallCreateAttempt);
+    } catch (cause) {
+      setMallCreateError(mallCreationError(cause));
+      setMallCreatePhase('verification');
+    }
+  };
+
   const canCreate = applicationCommandAvailable(context, 'experience.applications.create');
   const canUpdate = applicationCommandAvailable(context, 'experience.applications.update');
   const canCopy = applicationCommandAvailable(context, 'experience.applications.copy');
@@ -168,25 +321,17 @@ export function Component() {
             >
               建店方案（3 套）
             </Button>
-            <Button
-              onPress={() => {
-                void query.refetch();
-              }}
-            >
-              刷新数据
+            <Button tone="primary" onPress={openMallCreate}>
+              创建商城
             </Button>
-            <Button tone="primary" isDisabled={!canCreate} onPress={() => openCommand({ kind: 'create' })}>
-              新建应用
-            </Button>
-            <Button
-              onPress={() => {
-                closeRecord();
-                setSolutionOpen(false);
-                setFlowOpen(true);
-              }}
-            >
-              {presentation.primaryAction}
-            </Button>
+            {presentation.mode === 'management' ? null : (
+              <Button tone="primary" isDisabled={!canCreate} onPress={() => openCommand({ kind: 'create' })}>
+                新建应用
+              </Button>
+            )}
+            {presentation.mode === 'management'
+              ? null
+              : <Button onPress={openPrimaryAction}>{presentation.primaryAction}</Button>}
           </>
         }
       >
@@ -220,7 +365,7 @@ export function Component() {
           <section className="commerceboundarybanner" role="note">
             <span aria-hidden="true">!</span>
             <div>
-              <strong>{presentation.mode === 'management' ? '建店提交等待 mall.bootstrap' : '高风险写操作继续关闭'}</strong>
+              <strong>{presentation.mode === 'management' ? '商城创建发动机已接通' : '高风险写操作继续关闭'}</strong>
               <p>{boundaryMessage(presentation.mode)}</p>
             </div>
             <button type="button" onClick={() => setFlowOpen(true)}>
@@ -248,8 +393,8 @@ export function Component() {
             </nav>
             <div className="commercefilterbar">
               <div>
-                <strong id="commerceboardtitle">商城应用清单</strong>
-                <span>应用、绑定、草稿、校验与发布状态来自同一权威读模型</span>
+                <strong id="commerceboardtitle">{presentation.mode === 'management' ? '商城清单' : '商城应用清单'}</strong>
+                <span>商城身份、应用、商品池、草稿与发布状态来自同一权威读模型</span>
               </div>
               <label className="commercesearch">
                 <span className="sr-only">搜索商城应用</span>
@@ -257,15 +402,15 @@ export function Component() {
               </label>
             </div>
             <p className="commercefiltermeta">
-              当前页筛选 · 显示 {rows.length} / {data?.items.length ?? 0} 条 · 不推断未返回的商城总量
+              当前页筛选 · 显示 {rows.length} / {records.length} 条 · 不推断未返回的商城总量
             </p>
-            {data !== undefined && data.items.length === 0 ? (
+            {data !== undefined && records.length === 0 ? (
               <section className="commerceempty" role="status">
-                <strong>当前范围暂无商城应用</strong>
-                <p>{presentation.mode === 'management' ? '可先查看六步建店流程；待 mall.bootstrap 补齐后再正式创建。' : '切换数据范围或刷新后再查看。'}</p>
+                <strong>{presentation.mode === 'management' ? '当前范围暂无商城' : '当前范围暂无商城应用'}</strong>
+                <p>{presentation.mode === 'management' ? '点击“创建商城”，即可建立第一家独立商城。' : '切换数据范围或刷新后再查看。'}</p>
               </section>
             ) : null}
-            {data !== undefined && data.items.length > 0 && rows.length === 0 ? (
+            {data !== undefined && records.length > 0 && rows.length === 0 ? (
               <section className="commerceempty" role="status">
                 <strong>当前页没有匹配记录</strong>
                 <p>调整状态视图或搜索词即可恢复列表。</p>
@@ -276,7 +421,7 @@ export function Component() {
             ) : null}
             {rows.length > 0 ? <ApplicationTable rows={rows} mode={presentation.mode} canEdit={canUpdate} canCopy={canCopy} onOpen={openRecord} onEdit={openEdit} onCopy={openCopy} onDisable={openDisable} /> : null}
             <footer className="commercepagination">
-              <span>服务端返回 {data?.count ?? 0} 条 · 游标分页</span>
+              <span>当前页 {records.length} 家商城 · 游标分页</span>
               <Button
                 onPress={() => {
                   if (data?.nextCursor !== undefined) setSearch(pageCursor(search, data.nextCursor));
@@ -294,6 +439,13 @@ export function Component() {
       {command?.kind === 'edit' ? <ApplicationEditDialog context={context} record={command.record} onClose={closeCommand} onSuccess={completeCommand} /> : null}
       {command?.kind === 'copy' ? <ApplicationCopyDialog context={context} record={command.record} onClose={closeCommand} onSuccess={completeCommand} /> : null}
       {command?.kind === 'disable' ? <ApplicationDisableDialog context={context} record={command.record} onClose={closeCommand} onSuccess={completeCommand} /> : null}
+      {mallCreateOpen ? <MallCreateDialog open phase={mallCreatePhase} enterprises={enterpriseScopes}
+        preferredEnterpriseId={context.scope.kind === 'enterprise' ? context.scope.id : enterpriseScopes[0]?.id}
+        available={mallCreateAvailable} challengeExpiresAt={mallCreateChallenge?.expires_at}
+        error={mallCreateError} result={mallCreateResult} context={context} mobileEnrollment={mallMobileEnrollment}
+        onSubmit={(draft) => { void beginMallCreate(draft); }} onVerify={(code) => { void verifyAndCreateMall(code); }}
+        onRelogin={() => window.location.assign(`${appConfig.authBaseUrl}/login?client=console`)}
+        onClose={closeMallCreate} /> : null}
       <CommerceFlowPreview open={flowOpen} presentation={presentation} onClose={() => setFlowOpen(false)} />
       <CommerceSolutionCenter
         open={solutionOpen}
@@ -330,9 +482,17 @@ function searchable(row: Application): string {
 }
 
 function boundaryMessage(mode: CommerceWorkspaceMode): string {
-  if (mode === 'management') return '服务端需原子建立商城、组织关系、商城应用、初始商品池和开店草稿；当前预览绝不分步写入。';
+  if (mode === 'management') return '平台一次建立商城身份、组织关系、独立商品池、商城应用和开店草稿；失败不会留下半成品。';
   if (mode === 'design') return '保存、校验、预览、发布与恢复需完整 expectedVersion / proof 旅程；当前页面只读取权威状态。';
   return '平台可查看准入与异常，但正式审批必须进入系统治理并与商户权限隔离。';
+}
+
+function sameMallDraft(attempt: MallCreateAttempt | undefined, draft: MallCreateDraft): attempt is MallCreateAttempt {
+  return attempt !== undefined
+    && attempt.enterpriseId === draft.enterpriseId.trim()
+    && attempt.name === draft.name.trim()
+    && attempt.code === draft.code.trim()
+    && attempt.publicSlug === draft.publicSlug.trim();
 }
 
 function clearFilters(search: URLSearchParams, setSearch: ReturnType<typeof useSearchParams>[1]) {

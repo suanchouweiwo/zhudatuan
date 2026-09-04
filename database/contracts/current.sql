@@ -30,6 +30,8 @@ insert into runtime.operation(id,owner,method,path,contract_version) values
   ('identity.wechat.session','identity','POST','/api/v1/identity/wechat/sessions','1.0.0'),
   ('identity.wechat.bind','identity','POST','/api/v1/identity/wechat/bindings','1.0.0'),
   ('organization.layers.read','organization','GET','/api/v1/organizations/layers','1.0.0'),
+  ('provisioning.malls.create','provisioning','POST','/api/v1/provisioning/malls','1.0.0'),
+  ('provisioning.malls.read','provisioning','GET','/api/v1/provisioning/malls/{mallid}','1.0.0'),
   ('access.center.read','access','GET','/api/v1/access/center','1.0.0'),
   ('access.roles.manage','access','PUT','/api/v1/access/roles/{roleid}','1.0.0'),
   ('access.scopes.manage','access','PUT','/api/v1/access/memberships/{membershipid}/scopes','1.0.0'),
@@ -47,6 +49,7 @@ insert into runtime.operation(id,owner,method,path,contract_version) values
   ('organization.stores.read','partner','GET','/api/v1/organizations/stores','1.0.0'),
   ('organization.stores.manage','partner','PUT','/api/v1/organizations/stores/{storeid}','1.0.0'),
   ('member.members.read','member','GET','/api/v1/members','1.0.0'),
+  ('member.invitations.read','member','GET','/api/v1/member/invitations','1.0.0'),
   ('member.profile.read','member','GET','/api/v1/members/me','1.0.0'),
   ('member.addresses.read','member','GET','/api/v1/members/me/addresses','1.0.0'),
   ('member.addresses.manage','member','PUT','/api/v1/members/me/addresses/{addressid}','1.0.0'),
@@ -434,6 +437,7 @@ insert into access.permission(id,code,risk,status) values
   ('permission:9266806a4193998d7972daf7','order.export','critical','active'),
   ('permission:8fcf25d4bf32df4be57fd284','order.read','low','active'),
   ('permission:09a64425a471eccb861e30c6','order.reminder.create','low','active'),
+  ('permission:326a6cd0a1184e734fc3d2d6','organization.layer.manage','critical','active'),
   ('permission:112c1fd0b8e53acf556987cf','organization.layer.read','low','active'),
   ('permission:a8ad05622f07c6a9b3d5a30a','partner.manage','high','active'),
   ('permission:607796d42d71519b286a6786','partner.read','low','active'),
@@ -548,6 +552,8 @@ insert into capability.capability(id,kind,name,version,status) values
   ('identity.wechat.session','operation','identity.wechat.session',1,'active'),
   ('identity.wechat.bind','operation','identity.wechat.bind',1,'active'),
   ('organization.layers.read','operation','organization.layers.read',1,'active'),
+  ('provisioning.malls.create','operation','provisioning.malls.create',1,'active'),
+  ('provisioning.malls.read','operation','provisioning.malls.read',1,'active'),
   ('access.center.read','operation','access.center.read',1,'active'),
   ('access.roles.manage','operation','access.roles.manage',1,'active'),
   ('access.scopes.manage','operation','access.scopes.manage',1,'active'),
@@ -565,6 +571,7 @@ insert into capability.capability(id,kind,name,version,status) values
   ('organization.stores.read','operation','organization.stores.read',1,'active'),
   ('organization.stores.manage','operation','organization.stores.manage',1,'active'),
   ('member.members.read','operation','member.members.read',1,'active'),
+  ('member.invitations.read','operation','member.invitations.read',1,'active'),
   ('member.profile.read','operation','member.profile.read',1,'active'),
   ('member.addresses.read','operation','member.addresses.read',1,'active'),
   ('member.addresses.manage','operation','member.addresses.manage',1,'active'),
@@ -800,6 +807,8 @@ insert into capability.operation(operation_id,capability_id,permission_code,audi
   ('identity.wechat.session','identity.wechat.session',null,'public'),
   ('identity.wechat.bind','identity.wechat.bind','identity.credential.manage','member'),
   ('organization.layers.read','organization.layers.read','organization.layer.read','operator'),
+  ('provisioning.malls.create','provisioning.malls.create','organization.layer.manage','operator'),
+  ('provisioning.malls.read','provisioning.malls.read','organization.layer.read','operator'),
   ('access.center.read','access.center.read','access.center.read','operator'),
   ('access.roles.manage','access.roles.manage','access.role.manage','operator'),
   ('access.scopes.manage','access.scopes.manage','access.scope.manage','operator'),
@@ -817,6 +826,7 @@ insert into capability.operation(operation_id,capability_id,permission_code,audi
   ('organization.stores.read','organization.stores.read','partner.read','operator'),
   ('organization.stores.manage','organization.stores.manage','partner.manage','operator'),
   ('member.members.read','member.members.read','member.read','operator'),
+  ('member.invitations.read','member.invitations.read','identity.invitation.manage','operator'),
   ('member.profile.read','member.profile.read','member.profile.read','member'),
   ('member.addresses.read','member.addresses.read','member.address.read','member'),
   ('member.addresses.manage','member.addresses.manage','member.address.manage','member'),
@@ -1024,6 +1034,32 @@ insert into capability.operation(operation_id,capability_id,permission_code,audi
   ('channel.operations.replay','channel.operations.replay','channel.operation.replay','operator'),
   ('extension.installations.read','extension.installations.read','extension.installation.read','operator');
 
+insert into access.role(id,scope_id,name,status,version)
+select 'role-senior-administrator-v1:'||tenant.id,tenant.id,'高级管理员','active',1
+from organization.organization tenant
+where tenant.kind='tenant' and tenant.status='active'
+on conflict(id) do update
+set scope_id=excluded.scope_id,name=excluded.name,status='active',version=access.role.version+1;
+
+delete from access.rolepermission mapping
+using access.role role
+where mapping.role_id=role.id
+  and role.id='role-senior-administrator-v1:'||role.scope_id;
+
+insert into access.rolepermission(role_id,permission_id,effect)
+select distinct role.id,permission.id,'allow'
+from access.role role
+join capability.operation operation on operation.audience<>'public'
+join capability.capability capability on capability.id=operation.capability_id and capability.status='active'
+join access.permission permission on permission.code=operation.permission_code and permission.status='active'
+where role.id='role-senior-administrator-v1:'||role.scope_id
+  and permission.code not in(
+    'access.ownership.read','access.ownership.transfer','access.ownership.accept',
+    'identity.registration.reset',
+    'access.role.manage','access.scope.manage','capability.assignment.manage'
+  )
+on conflict do nothing;
+
 insert into capability.entitlement(id,scope_id,capability_id,state,quota,effective_at,expires_at,version)
 select 'platform:'||capability.id,'organization-platform-root',capability.id,'enabled',null,'1970-01-01T00:00:00Z',null,0
 from capability.capability capability
@@ -1213,10 +1249,11 @@ begin
     if resolved is null then
       select organization_id into resolved from access.membership where id=p_membership_id;
     end if;
-  elsif exists(select 1 from capability.operation where operation_id=p_operation and audience='member')
+  elsif (exists(select 1 from capability.operation where operation_id=p_operation and audience='member')
       or p_operation like 'cart.%' or p_operation like 'checkout.%' or p_operation in(
       'order.orders.create','order.aftersales.apply','payment.intents.create','benefit.accounts.read',
-      'notification.notifications.read','notification.preferences.manage','notification.endpoints.manage') then
+      'notification.notifications.read','notification.preferences.manage','notification.endpoints.manage'))
+      and exists(select 1 from access.membership where id=p_membership_id and client='storefront') then
     select profile.id into resolved from access.membership membership join member.profile profile on profile.id=membership.member_id where membership.id=p_membership_id;
   elsif p_operation in('order.orders.read','order.aftersales.read','support.cases.read','support.messages.read')
       and exists(select 1 from access.membership where id=p_membership_id and client='storefront') then
@@ -1452,6 +1489,6 @@ returns jsonb language sql stable security definer set search_path=channel,pg_te
   where statement.provider='private' and statement.period_start=(p_period->>'start')::date and statement.period_end=(p_period->>'end')::date
 $function$;
 
-insert into runtime.schemaversion(version,checksum) values('20260821032000','6017294195c767bdd1cdc1df37703ab7bdb0ff4749324b67970162bb43b150c7');
+insert into runtime.schemaversion(version,checksum) values('20260821032000','a8a514c9238d93c2e79e541036a4565a318cd693457775a58902fb0e5d5d4615');
 
 commit;

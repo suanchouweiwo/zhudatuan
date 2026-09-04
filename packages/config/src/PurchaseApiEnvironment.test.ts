@@ -3,6 +3,7 @@ import {
   PURCHASE_API_ENVIRONMENT_KEYS,
   purchaseApiAllowedOrigins,
   purchaseApiEnvironment,
+  purchasePaymentProviderEnabled,
   purchaseApiPort,
 } from './PurchaseApiEnvironment';
 
@@ -16,11 +17,15 @@ function valid() {
     APP_ENV: 'production',
     AUTH_MODE: 'membership',
     SERVICE_VERSION: '1.0.0',
-    API_ALLOWED_ORIGINS: 'https://zhudatuan.com',
+    API_ALLOWED_ORIGINS: 'https://hbbtzn.com,https://mall.hbbtzn.com,https://www.hbbtzn.com,https://zhudatuan.com',
     DATABASE_API_CONNECTION_REF: 'zhudatuan/purchase/database/api',
     QUOTE_KEY_REF: 'zhudatuan/purchase/checkout/quote',
     SECRET_STORE_ENDPOINT: 'https://127.0.0.1:8543',
     SECRET_STORE_BEARER_TOKEN: secretStoreBearerToken,
+    KMS_ENDPOINT: 'https://127.0.0.1:8544',
+    KMS_BEARER_TOKEN: 'k'.repeat(43),
+    WECHAT_APPLICATION_CONFIG_REF: 'zhudatuan/purchase/wechat/applications',
+    WECHAT_PAYMENT_CONFIG_REF: 'zhudatuan/purchase/payment/wechat',
   };
 }
 
@@ -29,8 +34,24 @@ describe('purchase API environment', () => {
     const environment = purchaseApiEnvironment(valid());
     expect(environment.PURCHASE_API_PROFILE).toBe('purchase-only');
     expect(purchaseApiPort(environment)).toBe(4323);
-    expect(purchaseApiAllowedOrigins(environment)).toEqual(['https://zhudatuan.com']);
+    expect(purchaseApiAllowedOrigins(environment)).toEqual([
+      'https://hbbtzn.com',
+      'https://mall.hbbtzn.com',
+      'https://www.hbbtzn.com',
+      'https://zhudatuan.com',
+    ]);
     expect(new Set(PURCHASE_API_ENVIRONMENT_KEYS).size).toBe(PURCHASE_API_ENVIRONMENT_KEYS.length);
+  });
+
+  it('keeps the purchase core available when the complete payment provider group is absent', () => {
+    const disabled: Record<string, string> = { ...valid() };
+    for (const key of ['KMS_ENDPOINT', 'KMS_BEARER_TOKEN', 'WECHAT_APPLICATION_CONFIG_REF', 'WECHAT_PAYMENT_CONFIG_REF']) {
+      delete disabled[key];
+    }
+    expect(purchasePaymentProviderEnabled(disabled)).toBe(false);
+    expect(purchaseApiEnvironment(disabled).DATABASE_API_CONNECTION_REF).toBe('zhudatuan/purchase/database/api');
+    expect(() => purchaseApiEnvironment({ ...disabled, KMS_ENDPOINT: 'https://127.0.0.1:8544' }))
+      .toThrow('PURCHASE_PAYMENT_CONFIGURATION_PARTIAL');
   });
 
   it('fails closed on full-runtime dependencies, public binds, and non-purchase origins', () => {
@@ -41,10 +62,6 @@ describe('purchase API environment', () => {
       ['PII_KEY_REF', 'legacy/pii'],
       ['EXTENSION_MANIFEST_KEY_REF', 'legacy/extensions'],
       ['OBJECT_STORE_ENDPOINT', 'https://objects.internal'],
-      ['KMS_ENDPOINT', 'https://kms.internal'],
-      ['KMS_BEARER_TOKEN', 'k'.repeat(43)],
-      ['WECHAT_APPLICATION_CONFIG_REF', 'legacy/wechat-applications'],
-      ['WECHAT_PAYMENT_CONFIG_REF', 'legacy/wechat-payment'],
       ['WECHAT_IDENTITY_CONFIG_REF', 'legacy/wechat-identity'],
     ] as const) {
       expect(() => purchaseApiEnvironment({ ...valid(), [key]: value }))
@@ -69,5 +86,9 @@ describe('purchase API environment', () => {
       .toThrow('PURCHASE_API_SECRET_STORE_ENDPOINT_INVALID');
     expect(() => purchaseApiEnvironment({ ...valid(), SECRET_STORE_BEARER_TOKEN: 'short' }))
       .toThrow('SECRET_STORE_BEARER_TOKEN_INVALID');
+    expect(() => purchaseApiEnvironment({ ...valid(), KMS_ENDPOINT: 'http://127.0.0.1:8544' }))
+      .toThrow('KMS_ENDPOINT_INVALID');
+    expect(() => purchaseApiEnvironment({ ...valid(), KMS_BEARER_TOKEN: 'short' }))
+      .toThrow('KMS_BEARER_TOKEN_INVALID');
   });
 });

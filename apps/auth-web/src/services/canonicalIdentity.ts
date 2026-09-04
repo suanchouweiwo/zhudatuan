@@ -1,7 +1,8 @@
 import { CONTRACT_VERSION } from '@shop/contract/version';
 import { z } from 'zod';
+import { runtimeConsumerFacadeOrigin } from './consumerFacade';
 import type { Membership, PreAuthContext } from '../types';
-import { resolveAdminLoginOrigin } from './auth';
+import { resolveAdminLoginOrigin, resolveStorefrontLoginOrigin } from './auth';
 
 const CANONICAL_API_ORIGIN = 'https://api.zhudatuan.com';
 const DEVICE_KEY = 'zhudatuan:identity:device:v1';
@@ -49,9 +50,33 @@ const PasswordResetChallengeSchema = z.strictObject({
   expires_at: z.iso.datetime(),
 });
 
+const CurrentStorefrontSessionSchema = z.object({
+  target: z.literal('storefront'),
+  governance: z.object({ organization: z.string().min(1) }),
+});
+
 export type CanonicalConsoleLoginResult =
   | Readonly<{ kind: 'selection'; context: PreAuthContext }>
   | Readonly<{ kind: 'authenticated'; membership: string; redirectUrl: string }>;
+
+export type CanonicalStorefrontLoginResult = Readonly<{
+  membership: string;
+  redirectUrl: string;
+}>;
+
+export type CanonicalStorefrontEntryResult =
+  | Readonly<{ kind: 'selection'; context: PreAuthContext }>
+  | Readonly<{ kind: 'authenticated'; membership: string; redirectUrl: string }>;
+
+export interface CanonicalAuthorization {
+  readonly request: Readonly<{ state: string; nonce: string; challenge: string }>;
+  readonly secret: Readonly<{ nonce: string; verifier: string }>;
+}
+
+export interface CanonicalSessionCallback {
+  readonly ticket: string;
+  readonly state: string;
+}
 
 export interface CanonicalLoginChallenge {
   readonly challengeId: string;
@@ -61,6 +86,25 @@ export interface CanonicalLoginChallenge {
 export interface CanonicalPasswordResetChallenge {
   readonly challengeId: string;
   readonly expiresAt: string;
+}
+
+export async function currentCanonicalStorefrontOrganization(signal?: AbortSignal): Promise<string | null> {
+  const response = await fetch(new URL('/api/v1/identity/session', apiOrigin()), {
+    method: 'GET',
+    credentials: 'include',
+    redirect: 'error',
+    headers: {
+      accept: 'application/json',
+      'x-client-version': clientVersion(),
+      'x-contract-version': CONTRACT_VERSION,
+      'x-device-id': deviceId(),
+      'x-request-id': crypto.randomUUID(),
+    },
+    signal,
+  });
+  if (!response.ok) return null;
+  const parsed = CurrentStorefrontSessionSchema.safeParse(await response.json().catch(() => null));
+  return parsed.success ? parsed.data.governance.organization : null;
 }
 
 type LoginCredential =
@@ -84,6 +128,110 @@ export async function loginCanonicalConsole(
   return loginCanonicalConsoleWithCredential(
     { provider: 'password', subject: canonicalPasswordSubject(subject), password }, membership, signal,
   );
+}
+
+export async function loginCanonicalStorefront(
+  subject: string,
+  password: string,
+  membership: string,
+  signal?: AbortSignal,
+): Promise<CanonicalStorefrontLoginResult> {
+  const result = await authorizeCanonicalCredential(
+    { provider: 'password', subject: canonicalPasswordSubject(subject), password },
+    'storefront',
+    membership,
+    signal,
+  );
+  if (result.kind === 'selection') throw new Error('新注册的消费者身份未能直接进入商城，请重新登录');
+  return Object.freeze({
+    membership: result.session.membership,
+    redirectUrl: approvedStorefrontDestination(result.exchange.returnTarget),
+  });
+}
+
+export async function loginCanonicalStorefrontEntry(
+  subject: string,
+  password: string,
+  signal?: AbortSignal,
+): Promise<CanonicalStorefrontEntryResult> {
+  return loginCanonicalStorefrontEntryWithCredential(
+    { provider: 'password', subject: canonicalPasswordSubject(subject), password },
+    signal,
+  );
+}
+
+export async function loginCanonicalStorefrontEntryWithOtp(
+  phone: string,
+  challenge: string,
+  code: string,
+  signal?: AbortSignal,
+): Promise<CanonicalStorefrontEntryResult> {
+  return loginCanonicalStorefrontEntryWithCredential(storefrontOtpCredential(phone, challenge, code), signal);
+}
+
+export async function loginCanonicalStorefrontWithOtp(
+  phone: string,
+  challenge: string,
+  code: string,
+  membership: string,
+  signal?: AbortSignal,
+): Promise<CanonicalStorefrontLoginResult> {
+  const result = await authorizeCanonicalCredential(storefrontOtpCredential(phone, challenge, code), 'storefront', membership, signal);
+  if (result.kind === 'selection') throw new Error('消费者身份尚未确定，请重新登录');
+  return Object.freeze({
+    membership: result.session.membership,
+    redirectUrl: approvedStorefrontDestination(result.exchange.returnTarget),
+  });
+}
+
+async function loginCanonicalStorefrontEntryWithCredential(
+  credential: LoginCredential,
+  signal?: AbortSignal,
+): Promise<CanonicalStorefrontEntryResult> {
+  const result = await authorizeCanonicalCredential(credential, 'storefront', undefined, signal);
+  if (result.kind === 'selection') {
+    const context: PreAuthContext = {
+      identifier: credential.subject,
+      loginMethod: credential.provider === 'phone_otp' ? 'otp' : 'password',
+      memberships: result.selection.memberships.map(storefrontMembership),
+    };
+    return Object.freeze({
+      kind: 'selection',
+      context,
+    });
+  }
+  return Object.freeze({
+    kind: 'authenticated',
+    membership: result.session.membership,
+    redirectUrl: approvedStorefrontDestination(result.exchange.returnTarget),
+  });
+}
+
+function storefrontOtpCredential(phone: string, challenge: string, code: string): LoginCredential {
+  const normalizedChallenge = challenge.trim();
+  const normalizedCode = code.trim();
+  if (!/^challenge:[A-Za-z0-9:-]{16,128}$/.test(normalizedChallenge)) throw new Error('请先获取短信验证码');
+  if (!/^\d{6}$/.test(normalizedCode)) throw new Error('请输入 6 位短信验证码');
+  return {
+    provider: 'phone_otp',
+    subject: canonicalMobile(phone),
+    challenge: normalizedChallenge,
+    code: normalizedCode,
+  };
+}
+
+export async function exchangeCanonicalStorefrontSession(
+  callback: CanonicalSessionCallback,
+  secret: CanonicalAuthorization['secret'],
+  signal?: AbortSignal,
+): Promise<string> {
+  const exchanged = TicketExchangeSchema.parse(await identityRequest('/api/v1/identity/tickets/exchange', {
+    ticket: callback.ticket,
+    state: callback.state,
+    nonce: secret.nonce,
+    verifier: secret.verifier,
+  }, signal));
+  return approvedStorefrontDestination(exchanged.returnTarget);
 }
 
 export async function createCanonicalPasswordResetChallenge(
@@ -138,19 +286,12 @@ async function loginCanonicalConsoleWithCredential(
   membership?: string,
   signal?: AbortSignal,
 ): Promise<CanonicalConsoleLoginResult> {
-  const authorization = await beginAuthorization();
-  const output = LoginResultSchema.parse(await identityRequest('/api/v1/identity/sessions', {
-    ...credential,
-    target: 'console',
-    ...(membership === undefined ? {} : { membership }),
-    authorization: authorization.request,
-  }, signal));
-
-  if ('memberships' in output) {
+  const result = await authorizeCanonicalCredential(credential, 'console', membership, signal);
+  if (result.kind === 'selection') {
     const context: PreAuthContext = {
       identifier: credential.subject,
       loginMethod: credential.provider === 'phone_otp' ? 'otp' : 'password',
-      memberships: output.memberships.map(consoleMembership),
+      memberships: result.selection.memberships.map(consoleMembership),
     };
     return Object.freeze({
       kind: 'selection',
@@ -158,15 +299,44 @@ async function loginCanonicalConsoleWithCredential(
     });
   }
 
-  if (output.target !== 'console') throw new Error('登录身份不属于运营后台');
-  const exchanged = TicketExchangeSchema.parse(await identityRequest('/api/v1/identity/tickets/exchange', {
+  const redirectUrl = approvedConsoleDestination(result.exchange.returnTarget);
+  return Object.freeze({ kind: 'authenticated', membership: result.session.membership, redirectUrl });
+}
+
+type CanonicalTarget = z.infer<typeof SessionCreatedSchema>['target'];
+
+type AuthorizedCredential =
+  | Readonly<{ kind: 'selection'; selection: z.infer<typeof MembershipSelectionSchema> }>
+  | Readonly<{
+      kind: 'authenticated';
+      session: z.infer<typeof SessionCreatedSchema>;
+      exchange: z.infer<typeof TicketExchangeSchema>;
+    }>;
+
+async function authorizeCanonicalCredential(
+  credential: LoginCredential,
+  target: CanonicalTarget,
+  membership?: string,
+  signal?: AbortSignal,
+): Promise<AuthorizedCredential> {
+  const authorization = await beginCanonicalAuthorization();
+  const output = LoginResultSchema.parse(await identityRequest('/api/v1/identity/sessions', {
+    ...credential,
+    target,
+    ...(membership === undefined ? {} : { membership }),
+    authorization: authorization.request,
+  }, signal));
+  if ('memberships' in output) return Object.freeze({ kind: 'selection', selection: output });
+  if (output.target !== target) {
+    throw new Error(target === 'console' ? '登录身份不属于运营后台' : '登录身份不属于消费者商城');
+  }
+  const exchange = TicketExchangeSchema.parse(await identityRequest('/api/v1/identity/tickets/exchange', {
     ticket: output.callback.ticket,
     state: output.callback.state,
     nonce: authorization.secret.nonce,
     verifier: authorization.secret.verifier,
   }, signal));
-  const redirectUrl = approvedConsoleDestination(exchanged.returnTarget);
-  return Object.freeze({ kind: 'authenticated', membership: output.membership, redirectUrl });
+  return Object.freeze({ kind: 'authenticated', session: output, exchange });
 }
 
 function canonicalMobile(value: string): string {
@@ -194,6 +364,20 @@ function consoleMembership(value: z.infer<typeof MembershipSelectionSchema>['mem
     dataScope: '按权限系统授权范围',
     subjectScope: '企业',
     requiresStepUp: false,
+  };
+}
+
+function storefrontMembership(value: z.infer<typeof MembershipSelectionSchema>['memberships'][number]): Membership {
+  if (value.client !== 'storefront') throw new Error('消费者登录返回了错误的会员入口');
+  return {
+    id: value.id,
+    target: 'storefront',
+    status: 'active',
+    enterpriseName: '已加入商城',
+    storeName: '消费者商城',
+    roleName: '消费者会员',
+    dataScope: '本人消费与订单',
+    accountTypeLabel: '消费账户',
   };
 }
 
@@ -236,10 +420,7 @@ function csrfToken(): string | null {
   }
 }
 
-async function beginAuthorization(): Promise<Readonly<{
-  request: Readonly<{ state: string; nonce: string; challenge: string }>;
-  secret: Readonly<{ nonce: string; verifier: string }>;
-}>> {
+export async function beginCanonicalAuthorization(): Promise<CanonicalAuthorization> {
   const state = randomToken(32);
   const nonce = randomToken(32);
   const verifier = randomToken(64);
@@ -267,11 +448,30 @@ function approvedConsoleDestination(value: z.infer<typeof TicketExchangeSchema>[
   return destination.toString();
 }
 
+function approvedStorefrontDestination(value: z.infer<typeof TicketExchangeSchema>['returnTarget']): string {
+  const expiry = Date.parse(value.expiresAt);
+  if (!Number.isFinite(expiry) || expiry <= Date.now()) throw new Error('登录回跳授权已经过期');
+  let destination: URL;
+  try {
+    destination = new URL(value.url);
+  } catch {
+    throw new Error('登录回跳地址无效');
+  }
+  const configured = import.meta.env.VITE_STOREFRONT_ORIGIN || (import.meta.env.DEV ? 'http://127.0.0.1:3000' : undefined);
+  const approvedOrigin = resolveStorefrontLoginOrigin(configured, import.meta.env.DEV);
+  if (destination.origin !== approvedOrigin || destination.username || destination.password || destination.hash) {
+    throw new Error('登录回跳地址不在商城允许清单');
+  }
+  return destination.toString();
+}
+
 function apiOrigin(): string {
-  const configured = import.meta.env.VITE_API_BASE_URL?.trim() || (import.meta.env.DEV ? 'http://127.0.0.1:3001' : CANONICAL_API_ORIGIN);
+  const facadeOrigin = runtimeConsumerFacadeOrigin();
+  const configured = facadeOrigin ?? (import.meta.env.VITE_API_BASE_URL?.trim() || (import.meta.env.DEV ? 'http://127.0.0.1:3001' : CANONICAL_API_ORIGIN));
   const parsed = new URL(configured);
   const local = import.meta.env.DEV && parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost');
-  if ((!local && parsed.origin !== CANONICAL_API_ORIGIN) || parsed.username || parsed.password || parsed.hash) {
+  const facade = facadeOrigin !== undefined && parsed.origin === facadeOrigin;
+  if ((!local && !facade && parsed.origin !== CANONICAL_API_ORIGIN) || parsed.username || parsed.password || parsed.hash) {
     throw new Error('统一身份 API 不在允许清单');
   }
   return parsed.origin;

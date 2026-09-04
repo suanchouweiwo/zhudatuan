@@ -21,6 +21,16 @@ zhudatuan.com {
 		X-Frame-Options "SAMEORIGIN"
 	}
 
+	@storefrontPublicCatalog {
+		method GET
+		path /api/v1/catalog/public/products
+	}
+	handle @storefrontPublicCatalog {
+		reverse_proxy 127.0.0.1:4322 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
 	@productionShowcases path /desktop-1920 /laptop-web /mini-program /android-app /tablet-app
 	handle @productionShowcases {
 		header Cache-Control "no-store"
@@ -138,7 +148,7 @@ api.zhudatuan.com {
 
 	@registrationPreflight {
 		method OPTIONS
-		path /api/v1/identity/sessions /api/v1/identity/tickets/exchange /api/v1/identity/session /api/v1/identity/challenges /api/v1/identity/invitations /api/v1/identity/invitations/* /api/v1/identity/invitations/resolve /api/v1/identity/members /api/v1/members /api/v1/access/center
+		path /api/v1/identity/sessions /api/v1/identity/tickets/exchange /api/v1/identity/session /api/v1/identity/challenges /api/v1/identity/invitations /api/v1/identity/invitations/* /api/v1/identity/invitations/resolve /api/v1/identity/storefronts/resolve /api/v1/identity/members /api/v1/members /api/v1/access/center
 	}
 	handle @registrationPreflight {
 		reverse_proxy 127.0.0.1:4321 {
@@ -148,7 +158,7 @@ api.zhudatuan.com {
 
 	@registrationPost {
 		method POST
-		path /api/v1/identity/sessions /api/v1/identity/tickets/exchange /api/v1/identity/challenges /api/v1/identity/invitations /api/v1/identity/invitations/resolve /api/v1/identity/members
+		path /api/v1/identity/sessions /api/v1/identity/tickets/exchange /api/v1/identity/challenges /api/v1/identity/invitations /api/v1/identity/invitations/resolve /api/v1/identity/storefronts/resolve /api/v1/identity/members
 	}
 	handle @registrationPost {
 		reverse_proxy 127.0.0.1:4321 {
@@ -196,6 +206,39 @@ api.zhudatuan.com {
 		}
 	}
 
+	# Mall creation is a single selected Console command on its own runtime.
+	# Exact method and path matching prevents any future Provisioning operation
+	# from becoming reachable merely because it shares the module name.
+	@mallProvisioningPreflight {
+		method OPTIONS
+		path /api/v1/provisioning/malls
+	}
+	handle @mallProvisioningPreflight {
+		reverse_proxy 127.0.0.1:4325 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	@mallProvisioningApi {
+		method POST
+		path /api/v1/provisioning/malls
+	}
+	handle @mallProvisioningApi {
+		reverse_proxy 127.0.0.1:4325 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	@mallProvisioningRead {
+		method GET
+		path /api/v1/provisioning/malls/*
+	}
+	handle @mallProvisioningRead {
+		reverse_proxy 127.0.0.1:4325 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
 	# Purchase commands have an independent runtime and database role. Match both
 	# method and exact path before the read-oriented WebBusiness surface because
 	# GET /api/v1/orders remains owned by WebBusiness on 4322.
@@ -226,6 +269,17 @@ api.zhudatuan.com {
 	}
 	handle @purchaseApi {
 		reverse_proxy 127.0.0.1:4323 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	# WeChat Pay callbacks have a single provider-only runtime and exact route.
+	@paymentWebhookApi {
+		method POST
+		path /api/v1/webhooks/wechat/payment
+	}
+	handle @paymentWebhookApi {
+		reverse_proxy 127.0.0.1:4326 {
 			header_up X-Real-IP {client_ip}
 		}
 	}
@@ -265,6 +319,16 @@ api.zhudatuan.com {
 	# The WebBusiness process is deliberately narrower than the Canonical API
 	# contract. Keep every public path explicit so an added operation cannot
 	# become reachable merely because it shares an /api/v1 prefix.
+	@apiPublicCatalog {
+		method GET
+		path /api/v1/catalog/public/products
+	}
+	handle @apiPublicCatalog {
+		reverse_proxy 127.0.0.1:4322 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
 	@webBusinessApi path /api/v1/members/me /api/v1/members/me/addresses /api/v1/members/me/addresses/* /api/v1/organizations/layers /api/v1/reports/dashboard /api/v1/catalog/listings /api/v1/pricing/offers /api/v1/inventory/availability /api/v1/carts/current /api/v1/carts/current/* /api/v1/benefits/accounts /api/v1/benefits/ledgers /api/v1/orders
 	handle @webBusinessApi {
 		reverse_proxy 127.0.0.1:4322 {

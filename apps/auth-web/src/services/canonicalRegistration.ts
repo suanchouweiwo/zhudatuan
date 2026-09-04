@@ -1,6 +1,8 @@
 import { CONTRACT_VERSION } from '@shop/contract/version';
 import { transportInteger } from '@shop/contract/client';
 import { z } from 'zod';
+import { beginCanonicalAuthorization, exchangeCanonicalStorefrontSession } from './canonicalIdentity';
+import { runtimeConsumerFacadeOrigin } from './consumerFacade';
 
 const CANONICAL_API_ORIGIN = 'https://api.zhudatuan.com';
 const DEVICE_KEY = 'zhudatuan:identity:device:v1';
@@ -11,9 +13,25 @@ const InvitationSchema = z.strictObject({
   privacy_title: z.string().min(1),
   privacy_body: z.string().min(1),
   terms_hash: z.string().regex(/^[a-f0-9]{64}$/i),
+  organization_id: z.string().min(1),
+  organization_name: z.string().min(1),
   target_client: z.enum(['storefront', 'operator']),
+  governance_level: z.enum(['administrator', 'senior_administrator']).nullable().optional(),
   effective_at: z.iso.datetime(),
   expires_at: z.iso.datetime(),
+});
+
+const StorefrontRegistrationSchema = z.strictObject({
+  terms_title: z.string().min(1),
+  terms_body: z.string().min(1),
+  privacy_title: z.string().min(1),
+  privacy_body: z.string().min(1),
+  terms_hash: z.string().regex(/^[a-f0-9]{64}$/i),
+  application_id: z.string().min(1),
+  application_slug: z.string().regex(/^[a-z0-9][a-z0-9-]{2,47}$/),
+  organization_id: z.string().min(1),
+  organization_name: z.string().min(1),
+  target_client: z.literal('storefront'),
 });
 
 const ChallengeSchema = z.strictObject({
@@ -22,16 +40,31 @@ const ChallengeSchema = z.strictObject({
   expires_at: z.iso.datetime(),
 });
 
+const RegistrationAuthenticationSchema = z.strictObject({
+  session: z.string().min(1),
+  csrf: z.string().min(16),
+  expiresIn: z.number().int().positive(),
+  membership: z.string().min(1),
+  target: z.literal('storefront'),
+  callback: z.strictObject({
+    ticket: z.string().min(64).max(128),
+    state: z.string().min(32).max(128),
+  }),
+});
+
 const MembershipSchema = z.strictObject({
   id: z.string().min(1),
   member_id: z.string().min(1),
   organization_id: z.string().min(1),
   client: z.enum(['storefront', 'operator']),
+  governance_parent_membership_id: z.string().min(1).nullable().optional(),
+  governanceLevel: z.enum(['administrator', 'senior_administrator']).optional(),
   employee_no: z.string().nullable(),
   status: z.literal('active'),
   access_version: transportInteger.pipe(z.number().positive()),
   joined_at: z.iso.datetime(),
   left_at: z.iso.datetime().nullable(),
+  authentication: RegistrationAuthenticationSchema.optional(),
 });
 
 export interface CanonicalInvitation {
@@ -40,7 +73,10 @@ export interface CanonicalInvitation {
   readonly privacyTitle: string;
   readonly privacyBody: string;
   readonly termsHash: string;
+  readonly organizationId: string;
+  readonly organizationName: string;
   readonly target: 'storefront' | 'console';
+  readonly governanceLevel?: 'administrator' | 'senior_administrator';
   readonly effectiveAt: string;
   readonly expiresAt: string;
 }
@@ -51,15 +87,31 @@ export interface CanonicalRegistrationChallenge {
   readonly expiresAt: string;
 }
 
+export interface CanonicalStorefrontRegistration {
+  readonly termsTitle: string;
+  readonly termsBody: string;
+  readonly privacyTitle: string;
+  readonly privacyBody: string;
+  readonly termsHash: string;
+  readonly applicationId: string;
+  readonly applicationSlug: string;
+  readonly organizationId: string;
+  readonly organizationName: string;
+  readonly target: 'storefront';
+}
+
 export interface CanonicalMemberRegistrationInput {
   readonly subject: string;
   readonly password: string;
   readonly displayName: string;
-  readonly inviteCode: string;
-  readonly challengeId: string;
-  readonly code: string;
+  readonly inviteCode?: string;
+  readonly applicationSlug?: string;
+  readonly challengeId?: string;
+  readonly code?: string;
+  readonly deferPhoneVerification?: boolean;
   readonly termsAccepted: boolean;
   readonly termsHash: string;
+  readonly directLogin?: boolean;
   readonly wechatToken?: string;
 }
 
@@ -68,10 +120,12 @@ export interface CanonicalRegisteredMember {
   readonly member: string;
   readonly organization: string;
   readonly target: 'storefront' | 'console';
+  readonly governanceLevel?: 'administrator' | 'senior_administrator';
   readonly status: 'active';
   readonly accessVersion: number;
   readonly employeeNo: string | null;
   readonly joinedAt: string;
+  readonly redirectUrl?: string;
 }
 
 export async function resolveCanonicalInvite(inviteCode: string, signal?: AbortSignal): Promise<CanonicalInvitation> {
@@ -83,19 +137,59 @@ export async function resolveCanonicalInvite(inviteCode: string, signal?: AbortS
     privacyTitle: output.privacy_title,
     privacyBody: output.privacy_body,
     termsHash: output.terms_hash,
+    organizationId: output.organization_id,
+    organizationName: output.organization_name,
     target: output.target_client === 'operator' ? 'console' : 'storefront',
+    ...(output.governance_level == null ? {} : { governanceLevel: output.governance_level }),
     effectiveAt: output.effective_at,
     expiresAt: output.expires_at,
   });
 }
 
+export async function resolveCanonicalStorefrontRegistration(
+  applicationSlug: string,
+  signal?: AbortSignal,
+): Promise<CanonicalStorefrontRegistration> {
+  const output = StorefrontRegistrationSchema.parse(await identityRequest('/api/v1/identity/storefronts/resolve', {
+    application: requiredApplicationSlug(applicationSlug),
+  }, signal));
+  return Object.freeze({
+    termsTitle: output.terms_title,
+    termsBody: output.terms_body,
+    privacyTitle: output.privacy_title,
+    privacyBody: output.privacy_body,
+    termsHash: output.terms_hash,
+    applicationId: output.application_id,
+    applicationSlug: output.application_slug,
+    organizationId: output.organization_id,
+    organizationName: output.organization_name,
+    target: 'storefront',
+  });
+}
+
 export async function createCanonicalRegistrationChallenge(destination: string, inviteCode: string, signal?: AbortSignal): Promise<CanonicalRegistrationChallenge> {
+  return createRegistrationChallenge(destination, { invite: requiredText(inviteCode, '请输入有效的邀请码') }, signal);
+}
+
+export async function createCanonicalStorefrontRegistrationChallenge(
+  destination: string,
+  applicationSlug: string,
+  signal?: AbortSignal,
+): Promise<CanonicalRegistrationChallenge> {
+  return createRegistrationChallenge(destination, { application: requiredApplicationSlug(applicationSlug) }, signal);
+}
+
+async function createRegistrationChallenge(
+  destination: string,
+  registration: Readonly<{ invite: string } | { application: string }>,
+  signal?: AbortSignal,
+): Promise<CanonicalRegistrationChallenge> {
   const output = ChallengeSchema.parse(
     await identityRequest(
       '/api/v1/identity/challenges',
       {
         destination: canonicalRegistrationMobile(destination),
-        invite: requiredText(inviteCode, '请输入有效的邀请码'),
+        ...registration,
         purpose: 'registration',
       },
       signal
@@ -106,6 +200,13 @@ export async function createCanonicalRegistrationChallenge(destination: string, 
 
 export async function createCanonicalMember(input: CanonicalMemberRegistrationInput, signal?: AbortSignal): Promise<CanonicalRegisteredMember> {
   if (input.termsAccepted !== true) throw new Error('请先阅读并同意当前注册条款与隐私政策');
+  const authorization = input.directLogin === true ? await beginCanonicalAuthorization() : undefined;
+  const verification = input.deferPhoneVerification === true
+    ? { phoneVerification: 'checkout' }
+    : {
+        challenge: requiredText(input.challengeId, '请先获取验证码'),
+        code: requiredText(input.code, '请输入验证码'),
+      };
   const output = MembershipSchema.parse(
     await identityRequest(
       '/api/v1/identity/members',
@@ -113,35 +214,50 @@ export async function createCanonicalMember(input: CanonicalMemberRegistrationIn
         subject: canonicalRegistrationMobile(input.subject),
         password: requiredPassword(input.password),
         displayName: requiredText(input.displayName, '请输入姓名'),
-        invite: requiredText(input.inviteCode, '请输入有效的邀请码'),
-        challenge: requiredText(input.challengeId, '请先获取验证码'),
-        code: requiredText(input.code, '请输入验证码'),
+        ...memberRegistrationReference(input),
+        ...verification,
         termsAccepted: true,
         termsHash: requiredText(input.termsHash, '注册条款版本无效'),
+        ...(authorization === undefined ? {} : { authorization: authorization.request }),
         ...(input.wechatToken === undefined ? {} : { wechatToken: requiredText(input.wechatToken, '微信授权无效') }),
       },
-      signal
+      signal,
+      { credentials: authorization === undefined ? 'omit' : 'include' },
     )
   );
+  let redirectUrl: string | undefined;
+  if (authorization !== undefined) {
+    if (!output.authentication || output.authentication.membership !== output.id) {
+      throw new Error('消费者登录会话未能建立，请重新获取验证码');
+    }
+    redirectUrl = await exchangeCanonicalStorefrontSession(output.authentication.callback, authorization.secret, signal);
+  }
   return Object.freeze({
     membership: output.id,
     member: output.member_id,
     organization: output.organization_id,
     target: output.client === 'operator' ? 'console' : 'storefront',
+    ...(output.governanceLevel === undefined ? {} : { governanceLevel: output.governanceLevel }),
     status: output.status,
     accessVersion: output.access_version,
     employeeNo: output.employee_no,
     joinedAt: output.joined_at,
+    ...(redirectUrl === undefined ? {} : { redirectUrl }),
   });
 }
 
-async function identityRequest(path: string, body: Readonly<Record<string, unknown>>, signal?: AbortSignal): Promise<unknown> {
+async function identityRequest(
+  path: string,
+  body: Readonly<Record<string, unknown>>,
+  signal?: AbortSignal,
+  options: Readonly<{ credentials?: RequestCredentials }> = {},
+): Promise<unknown> {
   const response = await fetch(new URL(path, apiOrigin()), {
     method: 'POST',
     // Public registration never consumes an existing authenticated session.
     // Omitting cookies prevents a stale API-host session from influencing the
     // anonymous invitation, OTP, or member-creation transaction.
-    credentials: 'omit',
+    credentials: options.credentials ?? 'omit',
     headers: {
       'content-type': 'application/json',
       'idempotency-key': crypto.randomUUID(),
@@ -159,10 +275,12 @@ async function identityRequest(path: string, body: Readonly<Record<string, unkno
 }
 
 function apiOrigin(): string {
-  const configured = import.meta.env.VITE_API_BASE_URL?.trim() || (import.meta.env.DEV ? 'http://127.0.0.1:3001' : CANONICAL_API_ORIGIN);
+  const facadeOrigin = runtimeConsumerFacadeOrigin();
+  const configured = facadeOrigin ?? (import.meta.env.VITE_API_BASE_URL?.trim() || (import.meta.env.DEV ? 'http://127.0.0.1:3001' : CANONICAL_API_ORIGIN));
   const parsed = new URL(configured);
   const local = import.meta.env.DEV && parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost');
-  if ((!local && parsed.origin !== CANONICAL_API_ORIGIN) || parsed.username || parsed.password || parsed.hash) {
+  const facade = facadeOrigin !== undefined && parsed.origin === facadeOrigin;
+  if ((!local && !facade && parsed.origin !== CANONICAL_API_ORIGIN) || parsed.username || parsed.password || parsed.hash) {
     throw new Error('统一身份 API 不在允许清单');
   }
   return parsed.origin;
@@ -205,6 +323,21 @@ function requiredPassword(value: string): string {
   return value;
 }
 
+function memberRegistrationReference(input: CanonicalMemberRegistrationInput): Readonly<{ invite: string } | { application: string }> {
+  const hasInvite = typeof input.inviteCode === 'string' && input.inviteCode.trim().length > 0;
+  const hasStorefront = typeof input.applicationSlug === 'string' && input.applicationSlug.trim().length > 0;
+  if (hasInvite === hasStorefront) throw new Error('请选择唯一的注册入口');
+  return hasInvite
+    ? { invite: requiredText(input.inviteCode!, '请输入有效的邀请码') }
+    : { application: requiredApplicationSlug(input.applicationSlug!) };
+}
+
+function requiredApplicationSlug(value: string): string {
+  const cleaned = value.trim();
+  if (!/^[a-z0-9][a-z0-9-]{2,47}$/.test(cleaned)) throw new Error('商城注册入口无效');
+  return cleaned;
+}
+
 export function canonicalRegistrationMobile(value: string): string {
   const compact = value.trim().replace(/[\s()-]/g, '');
   if (/^1[3-9]\d{9}$/.test(compact)) return `+86${compact}`;
@@ -226,6 +359,8 @@ function registrationError(value: unknown, status: number): string {
       IDENTITY_SUBJECT_EXISTS: '该手机号已注册，请直接登录或找回密码',
       PASSWORD_POLICY_REJECTED: '密码须为 12–128 位，并同时包含大小写字母、数字和符号',
       TERMS_ACCEPTANCE_REQUIRED: '注册条款已更新，请重新阅读并同意',
+      STOREFRONT_NOT_FOUND: '商城尚未开放消费者注册',
+      REGISTRATION_CONTEXT_INVALID: '消费者注册入口无效',
     }[code] ?? `统一身份服务暂时无法完成注册（${code}）`
   );
 }

@@ -185,8 +185,12 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       showToast('测试商品仅用于系统验证，不能加入购物车', 'warning');
       return;
     }
+    if (sessionStatus === 'checking' && !showcaseService) {
+      showToast('正在确认登录状态，请稍候', 'info');
+      return;
+    }
     if (sessionStatus !== 'authenticated' && !showcaseService) {
-      showToast('商品可以直接浏览；登录后才能确认会员价与加入购物车', 'warning');
+      window.location.assign(storefrontAuthHref());
       return;
     }
     if (product.purchasable === false) {
@@ -276,10 +280,12 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     }
     setIsSubmittingOrder(true);
     try {
-      await checkoutSelectedCartRequest(cart, addresses, user);
+      const checkout = await checkoutSelectedCartRequest(cart, addresses, user);
       await refreshServerCart();
       await refreshProductionData();
-      showToast('订单已安全写入数据库并完成福利账户支付', 'success');
+      if (checkout.paymentState === 'captured') showToast('订单已写入数据库并完成支付', 'success');
+      else if (checkout.paymentState === 'reconciling') showToast('订单已创建，支付渠道结果正在自动核验', 'info');
+      else showToast('微信支付已提交，订单正在确认到账', 'info');
       return true;
     } catch (error) {
       const message = error instanceof ProductionApiError ? error.message : '订单服务暂时不可用';
@@ -305,21 +311,25 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     showToast('请先登录后再使用收藏功能', 'warning');
   };
 
-  const handleAddAddress = (address: Omit<DeliveryAddress, 'id'>) => {
+  const handleAddAddress = async (address: Omit<DeliveryAddress, 'id'>): Promise<boolean> => {
     if (sessionStatus === 'authenticated') {
-      void productionApi
-        .upsertAddress({ ...address, id: '' })
-        .then(refreshServerAddresses)
-        .then(() => showToast('收货地址已加密保存', 'success'))
-        .catch((error) => showToast(error instanceof ProductionApiError ? error.message : '地址簿保存失败，请稍后重试', 'error'));
-      return;
+      try {
+        await productionApi.upsertAddress({ ...address, id: '' });
+        await refreshServerAddresses();
+        showToast('收货地址已加密保存', 'success');
+        return true;
+      } catch (error) {
+        showToast(error instanceof ProductionApiError ? error.message : '地址簿保存失败，请稍后重试', 'error');
+        return false;
+      }
     }
     if (showcaseService) {
       setAddresses(showcaseService.addAddress(address));
       showToast('新增展示收货地址成功', 'success');
-      return;
+      return true;
     }
     showToast('请先登录后再管理收货地址', 'warning');
+    return false;
   };
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);

@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ConsoleContextProvider } from '../../entity/session/ConsoleContext';
 import type { ConsoleContext, ConsoleScope } from '../../entity/session/ConsoleSession';
 import { Component } from './ApplicationRoute';
+import type { Application } from './ApplicationSchema';
 import { commerceSolutions, readCommerceSolution } from './CommerceSolutionCenter';
 
 const writes: string[] = [];
@@ -29,12 +30,12 @@ afterEach(() => {
 afterAll(() => server.close());
 
 describe('Commerce application workspace', () => {
-  it('renders application governance for platform scope and opens a read-only record', async () => {
+  it('renders mall management for platform scope and opens a read-only record', async () => {
     const user = userEvent.setup();
     renderRoute('/applications', scope('platform', 'platform:preview', '主打团平台'));
-    expect(await screen.findByRole('heading', { level: 1, name: '应用治理' })).toBeTruthy();
-    expect(await screen.findByRole('table', { name: '应用治理列表' })).toBeTruthy();
-    expect(screen.getByText('平台治理视角：主打团平台')).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: '商城管理' })).toBeTruthy();
+    expect(await screen.findByRole('table', { name: '商城列表' })).toBeTruthy();
+    expect(screen.getByText('商城控制面：主打团平台')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '查看鸿泰惠民通摘要' }));
     const drawer = await screen.findByRole('dialog', { name: '鸿泰惠民通' });
@@ -45,7 +46,7 @@ describe('Commerce application workspace', () => {
   it('hides cached records and an open drawer when access is revoked', async () => {
     const user = userEvent.setup();
     const { client } = renderRoute('/applications', scope('platform', 'platform:preview', '主打团平台'));
-    await screen.findByRole('table', { name: '应用治理列表' });
+    await screen.findByRole('table', { name: '商城列表' });
     await user.click(screen.getByRole('button', { name: '查看鸿泰惠民通摘要' }));
     expect(await screen.findByRole('dialog', { name: '鸿泰惠民通' })).toBeTruthy();
 
@@ -54,27 +55,160 @@ describe('Commerce application workspace', () => {
 
     const access = await screen.findByRole('region', { name: '没有权限' });
     await waitFor(() => expect(document.activeElement).toBe(access));
-    expect(within(access).getByText('「应用治理」不可访问')).toBeTruthy();
+    expect(within(access).getByText('「商城管理」不可访问')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByRole('table', { name: '应用治理列表' })).toBeNull();
-    expect(screen.queryByRole('heading', { level: 1, name: '应用治理' })).toBeNull();
-    expect(screen.queryByText('平台治理视角：主打团平台')).toBeNull();
+    expect(screen.queryByRole('table', { name: '商城列表' })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 1, name: '商城管理' })).toBeNull();
+    expect(screen.queryByText('商城控制面：主打团平台')).toBeNull();
     expect(screen.queryByRole('button', { name: '刷新数据' })).toBeNull();
     expect(screen.queryByRole('button', { name: '创建商城' })).toBeNull();
   });
 
-  it('shows the enterprise six-step bootstrap as a safe non-mutating preview', async () => {
+  it('creates an empty mall through platform scope after step-up and refreshes the mall list', async () => {
     const user = userEvent.setup();
+    let items: Application[] = [...applications.items];
+    let submitted: Readonly<Record<string, unknown>> | undefined;
+    let headers: Headers | undefined;
+    server.use(
+      http.get('*/api/v1/experiences/applications', () => HttpResponse.json({ ...applications, items, count: items.length })),
+      http.post('*/api/v1/identity/stepup/challenges', () => {
+        writes.push('identity.stepup.start');
+        return HttpResponse.json({ id: 'challenge:mall-create', purpose: 'stepup', expires_at: '2026-09-01T23:59:00.000Z' }, { status: 202 });
+      }),
+      http.post('*/api/v1/identity/stepup/verifications', async ({ request }) => {
+        const body = await request.json() as { challenge?: string; code?: string };
+        if (body.challenge !== 'challenge:mall-create' || body.code !== '123456') {
+          return HttpResponse.json({ code: 'INVALID_CODE' }, { status: 400 });
+        }
+        writes.push('identity.stepup.complete');
+        return HttpResponse.json({ id: 'session:commerce', assurance_level: 3 });
+      }),
+      http.post('*/api/v1/provisioning/malls', async ({ request }) => {
+        headers = request.headers;
+        submitted = await request.json() as Readonly<Record<string, unknown>>;
+        writes.push('provisioning.malls.create');
+        items = [{
+          id: 'application:zhenxuan', code: String(submitted.code), public_slug: String(submitted.publicSlug),
+          name: String(submitted.name), status: 'draft', version: 0, head_sequence: 1, head_validation_state: 'valid',
+          published_sequence: null, domain: null, mall_id: 'mall:zhenxuan', pool_id: 'pool:zhenxuan',
+          updated_at: '2026-09-01T23:20:00.000Z',
+        }, ...items];
+        return HttpResponse.json({
+          mallId: 'mall:zhenxuan', enterpriseId: submitted.enterpriseId, applicationId: 'application:zhenxuan',
+          poolId: 'pool:zhenxuan', code: submitted.code, publicSlug: submitted.publicSlug, name: submitted.name,
+          state: 'ready', publicationState: 'draft',
+        }, { status: 201 });
+      }),
+    );
     renderRoute('/applications', scope('enterprise', 'enterprise:hongtai', '鸿泰集团'));
     expect(await screen.findByRole('heading', { level: 1, name: '商城管理' })).toBeTruthy();
-    expect(await screen.findByRole('table', { name: '集团商城列表' })).toBeTruthy();
-    expect(screen.getByText('建店提交等待 mall.bootstrap')).toBeTruthy();
+    expect(await screen.findByRole('table', { name: '商城列表' })).toBeTruthy();
+    expect(screen.getByText('商城创建发动机已接通')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '创建商城' }));
-    const dialog = await screen.findByRole('dialog', { name: '创建商城 · 六步安全预览' });
-    expect(within(dialog).getByText('等待原子化 mall.bootstrap')).toBeTruthy();
-    expect(within(dialog).getAllByRole('listitem')).toHaveLength(6);
-    expect(writes).toHaveLength(0);
+    let dialog = await screen.findByRole('dialog', { name: '创建商城' });
+    expect((within(dialog).getByRole('combobox', { name: '所属集团' }) as HTMLSelectElement).value).toBe('enterprise:hongtai');
+    await user.type(within(dialog).getByRole('textbox', { name: '商城名称' }), '主打团甄选商城');
+    await user.type(within(dialog).getByRole('textbox', { name: '商城代码' }), 'ZDT_SELECT');
+    await user.type(within(dialog).getByRole('textbox', { name: '访问标识' }), 'zdt-select');
+    await user.click(within(dialog).getByRole('button', { name: '下一步' }));
+    await user.type(within(dialog).getByRole('textbox', { name: '企业／主体名称' }), '主打团科技有限公司');
+    await user.click(within(dialog).getByRole('button', { name: '下一步' }));
+    await user.click(within(dialog).getByRole('button', { name: '下一步' }));
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: '域名方案' }), 'custom');
+    await user.type(within(dialog).getByRole('textbox', { name: '自有域名' }), 'shop.zhudatuan.com');
+    await user.click(within(dialog).getByRole('button', { name: '下一步' }));
+    await user.selectOptions(within(dialog).getAllByRole('combobox', { name: '接入方式' })[0]!, 'authorize');
+    await user.type(within(dialog).getByRole('textbox', { name: '小程序 AppID' }), 'wx1234567890');
+    await user.click(within(dialog).getByRole('button', { name: '下一步' }));
+    await user.click(within(dialog).getByRole('button', { name: '下一步' }));
+    expect(within(dialog).getByText('主打团科技有限公司')).toBeTruthy();
+    expect(within(dialog).getByText('shop.zhudatuan.com')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: '确认创建' }));
+
+    dialog = await screen.findByRole('dialog', { name: '验证后创建商城' });
+    await user.type(within(dialog).getByRole('textbox', { name: '六位验证码' }), '123456');
+    await user.click(within(dialog).getByRole('button', { name: '验证并创建' }));
+
+    dialog = await screen.findByRole('dialog', { name: '商城创建完成' });
+    expect(within(dialog).getByText('mall:zhenxuan')).toBeTruthy();
+    expect(within(dialog).getByText('草稿，等待店铺装修')).toBeTruthy();
+    expect(writes).toEqual(['identity.stepup.start', 'identity.stepup.complete', 'provisioning.malls.create']);
+    expect(submitted).toEqual({ enterpriseId: 'enterprise:hongtai', name: '主打团甄选商城', code: 'ZDT_SELECT', publicSlug: 'zdt-select' });
+    expect(headers?.get('x-scope-hint')).toBe('organization-platform-root');
+    expect(headers?.get('idempotency-key')).toMatch(/^[0-9a-f-]{36}$/);
+    await user.click(within(dialog).getByRole('button', { name: '完成' }));
+    expect(await screen.findByText('主打团甄选商城')).toBeTruthy();
+  });
+
+  it('guides an owner without a mobile through enrollment before mall creation', async () => {
+    const user = userEvent.setup();
+    const enrollmentCalls: string[] = [];
+    server.use(
+      http.post('*/api/v1/identity/stepup/challenges', () => HttpResponse.json({
+        code: 'STEP_UP_DESTINATION_MISSING', message: 'No verified mobile is available.', requestId: 'request:no-mobile',
+      }, { status: 409 })),
+      http.post('*/api/v1/identity/password/verify', async ({ request }) => {
+        enrollmentCalls.push('password.verify');
+        expect(await request.json()).toEqual({ password: 'owner-password' });
+        return HttpResponse.json({ verified: true, verifiedAt: '2026-09-02T04:00:00.000Z' });
+      }),
+      http.post('*/api/v1/identity/mobile/challenges', async ({ request }) => {
+        enrollmentCalls.push('mobile.challenge');
+        expect(await request.json()).toEqual({ destination: '+8613800138000' });
+        return HttpResponse.json({
+          id: 'challenge:mobile', purpose: 'phone_change', expires_at: '2026-09-02T04:10:00.000Z',
+        }, { status: 202 });
+      }),
+      http.put('*/api/v1/identity/mobile', async ({ request }) => {
+        enrollmentCalls.push('mobile.manage');
+        expect(request.headers.get('x-access-version')).toBe('11');
+        expect(request.headers.get('x-csrf-token')).toBe('csrf-token-1234567890');
+        expect(await request.json()).toEqual({
+          mobile: '+8613800138000', challenge: 'challenge:mobile', code: '654321',
+        });
+        return HttpResponse.json({ id: 'member:owner', version: 2 });
+      }),
+    );
+
+    renderRoute('/applications', scope('enterprise', 'enterprise:hongtai', '鸿泰集团'));
+    await screen.findByRole('table', { name: '商城列表' });
+    await user.click(screen.getByRole('button', { name: '创建商城' }));
+    const dialog = await screen.findByRole('dialog', { name: '创建商城' });
+    await user.type(within(dialog).getByRole('textbox', { name: '商城名称' }), '宏泰甄选');
+    await user.type(within(dialog).getByRole('textbox', { name: '商城代码' }), 'HONGTAI');
+    await user.type(within(dialog).getByRole('textbox', { name: '访问标识' }), 'hongtai');
+    await advanceMallCreateJourney(user, dialog);
+    await user.click(within(dialog).getByRole('button', { name: '确认创建' }));
+
+    expect(await within(dialog).findByRole('heading', { name: '先绑定安全手机号' })).toBeTruthy();
+    await user.type(within(dialog).getByLabelText('当前账户密码'), 'owner-password');
+    await user.click(within(dialog).getByRole('button', { name: '验证当前密码' }));
+    await user.type(await within(dialog).findByLabelText('中国大陆手机号'), '13800138000');
+    await user.click(within(dialog).getByRole('button', { name: '获取绑定验证码' }));
+    await user.type(await within(dialog).findByLabelText('六位手机验证码'), '654321');
+    await user.click(within(dialog).getByRole('button', { name: '验证并绑定手机号' }));
+
+    expect(await within(dialog).findByText('手机号已绑定')).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: '使用新手机号重新登录' })).toBeTruthy();
+    expect(enrollmentCalls).toEqual(['password.verify', 'mobile.challenge', 'mobile.manage']);
+  });
+
+  it('opens mobile enrollment without calling step-up when the session reports no bound phone', async () => {
+    const user = userEvent.setup();
+    let stepupCalls = 0;
+    server.use(http.post('*/api/v1/identity/stepup/challenges', () => {
+      stepupCalls += 1;
+      return HttpResponse.json({ code: 'UNEXPECTED_STEPUP' }, { status: 500 });
+    }));
+
+    renderRoute('/applications', scope('enterprise', 'enterprise:hongtai', '鸿泰集团'), { phoneMasked: null });
+    await screen.findByRole('table', { name: '商城列表' });
+    await user.click(screen.getByRole('button', { name: '创建商城' }));
+
+    const dialog = await screen.findByRole('dialog', { name: '创建商城' });
+    expect(await within(dialog).findByRole('heading', { name: '先绑定安全手机号' })).toBeTruthy();
+    expect(stepupCalls).toBe(0);
   });
 
   it('creates an application through the generated command and rereads the authoritative list', async () => {
@@ -96,8 +230,10 @@ describe('Commerce application workspace', () => {
         return HttpResponse.json(createdApplication, { status: 201 });
       })
     );
-    renderRoute('/applications', scope('platform', 'platform:preview', '主打团平台'));
+    renderRoute('/applications', scope('distributor', 'distributor:preview', '分销商'));
     await screen.findByRole('table', { name: '应用治理列表' });
+    expect(screen.getByRole('button', { name: '创建商城' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '刷新数据' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: '新建应用' }));
     const dialog = await screen.findByRole('dialog', { name: '新建应用' });
@@ -110,7 +246,7 @@ describe('Commerce application workspace', () => {
     expect((await screen.findByRole('status')).textContent).toContain('应用创建成功');
     await waitFor(() => expect(reads).toBeGreaterThanOrEqual(2));
     expect(submitted).toEqual({ name: '築店新应用', code: 'NEW_APP', publicSlug: 'new-app' });
-    expect(headers?.get('x-scope-hint')).toBe('platform:preview');
+    expect(headers?.get('x-scope-hint')).toBe('distributor:preview');
     expect(headers?.get('x-access-version')).toBe('11');
     expect(headers?.get('x-csrf-token')).toBe('csrf-token-1234567890');
     expect(headers?.get('idempotency-key')).toBeTruthy();
@@ -142,7 +278,7 @@ describe('Commerce application workspace', () => {
         return HttpResponse.json({ ...applications.items[0], name: '鸿泰惠民通新版', version: 13 });
       })
     );
-    renderRoute('/applications', scope('platform', 'platform:preview', '主打团平台'));
+    renderRoute('/applications', scope('distributor', 'distributor:preview', '分销商'));
     await screen.findByRole('table', { name: '应用治理列表' });
 
     const locationKey = currentLocationKey;
@@ -169,7 +305,7 @@ describe('Commerce application workspace', () => {
         return HttpResponse.json({ code: 'VERSION_CONFLICT', message: 'stale application version', requestId: 'request:conflict' }, { status: 409 });
       })
     );
-    renderRoute('/applications', scope('platform', 'platform:preview', '主打团平台'));
+    renderRoute('/applications', scope('distributor', 'distributor:preview', '分销商'));
     await screen.findByRole('table', { name: '应用治理列表' });
     await user.click(screen.getByRole('button', { name: '编辑鸿泰惠民通' }));
     const dialog = await screen.findByRole('dialog', { name: '编辑应用 · 鸿泰惠民通' });
@@ -203,7 +339,7 @@ describe('Commerce application workspace', () => {
         return HttpResponse.json({ ...applications.items[0], status: 'disabled', version: 13 });
       })
     );
-    renderRoute('/applications', scope('platform', 'platform:preview', '主打团平台'));
+    renderRoute('/applications', scope('distributor', 'distributor:preview', '分销商'));
     await screen.findByRole('table', { name: '应用治理列表' });
     await user.click(screen.getByRole('button', { name: '停用鸿泰惠民通' }));
     const dialog = await screen.findByRole('dialog', { name: '停用应用 · 鸿泰惠民通' });
@@ -243,7 +379,7 @@ describe('Commerce application workspace', () => {
         return HttpResponse.json({ ...copiedApplication, versionId: 'version:copy' }, { status: 201 });
       })
     );
-    renderRoute('/applications', scope('platform', 'platform:preview', '主打团平台'));
+    renderRoute('/applications', scope('distributor', 'distributor:preview', '分销商'));
     await screen.findByRole('table', { name: '应用治理列表' });
     await user.click(screen.getByRole('button', { name: '复制鸿泰惠民通' }));
     const dialog = await screen.findByRole('dialog', { name: '复制应用 · 鸿泰惠民通' });
@@ -271,7 +407,7 @@ describe('Commerce application workspace', () => {
         })
       )
     );
-    renderRoute('/applications', scope('platform', 'platform:preview', '主打团平台'));
+    renderRoute('/applications', scope('distributor', 'distributor:preview', '分销商'));
     await screen.findByRole('table', { name: '应用治理列表' });
     await user.click(screen.getByRole('button', { name: '复制鸿泰甄选' }));
     const dialog = await screen.findByRole('dialog', { name: '复制应用 · 鸿泰甄选' });
@@ -295,7 +431,7 @@ describe('Commerce application workspace', () => {
   it('commits a candidate only after confirmation and preserves unrelated URL state', async () => {
     const user = userEvent.setup();
     renderRoute('/applications?campaign=keep', scope('platform', 'platform:preview', '主打团平台'));
-    await screen.findByRole('table', { name: '应用治理列表' });
+    await screen.findByRole('table', { name: '商城列表' });
 
     await user.click(screen.getByRole('button', { name: '建店方案（3 套）' }));
     let dialog = await screen.findByRole('dialog', { name: '建店方案中心' });
@@ -328,7 +464,7 @@ describe('Commerce application workspace', () => {
   it('discards on Escape and loads only the requested original in the full preview', async () => {
     const user = userEvent.setup();
     renderRoute('/applications?campaign=keep', scope('platform', 'platform:preview', '主打团平台'));
-    await screen.findByRole('table', { name: '应用治理列表' });
+    await screen.findByRole('table', { name: '商城列表' });
 
     await user.click(screen.getByRole('button', { name: '建店方案（3 套）' }));
     let dialog = await screen.findByRole('dialog', { name: '建店方案中心' });
@@ -387,8 +523,16 @@ function LocationProbe() {
   return null;
 }
 
-function renderRoute(entry: string, activeScope: ConsoleScope) {
-  const context = contextFor(activeScope);
+function renderRoute(entry: string, activeScope: ConsoleScope, options: Readonly<{ phoneMasked?: string | null }> = {}) {
+  const base = contextFor(activeScope);
+  const context = options.phoneMasked === undefined ? base : {
+    ...base,
+    session: {
+      ...base.session,
+      security: { hasLocalCredential: true, phoneMasked: options.phoneMasked, passwordChangedAt: null },
+    },
+    profile: { ...base.profile, mobile_bound: options.phoneMasked !== null },
+  };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const rendered = render(
     <MemoryRouter initialEntries={[entry]}>
@@ -408,24 +552,41 @@ function scope(kind: ConsoleScope['kind'], id: string, name: string): ConsoleSco
 }
 
 function contextFor(activeScope: ConsoleScope): ConsoleContext {
+  const management = activeScope.kind === 'platform' || activeScope.kind === 'enterprise';
+  const platform = activeScope.kind === 'platform' ? activeScope : scope('platform', 'organization-platform-root', '主打团平台');
+  const scopes = management
+    ? activeScope.kind === 'platform'
+      ? [activeScope, scope('enterprise', 'enterprise:hongtai', '鸿泰集团')]
+      : [platform, activeScope]
+    : [activeScope];
   return {
     session: {
       actor: 'actor:commerce',
       membership: 'membership:commerce',
       accessVersion: 11,
-      permissions: ['experience.application.read', 'experience.application.manage'],
-      capabilities: ['experience.applications.read', 'experience.applications.create', 'experience.applications.update', 'experience.applications.copy'],
+      permissions: ['experience.application.read', 'experience.application.manage', ...(management ? ['organization.layer.manage'] : [])],
+      capabilities: ['experience.applications.read', 'experience.applications.create', 'experience.applications.update',
+        'experience.applications.copy', ...(management ? ['provisioning.malls.create'] : [])],
       csrf: 'csrf-token-1234567890',
       target: 'console',
       scope: activeScope,
-      scopes: [activeScope],
+      scopes,
       assurance: { level: 2 },
       syncedAt: '2026-08-27T05:00:00.000Z',
     },
     profile: { display_name: '商城运营', employee_no: null },
     scope: activeScope,
-    scopes: [activeScope],
+    scopes,
   };
+}
+
+async function advanceMallCreateJourney(
+  user: ReturnType<typeof userEvent.setup>,
+  dialog: HTMLElement,
+): Promise<void> {
+  for (let step = 0; step < 6; step += 1) {
+    await user.click(within(dialog).getByRole('button', { name: '下一步' }));
+  }
 }
 
 const applications = {

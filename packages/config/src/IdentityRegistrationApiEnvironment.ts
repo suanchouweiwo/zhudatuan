@@ -6,6 +6,11 @@ export const IDENTITY_REGISTRATION_API_PROFILE = 'registration-only' as const;
 const PRODUCTION_ALLOWED_ORIGINS = Object.freeze([
   'https://accounts.zhudatuan.com',
   'https://console.zhudatuan.com',
+  'https://h5.zhudatuan.com',
+  'https://hbbtzn.com',
+  'https://mall.hbbtzn.com',
+  'https://mini.zhudatuan.com',
+  'https://www.hbbtzn.com',
   'https://zhudatuan.com',
 ] as const);
 
@@ -28,6 +33,8 @@ export const IDENTITY_REGISTRATION_API_ENVIRONMENT_KEYS = Object.freeze([
   'DATABASE_API_CONNECTION_REF',
   'SESSION_KEY_REF',
   'IDENTITY_KEY_REF',
+  'WECHAT_APPLICATION_CONFIG_REF',
+  'WECHAT_IDENTITY_CONFIG_REF',
   'KMS_ENDPOINT',
   'KMS_BEARER_TOKEN',
   'SECRET_STORE_ENDPOINT',
@@ -64,6 +71,8 @@ export function validateIdentityRegistrationApiEnvironment(source: EnvironmentSo
     ['DATABASE_API_CONNECTION_REF', 'DATABASE_API_CONNECTION_REF_MISSING'],
     ['SESSION_KEY_REF', 'SESSION_KEY_REF_MISSING'],
     ['IDENTITY_KEY_REF', 'IDENTITY_KEY_REF_MISSING'],
+    ['WECHAT_APPLICATION_CONFIG_REF', 'WECHAT_APPLICATION_CONFIG_REF_MISSING'],
+    ['WECHAT_IDENTITY_CONFIG_REF', 'WECHAT_IDENTITY_CONFIG_REF_MISSING'],
     ['KMS_ENDPOINT', 'KMS_ENDPOINT_MISSING'],
     ['SECRET_STORE_ENDPOINT', 'SECRET_STORE_ENDPOINT_MISSING'],
   ] as const) requiredValue(source[key], code);

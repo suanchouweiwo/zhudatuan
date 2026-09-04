@@ -785,7 +785,14 @@
   display: grid;
   min-width: 0;
   justify-items: start;
+}
+
+.roleaccessstate {
   gap: var(--sw-space-1);
+}
+
+.invitationrecordspanel {
+  gap: var(--sw-space-3);
 }
 
 .roleaccessstate[data-tone='danger'] {
@@ -803,18 +810,36 @@
 .invitationrecordspanel p,
 .invitationrecordspanel h2,
 .invitationrecordspanel strong,
-.invitationrecordspanel span {
+.invitationrecordspanel span,
+.invitationrecordspanel dl,
+.invitationrecordspanel dd {
   margin: 0;
 }
 
 .roleaccessstate p,
-.invitationrecordspanel span {
+.invitationrecordsheader span,
+.invitationrecordsstate span {
   color: var(--sw-text-secondary);
   font-size: var(--sw-font-size-label);
   line-height: var(--sw-line-height-label);
 }
 
-.invitationrecordspanel > p:first-child {
+.invitationrecordsheader {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sw-space-3);
+}
+
+.invitationrecordsheader > div {
+  display: grid;
+  min-width: 0;
+  gap: var(--sw-space-1);
+}
+
+.invitationrecordsheader > div > p:first-child {
   color: var(--sw-brand-dark);
   font-size: var(--sw-font-size-overline);
   font-weight: var(--sw-font-weight-bold);
@@ -824,6 +849,72 @@
 .invitationrecordspanel h2 {
   color: var(--sw-brand-ink);
   font-size: var(--sw-font-size-h2);
+}
+
+.invitationrecordstablewrap {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border: var(--sw-border-width) solid var(--sw-border);
+  border-radius: var(--sw-radius-lg);
+}
+
+.invitationrecordstable {
+  width: 100%;
+  min-width: 52rem;
+  border-collapse: collapse;
+  background: var(--sw-surface);
+  color: var(--sw-text);
+  font-size: var(--sw-font-size-label);
+  line-height: var(--sw-line-height-label);
+}
+
+.invitationrecordstable th,
+.invitationrecordstable td {
+  padding: var(--sw-space-2) var(--sw-space-3);
+  border-bottom: var(--sw-border-width) solid var(--sw-divider);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.invitationrecordstable th {
+  background: var(--sw-surface-subtle);
+  color: var(--sw-muted);
+  font-size: var(--sw-font-size-caption);
+  font-weight: var(--sw-font-weight-semibold);
+  line-height: var(--sw-line-height-caption);
+}
+
+.invitationrecordstable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.invitationrecordstable tbody tr:hover {
+  background: var(--sw-surface-subtle);
+}
+
+.invitationrecordstarget strong {
+  color: var(--sw-brand-ink);
+  font-weight: var(--sw-font-weight-semibold);
+}
+
+.invitationrecordsstate {
+  display: grid;
+  width: 100%;
+  justify-items: start;
+  gap: var(--sw-space-1);
+  padding: var(--sw-space-3);
+  border: var(--sw-border-width) dashed var(--sw-border);
+  border-radius: var(--sw-radius-lg);
+  background: var(--sw-surface-subtle);
+}
+
+.invitationrecordsend {
+  width: 100%;
+  color: var(--sw-muted);
+  font-size: var(--sw-font-size-caption);
+  text-align: center;
 }
 
 @media (max-width: 82.125rem) {
@@ -915,6 +1006,17 @@
   .rolepermissionoverview > header label {
     width: 100%;
   }
+
+  .invitationrecordsheader {
+    display: grid;
+    align-items: stretch;
+  }
+
+  .invitationrecordsheader .shopbutton,
+  .invitationrecordspanel > .shopbutton {
+    width: 100%;
+  }
+
 }
 
 @media (max-width: 40rem) {

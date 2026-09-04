@@ -10,6 +10,13 @@ import { apiAllowedOrigins } from './ApiEnvironment';
 
 export const PURCHASE_API_PROFILE = 'purchase-only' as const;
 
+const PURCHASE_PAYMENT_PROVIDER_KEYS = Object.freeze([
+  'KMS_ENDPOINT',
+  'KMS_BEARER_TOKEN',
+  'WECHAT_APPLICATION_CONFIG_REF',
+  'WECHAT_PAYMENT_CONFIG_REF',
+] as const);
+
 export const PURCHASE_API_ENVIRONMENT_KEYS = Object.freeze([
   'PURCHASE_API_PROFILE',
   'API_PORT',
@@ -22,6 +29,10 @@ export const PURCHASE_API_ENVIRONMENT_KEYS = Object.freeze([
   'QUOTE_KEY_REF',
   'SECRET_STORE_ENDPOINT',
   'SECRET_STORE_BEARER_TOKEN',
+  'KMS_ENDPOINT',
+  'KMS_BEARER_TOKEN',
+  'WECHAT_APPLICATION_CONFIG_REF',
+  'WECHAT_PAYMENT_CONFIG_REF',
 ] as const);
 
 export type PurchaseApiEnvironment = Readonly<Partial<Record<
@@ -54,17 +65,32 @@ export function validatePurchaseApiEnvironment(source: EnvironmentSource): void 
     ['QUOTE_KEY_REF', 'QUOTE_KEY_REF_MISSING'],
     ['SECRET_STORE_ENDPOINT', 'SECRET_STORE_ENDPOINT_MISSING'],
   ] as const) requiredValue(source[key], code);
+  const paymentProviderEnabled = purchasePaymentProviderEnabled(source);
   if (source.API_BIND_HOST !== undefined && source.API_BIND_HOST !== '127.0.0.1') throw new Error('PURCHASE_API_BIND_HOST_INVALID');
   secureEndpoint(source.SECRET_STORE_ENDPOINT, 'SECRET_STORE_ENDPOINT_INVALID');
+  if (paymentProviderEnabled) secureEndpoint(source.KMS_ENDPOINT, 'KMS_ENDPOINT_INVALID');
   if (app === 'production' && source.SECRET_STORE_ENDPOINT !== 'https://127.0.0.1:8543') {
     throw new Error('PURCHASE_API_SECRET_STORE_ENDPOINT_INVALID');
   }
   bearerToken(source.SECRET_STORE_BEARER_TOKEN, 'SECRET_STORE_BEARER_TOKEN_INVALID');
+  if (paymentProviderEnabled) bearerToken(source.KMS_BEARER_TOKEN, 'KMS_BEARER_TOKEN_INVALID');
   const origins = apiAllowedOrigins(source);
-  if (app === 'production' && origins.join(',') !== 'https://zhudatuan.com') {
+  if (app === 'production' && origins.join(',') !== [
+    'https://hbbtzn.com',
+    'https://mall.hbbtzn.com',
+    'https://www.hbbtzn.com',
+    'https://zhudatuan.com',
+  ].join(',')) {
     throw new Error('PURCHASE_API_ORIGINS_INVALID');
   }
   if (purchaseApiPort(source) !== 4323) throw new Error('PURCHASE_API_PORT_INVALID');
+}
+
+export function purchasePaymentProviderEnabled(source: EnvironmentSource): boolean {
+  const configured = PURCHASE_PAYMENT_PROVIDER_KEYS.filter((key) => source[key]?.trim()).length;
+  if (configured === 0) return false;
+  if (configured !== PURCHASE_PAYMENT_PROVIDER_KEYS.length) throw new Error('PURCHASE_PAYMENT_CONFIGURATION_PARTIAL');
+  return true;
 }
 
 export function purchaseApiPort(environment: PurchaseApiEnvironment): number {

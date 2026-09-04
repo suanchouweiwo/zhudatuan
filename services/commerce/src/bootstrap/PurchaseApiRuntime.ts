@@ -1,9 +1,11 @@
 import { SystemClock } from '@shop/kernel';
 import type { Telemetry } from '@shop/telemetry';
 import type { OperationId } from '@shop/contract';
-import { CONTRACT_SCHEMA_HEAD, RUNTIME_CONTRACT_CHECKSUM, TARGET_SCHEMA_HEAD, type PurchaseApiEnvironment } from '@shop/config/server';
+import { CONTRACT_SCHEMA_HEAD, RUNTIME_CONTRACT_CHECKSUM, TARGET_SCHEMA_HEAD, WechatApplicationCatalog, purchasePaymentProviderEnabled,
+  type PurchaseApiEnvironment } from '@shop/config/server';
 import type { OperationHandler } from '../foundation/application/OperationHandler';
 import { AUDIT_SINK } from '../foundation/application/AuditSink';
+import { KMS_CLIENT, KmsClient } from '../foundation/infrastructure/KmsClient';
 import { WorkloadSecretStore } from '../foundation/infrastructure/SecretStore';
 import { OPERATION_AUTHORIZER, OPERATION_HANDLERS } from '../foundation/interface/OperationController';
 import { createPool, DATABASE_POOL, type DatabasePool } from '../foundation/persistence/Pool';
@@ -14,6 +16,7 @@ import {
   PgMembershipResolver,
   PgSessionResolver,
 } from '../foundation/security/PgAccessResolvers';
+import { PgGovernanceResolver } from '../foundation/security/GovernanceResolver';
 import { PipelineAuthorizer } from '../foundation/security/PipelineAuthorizer';
 import { DECISION_SINK } from '../foundation/security/DecisionSink';
 import { RISK_GATE } from '../foundation/security/RiskGate';
@@ -23,6 +26,7 @@ import { RecordAudit } from '../modules/audit/application/command/RecordAudit';
 import { PgAuditRepository } from '../modules/audit/infrastructure/persistence/PgAuditRepository';
 import { PAYMENT_GATEWAY } from '../modules/payment/application/port/PaymentGateway';
 import { DisabledExternalPaymentGateway } from '../modules/purchase/DisabledExternalPaymentGateway';
+import { WechatGateway } from '../modules/payment/infrastructure/adapter/WechatGateway';
 import { PURCHASE_QUOTE_KEY } from '../modules/purchase/PurchaseOperations';
 import { PurchaseSessionResolver } from '../modules/purchase/PurchaseSessionResolver';
 import { WebBusinessScopeResolver } from '../modules/webbusiness/WebBusinessScopeResolver';
@@ -30,8 +34,8 @@ import { WebRiskCheckAdapter } from '../modules/webbusiness/WebRiskCheckAdapter'
 import type { Container } from './Container';
 import { ExtensionRegistry } from './ExtensionRegistry';
 
-export const PURCHASE_SCHEMA_VERSION = '20260828180000' as const;
-export const PURCHASE_SCHEMA_CHECKSUM = '0d3eb3e766c32ea0dada6a982bb07a1e797f0b3a08d8104235f2894f3721d81c' as const;
+export const PURCHASE_SCHEMA_VERSION = '20260902011000' as const;
+export const PURCHASE_SCHEMA_CHECKSUM = 'd53ccec069c3a040fb31977482ae3ebbb256a0d6285cf2e25f6a1497b8784549' as const;
 
 interface CompatibilityRow {
   readonly current_user: string;
@@ -64,10 +68,23 @@ export async function createPurchaseApiRuntime(environment: PurchaseApiEnvironme
     secrets.read(required(environment.DATABASE_API_CONNECTION_REF, 'DATABASE_API_CONNECTION_REF_MISSING')),
     secrets.read(required(environment.QUOTE_KEY_REF, 'QUOTE_KEY_REF_MISSING')),
   ]);
+  const paymentProviderEnabled = purchasePaymentProviderEnabled(environment);
+  const provider = paymentProviderEnabled ? await Promise.all([
+    secrets.read(required(environment.WECHAT_APPLICATION_CONFIG_REF, 'WECHAT_APPLICATION_CONFIG_REF_MISSING')),
+    secrets.read(required(environment.WECHAT_PAYMENT_CONFIG_REF, 'WECHAT_PAYMENT_CONFIG_REF_MISSING')),
+  ]) : null;
+  const kms = paymentProviderEnabled
+    ? new KmsClient(required(environment.KMS_ENDPOINT, 'KMS_ENDPOINT_MISSING'),
+      required(environment.KMS_BEARER_TOKEN, 'KMS_BEARER_TOKEN_MISSING'))
+    : disabledPaymentKms();
+  const payment = provider === null ? new DisabledExternalPaymentGateway() : new WechatGateway(
+    WechatApplicationCatalog.parse(parseSecret(provider[0], 'WECHAT_APPLICATION_CONFIG_INVALID')),
+    parseSecret(provider[1], 'WECHAT_PAYMENT_CONFIG_INVALID') as unknown as ConstructorParameters<typeof WechatGateway>[1],
+  );
+  if (!paymentProviderEnabled) console.warn('PURCHASE_EXTERNAL_PAYMENT_DISABLED');
   const pool = createPool(connection, 'api');
   try {
-    await assertPurchaseRuntimeCompatibility(pool)
-      .catch((cause: unknown) => console.warn('PURCHASE_RUNTIME_COMPATIBILITY_WARNING', cause));
+    await assertPurchaseRuntimeCompatibility(pool);
   } catch (cause) {
     await pool.end();
     throw cause;
@@ -84,6 +101,9 @@ export async function createPurchaseApiRuntime(environment: PurchaseApiEnvironme
     new SystemClock(),
     risk,
     decisions,
+    undefined,
+    undefined,
+    new PgGovernanceResolver(pool),
   );
   const handlers = new Map<OperationId, OperationHandler>();
   const extensions = new ExtensionRegistry({ verify: async () => false });
@@ -100,7 +120,8 @@ export async function createPurchaseApiRuntime(environment: PurchaseApiEnvironme
       container.bind(DECISION_SINK, decisions);
       container.bind(AUDIT_SINK, audit);
       container.bind(PURCHASE_QUOTE_KEY, quoteKey);
-      container.bind(PAYMENT_GATEWAY, new DisabledExternalPaymentGateway());
+      container.bind(KMS_CLIENT, kms);
+      container.bind(PAYMENT_GATEWAY, payment);
     },
     async close() {
       await extensions.stop();
@@ -133,7 +154,7 @@ export async function purchaseRuntimeCompatibility(pool: DatabasePool): Promise<
       to_regclass('benefit.account'),to_regclass('benefit.reservation'),to_regclass('benefit.lot'),to_regclass('benefit.lotmovement'),
       to_regclass('ordering.orderrecord'),to_regclass('ordering.line'),to_regclass('ordering.suborder'),
       to_regclass('payment.intent'),to_regclass('payment.intenttender'),to_regclass('payment.payment'),
-      to_regclass('payment.capture'),to_regclass('payment.allocation'),
+      to_regclass('payment.capture'),to_regclass('payment.allocation'),to_regclass('payment.attempt'),to_regclass('payment.prepay'),
       to_regclass('fulfillment.fulfillmentorder'),to_regclass('fulfillment.line')
     ],null) is null relations,
     array_position(array[
@@ -141,7 +162,11 @@ export async function purchaseRuntimeCompatibility(pool: DatabasePool): Promise<
       to_regprocedure('access.membership_version(text)'),to_regprocedure('access.resolve_scope(text,text,text)'),
       to_regprocedure('access.resolve_scope(text,text,text,text)'),
       to_regprocedure('capability.membership_operations(text)'),to_regprocedure('access.purchase_session_context(text,text,boolean)'),
-      to_regprocedure('access.purchase_member_scope(text,text)'),to_regprocedure('benefit.purchase_available(text,text,text[])'),
+      to_regprocedure('access.purchase_member_scope(text,text)'),to_regprocedure('access.purchase_checkout_context(text,text,text,text)'),
+      to_regprocedure('access.purchase_order_quote(text,text,text)'),
+      to_regprocedure('access.purchase_payment_intent_context(text,text,text,text,text)'),
+      to_regprocedure('access.purchase_enqueue_payment_query(text,text,text,text,integer,integer)'),
+      to_regprocedure('benefit.purchase_available(text,text,text[])'),
       to_regprocedure('benefit.purchase_reserve(text,text,text,text,text[],bigint[])'),
       to_regprocedure('benefit.purchase_consume(text,text,text,text,text,bigint)')
     ],null) is null functions,
@@ -153,6 +178,8 @@ export async function purchaseRuntimeCompatibility(pool: DatabasePool): Promise<
       and not has_column_privilege(current_user,'runtime.idempotency','request_hash','UPDATE')
       and has_table_privilege(current_user,'runtime.outbox','INSERT')
       and has_table_privilege(current_user,'runtime.job','INSERT')
+      and not has_table_privilege(current_user,'runtime.job','UPDATE')
+      and not has_column_privilege(current_user,'runtime.job','state','UPDATE')
       and has_table_privilege(current_user,'pricing.quote','SELECT')
       and has_table_privilege(current_user,'pricing.quote','INSERT')
       and not has_table_privilege(current_user,'pricing.quote','UPDATE')
@@ -214,6 +241,20 @@ export async function purchaseRuntimeCompatibility(pool: DatabasePool): Promise<
       and not has_table_privilege(current_user,'payment.intenttender','UPDATE')
       and has_column_privilege(current_user,'payment.intenttender','state','UPDATE')
       and not has_column_privilege(current_user,'payment.intenttender','amount_minor','UPDATE')
+      and has_table_privilege(current_user,'payment.attempt','SELECT')
+      and has_table_privilege(current_user,'payment.attempt','INSERT')
+      and not has_table_privilege(current_user,'payment.attempt','UPDATE')
+      and has_column_privilege(current_user,'payment.attempt','state','UPDATE')
+      and has_column_privilege(current_user,'payment.attempt','requested_at','UPDATE')
+      and has_column_privilege(current_user,'payment.attempt','completed_at','UPDATE')
+      and has_column_privilege(current_user,'payment.attempt','payer_hash','UPDATE')
+      and not has_table_privilege(current_user,'payment.attempt','DELETE')
+      and has_table_privilege(current_user,'payment.prepay','SELECT')
+      and has_table_privilege(current_user,'payment.prepay','INSERT')
+      and not has_table_privilege(current_user,'payment.prepay','UPDATE')
+      and has_column_privilege(current_user,'payment.prepay','parameters','UPDATE')
+      and has_column_privilege(current_user,'payment.prepay','provider_request_id','UPDATE')
+      and not has_table_privilege(current_user,'payment.prepay','DELETE')
       and has_table_privilege(current_user,'payment.payment','SELECT')
       and has_table_privilege(current_user,'payment.payment','INSERT')
       and has_table_privilege(current_user,'payment.capture','INSERT')
@@ -222,8 +263,6 @@ export async function purchaseRuntimeCompatibility(pool: DatabasePool): Promise<
       and has_table_privilege(current_user,'fulfillment.fulfillmentorder','INSERT')
       and has_table_privilege(current_user,'fulfillment.line','INSERT') selected_writes,
     not has_schema_privilege(current_user,'finance','USAGE')
-      and not has_table_privilege(current_user,'payment.attempt','INSERT,UPDATE,DELETE')
-      and not has_table_privilege(current_user,'payment.prepay','INSERT,UPDATE,DELETE')
       and not has_table_privilege(current_user,'payment.refund','INSERT,UPDATE,DELETE')
       and not has_table_privilege(current_user,'payment.recoverycase','INSERT,UPDATE,DELETE')
       and not exists(select 1 from pg_proc procedure
@@ -249,4 +288,16 @@ export async function assertPurchaseRuntimeCompatibility(pool: DatabasePool): Pr
 function required(value: string | undefined, code: string): string {
   if (!value?.trim()) throw new Error(code);
   return value.trim();
+}
+
+function parseSecret(value: string, code: string): Record<string, unknown> {
+  let parsed: unknown;
+  try { parsed = JSON.parse(value); } catch { throw new Error(code); }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(code);
+  return parsed as Record<string, unknown>;
+}
+
+function disabledPaymentKms(): KmsClient {
+  const unavailable = async (): Promise<never> => { throw new Error('EXTERNAL_PAYMENT_DISABLED'); };
+  return Object.freeze({ encrypt: unavailable, decrypt: unavailable }) as unknown as KmsClient;
 }

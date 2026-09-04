@@ -10,6 +10,11 @@ objects:
     owner: identity
     source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
     operationalOwner: identity
+  - id: access.canonical_governance_scope
+    kind: function
+    owner: access
+    source: database/supabase/migrations/20260902132000_canonical_governance_context.sql
+    operationalOwner: access
   - id: access.business_membership_ancestor_scopes
     kind: function
     owner: access
@@ -18,17 +23,17 @@ objects:
   - id: access.cancel_owner_transfer
     kind: function
     owner: access
-    source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
+    source: database/supabase/migrations/20260902135000_owner_identity_runtime_boundary.sql
     operationalOwner: access
   - id: access.change_zhudatuan_owner_mobile
     kind: function
     owner: access
-    source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
+    source: database/supabase/migrations/20260902137000_separate_login_account_from_mobile.sql
     operationalOwner: access
   - id: access.commit_owner_transfer
     kind: function
     owner: access
-    source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
+    source: database/supabase/migrations/20260902135000_owner_identity_runtime_boundary.sql
     operationalOwner: access
   - id: access.consume_action_proof
     kind: function
@@ -38,7 +43,7 @@ objects:
   - id: access.create_owner_transfer
     kind: function
     owner: access
-    source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
+    source: database/supabase/migrations/20260902135000_owner_identity_runtime_boundary.sql
     operationalOwner: access
   - id: access.enforce_platform_owner_operator_coverage
     kind: function
@@ -58,7 +63,7 @@ objects:
   - id: access.expire_owner_transfers
     kind: function
     owner: access
-    source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
+    source: database/supabase/migrations/20260902135000_owner_identity_runtime_boundary.sql
     operationalOwner: access
   - id: access.issue_action_proof
     kind: function
@@ -99,7 +104,7 @@ objects:
   - id: access.protect_zhudatuan_owner
     kind: function
     owner: access
-    source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
+    source: database/supabase/migrations/20260904010000_allow_platform_owner_l6_registration.sql
     operationalOwner: access
   - id: access.protect_zhudatuan_pending_operator_role
     kind: function
@@ -109,8 +114,19 @@ objects:
   - id: access.protect_zhudatuan_registration_access_write
     kind: function
     owner: access
-    source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
+    source: database/supabase/migrations/20260904010000_allow_platform_owner_l6_registration.sql
     operationalOwner: access
+  - id: access.initialize_storefront_qualification
+    kind: function
+    owner: access
+    source: database/supabase/migrations/20260903105000_initialize_storefront_qualification.sql
+    operationalOwner: access
+  - id: access.provision_mall_owner
+    kind: function
+    owner: access
+    source: database/supabase/migrations/20260903103000_provision_l1_mall_owner.sql
+    callers:
+      - services/commerce/src/modules/provisioning/MallOwnerProvisioningPort.ts
   - id: access.purchase_application_allowed
     kind: function
     owner: access
@@ -131,6 +147,12 @@ objects:
     owner: access
     source: database/supabase/migrations/20260828180000_zhudatuan_purchase_access.sql
     operationalOwner: access
+  - id: access.purchase_checkout_context
+    kind: function
+    owner: access
+    source: database/supabase/migrations/20260902010000_restore_public_mall_role_contracts.sql
+    callers:
+      - services/commerce/src/modules/purchase/PurchaseCheckoutContext.ts
   - id: access.purchase_fulfillment_allowed
     kind: function
     owner: access
@@ -166,6 +188,24 @@ objects:
     owner: access
     source: database/supabase/migrations/20260828180000_zhudatuan_purchase_access.sql
     operationalOwner: access
+  - id: access.purchase_order_quote
+    kind: function
+    owner: access
+    source: database/supabase/migrations/20260902010000_restore_public_mall_role_contracts.sql
+    callers:
+      - services/commerce/src/modules/purchase/PurchaseOrderQuoteStore.ts
+  - id: access.purchase_payment_intent_context
+    kind: function
+    owner: access
+    source: database/supabase/migrations/20260902011000_enable_public_mall_external_payment.sql
+    callers:
+      - services/commerce/src/modules/purchase/PurchasePaymentIntentContext.ts
+  - id: access.purchase_enqueue_payment_query
+    kind: function
+    owner: access
+    source: database/supabase/migrations/20260902011000_enable_public_mall_external_payment.sql
+    callers:
+      - services/commerce/src/modules/purchase/PurchasePaymentRecoveryQueue.ts
   - id: access.purchase_quote_allowed
     kind: function
     owner: access
@@ -180,6 +220,17 @@ objects:
     kind: function
     owner: access
     source: database/supabase/migrations/20260828180000_zhudatuan_purchase_access.sql
+    operationalOwner: access
+  - id: access.read_provisioned_mall
+    kind: function
+    owner: access
+    source: database/supabase/migrations/20260903103000_provision_l1_mall_owner.sql
+    callers:
+      - services/commerce/src/modules/provisioning/MallOwnerProvisioningPort.ts
+  - id: access.resolve_governance
+    kind: function
+    owner: access
+    source: database/supabase/migrations/20260902134000_senior_administrator_role.sql
     operationalOwner: access
   - id: access.resolve_membership
     kind: function
@@ -196,7 +247,7 @@ objects:
   - id: access.resource_scope
     kind: function
     owner: access
-    source: database/supabase/migrations/20260821029000_publish_domain_contract.sql
+    source: database/supabase/migrations/20260903100000_separate_operator_business_scope.sql
     operationalOwner: access
   - id: access.scope_allowed
     kind: function
@@ -253,6 +304,11 @@ objects:
     owner: access
     source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
     operationalOwner: access
+  - id: access.zhudatuan_operator_invitation_allowed
+    kind: function
+    owner: access
+    source: database/supabase/migrations/20260903101000_allow_platform_owner_invitation_history.sql
+    operationalOwner: access
   - id: access.zhudatuan_owner_context
     kind: function
     owner: access
@@ -298,6 +354,12 @@ objects:
     owner: benefit
     source: database/supabase/migrations/20260828180000_zhudatuan_purchase_access.sql
     operationalOwner: benefit
+  - id: catalog.public_storefront_catalog
+    kind: function
+    owner: catalog
+    source: database/supabase/migrations/20260903111000_publish_canonical_guest_catalog.sql
+    callers:
+      - services/commerce/src/modules/webbusiness/PublicCatalogHttpHandler.ts
   - id: capability.membership_operations
     kind: function
     owner: capability
@@ -759,7 +821,7 @@ objects:
   - id: member.protect_zhudatuan_invite_update
     kind: function
     owner: member
-    source: database/supabase/migrations/20260829060000_zhudatuan_operator_invitation_registration.sql
+    source: database/supabase/migrations/20260902136000_administrator_invitation_runtime_alignment.sql
     operationalOwner: identity
   - id: notification.resource_scope
     kind: function
@@ -774,7 +836,7 @@ objects:
   - id: payment.webhook_scope
     kind: function
     owner: payment
-    source: database/supabase/migrations/20260821057000_resolve_payment_webhook_scope.sql
+    source: database/supabase/migrations/20260901220000_add_payment_mall_identity.sql
     callers:
       - services/commerce/src/modules/payment/PaymentWebhook.ts
   - id: pricing.purchase_quote_immutable
@@ -911,27 +973,27 @@ objects:
     owner: support
     source: database/supabase/migrations/20260821046000_support_lifecycle.sql
     operationalOwner: support
-  - id: shopapp:function:access.cancel_owner_transfer(text,text,text,text,bigint,bigint,bigint,text):execute
+  - id: zhudatuanidentityapi:function:access.cancel_owner_transfer(text,text,text,text,bigint,bigint,bigint,text):execute
     kind: grant
     owner: access
-    source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
-    role: shopapp
+    source: database/supabase/migrations/20260902135000_owner_identity_runtime_boundary.sql
+    role: zhudatuanidentityapi
     objectType: function
     target: access.cancel_owner_transfer(text,text,text,text,bigint,bigint,bigint,text)
     privilege: execute
-  - id: shopapp:function:access.change_zhudatuan_owner_mobile(text,text,text,text,text,text,text,text,text):execute
+  - id: zhudatuanidentityapi:function:access.change_zhudatuan_owner_mobile(text,text,text,text,text,text,text,text,text):execute
     kind: grant
     owner: access
-    source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
-    role: shopapp
+    source: database/supabase/migrations/20260902135000_owner_identity_runtime_boundary.sql
+    role: zhudatuanidentityapi
     objectType: function
     target: access.change_zhudatuan_owner_mobile(text,text,text,text,text,text,text,text,text)
     privilege: execute
-  - id: shopapp:function:access.commit_owner_transfer(text,text,text,text,bigint,bigint,bigint):execute
+  - id: zhudatuanidentityapi:function:access.commit_owner_transfer(text,text,text,text,bigint,bigint,bigint):execute
     kind: grant
     owner: access
-    source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
-    role: shopapp
+    source: database/supabase/migrations/20260902135000_owner_identity_runtime_boundary.sql
+    role: zhudatuanidentityapi
     objectType: function
     target: access.commit_owner_transfer(text,text,text,text,bigint,bigint,bigint)
     privilege: execute
@@ -943,19 +1005,19 @@ objects:
     objectType: function
     target: access.consume_action_proof(text,text,text,text,text,text,text,text,bigint,text)
     privilege: execute
-  - id: shopapp:function:access.create_owner_transfer(text,text,text,text,bigint,bigint):execute
+  - id: zhudatuanidentityapi:function:access.create_owner_transfer(text,text,text,text,bigint,bigint):execute
     kind: grant
     owner: access
-    source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
-    role: shopapp
+    source: database/supabase/migrations/20260902135000_owner_identity_runtime_boundary.sql
+    role: zhudatuanidentityapi
     objectType: function
     target: access.create_owner_transfer(text,text,text,text,bigint,bigint)
     privilege: execute
-  - id: shopapp:function:access.expire_owner_transfers():execute
+  - id: zhudatuanidentityapi:function:access.expire_owner_transfers():execute
     kind: grant
     owner: access
-    source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
-    role: shopapp
+    source: database/supabase/migrations/20260902135000_owner_identity_runtime_boundary.sql
+    role: zhudatuanidentityapi
     objectType: function
     target: access.expire_owner_transfers()
     privilege: execute
@@ -974,6 +1036,14 @@ objects:
     role: shopapp
     objectType: function
     target: access.membership_version(text)
+    privilege: execute
+  - id: shopapp:function:access.resolve_governance(text,text,text,text):execute
+    kind: grant
+    owner: access
+    source: database/supabase/migrations/20260902132000_canonical_governance_context.sql
+    role: shopapp
+    objectType: function
+    target: access.resolve_governance(text,text,text,text)
     privilege: execute
   - id: shopapp:function:access.resolve_membership(text):execute
     kind: grant
@@ -1022,6 +1092,14 @@ objects:
     role: shopapp
     objectType: function
     target: access.scope_object(text)
+    privilege: execute
+  - id: shopapp:function:access.zhudatuan_operator_invitation_allowed(text,boolean):execute
+    kind: grant
+    owner: access
+    source: database/supabase/migrations/20260902136000_administrator_invitation_runtime_alignment.sql
+    role: shopapp
+    objectType: function
+    target: access.zhudatuan_operator_invitation_allowed(text,boolean)
     privilege: execute
   - id: shopapp:function:access.zhudatuan_owner_context():execute
     kind: grant
@@ -1390,13 +1468,13 @@ objects:
     objectType: function
     target: invoice.decide_request(text,text,text,jsonb,bigint)
     privilege: execute
-  - id: shopapp:function:payment.webhook_scope(text,text):execute
+  - id: shopapp:function:payment.webhook_scope(text,text,text):execute
     kind: grant
     owner: payment
-    source: database/supabase/migrations/20260821057000_resolve_payment_webhook_scope.sql
+    source: database/supabase/migrations/20260901220000_add_payment_mall_identity.sql
     role: shopapp
     objectType: function
-    target: payment.webhook_scope(text,text)
+    target: payment.webhook_scope(text,text,text)
     privilege: execute
   - id: shopapp:function:referral.attach_withdrawal_claims(text,text,text[]):execute
     kind: grant
@@ -17004,7 +17082,7 @@ objects:
   - id: access.membershiprole.zhudatuanidentityapiinsert
     kind: policy
     owner: access
-    source: database/supabase/migrations/20260829060000_zhudatuan_operator_invitation_registration.sql
+    source: database/supabase/migrations/20260902136000_administrator_invitation_runtime_alignment.sql
   - id: access.owneractionproof.owneractionproof_shopapp
     kind: policy
     owner: access
@@ -18564,15 +18642,15 @@ objects:
   - id: member.invite.zhudatuanidentityapi
     kind: policy
     owner: member
-    source: database/supabase/migrations/20260829060000_zhudatuan_operator_invitation_registration.sql
+    source: database/supabase/migrations/20260903107000_merge_storefront_and_governance_invitation_visibility.sql
   - id: member.invite.zhudatuanidentityapiinsert
     kind: policy
     owner: member
-    source: database/supabase/migrations/20260829211000_platform_owner_transfer.sql
+    source: database/supabase/migrations/20260902136000_administrator_invitation_runtime_alignment.sql
   - id: member.invite.zhudatuanidentityapiupdate
     kind: policy
     owner: member
-    source: database/supabase/migrations/20260829060000_zhudatuan_operator_invitation_registration.sql
+    source: database/supabase/migrations/20260902136000_administrator_invitation_runtime_alignment.sql
   - id: member.profile.appscope
     kind: policy
     owner: member
@@ -18897,6 +18975,18 @@ objects:
     kind: policy
     owner: payment
     source: database/supabase/migrations/20260821030000_revoke_public_access.sql
+  - id: payment.attempt.zhudatuanpurchaseapiinsert
+    kind: policy
+    owner: payment
+    source: database/supabase/migrations/20260902011000_enable_public_mall_external_payment.sql
+  - id: payment.attempt.zhudatuanpurchaseapiselect
+    kind: policy
+    owner: payment
+    source: database/supabase/migrations/20260902011000_enable_public_mall_external_payment.sql
+  - id: payment.attempt.zhudatuanpurchaseapiupdate
+    kind: policy
+    owner: payment
+    source: database/supabase/migrations/20260902011000_enable_public_mall_external_payment.sql
   - id: payment.capture.appscope
     kind: policy
     owner: payment
@@ -19001,6 +19091,18 @@ objects:
     kind: policy
     owner: payment
     source: database/supabase/migrations/20260821030000_revoke_public_access.sql
+  - id: payment.prepay.zhudatuanpurchaseapiinsert
+    kind: policy
+    owner: payment
+    source: database/supabase/migrations/20260902011000_enable_public_mall_external_payment.sql
+  - id: payment.prepay.zhudatuanpurchaseapiselect
+    kind: policy
+    owner: payment
+    source: database/supabase/migrations/20260902011000_enable_public_mall_external_payment.sql
+  - id: payment.prepay.zhudatuanpurchaseapiupdate
+    kind: policy
+    owner: payment
+    source: database/supabase/migrations/20260902011000_enable_public_mall_external_payment.sql
   - id: payment.providerattempt.appscope
     kind: policy
     owner: payment
@@ -20194,6 +20296,11 @@ objects:
     kind: table
     owner: access
     source: database/supabase/migrations/20260821013000_create_identity_access.sql
+    rls: true
+  - id: access.mallowner
+    kind: table
+    owner: access
+    source: database/supabase/migrations/20260903103000_provision_l1_mall_owner.sql
     rls: true
   - id: access.membership
     kind: table
@@ -21535,6 +21642,11 @@ objects:
     owner: voucher
     source: database/supabase/migrations/20260821021000_create_payment_voucher_benefit.sql
     rls: true
+  - id: access.membership.initialize_storefront_qualification
+    kind: trigger
+    owner: access
+    source: database/supabase/migrations/20260903105000_initialize_storefront_qualification.sql
+    operationalOwner: access
   - id: access.membership.platform_owner_singleton_membership
     kind: trigger
     owner: access
@@ -22179,3 +22291,175 @@ objects:
     kind: policy
     owner: experience
     source: database/supabase/migrations/20260831150000_identity_experience_application_commands.sql
+  - id: access.decisionaudit.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: access
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: access.decisionaudit.zhudatuanprovisioningapiselect
+    kind: policy
+    owner: access
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: audit.accessrecord.zhudatuanprovisioningapi
+    kind: policy
+    owner: audit
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: audit.archiveref.zhudatuanprovisioningapi
+    kind: policy
+    owner: audit
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: audit.record.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: audit
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: audit.record.zhudatuanprovisioningapiselect
+    kind: policy
+    owner: audit
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: catalog.pool.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: catalog
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: catalog.poolbinding.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: catalog
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: experience.application.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: experience
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: experience.application.zhudatuanprovisioningapiselect
+    kind: policy
+    owner: experience
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: experience.application.zhudatuanprovisioningapiupdate
+    kind: policy
+    owner: experience
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: experience.binding.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: experience
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: experience.version.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: experience
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: organization.organization.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: organization
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: organization.organization.zhudatuanprovisioningapiselect
+    kind: policy
+    owner: organization
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: organization.sourcebinding.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: organization
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: organization.sourcebinding.zhudatuanprovisioningapiselect
+    kind: policy
+    owner: organization
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: organization.unitclosure.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: organization
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: organization.unitclosure.zhudatuanprovisioningapiselect
+    kind: policy
+    owner: organization
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: risk.case.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: risk
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: risk.decision.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: risk
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: risk.decision.zhudatuanprovisioningapiselect
+    kind: policy
+    owner: risk
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: risk.listentry.zhudatuanprovisioningapi
+    kind: policy
+    owner: risk
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: risk.policy.zhudatuanprovisioningapi
+    kind: policy
+    owner: risk
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: risk.policyversion.zhudatuanprovisioningapi
+    kind: policy
+    owner: risk
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: risk.signal.zhudatuanprovisioningapi
+    kind: policy
+    owner: risk
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: runtime.idempotency.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: runtime
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: runtime.idempotency.zhudatuanprovisioningapiselect
+    kind: policy
+    owner: runtime
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: runtime.idempotency.zhudatuanprovisioningapiupdate
+    kind: policy
+    owner: runtime
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: runtime.outbox.zhudatuanprovisioningapiinsert
+    kind: policy
+    owner: runtime
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: runtime.schemaversion.zhudatuanprovisioningapi
+    kind: policy
+    owner: runtime
+    source: database/supabase/migrations/20260902012000_zhudatuan_mall_provisioning_access.sql
+  - id: audit.accessrecord.zhudatuanpaymentwebhookapi
+    kind: policy
+    owner: audit
+    source: database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql
+  - id: audit.archiveref.zhudatuanpaymentwebhookapi
+    kind: policy
+    owner: audit
+    source: database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql
+  - id: audit.record.zhudatuanpaymentwebhookapiinsert
+    kind: policy
+    owner: audit
+    source: database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql
+  - id: audit.record.zhudatuanpaymentwebhookapiselect
+    kind: policy
+    owner: audit
+    source: database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql
+  - id: payment.attempt.zhudatuanpaymentwebhookapiselect
+    kind: policy
+    owner: payment
+    source: database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql
+  - id: payment.intent.zhudatuanpaymentwebhookapiselect
+    kind: policy
+    owner: payment
+    source: database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql
+  - id: payment.intenttender.zhudatuanpaymentwebhookapiselect
+    kind: policy
+    owner: payment
+    source: database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql
+  - id: payment.payment.zhudatuanpaymentwebhookapiselect
+    kind: policy
+    owner: payment
+    source: database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql
+  - id: payment.refund.zhudatuanpaymentwebhookapiselect
+    kind: policy
+    owner: payment
+    source: database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql
+  - id: payment.refundtender.zhudatuanpaymentwebhookapiselect
+    kind: policy
+    owner: payment
+    source: database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql
+  - id: runtime.job.zhudatuanpaymentwebhookapiinsert
+    kind: policy
+    owner: runtime
+    source: database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql
+  - id: runtime.schemaversion.zhudatuanpaymentwebhookapi
+    kind: policy
+    owner: runtime
+    source: database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql

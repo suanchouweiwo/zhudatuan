@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { canonicalRegistrationMobile, createCanonicalMember, createCanonicalRegistrationChallenge, resolveCanonicalInvite } from './canonicalRegistration';
+import {
+  canonicalRegistrationMobile,
+  createCanonicalMember,
+  createCanonicalRegistrationChallenge,
+  createCanonicalStorefrontRegistrationChallenge,
+  resolveCanonicalInvite,
+  resolveCanonicalStorefrontRegistration,
+} from './canonicalRegistration';
 
 const TERMS_HASH = 'a'.repeat(64);
 
@@ -31,7 +38,10 @@ describe('canonical registration', () => {
       privacyTitle: '主打团隐私政策',
       privacyBody: '隐私政策正文',
       termsHash: TERMS_HASH,
+      organizationId: 'enterprise:one',
+      organizationName: '主打团验证商城',
       target: 'console',
+      governanceLevel: 'administrator',
       effectiveAt: '2026-08-28T00:00:00.000Z',
       expiresAt: '2026-09-28T00:00:00.000Z',
     });
@@ -44,10 +54,32 @@ describe('canonical registration', () => {
   });
 
   it('keeps a storefront invitation distinct from an operator invitation', async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({ ...invitation(), target_client: 'storefront' }));
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({ ...invitation(), target_client: 'storefront', governance_level: null }));
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(resolveCanonicalInvite('storefront-invitation')).resolves.toMatchObject({ target: 'storefront' });
+  });
+
+  it('resolves a storefront self-registration context without an invitation', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse(storefrontRegistration()));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(resolveCanonicalStorefrontRegistration('zdt-l1-verify')).resolves.toMatchObject({
+      applicationSlug: 'zdt-l1-verify', organizationId: 'mall:l1-hongtai', organizationName: '宏泰甄选', target: 'storefront',
+    });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe('http://127.0.0.1:3001/api/v1/identity/storefronts/resolve');
+    expect(JSON.parse(String(init?.body))).toEqual({ application: 'zdt-l1-verify' });
+  });
+
+  it('preserves the authoritative senior administrator level from invitation resolution', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({ ...invitation(), governance_level: 'senior_administrator' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(resolveCanonicalInvite('senior-invitation')).resolves.toMatchObject({
+      target: 'console',
+      governanceLevel: 'senior_administrator',
+    });
   });
 
   it('creates a registration-only challenge with stable device metadata', async () => {
@@ -74,6 +106,51 @@ describe('canonical registration', () => {
     expect(String(url)).toBe('http://127.0.0.1:3001/api/v1/identity/challenges');
     expect(JSON.parse(String(init?.body))).toEqual({ destination: '+8613800138000', invite: 'invitation-secret', purpose: 'registration' });
     expectCanonicalHeaders(init?.headers);
+  });
+
+  it('creates an L6 self-registration challenge from the storefront application', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({
+      id: 'challenge:storefront-one', purpose: 'registration', expires_at: '2026-09-03T12:10:00.000Z',
+    }, 202));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await createCanonicalStorefrontRegistrationChallenge('13800138000', 'zdt-l1-verify');
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(JSON.parse(String(init?.body))).toEqual({
+      destination: '+8613800138000', application: 'zdt-l1-verify', purpose: 'registration',
+    });
+  });
+
+  it('creates and directly enters an L6 storefront membership without an invitation field', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      if (new URL(String(input)).pathname === '/api/v1/identity/members') {
+        const authorization = JSON.parse(String(init?.body)).authorization;
+        return jsonResponse({
+          ...membership(), organization_id: 'mall:l1-hongtai',
+          authentication: {
+            session: 'session:storefront-self', csrf: 'csrf-token-at-least-sixteen-characters', expiresIn: 43_200,
+            membership: 'membership:storefront-one', target: 'storefront',
+            callback: { ticket: 't'.repeat(64), state: authorization.state },
+          },
+        }, 201);
+      }
+      return jsonResponse({
+        returnTarget: { url: 'http://127.0.0.1:3000/', proof: 'signed-return-target-proof', expiresAt: '2099-01-01T00:00:00.000Z' },
+        expiresIn: 43_200,
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await createCanonicalMember({
+      subject: '13800138000', password: 'Generated!Password2', displayName: 'L6消费者8000',
+      applicationSlug: 'zdt-l1-verify', challengeId: 'challenge:storefront-one', code: '483921',
+      termsAccepted: true, termsHash: TERMS_HASH, directLogin: true,
+    });
+
+    const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(body).toMatchObject({ application: 'zdt-l1-verify', subject: '+8613800138000' });
+    expect(body).not.toHaveProperty('invite');
   });
 
   it('creates a storefront member with exact terms evidence and preserves password whitespace', async () => {
@@ -116,6 +193,86 @@ describe('canonical registration', () => {
     expectCanonicalHeaders(init?.headers);
   });
 
+  it('uses the registration OTP to establish and exchange the new storefront session immediately', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      const path = new URL(String(input)).pathname;
+      if (path === '/api/v1/identity/members') {
+        const authorization = JSON.parse(String(init?.body)).authorization;
+        return jsonResponse({
+          ...membership(),
+          authentication: {
+            session: 'session:registration-one',
+            csrf: 'csrf-token-at-least-sixteen-characters',
+            expiresIn: 43_200,
+            membership: 'membership:storefront-one',
+            target: 'storefront',
+            callback: { ticket: 't'.repeat(64), state: authorization.state },
+          },
+        }, 201);
+      }
+      return jsonResponse({
+        returnTarget: {
+          url: 'http://127.0.0.1:3000/',
+          proof: 'signed-return-target-proof',
+          expiresAt: '2099-01-01T00:00:00.000Z',
+        },
+        expiresIn: 43_200,
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await createCanonicalMember({
+      subject: '13800138000',
+      password: 'Generated!Password2',
+      displayName: 'L6消费者8000',
+      inviteCode: 'invitation-secret',
+      challengeId: 'challenge:registration-one',
+      code: '483921',
+      termsAccepted: true,
+      termsHash: TERMS_HASH,
+      directLogin: true,
+    });
+
+    expect(result).toMatchObject({
+      membership: 'membership:storefront-one',
+      target: 'storefront',
+      redirectUrl: 'http://127.0.0.1:3000/',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ credentials: 'include' });
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
+      subject: '+8613800138000',
+      challenge: 'challenge:registration-one',
+      code: '483921',
+      authorization: { state: expect.any(String), nonce: expect.any(String), challenge: expect.any(String) },
+    });
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe('http://127.0.0.1:3001/api/v1/identity/tickets/exchange');
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ credentials: 'include' });
+  });
+
+  it('defers L6 phone verification to checkout while creating a password account', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse(membership(), 201));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(createCanonicalMember({
+      subject: '13800138000',
+      password: 'Generated!Password2',
+      displayName: 'L6消费者8000',
+      applicationSlug: 'zdt-l1-verify',
+      deferPhoneVerification: true,
+      termsAccepted: true,
+      termsHash: TERMS_HASH,
+    })).resolves.toMatchObject({ target: 'storefront' });
+
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
+      subject: '+8613800138000',
+      application: 'zdt-l1-verify',
+      phoneVerification: 'checkout',
+    });
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).not.toHaveProperty('challenge');
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).not.toHaveProperty('code');
+  });
+
   it('normalizes a PostgreSQL bigint access version in the registration receipt', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({ ...membership(), access_version: '7' }, 201));
     vi.stubGlobal('fetch', fetchMock);
@@ -139,6 +296,7 @@ describe('canonical registration', () => {
       ...membership(),
       id: 'membership:operator-one',
       client: 'operator',
+      governanceLevel: 'senior_administrator',
     }, 201));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -154,6 +312,7 @@ describe('canonical registration', () => {
     })).resolves.toMatchObject({
       membership: 'membership:operator-one',
       target: 'console',
+      governanceLevel: 'senior_administrator',
       status: 'active',
     });
   });
@@ -234,9 +393,21 @@ function invitation(): Readonly<Record<string, unknown>> {
     privacy_title: '主打团隐私政策',
     privacy_body: '隐私政策正文',
     terms_hash: TERMS_HASH,
+    organization_id: 'enterprise:one',
+    organization_name: '主打团验证商城',
     target_client: 'operator',
+    governance_level: 'administrator',
     effective_at: '2026-08-28T00:00:00.000Z',
     expires_at: '2026-09-28T00:00:00.000Z',
+  };
+}
+
+function storefrontRegistration(): Readonly<Record<string, unknown>> {
+  return {
+    terms_title: '主打团用户服务协议', terms_body: '服务协议正文',
+    privacy_title: '主打团隐私政策', privacy_body: '隐私政策正文', terms_hash: TERMS_HASH,
+    application_id: 'application:zdt-l1-verify', application_slug: 'zdt-l1-verify',
+    organization_id: 'mall:l1-hongtai', organization_name: '宏泰甄选', target_client: 'storefront',
   };
 }
 
@@ -246,6 +417,7 @@ function membership(): Readonly<Record<string, unknown>> {
     member_id: 'member:one',
     organization_id: 'enterprise:one',
     client: 'storefront',
+    governance_parent_membership_id: null,
     employee_no: null,
     status: 'active',
     access_version: 1,

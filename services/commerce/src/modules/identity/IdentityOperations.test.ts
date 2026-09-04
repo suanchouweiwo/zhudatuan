@@ -14,6 +14,86 @@ import { WECHAT_IDENTITY } from './application/port/WechatIdentity';
 import { identityOperations } from './IdentityOperations';
 import { RETURN_TARGETS } from './infrastructure/ReturnTargetCatalog';
 
+describe('identity session projection', () => {
+  it('returns the active member name without requiring a separate profile permission', async () => {
+    const client = {
+      query: async (text: string) => {
+        if (text.includes('select rotated_at from identity.credential')) return result([{ rotated_at: null }]);
+        if (text.includes('select display_name,mobile_ciphertext from member.profile')) {
+          return result([{ display_name: '张三', mobile_ciphertext: 'ciphertext:mobile' }]);
+        }
+        return result([]);
+      },
+      release: () => undefined,
+    } as unknown as PoolClient;
+    const pool: DatabasePool = {
+      connect: async () => client,
+      query: async () => result([]),
+      workload: () => pool,
+      end: async () => undefined,
+    };
+
+    const baseAccess = access();
+    const response = await identityOperations(context(pool)).invoke({
+      type: 'identity.session.read',
+      access: { ...baseAccess, capabilities: ['identity.session.read'], governance: {
+        ...baseAccess.governance!, governanceLevel: 'senior_administrator', isExactOwner: false,
+        ownerMembershipId: 'membership:owner',
+      } },
+      input: {
+        path: {}, query: {}, headers: {}, body: null, rawBody: '',
+        deadline: Date.now() + 1_000, signal: new AbortController().signal,
+      },
+    });
+
+    expect(response).toMatchObject({
+      status: 200,
+      body: {
+        profile: { display_name: '张三', employee_no: null },
+        security: { phoneMasked: '+86****8000' },
+        governance: { level: 'senior_administrator', exactOwner: false, organization: 'organization:one' },
+      },
+    });
+  });
+});
+
+describe('governance-aware member management', () => {
+  it('lets a senior administrator manage an ordinary member through the canonical target resolver', async () => {
+    const harness = memberManagementHarness('administrator');
+
+    const response = await identityOperations(context(harness.pool)).invoke(
+      memberStatusRequest(governanceAccess('senior_administrator', false))
+    );
+
+    expect(response).toMatchObject({ status: 200, body: { id: 'membership:target', status: 'suspended' } });
+    const targetRead = harness.queries.find(({ text }) => text.includes('target_governance.governance_level'));
+    expect(targetRead?.text).toContain('access.resolve_governance');
+    expect(targetRead?.values).toEqual(['membership:target', 'tenant', 'tenant:one']);
+  });
+
+  it.each(['owner', 'senior_administrator'] as const)(
+    'rejects a non-owner managing a protected %s membership',
+    async (targetGovernance) => {
+      const harness = memberManagementHarness(targetGovernance);
+
+      await expect(identityOperations(context(harness.pool)).invoke(
+        memberStatusRequest(governanceAccess('senior_administrator', false))
+      )).resolves.toEqual({ status: 403, body: { code: 'PERMISSION_DENIED' } });
+      expect(harness.queries.some(({ text }) => text.includes('set status=$2'))).toBe(false);
+    }
+  );
+
+  it('preserves exact Owner authority over a senior administrator membership', async () => {
+    const harness = memberManagementHarness('senior_administrator');
+
+    const response = await identityOperations(context(harness.pool)).invoke(
+      memberStatusRequest(governanceAccess('owner', true))
+    );
+
+    expect(response).toMatchObject({ status: 200, body: { id: 'membership:target', status: 'suspended' } });
+  });
+});
+
 describe('identity financial action proof issuance', () => {
   it('binds the proof to the assurance created for this exact session and the canonical request hash', async () => {
     let storedHash = '';
@@ -170,11 +250,12 @@ describe('administrator invitation issuance', () => {
       },
     });
 
-    expect(response).toMatchObject({ status: 201, body: { target_client: 'operator', code: expect.stringMatching(/^[A-Za-z0-9_-]{32}$/) } });
-    expect(invitationSql).toContain('target_client,storefront_organization_id');
+    expect(response).toMatchObject({ status: 201, body: { target_client: 'operator', code: expect.stringMatching(/^[A-F]{2}[0-9A-F]{8}$/) } });
+    expect(invitationSql).toContain('target_client,storefront_organization_id,destination_masked');
     expect(invitationValues[7]).toBe('role-zhudatuan-pending-operator');
     expect(invitationValues[12]).toBe('operator');
     expect(invitationValues[13]).toBe('mall:one');
+    expect(invitationValues[14]).toBe('138****8000');
   });
 });
 
@@ -263,11 +344,81 @@ function access(): NonNullable<OperationRequest['access']> {
     },
     membership: { id: 'membership:one', active: true, accessVersion: 1, denies: [], grants: [] },
     scope: { kind: 'platform', id: 'organization:one', path: [] },
+    governance: { governanceLevel: 'owner', isExactOwner: true, actorMembershipId: 'membership:one', actorPrincipalId: 'actor:one',
+      organizationId: 'organization:one', ownerMembershipId: 'membership:one',
+      scope: { kind: 'platform', semanticId: 'organization:one', storageId: 'organization:one' },
+      resolvedAt: new Date('2026-09-02T00:00:00.000Z') },
     accessVersion: 1,
     capabilities: ['identity.stepup.complete'],
     assurance: { level: 1 },
     trace: 'trace:one',
   };
+}
+
+function governanceAccess(
+  governanceLevel: 'owner' | 'senior_administrator',
+  isExactOwner: boolean
+): NonNullable<OperationRequest['access']> {
+  const base = access();
+  const scope = { kind: 'tenant' as const, id: 'tenant:one', tenant: 'tenant:one', path: [] };
+  return {
+    ...base,
+    scope,
+    membership: { ...base.membership, grants: [{
+      scope, permissions: ['member.manage'], effective: '2026-09-02T00:00:00.000Z', expires: null,
+    }] },
+    governance: {
+      ...base.governance!, governanceLevel, isExactOwner, organizationId: 'tenant:one',
+      ownerMembershipId: isExactOwner ? base.membership.id : 'membership:owner',
+      scope: { kind: 'tenant', semanticId: 'tenant:one', storageId: 'tenant:one' },
+    },
+    capabilities: ['identity.members.manage'],
+  };
+}
+
+function memberStatusRequest(accessContext: NonNullable<OperationRequest['access']>): OperationRequest {
+  return {
+    type: 'identity.members.manage',
+    access: accessContext,
+    input: {
+      path: { membershipid: 'membership:target' }, query: {}, headers: {},
+      body: { action: 'status', status: 'suspended', reason: '验证治理身份边界' }, rawBody: '',
+      deadline: Date.now() + 1_000, signal: new AbortController().signal,
+      idempotency: 'member-status:target',
+    },
+  };
+}
+
+function memberManagementHarness(targetGovernance: 'owner' | 'senior_administrator' | 'administrator'): Readonly<{
+  pool: DatabasePool;
+  queries: ReadonlyArray<Readonly<{ text: string; values: readonly unknown[] }>>;
+}> {
+  let requestHash = '';
+  const queries: Array<Readonly<{ text: string; values: readonly unknown[] }>> = [];
+  const client = {
+    query: async (text: string, values: readonly unknown[] = []) => {
+      queries.push({ text, values });
+      if (text.includes('insert into runtime.idempotency')) requestHash = String(values[3]);
+      if (text.startsWith('select request_hash,state,response')) {
+        return result([{ request_hash: requestHash, state: 'started', response: null }]);
+      }
+      if (text.includes('target_governance.governance_level')) {
+        return result([{ member_id: 'member:target', governance_level: targetGovernance }]);
+      }
+      if (text.includes('set status=$2')) {
+        return result([{ id: 'membership:target', member_id: 'member:target', status: values[1] }]);
+      }
+      return result([]);
+    },
+    release: () => undefined,
+  } as unknown as PoolClient;
+  const pool: DatabasePool = {
+    connect: async () => client,
+    query: async () => result([]),
+    workload: () => pool,
+    end: async () => undefined,
+  };
+  return { pool, queries };
 }
 
 function result(rows: readonly Record<string, unknown>[]): QueryResult {

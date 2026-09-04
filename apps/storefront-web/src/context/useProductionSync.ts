@@ -29,18 +29,16 @@ type CatalogPageLoader = typeof productionApi.listProducts;
 
 async function loadCompleteCatalog(loadPage: CatalogPageLoader): Promise<ApiProduct[]> {
   const items = new Map<string, ApiProduct>();
-  let cursor: number | null = 0;
-  let pageCount = 0;
+  let cursor: string | undefined;
 
-  while (cursor !== null && pageCount < 60) {
+  for (let pageCount = 0; pageCount < 60; pageCount += 1) {
     const page = await loadPage({
-      cursor,
+      ...(cursor ? { cursor } : {}),
       limit: 100,
     });
     page.items.forEach((item) => items.set(item.id, item));
-    if (page.pagination.nextCursor === cursor) break;
+    if (!page.pagination.nextCursor || page.pagination.nextCursor === cursor) break;
     cursor = page.pagination.nextCursor;
-    pageCount += 1;
   }
   return [...items.values()];
 }
@@ -65,13 +63,29 @@ export function useProductionSync(setters: ProductionSyncSetters, enabled = true
     setters.setCatalogSyncStatus('ready');
   };
 
+  const publishPublicStorefront = (storefront: { id: string; name: string }) => {
+    setters.setCurrentMall({
+      id: storefront.id,
+      enterpriseId: storefront.id,
+      enterpriseName: storefront.name,
+      mallName: storefront.name,
+      logoText: storefront.name,
+      badge: '公开商城',
+      welcomeBanner: `欢迎进入${storefront.name}，登录后可购物与查看订单。`,
+    });
+  };
+
   const refreshPublicCatalog = async () => {
     const syncVersion = ++syncVersionRef.current;
     setters.setProducts([]);
     setters.setCatalogSyncStatus('syncing');
     try {
-      const items = await loadCompleteCatalog(productionApi.listProducts);
+      const [items, storefront] = await Promise.all([
+        loadCompleteCatalog(productionApi.listProducts),
+        productionApi.getPublicStorefront().catch(() => null),
+      ]);
       if (syncVersion === syncVersionRef.current) publishCatalog(items);
+      if (syncVersion === syncVersionRef.current && storefront) publishPublicStorefront(storefront);
     } catch (error) {
       if (syncVersion === syncVersionRef.current) setters.setCatalogSyncStatus('error');
       throw error;
@@ -96,7 +110,12 @@ export function useProductionSync(setters: ProductionSyncSetters, enabled = true
       closeMemberData();
       setters.setSessionStatus('guest');
       try {
-        publisher.commitPublic(await publicCatalogRequest);
+        const [items, storefront] = await Promise.all([
+          publicCatalogRequest,
+          productionApi.getPublicStorefront().catch(() => null),
+        ]);
+        publisher.commitPublic(items);
+        if (storefront) publishPublicStorefront(storefront);
       } catch {
         if (syncVersion === syncVersionRef.current) setters.setCatalogSyncStatus('error');
       }
