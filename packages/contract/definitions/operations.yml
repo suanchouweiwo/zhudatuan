@@ -1,0 +1,4921 @@
+version: 1
+operations:
+  - id: runtime.health.live
+    owner: runtime
+    method: GET
+    path: /health/live
+    audience: public
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: runtime.health.ready
+    owner: runtime
+    method: GET
+    path: /health/ready
+    audience: public
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: runtime.health.startup
+    owner: runtime
+    method: GET
+    path: /health/startup
+    audience: public
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: runtime.health.dependency
+    owner: runtime
+    method: GET
+    path: /health/dependency
+    audience: operator
+    permission: runtime.health.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.sessions.create
+    owner: identity
+    method: POST
+    path: /api/v1/identity/sessions
+    audience: public
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.tickets.exchange
+    owner: identity
+    method: POST
+    path: /api/v1/identity/tickets/exchange
+    audience: public
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.session.read
+    owner: identity
+    method: GET
+    path: /api/v1/identity/session
+    audience: member
+    permission: identity.session.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.session.delete
+    owner: identity
+    method: DELETE
+    path: /api/v1/identity/session
+    audience: member
+    permission: identity.session.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.sessions.read
+    owner: identity
+    method: GET
+    path: /api/v1/identity/sessions
+    audience: member
+    permission: identity.session.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP21
+  - id: identity.sessions.revoke
+    owner: identity
+    method: DELETE
+    path: /api/v1/identity/sessions/{sessionid}
+    audience: member
+    permission: identity.session.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP21
+  - id: identity.challenges.create
+    owner: identity
+    method: POST
+    path: /api/v1/identity/challenges
+    audience: public
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.invitations.read
+    owner: identity
+    method: POST
+    path: /api/v1/identity/invitations/resolve
+    audience: public
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.invitations.create
+    owner: identity
+    method: POST
+    path: /api/v1/identity/invitations
+    audience: operator
+    permission: identity.invitation.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: identity.invitations.revoke
+    owner: identity
+    method: DELETE
+    path: /api/v1/identity/invitations/{invitationid}
+    audience: operator
+    permission: identity.invitation.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: identity.members.create
+    owner: identity
+    method: POST
+    path: /api/v1/identity/members
+    audience: public
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.members.manage
+    owner: identity
+    method: PUT
+    path: /api/v1/identity/members/{membershipid}
+    audience: operator
+    permission: member.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: identity.members.reset
+    owner: identity
+    method: PUT
+    path: /api/v1/identity/members/{membershipid}/registration
+    audience: operator
+    permission: identity.registration.reset
+    idempotent: true
+    expectedVersion: required
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: identity.password.change
+    owner: identity
+    method: PUT
+    path: /api/v1/identity/password
+    audience: member
+    permission: identity.credential.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.password.verify
+    owner: identity
+    method: POST
+    path: /api/v1/identity/password/verify
+    audience: member
+    permission: identity.assurance.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: identity.password.reset
+    owner: identity
+    method: POST
+    path: /api/v1/identity/password/reset
+    audience: public
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.mobile.challenge
+    owner: identity
+    method: POST
+    path: /api/v1/identity/mobile/challenges
+    audience: member
+    permission: identity.mobile.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.mobile.manage
+    owner: identity
+    method: PUT
+    path: /api/v1/identity/mobile
+    audience: member
+    permission: identity.mobile.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.stepup.start
+    owner: identity
+    method: POST
+    path: /api/v1/identity/stepup/challenges
+    audience: member
+    permission: identity.assurance.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.stepup.complete
+    owner: identity
+    method: POST
+    path: /api/v1/identity/stepup/verifications
+    audience: member
+    permission: identity.assurance.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: identity.wechat.session
+    owner: identity
+    method: POST
+    path: /api/v1/identity/wechat/sessions
+    audience: public
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP23
+  - id: identity.wechat.bind
+    owner: identity
+    method: POST
+    path: /api/v1/identity/wechat/bindings
+    audience: member
+    permission: identity.credential.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP23
+  - id: organization.layers.read
+    owner: organization
+    method: GET
+    path: /api/v1/organizations/layers
+    audience: operator
+    permission: organization.layer.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - OMS-004
+  - id: access.center.read
+    owner: access
+    method: GET
+    path: /api/v1/access/center
+    audience: operator
+    permission: access.center.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: access.roles.manage
+    owner: access
+    method: PUT
+    path: /api/v1/access/roles/{roleid}
+    audience: operator
+    permission: access.role.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: access.scopes.manage
+    owner: access
+    method: PUT
+    path: /api/v1/access/memberships/{membershipid}/scopes
+    audience: operator
+    permission: access.scope.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: access.ownership.read
+    owner: access
+    method: GET
+    path: /api/v1/access/ownership
+    audience: operator
+    permission: access.ownership.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: access.ownership.transfers.preview
+    owner: access
+    method: POST
+    path: /api/v1/access/ownership/transfers/preview
+    audience: operator
+    permission: access.ownership.transfer
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: access.ownership.transfers.create
+    owner: access
+    method: POST
+    path: /api/v1/access/ownership/transfers
+    audience: operator
+    permission: access.ownership.transfer
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: access.ownership.transfers.accept.preview
+    owner: access
+    method: POST
+    path: /api/v1/access/ownership/transfers/{transferid}/accept/preview
+    audience: operator
+    permission: access.ownership.accept
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: access.ownership.transfers.accept
+    owner: access
+    method: POST
+    path: /api/v1/access/ownership/transfers/{transferid}/accept
+    audience: operator
+    permission: access.ownership.accept
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: access.ownership.transfers.cancel
+    owner: access
+    method: POST
+    path: /api/v1/access/ownership/transfers/{transferid}/cancel
+    audience: operator
+    permission: access.ownership.transfer
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: access.ownership.transfers.cancel.preview
+    owner: access
+    method: POST
+    path: /api/v1/access/ownership/transfers/{transferid}/cancel/preview
+    audience: operator
+    permission: access.ownership.transfer
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: capability.assignments.read
+    owner: capability
+    method: GET
+    path: /api/v1/capabilities/assignments
+    audience: operator
+    permission: capability.assignment.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+      - MVP13
+      - MVP22
+  - id: capability.assignments.manage
+    owner: capability
+    method: PUT
+    path: /api/v1/capabilities/assignments/{assignmentid}
+    audience: operator
+    permission: capability.assignment.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+      - MVP13
+      - MVP22
+  - id: partner.partners.read
+    owner: partner
+    method: GET
+    path: /api/v1/partners
+    audience: operator
+    permission: partner.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: partner.partners.manage
+    owner: partner
+    method: PUT
+    path: /api/v1/partners/{partnerid}
+    audience: operator
+    permission: partner.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: organization.stores.read
+    owner: partner
+    method: GET
+    path: /api/v1/organizations/stores
+    audience: operator
+    permission: partner.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: organization.stores.manage
+    owner: partner
+    method: PUT
+    path: /api/v1/organizations/stores/{storeid}
+    audience: operator
+    permission: partner.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: member.members.read
+    owner: member
+    method: GET
+    path: /api/v1/members
+    audience: operator
+    permission: member.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: member.profile.read
+    owner: member
+    method: GET
+    path: /api/v1/members/me
+    audience: member
+    permission: member.profile.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: member.addresses.read
+    owner: member
+    method: GET
+    path: /api/v1/members/me/addresses
+    audience: member
+    permission: member.address.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: member.addresses.manage
+    owner: member
+    method: PUT
+    path: /api/v1/members/me/addresses/{addressid}
+    audience: member
+    permission: member.address.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: member.imports.create
+    owner: member
+    method: POST
+    path: /api/v1/members/imports
+    audience: operator
+    permission: member.import
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: member.imports.read
+    owner: member
+    method: GET
+    path: /api/v1/members/imports/{importid}
+    audience: operator
+    permission: member.import
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: qualification.center.read
+    owner: qualification
+    method: GET
+    path: /api/v1/qualifications
+    audience: operator
+    permission: qualification.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: qualification.decisions.preview
+    owner: qualification
+    method: POST
+    path: /api/v1/qualifications/decisions/preview
+    audience: operator
+    permission: qualification.preview
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: qualification.policies.manage
+    owner: qualification
+    method: PUT
+    path: /api/v1/qualifications/policies/{policyid}
+    audience: operator
+    permission: qualification.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: channel.distributors.create
+    owner: channel
+    method: POST
+    path: /api/v1/channels/distributors
+    audience: operator
+    permission: channel.distributor.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP04
+  - id: channel.distributors.read
+    owner: channel
+    method: GET
+    path: /api/v1/channels/distributors
+    audience: operator
+    permission: channel.distributor.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: channel.distributors.update
+    owner: channel
+    method: PATCH
+    path: /api/v1/channels/distributors/{distributorid}
+    audience: operator
+    permission: channel.distributor.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP04
+  - id: channel.distributors.disable
+    owner: channel
+    method: DELETE
+    path: /api/v1/channels/distributors/{distributorid}
+    audience: operator
+    permission: channel.distributor.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: channel.bindings.manage
+    owner: channel
+    method: PUT
+    path: /api/v1/channels/bindings/{bindingid}
+    audience: operator
+    permission: channel.binding.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: channel.quotas.manage
+    owner: channel
+    method: PUT
+    path: /api/v1/channels/quotas/{quotaid}
+    audience: operator
+    permission: channel.quota.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: catalog.pools.read
+    owner: catalog
+    method: GET
+    path: /api/v1/catalog/pools
+    audience: operator
+    permission: catalog.pool.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: catalog.pools.attach
+    owner: catalog
+    method: PUT
+    path: /api/v1/catalog/pools/{poolid}/bindings/{scopeid}
+    audience: operator
+    permission: catalog.pool.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+  - id: catalog.pools.detach
+    owner: catalog
+    method: DELETE
+    path: /api/v1/catalog/pools/{poolid}/bindings/{scopeid}
+    audience: operator
+    permission: catalog.pool.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+  - id: catalog.pools.allocate
+    owner: catalog
+    method: POST
+    path: /api/v1/catalog/pools/{poolid}/allocations
+    audience: operator
+    permission: catalog.pool.allocate
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP04
+  - id: catalog.products.create
+    owner: catalog
+    method: POST
+    path: /api/v1/catalog/products
+    audience: operator
+    permission: catalog.product.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: catalog.products.update
+    owner: catalog
+    method: PATCH
+    path: /api/v1/catalog/products/{productid}
+    audience: operator
+    permission: catalog.product.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: catalog.products.archive
+    owner: catalog
+    method: DELETE
+    path: /api/v1/catalog/products/{productid}
+    audience: operator
+    permission: catalog.product.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: catalog.listings.read
+    owner: catalog
+    method: GET
+    path: /api/v1/catalog/listings
+    audience: member
+    permission: catalog.listing.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: catalog.listings.publish
+    owner: catalog
+    method: PUT
+    path: /api/v1/catalog/listings/{listingid}/publication
+    audience: operator
+    permission: catalog.listing.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: catalog.listings.unpublish
+    owner: catalog
+    method: DELETE
+    path: /api/v1/catalog/listings/{listingid}/publication
+    audience: operator
+    permission: catalog.listing.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: catalog.listings.batch
+    owner: catalog
+    method: POST
+    path: /api/v1/catalog/listings/batches
+    audience: operator
+    permission: catalog.listing.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: catalog.imports.create
+    owner: catalog
+    method: POST
+    path: /api/v1/catalog/imports
+    audience: operator
+    permission: catalog.import.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: catalog.imports.read
+    owner: catalog
+    method: GET
+    path: /api/v1/catalog/imports/{importid}
+    audience: operator
+    permission: catalog.import.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: pricing.rules.create
+    owner: pricing
+    method: POST
+    path: /api/v1/pricing/rules
+    audience: operator
+    permission: pricing.rule.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: pricing.rules.publish
+    owner: pricing
+    method: PUT
+    path: /api/v1/pricing/rules/{ruleid}/publication
+    audience: operator
+    permission: pricing.rule.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: pricing.offers.read
+    owner: pricing
+    method: GET
+    path: /api/v1/pricing/offers
+    audience: member
+    permission: pricing.offer.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: inventory.availability.read
+    owner: inventory
+    method: GET
+    path: /api/v1/inventory/availability
+    audience: member
+    permission: inventory.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: inventory.imports.create
+    owner: inventory
+    method: POST
+    path: /api/v1/inventory/imports
+    audience: operator
+    permission: inventory.import.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: inventory.imports.read
+    owner: inventory
+    method: GET
+    path: /api/v1/inventory/imports
+    audience: operator
+    permission: inventory.import.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP07
+      - MVP16
+  - id: marketing.campaigns.read
+    owner: marketing
+    method: GET
+    path: /api/v1/marketing/campaigns
+    audience: operator
+    permission: marketing.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: referral.settings.read
+    owner: referral
+    method: GET
+    path: /api/v1/referral/settings
+    audience: operator
+    permission: referral.settings.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.settings.manage
+    owner: referral
+    method: PUT
+    path: /api/v1/referral/settings
+    audience: operator
+    permission: referral.settings.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.products.read
+    owner: referral
+    method: GET
+    path: /api/v1/referral/products
+    audience: operator
+    permission: referral.products.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.products.manage
+    owner: referral
+    method: PUT
+    path: /api/v1/referral/products
+    audience: operator
+    permission: referral.products.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.members.read
+    owner: referral
+    method: GET
+    path: /api/v1/referral/members
+    audience: operator
+    permission: referral.members.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.members.apply
+    owner: referral
+    method: POST
+    path: /api/v1/referral/members/apply
+    audience: member
+    permission: referral.self.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.members.approve
+    owner: referral
+    method: POST
+    path: /api/v1/referral/members/approve
+    audience: operator
+    permission: referral.members.approve
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.members.disqualify
+    owner: referral
+    method: POST
+    path: /api/v1/referral/members/disqualify
+    audience: operator
+    permission: referral.members.disqualify
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.bindings.read
+    owner: referral
+    method: GET
+    path: /api/v1/referral/bindings
+    audience: operator
+    permission: referral.bindings.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.bindings.create
+    owner: referral
+    method: POST
+    path: /api/v1/referral/bindings
+    audience: member
+    permission: referral.self.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.commissions.read
+    owner: referral
+    method: GET
+    path: /api/v1/referral/commissions
+    audience: operator
+    permission: referral.commissions.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.earnings.read
+    owner: referral
+    method: GET
+    path: /api/v1/referral/earnings
+    audience: member
+    permission: referral.self.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.links.read
+    owner: referral
+    method: GET
+    path: /api/v1/referral/links
+    audience: member
+    permission: referral.self.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.withdrawals.read
+    owner: referral
+    method: GET
+    path: /api/v1/referral/withdrawals
+    audience: member
+    permission: referral.self.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP04
+  - id: referral.withdrawals.create
+    owner: referral
+    method: POST
+    path: /api/v1/referral/withdrawals
+    audience: member
+    permission: referral.withdrawals.create
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP04
+  - id: reporting.dashboard.read
+    owner: reporting
+    method: GET
+    path: /api/v1/reports/dashboard
+    audience: operator
+    permission: reporting.dashboard.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP05
+      - MVP14
+      - OMS-012
+  - id: reporting.sales.read
+    owner: reporting
+    method: GET
+    path: /api/v1/reports/sales
+    audience: operator
+    permission: reporting.sales.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP11
+      - MVP20
+      - OMS-012
+  - id: reporting.products.read
+    owner: reporting
+    method: GET
+    path: /api/v1/reports/products
+    audience: operator
+    permission: reporting.product.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP11
+      - MVP20
+  - id: reporting.malls.read
+    owner: reporting
+    method: GET
+    path: /api/v1/reports/malls
+    audience: operator
+    permission: reporting.mall.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP11
+      - MVP20
+  - id: reporting.categories.read
+    owner: reporting
+    method: GET
+    path: /api/v1/reports/categories
+    audience: operator
+    permission: reporting.category.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP11
+      - MVP20
+  - id: reporting.channels.read
+    owner: reporting
+    method: GET
+    path: /api/v1/reports/channels
+    audience: operator
+    permission: reporting.channel.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP11
+      - MVP20
+  - id: reporting.powderclass.read
+    owner: reporting
+    method: GET
+    path: /api/v1/reports/powderclass
+    audience: operator
+    permission: reporting.powderclass.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP11
+      - MVP20
+  - id: reporting.voucherconsumption.read
+    owner: reporting
+    method: GET
+    path: /api/v1/reports/voucherconsumption
+    audience: operator
+    permission: reporting.voucher.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP11
+      - MVP20
+  - id: reporting.exports.create
+    owner: reporting
+    method: POST
+    path: /api/v1/reports/exports
+    audience: operator
+    permission: reporting.export.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP11
+      - MVP20
+  - id: reporting.exports.read
+    owner: reporting
+    method: GET
+    path: /api/v1/reports/exports/{exportid}
+    audience: operator
+    permission: reporting.export.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP11
+      - MVP20
+  - id: experience.applications.create
+    owner: experience
+    method: POST
+    path: /api/v1/experiences/applications
+    audience: operator
+    permission: experience.application.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP06
+      - MVP15
+  - id: experience.published.read
+    owner: experience
+    method: GET
+    path: /api/v1/experiences/published
+    audience: public
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP06
+      - MVP15
+  - id: experience.applications.copy
+    owner: experience
+    method: POST
+    path: /api/v1/experiences/applications/{applicationid}/copies
+    audience: operator
+    permission: experience.application.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP06
+      - MVP15
+  - id: experience.applications.read
+    owner: experience
+    method: GET
+    path: /api/v1/experiences/applications
+    audience: operator
+    permission: experience.application.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP06
+      - MVP15
+  - id: experience.applications.update
+    owner: experience
+    method: PATCH
+    path: /api/v1/experiences/applications/{applicationid}
+    audience: operator
+    permission: experience.application.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP06
+      - MVP15
+  - id: experience.versions.save
+    owner: experience
+    method: POST
+    path: /api/v1/experiences/applications/{applicationid}/versions
+    audience: operator
+    permission: experience.version.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP06
+      - MVP15
+  - id: experience.versions.validate
+    owner: experience
+    method: POST
+    path: /api/v1/experiences/versions/{versionid}/validation
+    audience: operator
+    permission: experience.version.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP06
+      - MVP15
+  - id: experience.versions.publish
+    owner: experience
+    method: PUT
+    path: /api/v1/experiences/versions/{versionid}/publication
+    audience: operator
+    permission: experience.version.publish
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP06
+      - MVP15
+  - id: experience.versions.restore
+    owner: experience
+    method: POST
+    path: /api/v1/experiences/versions/{versionid}/restorations
+    audience: operator
+    permission: experience.version.publish
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP06
+      - MVP15
+  - id: cart.current.read
+    owner: cart
+    method: GET
+    path: /api/v1/carts/current
+    audience: member
+    permission: cart.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: cart.items.put
+    owner: cart
+    method: PUT
+    path: /api/v1/carts/current/items/{listingid}
+    audience: member
+    permission: cart.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: cart.items.batch
+    owner: cart
+    method: POST
+    path: /api/v1/carts/current/items/batches
+    audience: member
+    permission: cart.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: checkout.quote.create
+    owner: checkout
+    method: POST
+    path: /api/v1/checkouts/quotes
+    audience: member
+    permission: checkout.create
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: order.orders.create
+    owner: order
+    method: POST
+    path: /api/v1/orders
+    audience: member
+    permission: order.create
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: order.orders.read
+    owner: order
+    method: GET
+    path: /api/v1/orders
+    audience: member
+    permission: order.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP08
+      - MVP17
+      - OMS-001
+      - OMS-004
+      - OMS-005
+  - id: order.reminders.create
+    owner: order
+    method: POST
+    path: /api/v1/orders/{orderid}/reminders
+    audience: member
+    permission: order.reminder.create
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: order.orders.export
+    owner: order
+    method: POST
+    path: /api/v1/orders/exports
+    audience: operator
+    permission: order.export
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP08
+      - MVP17
+      - OMS-007
+  - id: order.aftersales.read
+    owner: order
+    method: GET
+    path: /api/v1/orders/aftersales
+    audience: member
+    permission: order.aftersale.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP08
+      - MVP17
+      - OMS-008
+  - id: order.aftersales.apply
+    owner: order
+    method: POST
+    path: /api/v1/orders/{orderid}/aftersales
+    audience: member
+    permission: order.aftersale.apply
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP08
+      - MVP17
+      - OMS-008
+  - id: order.aftersales.approve
+    owner: order
+    method: PUT
+    path: /api/v1/orders/aftersales/{aftersaleid}/approval
+    audience: operator
+    permission: order.aftersale.decide
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP08
+      - MVP17
+      - OMS-008
+  - id: order.aftersales.reject
+    owner: order
+    method: DELETE
+    path: /api/v1/orders/aftersales/{aftersaleid}/approval
+    audience: operator
+    permission: order.aftersale.decide
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP08
+      - MVP17
+      - OMS-008
+  - id: fulfillment.shipments.create
+    owner: fulfillment
+    method: POST
+    path: /api/v1/fulfillments/{fulfillmentid}/shipments
+    audience: operator
+    permission: fulfillment.ship
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP08
+      - MVP17
+  - id: fulfillment.tracking.read
+    owner: fulfillment
+    method: GET
+    path: /api/v1/fulfillments/tracking
+    audience: member
+    permission: fulfillment.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: fulfillment.returns.receive
+    owner: fulfillment
+    method: PUT
+    path: /api/v1/fulfillments/returns/{returnid}/receipt
+    audience: operator
+    permission: fulfillment.return.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP08
+      - MVP17
+  - id: fulfillment.returns.inspect
+    owner: fulfillment
+    method: PUT
+    path: /api/v1/fulfillments/returns/{returnid}/inspection
+    audience: operator
+    permission: fulfillment.return.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP08
+      - MVP17
+  - id: payment.intents.create
+    owner: payment
+    method: POST
+    path: /api/v1/payments/intents
+    audience: member
+    permission: payment.create
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: verification.challenges.issue
+    owner: verification
+    method: POST
+    path: /api/v1/verifications/challenges
+    audience: operator
+    permission: verification.issue
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: verification.sessions.read
+    owner: verification
+    method: GET
+    path: /api/v1/verifications/sessions
+    audience: member
+    permission: verification.issue
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: verification.challenges.verify
+    owner: verification
+    method: POST
+    path: /api/v1/verifications/challenges/{challengeid}/verification
+    audience: operator
+    permission: verification.verify
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: verification.history.read
+    owner: verification
+    method: GET
+    path: /api/v1/verifications/history
+    audience: operator
+    permission: verification.verify
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: verification.devices.read
+    owner: verification
+    method: GET
+    path: /api/v1/verifications/devices
+    audience: operator
+    permission: verification.verify
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: verification.devices.manage
+    owner: verification
+    method: PUT
+    path: /api/v1/verifications/devices/{deviceid}
+    audience: operator
+    permission: verification.verify
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: payment.refunds.request
+    owner: payment
+    method: POST
+    path: /api/v1/payments/refunds
+    audience: operator
+    permission: payment.refund
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP08
+      - MVP17
+  - id: payment.recoveries.read
+    owner: payment
+    method: GET
+    path: /api/v1/payments/recoveries
+    audience: operator
+    permission: payment.recovery.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP08
+      - MVP17
+      - MVP23
+  - id: payment.recoveries.resolve
+    owner: payment
+    method: POST
+    path: /api/v1/payments/recoveries/{caseid}/resolutions
+    audience: operator
+    permission: payment.recovery.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP08
+      - MVP17
+      - MVP23
+  - id: payment.webhooks.wechat
+    owner: payment
+    method: POST
+    path: /api/v1/webhooks/wechat/payment
+    audience: provider
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP23
+  - id: voucher.cardlibraries.read
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/cardlibraries
+    audience: operator
+    permission: voucher.cardlibrary.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.cardlibraries.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/cardlibraries
+    audience: operator
+    permission: voucher.cardlibrary.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP09
+      - MVP18
+  - id: voucher.cardlibraries.allocate
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/cardlibraries/{libraryid}/allocations
+    audience: operator
+    permission: voucher.cardlibrary.allocate
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP09
+      - MVP18
+  - id: voucher.imports.read
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/imports/{importid}
+    audience: operator
+    permission: voucher.cardlibrary.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.programs.read
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/programs
+    audience: operator
+    permission: voucher.program.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.programs.manage
+    owner: voucher
+    method: PUT
+    path: /api/v1/vouchers/programs/{programid}
+    audience: operator
+    permission: voucher.program.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.reserves.read
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/reserves
+    audience: operator
+    permission: voucher.reserve.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.reserves.request
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/reserves
+    audience: operator
+    permission: voucher.reserve.request
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.reserves.decide
+    owner: voucher
+    method: PUT
+    path: /api/v1/vouchers/reserves/{reserveid}/decision
+    audience: operator
+    permission: voucher.reserve.decide
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.batches.read
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/batches
+    audience: operator
+    permission: voucher.batch.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.batches.issue
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/batches
+    audience: operator
+    permission: voucher.issue
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.batches.retry
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/batches/{batchid}/retry
+    audience: operator
+    permission: voucher.issue
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.status.batch
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/statusbatches
+    audience: operator
+    permission: voucher.status.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.statusbatches.read
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/statusbatches
+    audience: operator
+    permission: voucher.history.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.bindings.read
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/bindings
+    audience: member
+    permission: voucher.binding.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.bindings.manage
+    owner: voucher
+    method: PUT
+    path: /api/v1/vouchers/{voucherid}/binding
+    audience: operator
+    permission: voucher.binding.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.redemptions.read
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/redemptions
+    audience: member
+    permission: voucher.redemption.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.history.read
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/history
+    audience: operator
+    permission: voucher.history.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.redemptions.reverse
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/redemptions/{redemptionid}/reversal
+    audience: operator
+    permission: voucher.redemption.reverse
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: benefit.accounts.read
+    owner: benefit
+    method: GET
+    path: /api/v1/benefits/accounts
+    audience: member
+    permission: benefit.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: benefit.ledgers.read
+    owner: benefit
+    method: GET
+    path: /api/v1/benefits/ledgers
+    audience: member
+    permission: benefit.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP21
+  - id: benefit.plans.read
+    owner: benefit
+    method: GET
+    path: /api/v1/benefits/plans
+    audience: operator
+    permission: benefit.plan.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: benefit.plans.manage
+    owner: benefit
+    method: PUT
+    path: /api/v1/benefits/plans/{planid}
+    audience: operator
+    permission: benefit.plan.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: benefit.budgets.read
+    owner: benefit
+    method: GET
+    path: /api/v1/benefits/budgets
+    audience: operator
+    permission: benefit.budget.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: benefit.budgets.manage
+    owner: benefit
+    method: PUT
+    path: /api/v1/benefits/budgets/{budgetid}
+    audience: operator
+    permission: benefit.budget.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: benefit.grants.create
+    owner: benefit
+    method: POST
+    path: /api/v1/benefits/grants
+    audience: operator
+    permission: benefit.grant
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: benefit.grants.decide
+    owner: benefit
+    method: PUT
+    path: /api/v1/benefits/grants/{batchid}/decision
+    audience: operator
+    permission: benefit.grant.decide
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: benefit.grants.read
+    owner: benefit
+    method: GET
+    path: /api/v1/benefits/grants
+    audience: operator
+    permission: benefit.grant.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: benefit.grants.control
+    owner: benefit
+    method: POST
+    path: /api/v1/benefits/grants/{batchid}/control
+    audience: operator
+    permission: benefit.grant.control
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: benefit.grants.revoke
+    owner: benefit
+    method: POST
+    path: /api/v1/benefits/grants/{batchid}/revoke
+    audience: operator
+    permission: benefit.revoke
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: benefit.lots.read
+    owner: benefit
+    method: GET
+    path: /api/v1/benefits/lots
+    audience: operator
+    permission: benefit.lot.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: finance.overview.read
+    owner: finance
+    method: GET
+    path: /api/v1/finance/overview
+    audience: operator
+    permission: finance.overview.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+  - id: finance.entries.read
+    owner: finance
+    method: GET
+    path: /api/v1/finance/entries
+    audience: operator
+    permission: finance.entry.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+  - id: finance.statements.read
+    owner: finance
+    method: GET
+    path: /api/v1/finance/statements
+    audience: operator
+    permission: finance.statement.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+  - id: finance.statements.export
+    owner: finance
+    method: POST
+    path: /api/v1/finance/statements/exports
+    audience: operator
+    permission: finance.statement.export
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+  - id: finance.reconciliations.manage
+    owner: finance
+    method: PUT
+    path: /api/v1/finance/reconciliations/{reconciliationid}
+    audience: operator
+    permission: finance.reconciliation.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+      - OMS-011
+    expectedVersion: required
+  - id: finance.reconciliations.read
+    owner: finance
+    method: GET
+    path: /api/v1/finance/reconciliations
+    audience: operator
+    permission: finance.reconciliation.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+      - OMS-011
+  - id: finance.reconciliationrepairs.read
+    owner: finance
+    method: GET
+    path: /api/v1/finance/reconciliation-repairs/{repairid}
+    audience: operator
+    permission: finance.reconciliation.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+  - id: finance.reconciliationrepairs.preview
+    owner: finance
+    method: POST
+    path: /api/v1/finance/reconciliations/{reconciliationid}/items/{itemid}/repairs/preview
+    audience: operator
+    permission: finance.reconciliation.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: finance.reconciliationrepairs.submit
+    owner: finance
+    method: POST
+    path: /api/v1/finance/reconciliation-repairs/{repairid}/submit
+    audience: operator
+    permission: finance.reconciliation.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: finance.reconciliationrepairs.decide
+    owner: finance
+    method: POST
+    path: /api/v1/finance/reconciliation-repairs/{repairid}/decide
+    audience: operator
+    permission: finance.reconciliation.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: finance.reconciliationrepairs.reverse
+    owner: finance
+    method: POST
+    path: /api/v1/finance/reconciliation-repairs/{repairid}/reverse
+    audience: operator
+    permission: finance.reconciliation.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: finance.settlements.read
+    owner: finance
+    method: GET
+    path: /api/v1/finance/settlements
+    audience: operator
+    permission: finance.settlement.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+      - OMS-011
+  - id: finance.settlements.decide
+    owner: finance
+    method: POST
+    path: /api/v1/finance/settlements/{settlementid}/decide
+    audience: operator
+    permission: finance.settlement.decide
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: finance.settlements.adjust
+    owner: finance
+    method: POST
+    path: /api/v1/finance/settlements/{settlementid}/adjust
+    audience: operator
+    permission: finance.settlement.adjust
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: finance.withdrawals.read
+    owner: finance
+    method: GET
+    path: /api/v1/finance/withdrawals
+    audience: operator
+    permission: finance.withdrawal.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+  - id: finance.withdrawals.create
+    owner: finance
+    method: POST
+    path: /api/v1/finance/withdrawals
+    audience: operator
+    permission: finance.withdrawal.create
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: finance.withdrawals.decide
+    owner: finance
+    method: POST
+    path: /api/v1/finance/withdrawals/{withdrawalid}/decide
+    audience: operator
+    permission: finance.withdrawal.decide
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: finance.withdrawals.recover
+    owner: finance
+    method: POST
+    path: /api/v1/finance/withdrawals/{withdrawalid}/recover
+    audience: operator
+    permission: finance.withdrawal.recover
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: finance.holds.read
+    owner: finance
+    method: GET
+    path: /api/v1/finance/holds
+    audience: operator
+    permission: finance.hold.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+  - id: finance.periods.read
+    owner: finance
+    method: GET
+    path: /api/v1/finance/periods
+    audience: operator
+    permission: finance.period.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+  - id: finance.periods.manage
+    owner: finance
+    method: POST
+    path: /api/v1/finance/periods/{period}/manage
+    audience: operator
+    permission: finance.period.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: finance.backfills.read
+    owner: finance
+    method: GET
+    path: /api/v1/finance/backfills
+    audience: operator
+    permission: finance.backfill.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+  - id: finance.backfills.decide
+    owner: finance
+    method: POST
+    path: /api/v1/finance/backfills/{backfillid}/decide
+    audience: operator
+    permission: finance.backfill.decide
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: finance.policies.manage
+    owner: finance
+    method: PUT
+    path: /api/v1/finance/policies/{policyid}
+    audience: operator
+    permission: finance.policy.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: finance.policies.preview
+    owner: finance
+    method: POST
+    path: /api/v1/finance/policies/{policyid}/preview
+    audience: operator
+    permission: finance.policy.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: finance.policies.read
+    owner: finance
+    method: GET
+    path: /api/v1/finance/policies
+    audience: operator
+    permission: finance.policy.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+  - id: finance.audit.read
+    owner: finance
+    method: GET
+    path: /api/v1/finance/audits
+    audience: operator
+    permission: audit.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+  - id: invoice.profiles.manage
+    owner: finance
+    method: PUT
+    path: /api/v1/invoices/profiles/{profileid}
+    audience: operator
+    permission: invoice.profile.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: invoice.profiles.read
+    owner: finance
+    method: GET
+    path: /api/v1/invoices/profiles
+    audience: member
+    permission: invoice.profile.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP17
+      - MVP19
+  - id: invoice.operatorprofiles.read
+    owner: finance
+    method: GET
+    path: /api/v1/invoices/operator-profiles
+    audience: operator
+    permission: invoice.profile.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+  - id: invoice.requests.create
+    owner: finance
+    method: POST
+    path: /api/v1/invoices/requests
+    audience: operator
+    permission: invoice.request.create
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: invoice.requests.read
+    owner: finance
+    method: GET
+    path: /api/v1/invoices/requests
+    audience: operator
+    permission: invoice.request.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+  - id: invoice.requests.cancel
+    owner: finance
+    method: DELETE
+    path: /api/v1/invoices/requests/{requestid}
+    audience: operator
+    permission: invoice.request.cancel
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: invoice.requests.decide
+    owner: finance
+    method: POST
+    path: /api/v1/invoices/requests/{requestid}/decide
+    audience: operator
+    permission: invoice.request.decide
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: invoice.requests.red
+    owner: finance
+    method: POST
+    path: /api/v1/invoices/requests/{requestid}/red
+    audience: operator
+    permission: invoice.request.red
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP10
+      - MVP19
+    expectedVersion: required
+  - id: support.cases.create
+    owner: support
+    method: POST
+    path: /api/v1/support/cases
+    audience: member
+    permission: support.case.create
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.cases.read
+    owner: support
+    method: GET
+    path: /api/v1/support/cases
+    audience: operator
+    permission: support.case.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+      - OMS-013
+  - id: support.cases.update
+    owner: support
+    method: PATCH
+    path: /api/v1/support/cases/{caseid}
+    audience: operator
+    permission: support.case.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.cases.close
+    owner: support
+    method: PUT
+    path: /api/v1/support/cases/{caseid}/closure
+    audience: operator
+    permission: support.case.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.cases.reopen
+    owner: support
+    method: DELETE
+    path: /api/v1/support/cases/{caseid}/closure
+    audience: operator
+    permission: support.case.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.messages.send
+    owner: support
+    method: POST
+    path: /api/v1/support/cases/{caseid}/messages
+    audience: operator
+    permission: support.message.send
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.messages.read
+    owner: support
+    method: GET
+    path: /api/v1/support/cases/{caseid}/messages
+    audience: operator
+    permission: support.message.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.attachments.create
+    owner: support
+    method: POST
+    path: /api/v1/support/cases/{caseid}/attachments
+    audience: operator
+    permission: support.message.send
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.assignments.manage
+    owner: support
+    method: PUT
+    path: /api/v1/support/assignments/{assignmentid}
+    audience: operator
+    permission: support.assignment.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.agents.manage
+    owner: support
+    method: PUT
+    path: /api/v1/support/agents/{agentid}
+    audience: operator
+    permission: support.agent.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.agents.read
+    owner: support
+    method: GET
+    path: /api/v1/support/agents
+    audience: operator
+    permission: support.agent.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.accounts.manage
+    owner: support
+    method: PUT
+    path: /api/v1/support/accounts/{accountid}
+    audience: operator
+    permission: support.account.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.accounts.read
+    owner: support
+    method: GET
+    path: /api/v1/support/accounts
+    audience: operator
+    permission: support.account.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.rules.read
+    owner: support
+    method: GET
+    path: /api/v1/support/rules
+    audience: operator
+    permission: support.rule.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.rules.manage
+    owner: support
+    method: PUT
+    path: /api/v1/support/rules/{ruleid}
+    audience: operator
+    permission: support.rule.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.slas.read
+    owner: support
+    method: GET
+    path: /api/v1/support/slas
+    audience: operator
+    permission: support.sla.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.slas.manage
+    owner: support
+    method: PUT
+    path: /api/v1/support/slas/{slaid}
+    audience: operator
+    permission: support.sla.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+  - id: support.history.read
+    owner: support
+    method: GET
+    path: /api/v1/support/cases/{caseid}/history
+    audience: operator
+    permission: support.history.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+      - OMS-013
+  - id: notification.notifications.read
+    owner: notification
+    method: GET
+    path: /api/v1/notifications
+    audience: member
+    permission: notification.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: notification.preferences.read
+    owner: notification
+    method: GET
+    path: /api/v1/notifications/preferences
+    audience: member
+    permission: notification.preference.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: notification.preferences.manage
+    owner: notification
+    method: PUT
+    path: /api/v1/notifications/preferences/{channel}/{eventtype}
+    audience: member
+    permission: notification.preference.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: notification.endpoints.manage
+    owner: notification
+    method: PUT
+    path: /api/v1/notifications/endpoints/{channel}
+    audience: member
+    permission: notification.endpoint.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: notification.templates.manage
+    owner: notification
+    method: PUT
+    path: /api/v1/notifications/templates/{templateid}
+    audience: operator
+    permission: notification.template.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: notification.templates.read
+    owner: notification
+    method: GET
+    path: /api/v1/notifications/templates
+    audience: operator
+    permission: notification.template.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: notification.announcements.read
+    owner: notification
+    method: GET
+    path: /api/v1/notifications/announcements
+    audience: operator
+    permission: notification.announcement.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: notification.announcements.manage
+    owner: notification
+    method: PUT
+    path: /api/v1/notifications/announcements/{announcementid}
+    audience: operator
+    permission: notification.announcement.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: risk.center.read
+    owner: risk
+    method: GET
+    path: /api/v1/risks
+    audience: operator
+    permission: risk.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: risk.policies.manage
+    owner: risk
+    method: PUT
+    path: /api/v1/risks/policies/{policyid}
+    audience: operator
+    permission: risk.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: risk.cases.review
+    owner: risk
+    method: PUT
+    path: /api/v1/risks/cases/{caseid}
+    audience: operator
+    permission: risk.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP13
+      - MVP22
+  - id: audit.records.read
+    owner: audit
+    method: GET
+    path: /api/v1/audits
+    audience: operator
+    permission: audit.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP04
+      - MVP05
+      - MVP06
+      - MVP07
+      - MVP08
+      - MVP09
+      - MVP10
+      - MVP11
+      - MVP12
+      - MVP13
+      - MVP14
+      - MVP15
+      - MVP16
+      - MVP17
+      - MVP18
+      - MVP19
+      - MVP20
+      - MVP21
+      - MVP22
+      - MVP23
+  - id: observability.clienterrors.create
+    owner: observability
+    method: POST
+    path: /api/v1/telemetry/clienterrors
+    audience: member
+    permission: observability.clienterror.create
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+      - MVP22
+  - id: observability.clienterrors.read
+    owner: observability
+    method: GET
+    path: /api/v1/telemetry/clienterrors
+    audience: operator
+    permission: observability.clienterror.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP12
+      - MVP21
+      - MVP22
+  - id: channel.connections.read
+    owner: channel
+    method: GET
+    path: /api/v1/channels/connections
+    audience: operator
+    permission: channel.connection.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP23
+  - id: channel.connections.create
+    owner: channel
+    method: POST
+    path: /api/v1/channels/connections
+    audience: operator
+    permission: channel.connection.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP23
+  - id: channel.connections.update
+    owner: channel
+    method: PATCH
+    path: /api/v1/channels/connections/{connectionid}
+    audience: operator
+    permission: channel.connection.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP23
+  - id: channel.connections.test
+    owner: channel
+    method: POST
+    path: /api/v1/channels/connections/{connectionid}/tests
+    audience: operator
+    permission: channel.connection.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP23
+  - id: channel.connections.enable
+    owner: channel
+    method: PUT
+    path: /api/v1/channels/connections/{connectionid}/enablement
+    audience: operator
+    permission: channel.connection.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP23
+  - id: channel.connections.disable
+    owner: channel
+    method: DELETE
+    path: /api/v1/channels/connections/{connectionid}/enablement
+    audience: operator
+    permission: channel.connection.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP23
+  - id: channel.webhooks.receive
+    owner: channel
+    method: POST
+    path: /api/v1/channels/webhooks/{connectionid}
+    audience: provider
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP23
+  - id: channel.syncruns.start
+    owner: channel
+    method: POST
+    path: /api/v1/channels/syncruns
+    audience: operator
+    permission: channel.sync.manage
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP23
+  - id: channel.syncruns.read
+    owner: channel
+    method: GET
+    path: /api/v1/channels/syncruns
+    audience: operator
+    permission: channel.sync.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP23
+  - id: channel.syncruns.cancel
+    owner: channel
+    method: DELETE
+    path: /api/v1/channels/syncruns/{runid}
+    audience: operator
+    permission: channel.sync.manage
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP23
+  - id: channel.operations.read
+    owner: channel
+    method: GET
+    path: /api/v1/channels/operations
+    audience: operator
+    permission: channel.operation.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP23
+  - id: channel.operations.replay
+    owner: channel
+    method: POST
+    path: /api/v1/channels/operations/{operationid}/replays
+    audience: operator
+    permission: channel.operation.replay
+    idempotent: false
+    schema: structural
+    requirements:
+      - MVP23
+  - id: extension.installations.read
+    owner: extension
+    method: GET
+    path: /api/v1/extensions/installations
+    audience: operator
+    permission: extension.installation.read
+    idempotent: true
+    schema: structural
+    requirements:
+      - MVP23
+  - id: partner.customers.create
+    owner: partner
+    method: POST
+    path: /api/v1/partners/customers
+    audience: operator
+    permission: partner.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 新增客户及联系人
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: partner.customers.update
+    owner: partner
+    method: PATCH
+    path: /api/v1/partners/customers/{customerid}
+    audience: operator
+    permission: partner.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 更新客户及联系人
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: partner.customers.enable
+    owner: partner
+    method: POST
+    path: /api/v1/partners/customers/{customerid}/enable
+    audience: operator
+    permission: partner.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 启用客户
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: partner.customers.disable
+    owner: partner
+    method: POST
+    path: /api/v1/partners/customers/{customerid}/disable
+    audience: operator
+    permission: partner.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 停用客户
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: partner.customers.get
+    owner: partner
+    method: GET
+    path: /api/v1/partners/customers/{customerid}
+    audience: operator
+    permission: partner.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 客户详情
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: partner.customers.list
+    owner: partner
+    method: GET
+    path: /api/v1/partners/customers
+    audience: operator
+    permission: partner.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 客户列表
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: partner.customeroptions.list
+    owner: partner
+    method: GET
+    path: /api/v1/partners/customer-options
+    audience: operator
+    permission: partner.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 客户轻量选项
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.products.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/products
+    audience: operator
+    permission: voucher.program.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 创建产品及首版本
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.products.revise
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/products/{productid}/versions
+    audience: operator
+    permission: voucher.program.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 创建产品新版本
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.products.enable
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/products/{productid}/enable
+    audience: operator
+    permission: voucher.program.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 启用产品
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.products.disable
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/products/{productid}/disable
+    audience: operator
+    permission: voucher.program.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 停用产品
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.products.get
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/products/{productid}
+    audience: operator
+    permission: voucher.program.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 产品详情
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.products.list
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/products
+    audience: operator
+    permission: voucher.program.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 产品列表
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.productoptions.list
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/product-options
+    audience: operator
+    permission: voucher.program.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 当前产品选项
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.credentialpools.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/credential-pools
+    audience: operator
+    permission: voucher.cardlibrary.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 建立凭证池
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP09
+      - MVP18
+  - id: voucher.credentials.generate
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/credential-pools/{poolid}/generate
+    audience: operator
+    permission: voucher.cardlibrary.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: async
+    availability: frozen
+    summary: 批量生成卡号券密
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP09
+      - MVP18
+  - id: voucher.credentials.import
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/credential-pools/{poolid}/imports
+    audience: operator
+    permission: voucher.cardlibrary.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: async
+    availability: frozen
+    summary: 导入实体卡号
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP09
+      - MVP18
+  - id: voucher.credentialpools.close
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/credential-pools/{poolid}/close
+    audience: operator
+    permission: voucher.cardlibrary.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 关闭凭证池
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP09
+      - MVP18
+  - id: voucher.credentialpools.get
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/credential-pools/{poolid}
+    audience: operator
+    permission: voucher.cardlibrary.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 凭证池详情
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP09
+      - MVP18
+  - id: voucher.credentialpools.list
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/credential-pools
+    audience: operator
+    permission: voucher.cardlibrary.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 凭证池列表
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP09
+      - MVP18
+  - id: voucher.credentials.list
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/credentials
+    audience: operator
+    permission: voucher.cardlibrary.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 凭证列表
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP09
+      - MVP18
+  - id: voucher.credentials.get
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/credentials/{credentialid}
+    audience: operator
+    permission: voucher.cardlibrary.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 凭证详情
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP09
+      - MVP18
+  - id: voucher.credentialexports.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/credential-exports
+    audience: operator
+    permission: reporting.export.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: async
+    availability: frozen
+    summary: 导出凭证资源
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP09
+      - MVP18
+  - id: voucher.jobs.get
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/jobs/{jobid}
+    audience: operator
+    permission: voucher.batch.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 作业进度
+    schema: structural
+    requirements:
+      - MVP03
+      - MVP09
+      - MVP18
+  - id: voucher.stockrequests.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/stock-requests
+    audience: operator
+    permission: voucher.reserve.request
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 新建备券草稿
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.stockrequests.update
+    owner: voucher
+    method: PATCH
+    path: /api/v1/vouchers/stock-requests/{requestid}
+    audience: operator
+    permission: voucher.reserve.request
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 编辑备券草稿
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.stockrequests.submit
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/stock-requests/{requestid}/submit
+    audience: operator
+    permission: voucher.reserve.request
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 提交备券审批
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.stockrequests.cancel
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/stock-requests/{requestid}/cancel
+    audience: operator
+    permission: voucher.reserve.request
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 取消备券申请
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.stockrequests.get
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/stock-requests/{requestid}
+    audience: operator
+    permission: voucher.reserve.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 备券详情
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.stockrequests.list
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/stock-requests
+    audience: operator
+    permission: voucher.reserve.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 备券列表
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.stockrequestoptions.list
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/stock-request-options
+    audience: operator
+    permission: voucher.reserve.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 可用备券选项
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: approval.templates.create
+    owner: approval
+    method: POST
+    path: /api/v1/approvals/templates
+    audience: operator
+    permission: approval.template.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 创建审批模板
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: approval.templates.revise
+    owner: approval
+    method: POST
+    path: /api/v1/approvals/templates/{templateid}/versions
+    audience: operator
+    permission: approval.template.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 修订审批模板
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: approval.templates.enable
+    owner: approval
+    method: POST
+    path: /api/v1/approvals/templates/{templateid}/enable
+    audience: operator
+    permission: approval.template.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 启用审批模板
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: approval.templates.disable
+    owner: approval
+    method: POST
+    path: /api/v1/approvals/templates/{templateid}/disable
+    audience: operator
+    permission: approval.template.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 停用审批模板
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: approval.templates.get
+    owner: approval
+    method: GET
+    path: /api/v1/approvals/templates/{templateid}
+    audience: operator
+    permission: approval.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 审批模板详情
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: approval.templates.list
+    owner: approval
+    method: GET
+    path: /api/v1/approvals/templates
+    audience: operator
+    permission: approval.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 审批模板列表
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: approval.tasks.list
+    owner: approval
+    method: GET
+    path: /api/v1/approvals/tasks
+    audience: operator
+    permission: approval.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 我的审批任务
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: approval.tasks.approve
+    owner: approval
+    method: POST
+    path: /api/v1/approvals/tasks/{taskid}/approve
+    audience: operator
+    permission: approval.task.decide
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 同意审批任务
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: approval.tasks.reject
+    owner: approval
+    method: POST
+    path: /api/v1/approvals/tasks/{taskid}/reject
+    audience: operator
+    permission: approval.task.decide
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 驳回审批任务
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: approval.instances.get
+    owner: approval
+    method: GET
+    path: /api/v1/approvals/instances/{instanceid}
+    audience: operator
+    permission: approval.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 审批实例详情
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.issueorders.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/issue-orders
+    audience: operator
+    permission: voucher.issue
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 创建发行订单
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.issueorders.update
+    owner: voucher
+    method: PATCH
+    path: /api/v1/vouchers/issue-orders/{orderid}
+    audience: operator
+    permission: voucher.issue
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 编辑发行订单
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.issueorders.submit
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/issue-orders/{orderid}/submit
+    audience: operator
+    permission: voucher.issue
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: async
+    availability: frozen
+    summary: 提交发行订单
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.issueorders.cancel
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/issue-orders/{orderid}/cancel
+    audience: operator
+    permission: voucher.issue
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 取消发行订单
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.issueorders.get
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/issue-orders/{orderid}
+    audience: operator
+    permission: voucher.batch.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 发行订单详情
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.issueorders.list
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/issue-orders
+    audience: operator
+    permission: voucher.batch.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 发行订单列表
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.issuebatches.retry
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/issue-batches/{batchid}/retry
+    audience: operator
+    permission: voucher.issue
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: async
+    availability: frozen
+    summary: 重试发行批次
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.issuebatches.get
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/issue-batches/{batchid}
+    audience: operator
+    permission: voucher.batch.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 发行批次详情
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.issueorderexports.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/issue-order-exports
+    audience: operator
+    permission: reporting.export.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: async
+    availability: frozen
+    summary: 导出发行订单
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.actionbatches.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/action-batches
+    audience: operator
+    permission: voucher.status.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: async
+    availability: frozen
+    summary: 创建批量状态操作
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.actionbatches.get
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/action-batches/{actionbatchid}
+    audience: operator
+    permission: voucher.history.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 批量操作详情
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.actionbatches.list
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/action-batches
+    audience: operator
+    permission: voucher.history.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 批量操作列表
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.actionbatches.retry
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/action-batches/{actionbatchid}/retry
+    audience: operator
+    permission: voucher.status.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: async
+    availability: frozen
+    summary: 重试批量操作
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.actionexports.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/action-exports
+    audience: operator
+    permission: reporting.export.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: async
+    availability: frozen
+    summary: 导出批量操作
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.search.read
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/search
+    audience: operator
+    permission: voucher.history.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 统一卡券搜索
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.activations.secret
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/activation/secret
+    audience: public
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 仅券密激活
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.activations.numbersecret
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/activation/number-secret
+    audience: public
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 券号加券密激活
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.vouchers.bind
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/{voucherid}/bind
+    audience: operator
+    permission: voucher.binding.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 绑定最终用户
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.vouchers.unbind
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/{voucherid}/unbind
+    audience: operator
+    permission: voucher.binding.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 解绑最终用户
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.vouchers.get
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/{voucherid}
+    audience: operator
+    permission: voucher.history.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 单卡详情
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.vouchers.getbynumber
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/by-number/{number}
+    audience: operator
+    permission: voucher.history.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 按券号查询
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.vouchers.timeline
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/{voucherid}/timeline
+    audience: operator
+    permission: voucher.history.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 生命周期时间线
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.redemptions.quote
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/redemptions/quote
+    audience: operator
+    permission: verification.verify
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 核销报价校验
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.tenderholds.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/tender-holds
+    audience: operator
+    permission: verification.verify
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 创建金额预占
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.tenderholds.consume
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/tender-holds/{holdid}/consume
+    audience: operator
+    permission: verification.verify
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 预占转消费
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.tenderholds.release
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/tender-holds/{holdid}/release
+    audience: operator
+    permission: verification.verify
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 释放金额预占
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.redemptions.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/redemptions
+    audience: operator
+    permission: verification.verify
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 直接核销
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.refunds.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/redemptions/{redemptionid}/refunds
+    audience: operator
+    permission: voucher.redemption.reverse
+    idempotent: false
+    idempotency: required
+    expectedVersion: required
+    execution: sync
+    availability: frozen
+    summary: 部分或全额退款
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.redemptions.get
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/redemptions/{redemptionid}
+    audience: operator
+    permission: voucher.redemption.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 核销详情
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.searchfacets.read
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/search/facets
+    audience: operator
+    permission: voucher.history.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 搜索筛选计数
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.searchsnapshots.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/search-snapshots
+    audience: operator
+    permission: voucher.history.read
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 冻结搜索目标集
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.searchexports.create
+    owner: voucher
+    method: POST
+    path: /api/v1/vouchers/search-exports
+    audience: operator
+    permission: reporting.export.manage
+    idempotent: false
+    idempotency: required
+    expectedVersion: none
+    execution: async
+    availability: frozen
+    summary: 创建搜索导出
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18
+  - id: voucher.exports.get
+    owner: voucher
+    method: GET
+    path: /api/v1/vouchers/exports/{exportid}
+    audience: operator
+    permission: reporting.export.read
+    idempotent: true
+    idempotency: none
+    expectedVersion: none
+    execution: sync
+    availability: frozen
+    summary: 导出作业详情
+    schema: structural
+    requirements:
+      - MVP09
+      - MVP18

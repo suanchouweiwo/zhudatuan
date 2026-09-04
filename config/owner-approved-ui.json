@@ -1,0 +1,159 @@
+{
+  "schema": "zhudatuan.owner-approved-ui.v1",
+  "approvedAt": "2026-09-01T10:48:00+08:00",
+  "owner": "Ethan",
+  "policy": {
+    "sourceRoot": ".",
+    "archivesAreDeployable": false,
+    "deploymentMustUseListedEntrypoints": true,
+    "visualReachabilityIsNotBackendAcceptance": true,
+    "ownerApprovalRequiredForChanges": true
+  },
+  "deployment": {
+    "proxyConfig": "infrastructure/zhudatuan/aliyun/Caddyfile",
+    "deliveryConfig": "infrastructure/zhudatuan/aliyun/delivery.yml",
+    "processConfig": "infrastructure/zhudatuan/aliyun/ecosystem.config.cjs",
+    "forbiddenInputs": ["infrastructure/storefront-compatibility/aliyun/Caddyfile", "../archives"],
+    "requiredHosts": ["zhudatuan.com", "accounts.zhudatuan.com", "console.zhudatuan.com", "api.zhudatuan.com", "media.zhudatuan.com", "labs.zhudatuan.com", "chat.zhudatuan.com"],
+    "forbiddenRuntimeTokens": ["hbbtzn.com", "/opt/smart-wing", "apps/auth/dist", "apps/storefront/dist", "admin-server.cjs"],
+    "requiredRuntimeEnvironment": [
+      "APP_ENV=production",
+      "AUTH_MODE=membership",
+      "PUBLIC_MALL_SLUG=<owner-approved-mall>",
+      "PUBLIC_MEDIA_BASE_URL=https://media.zhudatuan.com",
+      "WECHAT_PAY_NOTIFY_URL=https://zhudatuan.com/api/v1/payments/wechat/notify",
+      "API_ALLOWED_ORIGINS=https://accounts.zhudatuan.com,https://console.zhudatuan.com,https://zhudatuan.com",
+      "AUTH_RETURN_TARGETS={\"console\":\"https://console.zhudatuan.com\",\"storefront\":\"https://zhudatuan.com\",\"store\":\"https://console.zhudatuan.com/entrances/store\",\"supplier\":\"https://console.zhudatuan.com/entrances/supplier\"}"
+    ],
+    "requiredAppliedMigrations": [
+      "database/storefront-compatibility/supabase/migrations/20260828060000_auth_membership_selection_boundary.sql",
+      "database/storefront-compatibility/supabase/migrations/20260828061000_catalog_media_domain_boundary.sql"
+    ],
+    "requiredValidation": ["caddy validate --adapter caddyfile", "multi-membership discovery returns 409 without Set-Cookie"],
+    "lockedFiles": {
+      "infrastructure/zhudatuan/aliyun/Caddyfile": "d590fdb809b97198f7e9645ef1ee1be84ccb5b0ff09a046ea7e92d0b54b240f1",
+      "infrastructure/zhudatuan/aliyun/delivery.yml": "07e39327c184a7206d26e0ebabcc1ac3e8bcab34c27fab78b31d0e6612ba8ba9",
+      "infrastructure/zhudatuan/aliyun/ecosystem.config.cjs": "ab916885ef29faadd7ec0e15c34b6c9ecfb69c514e883addeffdeaccd7104141"
+    }
+  },
+  "surfaces": {
+    "storefront": {
+      "domain": "zhudatuan.com",
+      "workspace": "apps/storefront-web",
+      "route": "/",
+      "entrypoint": "apps/storefront-web/app/page.tsx",
+      "rootComponent": "apps/storefront-web/src/StorefrontRoot.tsx",
+      "standardComponent": "apps/storefront-web/src/components/laptop/LaptopFrame.tsx",
+      "standardMarker": "smart-wing-storefront-web-v1",
+      "approvedReferenceRoute": "/laptop-web",
+      "buildCommand": "npm run build:storefront",
+      "output": "apps/storefront-web/dist",
+      "requiredBuildEnvironment": ["APP_ENV=production", "AUTH_MODE=membership", "PUBLIC_MALL_SLUG=<owner-approved-mall>", "PUBLIC_MEDIA_BASE_URL=https://media.zhudatuan.com"],
+      "acceptance": "visual-approved-functional-partial",
+      "rejectedEntrypoint": "apps/storefront-web/src/App.tsx",
+      "lockedFiles": {
+        "apps/storefront-web/app/page.tsx": "653e8b2c6ee802a52b84d5140fcbbc08f5f4d074540a12a0eaf1ddc3c46b34ac",
+        "apps/storefront-web/src/StorefrontRoot.tsx": "695f28a3bb2dca06f8a9e3fc4429f172e09440f4684d46ce08f79a4539f6f876",
+        "apps/storefront-web/src/components/laptop/LaptopFrame.tsx": "9d94047019ff1a30ab5d132f217b92242ab8218b150bedc0b6cc800458b78a93",
+        "apps/storefront-web/src/components/laptop/LaptopHeader.tsx": "bb9a24c7719497edb33fecaa3e413ade5b9feb8a2d8ab7648e629da5827a5246",
+        "apps/storefront-web/src/components/laptop/LaptopTopSwitcher.tsx": "5946950c8227bfa18eea305755e50b8b508084f6a9ced9dfcea16ddda058b4a1",
+        "apps/storefront-web/src/components/laptop/StorefrontWebStandard.ts": "e2c3aa873ecc9c25b4981b65ef4d8ddf7c4e4e4c97fb526fbcac7baa6c4496af",
+        "apps/storefront-web/src/config/storefrontAuth.ts": "24e56a5439a6ac280d16db197ed1e33a5e8250174daba198a79133eab15dd450",
+        "apps/storefront-web/src/config/showcaseAccess.ts": "fad0ce5a6a8467310fa5e764c5cdb90b3f7909805ec04d97cbdbd514d6085000",
+        "apps/storefront-web/src/config/productionDemoAuth.ts": "747e568a05c39a4eac24e3e46c272f874181875a69ffd9171bb603218593782e",
+        "apps/storefront-web/worker/index.ts": "5457479e43e47fdec080207b1eeed6611995306715c2c0e7be6679a25e42c006",
+        "apps/storefront-web/vite.config.ts": "db8dfa7f68a0bff39cb81ef98835e7d251e5573188ae200d8bfc87825e7bf516"
+      }
+    },
+    "accounts": {
+      "domain": "accounts.zhudatuan.com",
+      "workspace": "apps/auth-web",
+      "route": "/",
+      "entrypoint": "apps/auth-web/src/App.tsx",
+      "approvedComponent": "apps/auth-web/src/screens/LoginPage.tsx",
+      "approvedReference": "../archives/smart-wing-20260826/Shop1/apps/auth-web/src/screens/LoginPage.tsx",
+      "buildCommand": "npm run build:auth",
+      "output": "apps/auth-web/dist",
+      "requiredBuildEnvironment": ["VITE_API_BASE_URL=https://api.zhudatuan.com", "VITE_CLIENT_VERSION=<release-version>", "VITE_STOREFRONT_ORIGIN=https://zhudatuan.com", "VITE_ADMIN_ORIGIN=https://console.zhudatuan.com"],
+      "acceptance": "visual-approved-canonical-login-registration",
+      "sessionEndpoint": "https://api.zhudatuan.com/api/v1/identity/sessions",
+      "ticketExchangeEndpoint": "https://api.zhudatuan.com/api/v1/identity/tickets/exchange",
+      "registrationEndpoints": [
+        "https://api.zhudatuan.com/api/v1/identity/invitations/resolve",
+        "https://api.zhudatuan.com/api/v1/identity/challenges",
+        "https://api.zhudatuan.com/api/v1/identity/members"
+      ],
+      "disabledUntilBackendExists": ["otp-login", "work-weixin-qr", "wechat-qr", "enterprise-sso", "step-up"],
+      "visualSlices": {
+        "apps/auth-web/src/screens/LoginPage.tsx": {
+          "startMarker": "  const renderMembershipsList = () => {",
+          "sha256": "3cabb639d569fa46d4f8c7e4a9bd08d35dbeef1b959de35b96c5f1a9dd9c552c"
+        }
+      },
+      "lockedFiles": {
+        "apps/auth-web/src/App.tsx": "cfe8488ad44c59f517e2238d2e674cdc766eb0b8d96d9da1ae06237f54014459",
+        "apps/auth-web/src/screens/LoginPage.tsx": "87b4d873fde1bb6837cd691726abc5f8a7169d82dc3781860b90ab6107765cdb",
+        "apps/auth-web/src/context/MallContext.tsx": "1c4b4c81be39d142171ef7f6c02008bdcf05b13e2e11971c7f45bb74a34b5cc0",
+        "apps/auth-web/src/services/auth.ts": "6c776b1e2c34c294a898a9d2fffb746f28c0a2d91a7bfacf7726ebc569ef30c9",
+        "apps/auth-web/src/services/canonicalIdentity.ts": "e7b8cfb122361f165c06b6204d218694b63db51be45aba48bf14b40c2713fefa",
+        "apps/auth-web/src/services/canonicalRegistration.ts": "39cbb173ed75f734d077466e8e02b1958436156bc14a0164c9b3acc6a7add176",
+        "apps/auth-web/vite.config.ts": "28f6e252b9823baef3b1ea18c8a56a4f28e18129f098eb11250bc43a48640882",
+        "apps/auth-web/index.html": "fe9a3d2749aa9c4466150f3ca7c54817f4e72dfade70f7c7b67bdd6539d3c00a",
+        "apps/auth-web/public/brand/site.webmanifest": "15fc099b2ef342870838fb9bf72ead08ced3ead8bfb23ce4c76288cf9edaf6df",
+        "services/commerce-api/src/api/publicRoutes.ts": "54230700a6a66c8363cb53e66282106c565cee49d193450bdea913fd445344a2",
+        "services/commerce-api/src/api/session.ts": "d5ea335ab11f0cb750066f634c4dd2efac33eacc6cdfb9bc37db1a2d8b6cd5f0",
+        "services/commerce-api/src/api/publicCatalogImages.ts": "d66c08186adf0d52f897baea10128f62605046010345be73795c518377fd995c",
+        "services/commerce-api/src/api/publicCatalogRoutes.ts": "94e3d6230e3b41d36f6daa2e9740ac703dd2ac3e20f07f237efc3f79755c03ec",
+        "services/commerce-api/src/api/wechatPayConfig.ts": "e88a2a23d33ab7743bb709e361e3bf1e8d01870c4461200d10a4c0c78deb09b6",
+        "services/commerce-api/.env.example": "114cb3b1039be9186ac7785d9b8281b3c7653ead2ad4694191d5bd8a64ea01b3",
+        "database/storefront-compatibility/supabase/migrations/20260828060000_auth_membership_selection_boundary.sql": "61c0a6538009d4e54e49a7b1e292261232badf9629f5be205407c71e5563a472",
+        "database/storefront-compatibility/supabase/migrations/20260828061000_catalog_media_domain_boundary.sql": "828bb0916bc5bf2b74e3bdd6b4d8a3b658cad93151ca73752239e7ddf13b903e"
+      }
+    },
+    "console": {
+      "domain": "console.zhudatuan.com",
+      "workspace": "apps/console",
+      "route": "/scopes/platform/platform%3Apreview/cockpit",
+      "entrypoint": "apps/console/src/main.tsx",
+      "router": "apps/console/src/route/ConsoleRouter.tsx",
+      "standardMarker": "admin-web-v1",
+      "approvedReference": "../archives/smart-wing-20260826/Shop/smart-wing/apps/console",
+      "buildCommand": "npm run build:console",
+      "output": "apps/console/dist",
+      "acceptance": "visual-approved-preview-fixture",
+      "financeBoundary": "finance-upgrade-is-separate-and-not-yet-owner-frozen",
+      "requiredBuildEnvironment": ["VITE_API_BASE_URL=https://api.zhudatuan.com", "VITE_AUTH_BASE_URL=https://accounts.zhudatuan.com", "VITE_CLIENT_VERSION=<release-version>", "VITE_ZHUDIAN_SOLUTION_ORIGIN=<approved-origin>"],
+      "lockedFiles": {
+        "apps/console/src/main.tsx": "9e59f3b4abf5f8b359b42cd3c6e9c09dcda7decdaf36b1e0f19c5b427d27eac9",
+        "apps/console/index.html": "d78fa2c4e09200e71ff2d9eb2d475cc1eabd18900877f239fb5620e2cf686113",
+        "apps/console/vite.config.ts": "e1a3454ddc2b2f22d922d4ec8df33bcc088f25b179ca4b934bf37bbe13bf8608",
+        "apps/console/src/route/ConsoleRouter.tsx": "8eecf04aef28198112349f1bf8e18bb22a724da97f0e31d72d0db69462b1da0a",
+        "apps/console/src/shell/ScopeShell.tsx": "a1e166dfaa2648fb9277d9c6424b12e3bcb8f19b7426e3a756003b6aca62948d",
+        "apps/console/src/entity/session/ConsoleSession.ts": "67df170c715ff7e5540910a1d486bb3f16c06ec1f92e430d30eae3dcf317e3bf",
+        "apps/console/src/shared/api/Client.ts": "b46a9f8040cacbec6ab176b66460e84ebb0af004cc3b598ca3c03e049a056690",
+        "apps/console/src/components/Sidebar.tsx": "fe4abd8b893c9b104d120a6a7070902c55164820dc1afa6de6c060746170c84b",
+        "apps/console/src/feature/cockpit/CockpitRoute.tsx": "df0eaf2b84257a8df1ed4b21a00cf87b1777a6db4b51e0c7ea2ce34234d5d3b4",
+        "apps/console/src/feature/application/CommerceSolutionCenter.tsx": "eafc31af52cc747470d448c4e2f7b45566d5396ba4ee2d2336d9dcfb05791f78",
+        "apps/console/src/smart-wing-vi.css": "6783c64d857bf07b7667825aebb8acb142c97fd28a98ea1678463c81c7916749",
+        "apps/console/src/legacy-admin-theme.css": "f0bfb703f25ecc6d5411a6fc8617da597fa2ab2e717cbc0e1ecb76ef368d3084",
+        "apps/console/public/demo/index.html": "b89bb6134f363f4e1cbb34d2a82f5622a0fdb4c8fbf8e90743b536814623de60",
+        "apps/console/public/demo/variants.css": "c3b1889c002bdf81b9b5562803c4d21be32ee4a5c8658f3743c3e7324ba85c04",
+        "apps/console/public/demo/variants.html": "8ea4c7cb15dddba8981768f4fdc29197fc2b93b9f017890f6565e087c44eca09",
+        "apps/console/public/demo/variants.js": "0a5ada95c79fd1b076ff29049beaf319a5919d782382652d786979511e3b2e4d",
+        "apps/console/public/design-references/admin/first-design/.thumbnail": "9c0544381244360a31962c065618bf204018dfc216b7bb6d293a8b5b81a5cd37",
+        "apps/console/public/design-references/admin/first-design/_ds/nocturne-e988e8c4-aa78-44b6-8271-bee3c9ef8a68/_adherence.oxlintrc.json": "06186bb46f06c0fa5afd27543508082248de52d249988265ce294511a684923d",
+        "apps/console/public/design-references/admin/first-design/_ds/nocturne-e988e8c4-aa78-44b6-8271-bee3c9ef8a68/_ds_bundle.js": "aceb66bfea8c86f6ebf519525c4669e2d6bda22791fdf24db8f2cff09deabfb0",
+        "apps/console/public/design-references/admin/first-design/_ds/nocturne-e988e8c4-aa78-44b6-8271-bee3c9ef8a68/_ds_manifest.json": "232f36fe241f1d1dba230d5c82f4dc02baeb28ffae6172db00d0a952d909da4c",
+        "apps/console/public/design-references/admin/first-design/_ds/nocturne-e988e8c4-aa78-44b6-8271-bee3c9ef8a68/readme.md": "dcc4460813d2feb7cc696c1a6f881626137537c96dd57a504cca7de330fc7499",
+        "apps/console/public/design-references/admin/first-design/_ds/nocturne-e988e8c4-aa78-44b6-8271-bee3c9ef8a68/styles.css": "6fea354710ec4e3b2b979b723ed37d8e8959bb7d9137425d0d562b4ad8733cda",
+        "apps/console/public/design-references/admin/first-design/assets/smart-wing-brand-mark.svg": "f5ffd1f09616c60b1d3fe4254ae1c68558149fd999a626e8c0eda5179b69309e",
+        "apps/console/public/design-references/admin/first-design/index.html": "e045036a9a2e7856f47964c59b4d1c4014be667fa6b0f338b33db3d64bb7ea49",
+        "apps/console/public/design-references/admin/first-design/preview.html": "14242d6f1905797c11f165b7a69268adb1f099a35b221ffa82f1d73e920fa9f9",
+        "apps/console/public/design-references/admin/first-design/support.js": "8fe7df74405f3c55f49b7249c74ea1397e65d07dea2b1bd3b4a489bec2e28cbe",
+        "apps/console/public/design-references/admin/kaidian/dist/assets/index-D8hfjiOE.css": "8de6ba859b4be8ac1920583ef0ab259295ea46538f11a17d2901d8a51814243d",
+        "apps/console/public/design-references/admin/kaidian/dist/assets/index-Dq9Y9kxY.js": "56be3fc0c01e4dad02444b4a1c0262ec8824c53c747e6a271012e3389d919929",
+        "apps/console/public/design-references/admin/kaidian/dist/index.html": "7128a59078669a92738873f46455a87af068f33ef71cf70d7490e65e707c4770"
+      }
+    }
+  }
+}

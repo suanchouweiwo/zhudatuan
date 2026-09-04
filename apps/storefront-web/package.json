@@ -1,0 +1,65 @@
+{
+  "name": "@smart-wing/storefront-web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "vinext dev",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && vinext build",
+    "start": "vinext start",
+    "lint": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@shop/sdk": "1.0.0",
+    "@smart-wing/api-contract": "1.0.0",
+    "@smart-wing/design-system": "1.0.0",
+    "@shop/sdk": "1.0.0",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "next": "16.3.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.47.0",
+    "@cloudflare/workers-types": "^5.20260724.1",
+    "@tailwindcss/postcss": "4.2.1",
+    "@types/node": "22.19.19",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.2",
+    "@vitejs/plugin-rsc": "0.5.26",
+    "prettier": "^3.5.3",
+    "react-server-dom-webpack": "^19.2.8",
+    "supabase": "^2.109.1",
+    "tailwindcss": "4.2.1",
+    "typescript": "5.9.3",
+    "vinext": "0.0.50",
+    "vite": "^8.1.5",
+    "vitest": "^4.1.10",
+    "wrangler": "^4.114.0"
+  },
+  "optionalDependencies": {
+    "@cloudflare/workerd-linux-64": "1.20260826.1",
+    "@img/sharp-libvips-linux-x64": "1.3.2",
+    "@img/sharp-libvips-linuxmusl-x64": "1.3.2",
+    "@img/sharp-linux-x64": "0.35.3",
+    "@img/sharp-linuxmusl-x64": "0.35.3",
+    "@next/swc-linux-x64-gnu": "16.3.1",
+    "@next/swc-linux-x64-musl": "16.3.1",
+    "@supabase/cli-linux-x64": "2.116.0",
+    "@supabase/cli-linux-x64-musl": "2.116.0",
+    "@tailwindcss/oxide-linux-x64-gnu": "4.2.1",
+    "@tailwindcss/oxide-linux-x64-musl": "4.2.1",
+    "lightningcss-linux-x64-gnu": "1.31.1",
+    "lightningcss-linux-x64-musl": "1.31.1"
+  },
+  "overrides": {
+    "sharp": "0.35.3",
+    "nanoid": "3.3.18"
+  }
+}

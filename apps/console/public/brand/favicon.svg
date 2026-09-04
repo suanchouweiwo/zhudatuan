@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">主打团</title>
+  <desc id="desc">主打团蓝色圆角方形 F 标志</desc>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#1F5EFF" />
+  <path d="M21 16H45V24H30V30H42V38H30V49H21V16Z" fill="#FFFFFF" />
+</svg>

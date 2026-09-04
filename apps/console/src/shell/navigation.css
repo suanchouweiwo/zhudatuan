@@ -1,0 +1,273 @@
+.consolesidebar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid rgb(255 255 255 / 8%);
+  background: linear-gradient(180deg, #08274a 0%, #061e3b 48%, #03182f 100%);
+  color: #d9e3f1;
+  box-shadow: 5px 0 18px rgb(3 21 43 / 7%);
+}
+
+.sidebarbrand {
+  position: relative;
+  display: flex;
+  height: 88px;
+  min-height: 88px;
+  align-items: flex-start;
+  gap: 7px;
+  overflow: visible;
+  border-bottom: 1px solid rgb(255 255 255 / 7%);
+  padding: 18px 13px 20px;
+}
+
+.sidebarbrand .swbrand {
+  min-width: 38px;
+  flex: 0 0 38px;
+}
+
+.sidebarbrand .swbrand-mark img {
+  width: 38px;
+  height: 38px;
+  filter: drop-shadow(0 4px 8px rgb(31 94 255 / 24%));
+}
+
+.sidebarbrandcopy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  line-height: 1.1;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.sidebarbrandcopy strong {
+  overflow: hidden;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+}
+
+.sidebarbrandcopy small {
+  color: #a6b6cc;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.sidebartoggle {
+  position: absolute;
+  top: 25px;
+  right: 4px;
+  display: grid;
+  width: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 7px;
+  opacity: 0;
+  background: #0b2c52;
+  color: #bac9dc;
+  transform: translateX(18px);
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.consolesidebar:hover .sidebartoggle,
+.sidebartoggle:focus-visible { opacity: 1; }
+.sidebartoggle:hover { color: #fff; }
+.sidebartoggle svg { width: 15px; height: 15px; }
+
+.sidebarnavigation {
+  display: grid;
+  flex: 0 1 auto;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 3px;
+  padding: 8px 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(148 163 184 / 30%) transparent;
+}
+
+.sidebarnavigation button,
+.sidebarsupport button {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  align-items: center;
+  gap: 11px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #d9e2ef;
+  padding: 0 11px;
+  text-align: left;
+  white-space: nowrap;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.sidebarnavigation button > svg,
+.sidebarsupport button > svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  color: #f1f6ff;
+}
+
+.sidebarnavigation button[data-status='disabled'],
+.sidebarsupport button[data-status='disabled'] {
+  opacity: .52;
+}
+
+.sidebarnavigation button[data-status='disabled']:hover,
+.sidebarsupport button[data-status='disabled']:hover {
+  opacity: .72;
+}
+
+.sidebarlabel {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+}
+
+.sidebarnavigation button:hover,
+.sidebarsupport button:hover {
+  background: rgb(255 255 255 / 6%);
+  color: #fff;
+}
+
+.sidebarnavigation button:disabled,
+.sidebarnavigation button:disabled:hover,
+.sidebarsupport button:disabled,
+.sidebarsupport button:disabled:hover {
+  border-color: rgb(255 255 255 / 3%);
+  background: #071b32;
+  color: #8fa0b8;
+  cursor: not-allowed;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 2%);
+}
+
+.sidebarnavigation button:disabled > svg,
+.sidebarsupport button:disabled > svg {
+  color: #7f91aa;
+  filter: none;
+}
+
+.sidebarnavavailability {
+  margin-left: auto;
+  border: 1px solid rgb(148 163 184 / 12%);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 18%);
+  color: #8fa0b8;
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+.sidebarnavigation button[aria-current='page'],
+.sidebarsupport button[aria-current='page'] {
+  border-color: rgb(60 119 231 / 20%);
+  background: linear-gradient(90deg, rgb(20 62 126 / 96%), rgb(20 65 130 / 82%));
+  color: #fff;
+  box-shadow: inset 0 0 18px rgb(31 94 255 / 7%);
+}
+
+.sidebarnavigation button[aria-current='page']::before,
+.sidebarsupport button[aria-current='page']::before {
+  position: absolute;
+  inset: 0 auto 0 -1px;
+  width: 4px;
+  border-radius: 0 3px 3px 0;
+  background: #2970ff;
+  content: '';
+}
+
+.sidebarnavigation button[aria-current='page'] > svg,
+.sidebarsupport button[aria-current='page'] > svg { color: #fff; }
+
+.sidebarsupport {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 3px;
+  margin-top: auto;
+  border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  padding: 8px 6px;
+}
+
+.consolesidebar.iscollapsed .sidebarbrand { justify-content: center; padding-inline: 8px; }
+.consolesidebar.iscollapsed .sidebarbrandcopy,
+.consolesidebar.iscollapsed .sidebarlabel,
+.consolesidebar.iscollapsed .sidebarnavavailability { display: none; }
+.consolesidebar.iscollapsed .sidebartoggle { top: 70px; right: 17px; opacity: 1; transform: none; }
+.consolesidebar.iscollapsed .sidebarnavigation { padding-top: 22px; }
+.consolesidebar.iscollapsed .sidebarnavigation button,
+.consolesidebar.iscollapsed .sidebarsupport button { justify-content: center; padding-inline: 0; }
+
+.consolelayout[data-visual-theme='admin-web-v1'] .consolesidebar > .sidebarnavigation {
+  flex: 0 1 auto;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .consolesidebar > .sidebarprofile {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarsupport {
+  gap: 4px;
+  padding: 8px 10px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarsupport button {
+  height: 36px;
+  min-height: 36px;
+  gap: 10px;
+  border-radius: 8px;
+  color: var(--sw-border-strong);
+  padding: 0 9px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarsupport button > svg {
+  width: 16px;
+  height: 16px;
+  flex-basis: 16px;
+  color: currentColor;
+  opacity: 0.72;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarsupport button:hover {
+  background: color-mix(in srgb, var(--sw-surface) 5%, transparent);
+  color: var(--sw-surface);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarsupport button[aria-current='page'] {
+  border-color: color-mix(in srgb, var(--sw-brand) 40%, transparent);
+  background: color-mix(in srgb, var(--sw-brand) 20%, transparent);
+  color: var(--sw-surface);
+  box-shadow: var(--sw-shadow-card);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarsupport button[aria-current='page']::before {
+  display: none;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarsupport button[aria-current='page'] > svg {
+  color: var(--legacy-brand);
+  opacity: 1;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .consolesidebar.iscollapsed .sidebarsupport {
+  padding-inline: 8px;
+}

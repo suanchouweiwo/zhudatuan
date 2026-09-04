@@ -1,0 +1,23 @@
+{
+  "name": "主打团统一登录",
+  "short_name": "主打团",
+  "description": "主打团企业福利商城",
+  "lang": "zh-CN",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#F5F7FA",
+  "theme_color": "#143A8F",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

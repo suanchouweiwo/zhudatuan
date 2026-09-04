@@ -1,0 +1,23 @@
+{
+  "name": "@shop/config",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "npm run typecheck",
+    "build": "npm run typecheck",
+    "test": "vitest run src/index.test.ts src/WebBusinessApiEnvironment.test.ts src/PurchaseApiEnvironment.test.ts"
+  },
+  "exports": {
+    "./client": "./src/ClientEnvironment.ts",
+    "./miniapp": "./src/MiniappEnvironment.ts",
+    "./runtime": "./src/RuntimeCatalog.generated.ts",
+    "./server": "./src/ServerEnvironment.ts"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "4.1.10"
+  }
+}

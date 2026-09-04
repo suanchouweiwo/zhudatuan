@@ -1,0 +1,3994 @@
+version: 1
+errors:
+  - code: ACCESS_CHANGE_REASON_REQUIRED
+    status: 400
+  - code: ACCESS_MEMBERSHIP_MISSING
+    status: 400
+  - code: ACCESS_RESOURCE_SCOPE_NOTIFICATION_FALLBACK_REWRITE_FAILED
+    status: 500
+  - code: ACCESS_RESOURCE_SCOPE_NOTIFICATION_REWRITE_FAILED
+    status: 500
+  - code: ACCESS_RESOURCE_SCOPE_REPORTING_FALLBACK_REWRITE_FAILED
+    status: 500
+  - code: ACCESS_RESOURCE_SCOPE_REPORTING_REWRITE_FAILED
+    status: 500
+  - code: ACCESS_RESOURCE_SCOPE_RISK_REWRITE_FAILED
+    status: 500
+  - code: ACCESS_RESOURCE_SCOPE_SUPPORT_REWRITE_FAILED
+    status: 500
+  - code: ACCESS_VERSION_INVALID
+    status: 409
+  - code: ACCOUNT_NOT_ACTIVE
+    status: 409
+  - code: ACCOUNTS_API_CADDY_MATCHER_MISSING
+    status: 500
+  - code: ACCOUNTS_API_STATIC_FALLBACK_BOUNDARY_INVALID
+    status: 500
+  - code: ACTION_PROOF_INVALID
+    status: 400
+  - code: ACTION_PROOF_REQUIRED
+    status: 403
+  - code: ACTIVE_MALL_APPLICATION_MISSING
+    status: 400
+  - code: ACTIVE_PLATFORM_OWNER_NOT_UNIQUE
+    status: 500
+  - code: ADAPTER_TEST_ENDPOINTS_REQUIRED
+    status: 400
+  - code: ADDRESS_ENVELOPE_MISSING
+    status: 400
+  - code: ADDRESS_NOT_FOUND
+    status: 404
+  - code: ADDRESS_REQUIRED
+    status: 400
+  - code: ADDRESS_RESPONSE_INVALID
+    status: 502
+  - code: ADMIN_CATALOG_NOT_AUTHORIZED
+    status: 500
+  - code: ADMIN_ORDER_EXPORT_NOT_AUTHORIZED
+    status: 500
+  - code: ADMIN_ORDER_EXPORT_RESULT_INVALID
+    status: 400
+  - code: ADMIN_ORDER_EXPORT_SCOPE_FORBIDDEN
+    status: 403
+  - code: ADMIN_ORDER_QUERY_NOT_AUTHORIZED
+    status: 500
+  - code: ADMIN_ORDER_QUERY_SCOPE_FORBIDDEN
+    status: 403
+  - code: AFTER_SALE_ALREADY_EXISTS
+    status: 500
+  - code: AFTER_SALE_AMOUNT_EXCEEDED
+    status: 500
+  - code: AFTER_SALE_HISTORY_REQUIRES_REVIEW
+    status: 500
+  - code: AFTER_SALE_NOT_APPROVED
+    status: 500
+  - code: AFTER_SALE_NOT_FOUND
+    status: 404
+  - code: AFTER_SALE_NOT_REFUNDABLE
+    status: 500
+  - code: AFTER_SALE_ORDER_STATE_CONFLICT
+    status: 409
+  - code: AFTER_SALE_REVIEW_TRANSITION_INVALID
+    status: 409
+  - code: AFTER_SALE_REVIEWER_NOT_AUTHORIZED
+    status: 500
+  - code: AFTER_SALE_SELF_APPROVAL_FORBIDDEN
+    status: 403
+  - code: AFTER_SALE_SUBMITTER_NOT_AUTHORIZED
+    status: 500
+  - code: AFTERSALE_PREVIEW_OPERATION_REQUIRED
+    status: 501
+  - code: AFTERSALE_REFUND_NOT_RUNNABLE
+    status: 409
+  - code: AFTERSALE_RESPONSE_INVALID
+    status: 502
+  - code: AFTERSALE_REVIEW_CONFLICT_OR_SEPARATION
+    status: 409
+  - code: AFTERSALE_STATE_CONFLICT
+    status: 409
+  - code: ALIYUN_SMS_CONFIGURATION_INVALID
+    status: 500
+  - code: ALIYUN_SMS_REJECTED
+    status: 502
+  - code: ALIYUN_SMS_UNAVAILABLE
+    status: 503
+  - code: API_ALLOWED_ORIGINS_INVALID
+    status: 500
+  - code: API_BIND_HOST_INVALID
+    status: 500
+  - code: APP_ROOT_MISSING
+    status: 500
+  - code: APPLICATION_ROLE_BYPASSES_RLS
+    status: 500
+  - code: APPLICATION_ROLE_BYPASSRLS
+    status: 500
+  - code: APPROVAL_ALREADY_DECIDED
+    status: 409
+  - code: APPROVAL_NOT_ASSIGNED
+    status: 403
+  - code: ARTIFACT_MANIFEST_SCHEMA_INVALID
+    status: 500
+  - code: AUDIT_ACCESS_ID_INVALID
+    status: 400
+  - code: AUDIT_ACCESS_INVALID
+    status: 400
+  - code: AUDIT_APP_MUTATION_POLICY_PRESENT
+    status: 500
+  - code: AUDIT_ARCHIVE_DELETE_INVALID
+    status: 400
+  - code: AUDIT_ARCHIVE_OBJECT_HASH_MISMATCH
+    status: 409
+  - code: AUDIT_ARCHIVE_OBJECT_INVALID
+    status: 400
+  - code: AUDIT_ARCHIVE_OBJECT_MISMATCH
+    status: 409
+  - code: AUDIT_ARCHIVE_OBJECT_TOO_LARGE
+    status: 413
+  - code: AUDIT_ARCHIVE_REFERENCE_CONFLICT
+    status: 409
+  - code: AUDIT_ARCHIVE_SOURCE_CHANGED
+    status: 409
+  - code: AUDIT_ID_INVALID
+    status: 400
+  - code: AUDIT_IMMUTABILITY_TRIGGER_MISSING
+    status: 400
+  - code: AUDIT_IMMUTABLE
+    status: 500
+  - code: AUDIT_RECORD_INVALID
+    status: 400
+  - code: AUDIT_UPDATE_IMMUTABILITY_INVALID
+    status: 400
+  - code: AUDIT_UPDATE_WAS_NOT_REJECTED
+    status: 400
+  - code: AUTH_MODE_INVALID
+    status: 500
+  - code: AUTH_RETURN_TARGET_INVALID
+    status: 400
+  - code: AUTH_RETURN_TARGETS_INVALID
+    status: 400
+  - code: AUTH_SESSION_CREATE_FAILED
+    status: 500
+  - code: AUTH_SESSION_STORAGE_UNAVAILABLE
+    status: 503
+  - code: AUTH_STATE_EXPIRED
+    status: 500
+  - code: AUTH_STATE_INVALID
+    status: 409
+  - code: AUTH_STATE_MISSING
+    status: 400
+  - code: AUTH_TICKET_CAPABILITY_MISSING
+    status: 400
+  - code: AUTH_TICKET_EXCHANGE_REJECTED
+    status: 401
+  - code: AUTH_TICKET_TABLE_MISSING
+    status: 400
+  - code: AUTH_TRANSACTION_REQUIRED
+    status: 400
+  - code: AUTHENTICATION_REQUIRED
+    status: 401
+  - code: AUTHORIZATION_DENIED
+    status: 403
+  - code: AUTHORIZATION_TIME_INVALID
+    status: 500
+  - code: BENEFIT_ACCOUNT_CREATE_FAILED
+    status: 500
+  - code: BENEFIT_ACCOUNT_NOT_USABLE
+    status: 409
+  - code: BENEFIT_ACCOUNT_REQUIRED
+    status: 400
+  - code: BENEFIT_BALANCE_DIFFERENCE
+    status: 500
+  - code: BENEFIT_BALANCE_INSUFFICIENT
+    status: 409
+  - code: BENEFIT_BATCH_NOT_APPROVED
+    status: 409
+  - code: BENEFIT_BATCH_NOT_REVOKING
+    status: 409
+  - code: BENEFIT_BUDGET_CONFLICT
+    status: 409
+  - code: BENEFIT_BUDGET_INSUFFICIENT
+    status: 409
+  - code: BENEFIT_BUDGET_PERIOD_INVALID
+    status: 400
+  - code: BENEFIT_BUDGET_TRANSITION_FAILED
+    status: 409
+  - code: BENEFIT_CONTROL_ACTION_INVALID
+    status: 400
+  - code: BENEFIT_CONTROL_STATE_CONFLICT
+    status: 409
+  - code: BENEFIT_CURRENCY_INVALID
+    status: 400
+  - code: BENEFIT_DECISION_CONFLICT_OR_SEPARATION
+    status: 409
+  - code: BENEFIT_DECISION_INVALID
+    status: 400
+  - code: BENEFIT_FINANCE_DEPENDENCY_REQUIRED
+    status: 400
+  - code: BENEFIT_FINANCE_PROJECTION_MISSING
+    status: 400
+  - code: BENEFIT_FOUR_EYES_REQUIRED
+    status: 403
+  - code: BENEFIT_HOLD_MISSING
+    status: 400
+  - code: BENEFIT_JOB_SUBTYPE_INVALID
+    status: 400
+  - code: BENEFIT_MEMBER_DUPLICATE
+    status: 409
+  - code: BENEFIT_PLAN_KIND_INVALID
+    status: 400
+  - code: BENEFIT_PLAN_MUST_START_DRAFT
+    status: 409
+  - code: BENEFIT_PLAN_OR_BUDGET_UNAVAILABLE
+    status: 503
+  - code: BENEFIT_PLAN_STATE_INVALID
+    status: 409
+  - code: BENEFIT_PLAN_TRANSITION_INVALID
+    status: 409
+  - code: BENEFIT_REFUND_ACCOUNT_MISSING
+    status: 400
+  - code: BENEFIT_REFUND_EXCEEDS_CONSUMPTION
+    status: 409
+  - code: BENEFIT_RESERVED_BUDGET_INTEGRITY_FAILED
+    status: 409
+  - code: BENEFIT_REVOKE_CONFLICT_OR_SEPARATION
+    status: 409
+  - code: BENEFIT_TIMEZONE_INVALID
+    status: 400
+  - code: BENEFIT_VALIDITY_INVALID
+    status: 400
+  - code: BINDING_SCOPE_INVALID
+    status: 400
+  - code: BOOK_MANIFEST_SIGNATURE_MISSING
+    status: 400
+  - code: BOOLEAN_REQUIRED
+    status: 400
+  - code: BROAD_FUNCTION_GRANT_REMAINS
+    status: 500
+  - code: BROAD_TABLE_GRANT_REMAINS
+    status: 500
+  - code: BROWSER_ENVIRONMENT_UNAVAILABLE
+    status: 500
+  - code: BULKHEAD_REJECTED
+    status: 429
+  - code: BUNDLE_ENTRY_MISSING
+    status: 400
+  - code: BUSINESS_MODULE_CATALOG_INVALID
+    status: 500
+  - code: CACHE_CATALOG_INVALID
+    status: 500
+  - code: CACHE_ENTRY_INVALID
+    status: 500
+  - code: CACHE_KEY_FIELDS_INVALID
+    status: 500
+  - code: CACHE_KEY_INVALID
+    status: 500
+  - code: CACHE_KEY_VALUE_INVALID
+    status: 500
+  - code: CACHE_POLICY_INVALID
+    status: 500
+  - code: CACHE_TTL_INVALID
+    status: 500
+  - code: CADDY_HOST_BOUNDARY_MISSING
+    status: 500
+  - code: CAKE_CATALOG_CURSOR_INVALID
+    status: 400
+  - code: CAKE_CATEGORIES_ENDPOINT_INVALID
+    status: 400
+  - code: CAKE_CATEGORY_CYCLE
+    status: 500
+  - code: CAKE_CATEGORY_DUPLICATE
+    status: 409
+  - code: CAKE_CATEGORY_LEAF_MISSING
+    status: 400
+  - code: CAKE_CATEGORY_LEVEL_INVALID
+    status: 400
+  - code: CAKE_CATEGORY_TREE_INVALID
+    status: 400
+  - code: CAKE_MANIFEST_SIGNATURE_MISSING
+    status: 400
+  - code: CAKE_ORDER_CHARGES_EMPTY
+    status: 400
+  - code: CAKE_ORDER_CHARGES_LENGTH_INVALID
+    status: 400
+  - code: CAKE_ORDER_GROUP_LENGTH_INVALID
+    status: 400
+  - code: CAKE_ORDER_GROUPS_EMPTY
+    status: 400
+  - code: CAKE_ORDER_SAME_SCHEDULE_FORBIDDEN
+    status: 403
+  - code: CAKE_ORDER_SCHEDULE_REQUIRED
+    status: 400
+  - code: CAKE_ORDER_SHIP_DATE_INVALID
+    status: 400
+  - code: CAKE_ORDER_SHOP_FORBIDDEN
+    status: 403
+  - code: CAKE_ORDER_SHOP_REQUIRED
+    status: 400
+  - code: CAKE_ORDER_SPEC_DUPLICATE
+    status: 409
+  - code: CAKE_ORDER_TASTES_LENGTH_INVALID
+    status: 400
+  - code: CAKE_PRODUCT_CATEGORY_MISMATCH
+    status: 409
+  - code: CAKE_PRODUCT_GREETING_INVALID
+    status: 400
+  - code: CAKE_PRODUCT_SPECS_EMPTY
+    status: 400
+  - code: CAKE_PRODUCTS_PAGE_INCOMPLETE
+    status: 500
+  - code: CAKE_PRODUCTS_PAGE_OUT_OF_RANGE
+    status: 400
+  - code: CAKE_PRODUCTS_PAGE_SIZE_INVALID
+    status: 400
+  - code: CAKE_PRODUCTS_TOTAL_CHANGED
+    status: 409
+  - code: CAKE_ROOT_CATEGORY_CONFIGURATION_INVALID
+    status: 400
+  - code: CAKE_ROOT_CATEGORY_INVALID
+    status: 400
+  - code: CAKE_SNAPSHOT_PAGE_LIMIT
+    status: 500
+  - code: CAKE_SPEC_DUPLICATE
+    status: 409
+  - code: CAKE_SPEC_KEY_DUPLICATE
+    status: 409
+  - code: CAKE_SPEC_KEY_INVALID
+    status: 400
+  - code: CAKE_SPEC_MARKET_PRICE_INVALID
+    status: 400
+  - code: CAKEUNCLE_DIRECT_CHARGE_SIGNATURE_FIELDS_MISSING
+    status: 400
+  - code: CAKEUNCLE_H5_PARAMETERS_MISSING
+    status: 400
+  - code: CAKEUNCLE_TIMESTAMP_INVALID
+    status: 400
+  - code: CAKEUNCLE_USER_ID_MISSING
+    status: 400
+  - code: CAKEUNCLE_WEBHOOK_BODY_INVALID
+    status: 400
+  - code: CAKEUNCLE_WEBHOOK_BODY_TOO_LARGE
+    status: 500
+  - code: CANDIDATE_CLIENT_MISSING
+    status: 400
+  - code: CANDIDATE_COMMIT_INVALID
+    status: 400
+  - code: CANDIDATE_EVIDENCE_SOURCE_MISSING
+    status: 400
+  - code: CANDIDATE_IMAGE_INVALID
+    status: 400
+  - code: CANDIDATE_OUTPUT_MUST_NOT_EXIST
+    status: 500
+  - code: CANDIDATE_SCHEMA_INVALID
+    status: 400
+  - code: CANNOT_GRANT_UNOWNED_SCOPE
+    status: 403
+  - code: CANONICAL_API_FALLBACK_HANDLE_MISSING
+    status: 500
+  - code: CANONICAL_API_HANDLER_ORDER_INVALID
+    status: 500
+  - code: CANONICAL_PLATFORM_ORG_UNIT_NOT_FOUND
+    status: 404
+  - code: CANONICAL_PLATFORM_OWNER_NOT_FOUND
+    status: 404
+  - code: CAPABILITY_DENIED
+    status: 403
+  - code: CAPABILITY_OPERATION_DRIFT
+    status: 500
+  - code: CAPACITY_CATALOG_INVALID
+    status: 400
+  - code: CARD_LIBRARY_ALLOCATION_CONFLICT
+    status: 409
+  - code: CARD_LIBRARY_ALLOCATION_INSUFFICIENT
+    status: 409
+  - code: CARD_LIBRARY_ALLOCATION_SCOPE_INVALID
+    status: 400
+  - code: CART_BATCH_INVALID
+    status: 400
+  - code: CART_CONVERSION_CONFLICT
+    status: 409
+  - code: CART_EMPTY
+    status: 409
+  - code: CART_ITEM_INVALID
+    status: 400
+  - code: CATALOG_ATTRIBUTES_INVALID
+    status: 400
+  - code: CATALOG_CATEGORY_UNKNOWN
+    status: 404
+  - code: CATALOG_IMPORT_NOT_AUTHORIZED
+    status: 500
+  - code: CATALOG_IMPORT_PROGRESS_INVALID
+    status: 400
+  - code: CATALOG_IMPORT_STAGE_INCOMPLETE
+    status: 409
+  - code: CATALOG_KEYSET_INDEX_MISSING
+    status: 400
+  - code: CATALOG_PRODUCT_TYPE_INVALID
+    status: 400
+  - code: CATALOG_RISK_COMMAND_INVALID
+    status: 400
+  - code: CHALLENGE_INVALID
+    status: 400
+  - code: CHALLENGE_PRINCIPAL_MISSING
+    status: 400
+  - code: CHALLENGE_PURPOSE_INVALID
+    status: 400
+  - code: CHALLENGE_RESPONSE_INVALID
+    status: 400
+  - code: CHANGE_REASON_REQUIRED
+    status: 400
+  - code: CHANNEL_CONNECTION_INVALID
+    status: 400
+  - code: CHANNEL_EXTERNAL_MAPPING_INVALID
+    status: 400
+  - code: CHANNEL_SYNC_JOB_KIND_MISMATCH
+    status: 409
+  - code: CHANNEL_SYNC_PROGRESS_INVALID
+    status: 400
+  - code: CHANNEL_SYNC_RUN_INVALID
+    status: 400
+  - code: CHANNEL_SYNC_RUN_NOT_RUNNABLE
+    status: 409
+  - code: CHANNEL_VIEW_UNKNOWN
+    status: 404
+  - code: CHANNEL_WEBHOOK_ACCEPT_FAILED
+    status: 500
+  - code: CHANNEL_WEBHOOK_CONNECTION_UNAVAILABLE
+    status: 503
+  - code: CHANNEL_WEBHOOK_INBOX_INVALID
+    status: 400
+  - code: CHANNEL_WEBHOOK_NOT_RUNNABLE
+    status: 409
+  - code: CHANNEL_WEBHOOK_REFERENCE_INVALID
+    status: 400
+  - code: CHECKOUT_ACTOR_NOT_AUTHORIZED
+    status: 500
+  - code: CHECKOUT_ADDRESS_INVALID
+    status: 400
+  - code: CHECKOUT_AUTHORIZATION_EVIDENCE_INVALID
+    status: 400
+  - code: CHECKOUT_CART_CHANGED
+    status: 500
+  - code: CHECKOUT_CART_MISMATCH
+    status: 409
+  - code: CHECKOUT_CONFIRMATION_CONFLICT
+    status: 409
+  - code: CHECKOUT_CONTEXT_OPERATION_REQUIRED
+    status: 501
+  - code: CHECKOUT_DISCOUNT_ALLOCATION_FAILED
+    status: 422
+  - code: CHECKOUT_DISCOUNT_INVALID
+    status: 400
+  - code: CHECKOUT_EXPIRY_ORDER_CHANGED
+    status: 500
+  - code: CHECKOUT_EXPIRY_WORKER_INPUT_INVALID
+    status: 400
+  - code: CHECKOUT_INVOICE_INVALID
+    status: 400
+  - code: CHECKOUT_QUOTE_REQUIRED
+    status: 400
+  - code: CHECKOUT_REJECTED
+    status: 422
+  - code: CHECKOUT_SCOPE_MISMATCH
+    status: 409
+  - code: CHECKOUT_SELF_SCOPE_REQUIRED
+    status: 400
+  - code: CHECKOUT_VERSION_CONFLICT
+    status: 409
+  - code: CI_STAGE_MISSING
+    status: 400
+  - code: CIRCUIT_BREAKER_INVALID
+    status: 400
+  - code: CIRCUIT_OPEN
+    status: 503
+  - code: CITY_NOT_ELIGIBLE
+    status: 500
+  - code: CLIENT_API_BASE_URL_INVALID
+    status: 500
+  - code: CLIENT_API_BASE_URL_MISSING
+    status: 500
+  - code: CLIENT_ARTIFACT_MISSING
+    status: 400
+  - code: CLIENT_AUTH_BASE_URL_INVALID
+    status: 500
+  - code: CLIENT_DELIVERY_MISSING
+    status: 400
+  - code: CLIENT_ERROR_SURFACE_INVALID
+    status: 400
+  - code: CLIENT_VERSION_INVALID
+    status: 500
+  - code: COMMAND_BUS_FROZEN
+    status: 500
+  - code: COMMAND_HANDLER_DUPLICATE
+    status: 500
+  - code: COMMAND_HANDLER_MISSING
+    status: 500
+  - code: COMMERCIAL_RESOURCE_TENANT_MISMATCH
+    status: 409
+  - code: CONNECTION_TRANSITION_INVALID
+    status: 409
+  - code: CONSOLE_CONTEXT_MISSING
+    status: 500
+  - code: CONSOLE_PENDING_ROLE_NOT_FOUND
+    status: 404
+  - code: CONSOLE_SCOPE_MISSING
+    status: 400
+  - code: CONSOLE_SESSION_READ_FAILED
+    status: 503
+  - code: CONSOLE_SUPPORT_STARTUP_CHECK_FAILED
+    status: 500
+  - code: CONTAINER_BINDING_DUPLICATE
+    status: 500
+  - code: CONTAINER_BINDING_MISSING
+    status: 500
+  - code: CONTAINER_FROZEN
+    status: 500
+  - code: CONTENT_TYPE_UNSUPPORTED
+    status: 415
+  - code: CONTRACT_DEFINITION_INVALID
+    status: 500
+  - code: CONTRACT_RESPONSE_INVALID
+    status: 502
+  - code: CONTRACT_VERSION_UNSUPPORTED
+    status: 426
+  - code: CREDENTIAL_INVALID
+    status: 401
+  - code: CREDENTIAL_NOT_FOUND
+    status: 404
+  - code: CREDENTIAL_PROVIDER_INVALID
+    status: 400
+  - code: CREDENTIAL_SHORTAGE
+    status: 409
+  - code: CSRF_TOKEN_INVALID
+    status: 403
+  - code: CSV_COLUMN_COUNT_INVALID
+    status: 400
+  - code: CSV_HEADER_INVALID
+    status: 400
+  - code: CSV_QUOTE_UNTERMINATED
+    status: 400
+  - code: CSV_ROW_LIMIT_EXCEEDED
+    status: 413
+  - code: CURRENCY_UNSUPPORTED
+    status: 400
+  - code: CURSOR_INVALID
+    status: 400
+  - code: CURSOR_NOT_CANONICAL
+    status: 400
+  - code: CURSOR_POSITION_INVALID
+    status: 400
+  - code: CURSOR_RESULT_POSITION_INVALID
+    status: 400
+  - code: CURSOR_VERSION_UNSUPPORTED
+    status: 400
+  - code: CUSTOM_ROLE_INPUT_INVALID
+    status: 400
+  - code: CUSTOM_ROLE_STATUS_INVALID
+    status: 400
+  - code: CUSTOMER_NOT_FOUND
+    status: 404
+  - code: CUTOVER_CHECK_INVALID
+    status: 400
+  - code: CUTOVER_EVIDENCE_AND_RELEASE_REQUIRED
+    status: 400
+  - code: CUTOVER_EVIDENCE_STALE
+    status: 409
+  - code: CUTOVER_INVARIANT_INVALID
+    status: 400
+  - code: CUTOVER_MANIFEST_MISMATCH
+    status: 409
+  - code: CUTOVER_RELEASE_MISMATCH
+    status: 409
+  - code: CUTOVER_SCHEMA_INVALID
+    status: 400
+  - code: CUTOVER_TRAFFIC_INVALID
+    status: 400
+  - code: DATABASE_CONNECTION_INVALID
+    status: 500
+  - code: DATABASE_MUST_NOT_BE_REACHED
+    status: 500
+  - code: DATABASE_OBJECT_CONTRACT_MISSING
+    status: 500
+  - code: DATABASE_OBJECT_RLS_DRIFT
+    status: 500
+  - code: DATABASE_ROLE_INVALID
+    status: 500
+  - code: DATABASE_WORKLOAD_UNAVAILABLE
+    status: 500
+  - code: DATE_REQUIRED
+    status: 400
+  - code: DEADLETTER_ATTEMPTS_INVALID
+    status: 400
+  - code: DEADLINE_DURATION_INVALID
+    status: 400
+  - code: DEADLINE_EXCEEDED
+    status: 504
+  - code: DEADLINE_INVALID
+    status: 400
+  - code: DEEPLINK_INVALID
+    status: 400
+  - code: DELIVERY_CHANNEL_DUPLICATE
+    status: 409
+  - code: DELIVERY_CHANNEL_UNAVAILABLE
+    status: 503
+  - code: DELIVERY_CONFIGURATION_INVALID
+    status: 500
+  - code: DEPARTMENT_HIERARCHY_CYCLE
+    status: 500
+  - code: DEPARTMENT_NOT_FOUND
+    status: 404
+  - code: DEPENDENCY_TIMEOUT
+    status: 504
+  - code: DEPLOYMENT_BOUNDARY_MISSING
+    status: 500
+  - code: DEPLOYMENT_CONTRACT_MISSING
+    status: 400
+  - code: DEVICE_ADAPTER_DUPLICATE
+    status: 409
+  - code: DEVICE_ADAPTER_INVALID
+    status: 400
+  - code: DEVICE_ADAPTER_UNAVAILABLE
+    status: 503
+  - code: DIRECTCHARGE_MANIFEST_SIGNATURE_MISSING
+    status: 400
+  - code: DISTRIBUTOR_CODE_CONFLICT
+    status: 409
+  - code: DISTRIBUTOR_CONTACT_SECURE_STAGE_INCOMPLETE
+    status: 500
+  - code: DISTRIBUTOR_HAS_ACTIVE_BINDINGS_OR_NOT_FOUND
+    status: 404
+  - code: DISTRIBUTOR_HIERARCHY_REBUILD_FAILED
+    status: 500
+  - code: DISTRIBUTOR_INPUT_INVALID
+    status: 400
+  - code: DISTRIBUTOR_NOT_FOUND
+    status: 404
+  - code: DISTRIBUTOR_PARENT_INVALID
+    status: 400
+  - code: DISTRIBUTOR_PLATFORM_SCOPE_REQUIRED
+    status: 400
+  - code: DISTRIBUTOR_SCOPE_FORBIDDEN
+    status: 403
+  - code: DISTRIBUTOR_TENANT_ATTACHMENT_INVALID
+    status: 400
+  - code: DISTRIBUTOR_TENANT_NOT_FOUND
+    status: 404
+  - code: DISTRIBUTOR_TENANT_ORG_UNIT_NOT_FOUND
+    status: 404
+  - code: DOMAIN_EVENT_INVALID
+    status: 400
+  - code: DOMAIN_RECONCILIATION_DIFFERENCE
+    status: 500
+  - code: DOMAIN_RECONCILIATION_HASH_DIFFERENCE
+    status: 500
+  - code: DUPLICATE_CHECKOUT_CONFIRM_REMAINS
+    status: 500
+  - code: DUPLICATE_ORDER_SKU
+    status: 500
+  - code: DUPLICATE_SOURCE_SKU_IN_BATCH
+    status: 500
+  - code: EMAIL_CONFIGURATION_INVALID
+    status: 500
+  - code: EMAIL_DELIVERY_REQUEST_INVALID
+    status: 400
+  - code: EMAIL_INVALID
+    status: 400
+  - code: EMAIL_PROVIDER_RESPONSE_INVALID
+    status: 400
+  - code: EMAIL_PROVIDER_UNAVAILABLE
+    status: 503
+  - code: EMPLOYEE_QUALIFICATION_INVALID
+    status: 400
+  - code: EMPLOYEE_QUALIFICATION_TAG_SOURCE_CONFLICT
+    status: 409
+  - code: EMPLOYEE_QUALIFICATION_USER_NOT_FOUND
+    status: 404
+  - code: EMPLOYEE_ROLE_NOT_FOUND
+    status: 404
+  - code: ENABLED_CONNECTION_REQUIRED
+    status: 400
+  - code: ENTITY_ID_INVALID
+    status: 400
+  - code: ERROR_CATALOG_INVALID
+    status: 500
+  - code: ERROR_CATALOG_NOT_SORTED
+    status: 500
+  - code: ERROR_CODE_DUPLICATE
+    status: 500
+  - code: ERROR_CODE_INVALID
+    status: 500
+  - code: ERROR_STATUS_INVALID
+    status: 500
+  - code: ETHAN_ACTIVE_ADMIN_MEMBERSHIP_ALREADY_EXISTS
+    status: 500
+  - code: ETHAN_ACTIVE_LOCAL_IDENTITY_NOT_FOUND
+    status: 404
+  - code: ETHAN_ADMIN_MALL_CONTEXT_NOT_FOUND
+    status: 404
+  - code: EVENT_DEFINITION_INVALID
+    status: 500
+  - code: EVENT_HANDLER_CATALOG_MISSING
+    status: 500
+  - code: EVENT_REGISTRY_COUNT_MISMATCH
+    status: 409
+  - code: EVENT_SCHEMA_CATALOG_DUPLICATE
+    status: 500
+  - code: EVENT_SCHEMA_UNKNOWN
+    status: 500
+  - code: EVENT_TYPE_INVALID
+    status: 400
+  - code: EVENT_VERSION_INVALID
+    status: 400
+  - code: EVENT_VERSION_UNSUPPORTED
+    status: 400
+  - code: EXPECTED_VERSION_INVALID
+    status: 400
+  - code: EXPECTED_VERSION_REQUIRED
+    status: 400
+  - code: EXPERIENCE_ACTION_INVALID
+    status: 400
+  - code: EXPERIENCE_ACTION_TARGET_INVALID
+    status: 400
+  - code: EXPERIENCE_ACTION_TARGET_UNMAPPED
+    status: 400
+  - code: EXPERIENCE_ACTION_UNREGISTERED
+    status: 500
+  - code: EXPERIENCE_APPLICATION_INVALID
+    status: 400
+  - code: EXPERIENCE_BLOCK_INVALID
+    status: 400
+  - code: EXPERIENCE_BLOCKS_INVALID
+    status: 400
+  - code: EXPERIENCE_COMPONENT_INVALID
+    status: 400
+  - code: EXPERIENCE_CONTENT_HASH_MISMATCH
+    status: 409
+  - code: EXPERIENCE_DOCUMENT_INVALID
+    status: 400
+  - code: EXPERIENCE_EVENT_RELEASE_MISMATCH
+    status: 409
+  - code: EXPERIENCE_EVENT_TYPE_INVALID
+    status: 400
+  - code: EXPERIENCE_JSON_INVALID
+    status: 400
+  - code: EXPERIENCE_MALL_INVALID
+    status: 400
+  - code: EXPERIENCE_OBJECT_COLLISION
+    status: 409
+  - code: EXPERIENCE_OBJECT_INTEGRITY_INVALID
+    status: 400
+  - code: EXPERIENCE_OBJECT_PATH_INVALID
+    status: 400
+  - code: EXPERIENCE_OBJECT_VERIFICATION_INVALID
+    status: 400
+  - code: EXPERIENCE_PAGE_INVALID
+    status: 400
+  - code: EXPERIENCE_PAGE_NOT_FOUND
+    status: 404
+  - code: EXPERIENCE_PAGE_PATH_DUPLICATE
+    status: 409
+  - code: EXPERIENCE_PAGES_INVALID
+    status: 400
+  - code: EXPERIENCE_PUBLIC_READER_MISSING
+    status: 400
+  - code: EXPERIENCE_PUBLICATION_INVALID
+    status: 400
+  - code: EXPERIENCE_PUBLICATION_MISSING
+    status: 400
+  - code: EXPERIENCE_PUBLICATION_NOT_FOUND
+    status: 404
+  - code: EXPERIENCE_PUBLICATION_SECURITY_INVALID
+    status: 400
+  - code: EXPERIENCE_RELEASE_NOT_FOUND
+    status: 404
+  - code: EXPERIENCE_SOURCE_APPLICATION_INVALID
+    status: 400
+  - code: EXPERIENCE_SOURCE_VERSION_INVALID
+    status: 400
+  - code: EXPERIENCE_VERSION_INVALID
+    status: 400
+  - code: EXTENSION_API_VERSION_MISMATCH
+    status: 409
+  - code: EXTENSION_CANDIDATE_MISSING
+    status: 400
+  - code: EXTENSION_CANDIDATE_STALE
+    status: 409
+  - code: EXTENSION_CONTRACT_MISMATCH
+    status: 409
+  - code: EXTENSION_DRAFT_STATE_REMAINS
+    status: 500
+  - code: EXTENSION_HEALTH_INVALID
+    status: 400
+  - code: EXTENSION_HEALTH_REQUIRED
+    status: 400
+  - code: EXTENSION_IDENTITY_INVALID
+    status: 400
+  - code: EXTENSION_INSTALL_FAILED
+    status: 409
+  - code: EXTENSION_INSTALLATION_INVALID
+    status: 400
+  - code: EXTENSION_INSTALLATION_KEY_INVALID
+    status: 400
+  - code: EXTENSION_MANIFEST_HEALTH_OPERATION_MISSING
+    status: 400
+  - code: EXTENSION_MANIFEST_MUTATION_ALLOWED
+    status: 500
+  - code: EXTENSION_MANIFEST_STORAGE_INVALID
+    status: 400
+  - code: EXTENSION_RECONFIGURE_STATE_INVALID
+    status: 409
+  - code: EXTENSION_REGISTRY_NOT_FROZEN
+    status: 500
+  - code: EXTENSION_SCOPE_POLICY_INVALID
+    status: 400
+  - code: EXTENSION_SIGNATURE_INVALID
+    status: 400
+  - code: EXTENSION_SINGLE_ACTIVE_CONSTRAINT_MISSING
+    status: 400
+  - code: EXTENSION_STATE_INVALID
+    status: 409
+  - code: EXTENSION_TRACE_REQUIRED
+    status: 400
+  - code: EXTENSION_VERSION_CONFLICT
+    status: 409
+  - code: EXTERNAL_CAPACITY_INVALID
+    status: 400
+  - code: EXTERNAL_MAPPING_SCOPE_BACKFILL_REQUIRED
+    status: 400
+  - code: EXTERNAL_OBJECT_DUPLICATE
+    status: 409
+  - code: EXTERNAL_PAYMENT_DISABLED
+    status: 503
+  - code: FEDERATED_MEMBERSHIP_ORPHAN
+    status: 500
+  - code: FEDERATED_PRINCIPAL_ORPHAN
+    status: 500
+  - code: FINANCE_ACCOUNT_CONTRACT_MISMATCH
+    status: 409
+  - code: FINANCE_ACCOUNT_FAILED
+    status: 500
+  - code: FINANCE_ACCOUNT_KIND_INVALID
+    status: 400
+  - code: FINANCE_AUTOREFUND_EVIDENCE_MISMATCH
+    status: 409
+  - code: FINANCE_BACKFILL_CONFLICT_OR_MISMATCH
+    status: 409
+  - code: FINANCE_BACKFILL_DECISION_INVALID
+    status: 400
+  - code: FINANCE_CONFIG_POLICY_EFFECTIVE_FROM_INVALID
+    status: 400
+  - code: FINANCE_CONFIG_POLICY_EFFECTIVE_RANGE_INVALID
+    status: 400
+  - code: FINANCE_CONFIG_POLICY_EFFECTIVE_TO_INVALID
+    status: 400
+  - code: FINANCE_CONFIG_POLICY_INVALID
+    status: 400
+  - code: FINANCE_CONFIG_POLICY_KIND_INVALID
+    status: 400
+  - code: FINANCE_CONTROL_ACCOUNT_MISSING
+    status: 500
+  - code: FINANCE_CORRECTION_DID_NOT_RETURN_JOURNAL
+    status: 500
+  - code: FINANCE_CURRENCY_UNSUPPORTED
+    status: 400
+  - code: FINANCE_EVENT_CONTEXT_MISSING
+    status: 400
+  - code: FINANCE_EVENT_UNSUPPORTED
+    status: 400
+  - code: FINANCE_EXTERNAL_TENDER_EVIDENCE_MISMATCH
+    status: 409
+  - code: FINANCE_FIELD_APPLIES_TO_INVALID
+    status: 400
+  - code: FINANCE_FIELD_CODE_INVALID
+    status: 400
+  - code: FINANCE_FIELD_DEFINITION_INVALID
+    status: 400
+  - code: FINANCE_FIELD_DEFINITION_OVERLAP
+    status: 409
+  - code: FINANCE_FIELD_DESCRIPTION_INVALID
+    status: 400
+  - code: FINANCE_FIELD_EFFECTIVE_FROM_INVALID
+    status: 400
+  - code: FINANCE_FIELD_EFFECTIVE_RANGE_INVALID
+    status: 400
+  - code: FINANCE_FIELD_EFFECTIVE_TO_INVALID
+    status: 400
+  - code: FINANCE_FIELD_LABEL_INVALID
+    status: 400
+  - code: FINANCE_FIELD_OPTIONS_INVALID
+    status: 400
+  - code: FINANCE_FIELD_REQUIRED_INVALID
+    status: 400
+  - code: FINANCE_FIELD_TYPE_INVALID
+    status: 400
+  - code: FINANCE_FIELD_UNIT_INVALID
+    status: 400
+  - code: FINANCE_HOLD_AMOUNT_INVALID
+    status: 400
+  - code: FINANCE_HOLD_INSUFFICIENT_OR_CONFLICT
+    status: 409
+  - code: FINANCE_HOLD_NOT_CAPTURABLE
+    status: 409
+  - code: FINANCE_HOLD_NOT_RELEASABLE
+    status: 409
+  - code: FINANCE_IDEMPOTENCY_MISMATCH
+    status: 409
+  - code: FINANCE_JOURNAL_EVIDENCE_INVALID
+    status: 500
+  - code: FINANCE_JOURNAL_UNBALANCED
+    status: 500
+  - code: FINANCE_LATE_CAPTURE_EVIDENCE_MISMATCH
+    status: 409
+  - code: FINANCE_LEDGER_APPEND_ONLY
+    status: 500
+  - code: FINANCE_LEDGER_UNBALANCED
+    status: 500
+  - code: FINANCE_ORDER_ACCRUAL_MISSING_OR_INVALID
+    status: 500
+  - code: FINANCE_ORDER_ACCRUAL_UNEXPECTED
+    status: 409
+  - code: FINANCE_ORDER_CANCELLATION_EVIDENCE_MISMATCH
+    status: 409
+  - code: FINANCE_ORDER_EVIDENCE_MISMATCH
+    status: 409
+  - code: FINANCE_ORDER_TENDER_ALLOCATION_INVALID
+    status: 400
+  - code: FINANCE_ORDER_TENDER_KIND_INVALID
+    status: 400
+  - code: FINANCE_ORDER_TENDER_TOTAL_OVERFLOW
+    status: 400
+  - code: FINANCE_ORDER_TENDERS_INVALID
+    status: 400
+  - code: FINANCE_PERIOD_ACTION_INVALID
+    status: 400
+  - code: FINANCE_PERIOD_CLOSE_CONFLICT_OR_HASH_MISMATCH
+    status: 409
+  - code: FINANCE_PERIOD_CLOSE_NOT_REQUESTABLE
+    status: 409
+  - code: FINANCE_PERIOD_CLOSED
+    status: 500
+  - code: FINANCE_PERIOD_INVALID
+    status: 400
+  - code: FINANCE_PERIOD_STATE_CONFLICT
+    status: 409
+  - code: FINANCE_POLICY_ACTION_INVALID
+    status: 400
+  - code: FINANCE_POLICY_ACTION_PROOF_MISMATCH
+    status: 409
+  - code: FINANCE_POLICY_ACTIVE_POINTER_INVALID
+    status: 500
+  - code: FINANCE_POLICY_ACTIVE_POINTER_STALE
+    status: 409
+  - code: FINANCE_POLICY_CONTEXT_INVALID
+    status: 403
+  - code: FINANCE_POLICY_DESIRED_STATE_INVALID
+    status: 400
+  - code: FINANCE_POLICY_IDEMPOTENCY_MISMATCH
+    status: 409
+  - code: FINANCE_POLICY_JSON_OBJECT_INVALID
+    status: 400
+  - code: FINANCE_POLICY_KIND_CONFLICT
+    status: 409
+  - code: FINANCE_POLICY_KIND_IMMUTABLE
+    status: 409
+  - code: FINANCE_POLICY_MANAGE_INVALID
+    status: 400
+  - code: FINANCE_POLICY_PREVIEW_EXPIRED
+    status: 409
+  - code: FINANCE_POLICY_PREVIEW_INVALID
+    status: 400
+  - code: FINANCE_POLICY_PREVIEW_MISMATCH
+    status: 409
+  - code: FINANCE_POLICY_REASON_INVALID
+    status: 400
+  - code: FINANCE_POLICY_RECEIPT_MISMATCH
+    status: 409
+  - code: FINANCE_POLICY_SCOPE_MISMATCH
+    status: 403
+  - code: FINANCE_POLICY_SEPARATION_REQUIRED
+    status: 403
+  - code: FINANCE_POLICY_STATE_INVALID
+    status: 409
+  - code: FINANCE_POLICY_STEPUP_CODE_INVALID
+    status: 400
+  - code: FINANCE_POLICY_WRITE_NOT_AVAILABLE
+    status: 500
+  - code: FINANCE_POST_AMOUNT_INVALID
+    status: 400
+  - code: FINANCE_POST_DID_NOT_RETURN_JOURNAL
+    status: 500
+  - code: FINANCE_POST_FAILED
+    status: 500
+  - code: FINANCE_POST_INVALID
+    status: 400
+  - code: FINANCE_POST_SAME_ACCOUNT
+    status: 500
+  - code: FINANCE_QUERY_PERIOD_INVALID
+    status: 400
+  - code: FINANCE_RECONCILIATION_ACTION_INVALID
+    status: 400
+  - code: FINANCE_RECONCILIATION_NOT_AUTHORIZED
+    status: 500
+  - code: FINANCE_RECONCILIATION_PROVIDER_UNSUPPORTED
+    status: 400
+  - code: FINANCE_RECONCILIATION_STATE_CONFLICT
+    status: 409
+  - code: FINANCE_REPAIR_DECISION_INVALID
+    status: 400
+  - code: FINANCE_REPAIR_REASON_UNSUPPORTED
+    status: 400
+  - code: FINANCE_REVERSAL_DID_NOT_RETURN_JOURNAL
+    status: 500
+  - code: FINANCE_REVERSAL_FAILED
+    status: 500
+  - code: FINANCE_REVERSAL_INVALID
+    status: 400
+  - code: FINANCE_SETTLEMENT_ADJUSTMENT_ACTION_INVALID
+    status: 400
+  - code: FINANCE_SETTLEMENT_ADJUSTMENT_CONFLICT_OR_SEPARATION
+    status: 409
+  - code: FINANCE_SETTLEMENT_ADJUSTMENT_DIRECTION_INVALID
+    status: 400
+  - code: FINANCE_SETTLEMENT_ADJUSTMENT_PENDING
+    status: 409
+  - code: FINANCE_SETTLEMENT_AMOUNT_INVALID
+    status: 400
+  - code: FINANCE_SETTLEMENT_AMOUNT_UNSAFE
+    status: 500
+  - code: FINANCE_SETTLEMENT_CALCULATION_STALE
+    status: 409
+  - code: FINANCE_SETTLEMENT_CONFLICT_OR_SEPARATION
+    status: 409
+  - code: FINANCE_SETTLEMENT_DECISION_INVALID
+    status: 400
+  - code: FINANCE_SETTLEMENT_FEE_INVALID
+    status: 400
+  - code: FINANCE_SETTLEMENT_INVOICE_BASIS_INVALID
+    status: 400
+  - code: FINANCE_SETTLEMENT_LINE_NOT_ADJUSTABLE
+    status: 409
+  - code: FINANCE_SETTLEMENT_LINE_STALE
+    status: 409
+  - code: FINANCE_SETTLEMENT_NET_INVALID
+    status: 400
+  - code: FINANCE_SETTLEMENT_SEPARATION_REQUIRED
+    status: 403
+  - code: FINANCE_SETTLEMENT_SNAPSHOT_IMMUTABLE
+    status: 409
+  - code: FINANCE_SETTLEMENT_SNAPSHOT_MISSING
+    status: 400
+  - code: FINANCE_SETTLEMENT_SNAPSHOT_STALE
+    status: 409
+  - code: FINANCE_SETTLEMENT_SOURCE_NOT_SETTLEABLE
+    status: 500
+  - code: FINANCE_SETTLEMENT_SOURCE_STALE
+    status: 409
+  - code: FINANCE_SETTLEMENT_SPLIT_STALE
+    status: 409
+  - code: FINANCE_SETTLEMENT_VERSION_INVALID
+    status: 400
+  - code: FINANCE_STATEMENT_FINALIZATION_FAILED
+    status: 500
+  - code: FINANCE_TAX_CALCULATION_INVALID
+    status: 400
+  - code: FINANCE_TAX_CATEGORY_INVALID
+    status: 400
+  - code: FINANCE_TAX_COUNTRY_INVALID
+    status: 400
+  - code: FINANCE_TAX_EFFECTIVE_FROM_INVALID
+    status: 400
+  - code: FINANCE_TAX_EFFECTIVE_RANGE_INVALID
+    status: 400
+  - code: FINANCE_TAX_EFFECTIVE_TO_INVALID
+    status: 400
+  - code: FINANCE_TAX_HS_CODE_INVALID
+    status: 400
+  - code: FINANCE_TAX_NAME_INVALID
+    status: 400
+  - code: FINANCE_TAX_PRICE_BASIS_INVALID
+    status: 400
+  - code: FINANCE_TAX_PRIORITY_INVALID
+    status: 400
+  - code: FINANCE_TAX_RATE_INVALID
+    status: 400
+  - code: FINANCE_TAX_REGION_INVALID
+    status: 400
+  - code: FINANCE_TAX_ROUNDING_INVALID
+    status: 400
+  - code: FINANCE_TAX_RULE_INVALID
+    status: 400
+  - code: FINANCE_TAX_RULE_OVERLAP
+    status: 409
+  - code: FINANCE_TAX_SOURCE_INVALID
+    status: 400
+  - code: FINANCE_TAX_TYPE_INVALID
+    status: 400
+  - code: FINANCE_TRIAL_BALANCE_REFRESH_FAILED
+    status: 500
+  - code: FINANCE_WITHDRAWAL_CONFLICT_OR_SEPARATION
+    status: 409
+  - code: FINANCE_WITHDRAWAL_DECISION_INVALID
+    status: 400
+  - code: FINANCE_WITHDRAWAL_EXCEEDS_PAYABLE
+    status: 409
+  - code: FINANCE_WITHDRAWAL_NOT_RECOVERABLE
+    status: 409
+  - code: FINANCIAL_ACTION_REQUEST_INVALID
+    status: 400
+  - code: FLOWER_CATALOG_CURSOR_INVALID
+    status: 400
+  - code: FLOWER_CATEGORIES_ENDPOINT_INVALID
+    status: 400
+  - code: FLOWER_CATEGORY_CYCLE
+    status: 500
+  - code: FLOWER_CATEGORY_DUPLICATE
+    status: 409
+  - code: FLOWER_CATEGORY_LEAF_MISSING
+    status: 400
+  - code: FLOWER_CATEGORY_LEVEL_INVALID
+    status: 400
+  - code: FLOWER_CATEGORY_TREE_INVALID
+    status: 400
+  - code: FLOWER_MANIFEST_SIGNATURE_MISSING
+    status: 400
+  - code: FLOWER_PRODUCT_CATEGORY_MISMATCH
+    status: 409
+  - code: FLOWER_PRODUCT_GREETING_INVALID
+    status: 400
+  - code: FLOWER_PRODUCT_SPECS_EMPTY
+    status: 400
+  - code: FLOWER_PRODUCTS_PAGE_INCOMPLETE
+    status: 500
+  - code: FLOWER_PRODUCTS_PAGE_SIZE_INVALID
+    status: 400
+  - code: FLOWER_PRODUCTS_TOTAL_CHANGED
+    status: 409
+  - code: FLOWER_PRODUCTS_TOTAL_INVALID
+    status: 400
+  - code: FLOWER_ROOT_CATEGORY_CONFIGURATION_INVALID
+    status: 400
+  - code: FLOWER_ROOT_CATEGORY_INVALID
+    status: 400
+  - code: FLOWER_SNAPSHOT_PAGE_LIMIT
+    status: 500
+  - code: FLOWER_SPEC_DUPLICATE
+    status: 409
+  - code: FLOWER_SPEC_KEY_DUPLICATE
+    status: 409
+  - code: FLOWER_SPEC_KEY_INVALID
+    status: 400
+  - code: FLOWER_SPEC_STOCK_INVALID
+    status: 400
+  - code: FOODVOUCHER_CURSOR_UNSUPPORTED
+    status: 400
+  - code: FOODVOUCHER_HEALTH_ENDPOINT_INVALID
+    status: 400
+  - code: FOODVOUCHER_MANIFEST_SIGNATURE_MISSING
+    status: 400
+  - code: FOODVOUCHER_PRICE_RANGE_INVALID
+    status: 400
+  - code: FOODVOUCHER_PRODUCT_DUPLICATE
+    status: 409
+  - code: FOODVOUCHER_PRODUCT_ID_INVALID
+    status: 400
+  - code: FOODVOUCHER_PRODUCTS_INVALID
+    status: 400
+  - code: FOODVOUCHER_RESPONSE_CODE_INVALID
+    status: 400
+  - code: FOODVOUCHER_RETAIL_PRICE_INVALID
+    status: 400
+  - code: FOODVOUCHER_SERVICE_TYPE_INVALID
+    status: 400
+  - code: FRONTEND_FILE_MANIFEST_DRIFT
+    status: 409
+  - code: FULFILLMENT_IDENTITY_IMMUTABLE
+    status: 500
+  - code: FULFILLMENT_LINE_ORPHAN
+    status: 500
+  - code: FULFILLMENT_NOT_RUNNABLE
+    status: 409
+  - code: FULL_JOBS_CACHE_BECAME_UNAVAILABLE
+    status: 503
+  - code: FULL_STAGING_INTERNAL_RUNTIME_PRODUCTION_REQUIRED
+    status: 500
+  - code: FULL_STAGING_KMS_PORT_INVALID
+    status: 500
+  - code: FULL_STAGING_OBJECTS_DIRECTORY_INVALID
+    status: 500
+  - code: FULL_STAGING_OBJECTS_PORT_INVALID
+    status: 500
+  - code: FULL_STAGING_SECRETS_PORT_INVALID
+    status: 500
+  - code: FULL_STAGING_WORKLOAD_ACCESS_POLICY_BOUNDARY_INVALID
+    status: 500
+  - code: FULL_STAGING_WORKLOAD_ACCESS_POLICY_FILE_INVALID
+    status: 500
+  - code: FULL_STAGING_WORKLOAD_ACCESS_POLICY_INVALID
+    status: 500
+  - code: FULL_STAGING_WORKLOAD_ACCESS_POLICY_RESOURCE_INVALID
+    status: 500
+  - code: FULL_STAGING_WORKLOAD_ACCESS_POLICY_TOKEN_INVALID
+    status: 500
+  - code: FULL_STAGING_WORKLOAD_ACCESS_POLICY_TOKEN_REUSED
+    status: 409
+  - code: FULL_STAGING_WORKLOAD_TOKEN_REUSED
+    status: 409
+  - code: GENERATED_CONTRACT_DRIFT
+    status: 500
+  - code: GENERATED_RUNTIME_CONFIG_DRIFT
+    status: 500
+  - code: GENERIC_CANONICAL_API_WILDCARD_FORBIDDEN
+    status: 403
+  - code: GENERIC_DOMAIN_EXECUTE_FORBIDDEN
+    status: 403
+  - code: HASH_INVALID
+    status: 400
+  - code: HISTORICAL_MIGRATION_FILESET_DRIFT
+    status: 500
+  - code: HISTORICAL_MIGRATION_HASH_DRIFT
+    status: 500
+  - code: HISTORICAL_MIGRATION_MANIFEST_INVALID
+    status: 400
+  - code: HTTP_DEADLINE_INVALID
+    status: 400
+  - code: HTTP_TRANSPORT_FAILED
+    status: 500
+  - code: ID_INVALID
+    status: 400
+  - code: IDEMPOTENCY_CONFLICT
+    status: 409
+  - code: IDEMPOTENCY_KEY_INVALID
+    status: 400
+  - code: IDEMPOTENCY_KEY_REQUIRED
+    status: 400
+  - code: IDEMPOTENCY_KEY_REUSED
+    status: 409
+  - code: IDEMPOTENCY_PAYLOAD_MISMATCH
+    status: 409
+  - code: IDENTITY_ACCOUNT_ALREADY_RELEASED
+    status: 409
+  - code: IDENTITY_CHALLENGE_INVALID
+    status: 400
+  - code: IDENTITY_INTERNAL_RUNTIME_PRODUCTION_REQUIRED
+    status: 500
+  - code: IDENTITY_INTERNAL_RUNTIME_PROFILE_INVALID
+    status: 500
+  - code: IDENTITY_INVITE_REQUIRED
+    status: 400
+  - code: IDENTITY_LOGIN_ACL_NORMALIZED_DIGEST_DRIFT
+    status: 500
+  - code: IDENTITY_LOGIN_ACL_RUNNER_TARGET_INVALID
+    status: 500
+  - code: IDENTITY_LOGIN_ACL_SCHEMA_MARKER_DRIFT
+    status: 500
+  - code: IDENTITY_NOTIFICATION_CONFIGURATION_INVALID
+    status: 400
+  - code: IDENTITY_NOTIFICATION_DELIVERY_STATE_LOST
+    status: 409
+  - code: IDENTITY_NOTIFICATION_PAYLOAD_INVALID
+    status: 400
+  - code: IDENTITY_NOTIFICATION_RUNTIME_COMPATIBILITY_FAILED
+    status: 400
+  - code: IDENTITY_REAUTH_REQUIRED
+    status: 403
+  - code: IDENTITY_REGISTRATION_API_BIND_HOST_INVALID
+    status: 500
+  - code: IDENTITY_REGISTRATION_API_ORIGINS_INVALID
+    status: 500
+  - code: IDENTITY_REGISTRATION_API_PROFILE_INVALID
+    status: 500
+  - code: IDENTITY_REGISTRATION_API_RETURN_TARGETS_INVALID
+    status: 500
+  - code: IDENTITY_RESET_FAILED
+    status: 500
+  - code: IDENTITY_RESET_SCOPE_CONFLICT
+    status: 409
+  - code: IDENTITY_SUBJECT_EXISTS
+    status: 409
+  - code: IDENTITY_SUBJECT_INVALID
+    status: 400
+  - code: IDENTITY_SUBJECT_REQUIRED
+    status: 400
+  - code: IMPORT_FILE_EMPTY
+    status: 400
+  - code: IMPORT_HASH_MISMATCH
+    status: 409
+  - code: IMPORT_JOB_INVALID
+    status: 400
+  - code: IMPORT_JOB_REQUIRED
+    status: 400
+  - code: IMPORT_OBJECT_INVALID
+    status: 400
+  - code: IMPORT_REPORT_COLLISION
+    status: 409
+  - code: IMPORT_STATE_INVALID
+    status: 409
+  - code: INBOX_CONSUMER_INVALID
+    status: 400
+  - code: INBOX_NOT_PENDING
+    status: 409
+  - code: INSUFFICIENT_ACCOUNT_BALANCE
+    status: 500
+  - code: INSUFFICIENT_BALANCE
+    status: 409
+  - code: INSUFFICIENT_INVENTORY
+    status: 500
+  - code: INSUFFICIENT_SIMULATION_POINTS
+    status: 500
+  - code: INSUFFICIENT_SIMULATION_VOUCHER
+    status: 500
+  - code: INTERNAL_ERROR
+    status: 500
+  - code: INTERNAL_PAYMENT_ACTOR_NOT_AUTHORIZED
+    status: 500
+  - code: INTERNAL_PAYMENT_AMOUNT_INVALID
+    status: 400
+  - code: INTERNAL_PAYMENT_INPUT_INVALID
+    status: 400
+  - code: INTERNAL_PAYMENT_INTENT_ALREADY_EXISTS
+    status: 500
+  - code: INTERNAL_PAYMENT_INTENT_EVIDENCE_INVALID
+    status: 400
+  - code: INTERNAL_PAYMENT_INTENT_INCOMPLETE
+    status: 500
+  - code: INVALID_ADDRESS_ID
+    status: 500
+  - code: INVALID_ADDRESS_INPUT
+    status: 500
+  - code: INVALID_ADMIN_CATALOG_QUERY
+    status: 500
+  - code: INVALID_ADMIN_ORDER_EXPORT
+    status: 500
+  - code: INVALID_ADMIN_ORDER_QUERY
+    status: 500
+  - code: INVALID_AFTER_SALE_INPUT
+    status: 500
+  - code: INVALID_AFTER_SALE_REVIEW_INPUT
+    status: 500
+  - code: INVALID_CART_QUANTITY
+    status: 500
+  - code: INVALID_CATALOG_IMPORT_INPUT
+    status: 500
+  - code: INVALID_CHECKOUT_INPUT
+    status: 500
+  - code: INVALID_CLIENT_ERROR_INPUT
+    status: 500
+  - code: INVALID_EXPORT_JOB
+    status: 400
+  - code: INVALID_IMPORT_SUMMARY
+    status: 500
+  - code: INVALID_INVENTORY_CUTOVER_QUERY
+    status: 500
+  - code: INVALID_INVENTORY_CUTOVER_REVIEW
+    status: 500
+  - code: INVALID_INVITATION_INPUT
+    status: 400
+  - code: INVALID_MEMBER_PROFILE
+    status: 500
+  - code: INVALID_MIGRATION_FILENAME
+    status: 500
+  - code: INVALID_ORDER_EXPORT_INPUT
+    status: 500
+  - code: INVALID_ORDER_INPUT
+    status: 500
+  - code: INVALID_PII_CIPHER
+    status: 400
+  - code: INVALID_PRODUCT_STATUS_INPUT
+    status: 500
+  - code: INVALID_SIMULATION_BENEFIT
+    status: 500
+  - code: INVALID_SIMULATION_PAYMENT
+    status: 500
+  - code: INVALID_SIMULATION_RECHARGE
+    status: 500
+  - code: INVALID_TEST_CATALOG_BATCH
+    status: 500
+  - code: INVALID_TEST_CATALOG_ITEM
+    status: 500
+  - code: INVALID_VOUCHER_APPROVAL_INPUT
+    status: 500
+  - code: INVALID_VOUCHER_ISSUE_INPUT
+    status: 500
+  - code: INVALID_VOUCHER_RECONCILIATION_INPUT
+    status: 500
+  - code: INVALID_VOUCHER_REDEMPTION_INPUT
+    status: 500
+  - code: INVALID_VOUCHER_RESERVE_INPUT
+    status: 500
+  - code: INVALID_VOUCHER_REVERSAL_INPUT
+    status: 500
+  - code: INVALID_VOUCHER_STATUS_INPUT
+    status: 500
+  - code: INVENTORY_BALANCE_INVALID
+    status: 400
+  - code: INVENTORY_COMMAND_COMPLETION_INVALID
+    status: 400
+  - code: INVENTORY_COMMAND_INVALID
+    status: 400
+  - code: INVENTORY_COMMIT_CONFLICT
+    status: 409
+  - code: INVENTORY_COMMIT_STOCK_CONFLICT
+    status: 409
+  - code: INVENTORY_COMMIT_TRANSITION_INVALID
+    status: 409
+  - code: INVENTORY_CUTOVER_ACTIVITY_CONFLICT
+    status: 409
+  - code: INVENTORY_CUTOVER_NOT_AUTHORIZED
+    status: 500
+  - code: INVENTORY_CUTOVER_RECONCILIATION_REQUIRED
+    status: 400
+  - code: INVENTORY_CUTOVER_VERSION_CONFLICT
+    status: 409
+  - code: INVENTORY_EXPIRE_TRANSITION_INVALID
+    status: 409
+  - code: INVENTORY_HISTORY_REQUIRES_REVIEW
+    status: 500
+  - code: INVENTORY_IDEMPOTENCY_CONFLICT
+    status: 409
+  - code: INVENTORY_IMPORT_BELOW_COMMITMENT
+    status: 409
+  - code: INVENTORY_IMPORT_STAGE_INCOMPLETE
+    status: 409
+  - code: INVENTORY_INSPECTION_REFERENCE_INVALID
+    status: 400
+  - code: INVENTORY_INSUFFICIENT
+    status: 409
+  - code: INVENTORY_ITEMS_DUPLICATED
+    status: 500
+  - code: INVENTORY_ITEMS_INVALID
+    status: 400
+  - code: INVENTORY_LEGACY_SNAPSHOT_NEWER_THAN_CANONICAL
+    status: 500
+  - code: INVENTORY_OPEN_ORDER_RECONCILIATION_REQUIRED
+    status: 400
+  - code: INVENTORY_ORDER_NOT_EXPIRABLE
+    status: 500
+  - code: INVENTORY_ORDER_NOT_FOUND
+    status: 404
+  - code: INVENTORY_ORDER_NOT_RELEASABLE
+    status: 500
+  - code: INVENTORY_ORDER_NOT_RESERVABLE
+    status: 500
+  - code: INVENTORY_PAYMENT_COMMIT_INCOMPLETE
+    status: 500
+  - code: INVENTORY_PAYMENT_ORDER_NOT_FOUND
+    status: 404
+  - code: INVENTORY_PAYMENT_ORDER_STATE_INVALID
+    status: 409
+  - code: INVENTORY_PAYMENT_REQUIRED
+    status: 400
+  - code: INVENTORY_PAYMENT_RESERVATION_ALREADY_COMMITTED
+    status: 500
+  - code: INVENTORY_PAYMENT_RESERVATION_EXPIRED
+    status: 500
+  - code: INVENTORY_PAYMENT_RESERVATION_ITEMS_MISMATCH
+    status: 409
+  - code: INVENTORY_PAYMENT_RESERVATION_MISSING
+    status: 400
+  - code: INVENTORY_PAYMENT_RESERVATION_TERMINAL
+    status: 500
+  - code: INVENTORY_QUANTITY_INVALID
+    status: 400
+  - code: INVENTORY_RELEASE_REASON_INVALID
+    status: 400
+  - code: INVENTORY_RELEASE_TRANSITION_INVALID
+    status: 409
+  - code: INVENTORY_RESERVATION_ALREADY_EXISTS
+    status: 500
+  - code: INVENTORY_RESERVATION_FINAL
+    status: 409
+  - code: INVENTORY_RESERVATION_INPUT_INVALID
+    status: 400
+  - code: INVENTORY_RESERVATION_NOT_EXPIRED
+    status: 500
+  - code: INVENTORY_RESERVATION_TRANSITION_INVALID
+    status: 409
+  - code: INVENTORY_RESTOCK_INSPECTION_REQUIRED
+    status: 400
+  - code: INVENTORY_RESTOCK_NOT_AUTHORIZED
+    status: 500
+  - code: INVENTORY_RESTOCK_QUANTITY_INVALID
+    status: 400
+  - code: INVENTORY_RESTOCK_REFERENCE_CONFLICT
+    status: 409
+  - code: INVENTORY_ROOT_INVALID
+    status: 400
+  - code: INVENTORY_SKU_UNKNOWN
+    status: 404
+  - code: INVENTORY_STATUS_INVALID
+    status: 400
+  - code: INVENTORY_STOCK_IDENTITY_OR_VERSION_INVALID
+    status: 400
+  - code: INVENTORY_STOCK_NOT_FOUND
+    status: 404
+  - code: INVENTORY_SYNC_STATE_VERSION_INVALID
+    status: 400
+  - code: INVITATION_CSRF_MISSING
+    status: 400
+  - code: INVITATION_NOT_FOUND
+    status: 404
+  - code: INVITATION_SCOPE_INVALID
+    status: 400
+  - code: INVITATION_STOREFRONT_SCOPE_REQUIRED
+    status: 400
+  - code: INVITATION_TERMS_CAPABILITY_MISSING
+    status: 400
+  - code: INVITE_INVALID
+    status: 400
+  - code: INVOICE_AMOUNT_INVALID
+    status: 400
+  - code: INVOICE_CLAIM_LOST
+    status: 500
+  - code: INVOICE_CONFIGURATION_INVALID
+    status: 500
+  - code: INVOICE_DECISION_CONFLICT_OR_SEPARATION
+    status: 409
+  - code: INVOICE_DECISION_INVALID
+    status: 400
+  - code: INVOICE_DOCUMENT_INVALID
+    status: 400
+  - code: INVOICE_JOB_SCOPE_REQUIRED
+    status: 400
+  - code: INVOICE_LINES_INVALID
+    status: 400
+  - code: INVOICE_LINES_NOT_ELIGIBLE_OR_AMOUNT_MISMATCH
+    status: 409
+  - code: INVOICE_NOT_RUNNABLE
+    status: 409
+  - code: INVOICE_ORIGINAL_DOCUMENT_MISSING
+    status: 400
+  - code: INVOICE_PROFILE_OR_SETTLEMENT_INVALID
+    status: 400
+  - code: INVOICE_PROVIDER_RESPONSE_INVALID
+    status: 400
+  - code: INVOICE_PROVIDER_UNAVAILABLE
+    status: 503
+  - code: INVOICE_RED_NOT_ELIGIBLE
+    status: 409
+  - code: INVOICE_STATE_CONFLICT
+    status: 409
+  - code: ISSUE_ORDER_LOCKED
+    status: 409
+  - code: JDFRESH_MANIFEST_SIGNATURE_MISSING
+    status: 400
+  - code: JDPRODUCT_MANIFEST_SIGNATURE_MISSING
+    status: 400
+  - code: JOB_CATALOG_DUPLICATE
+    status: 500
+  - code: JOB_CLAIM_ARGUMENT_INVALID
+    status: 500
+  - code: JOB_CONFIGURATION_INVALID
+    status: 500
+  - code: JOB_DUPLICATE
+    status: 500
+  - code: JOB_KIND_MISMATCH
+    status: 500
+  - code: JOB_LEASE_LOST
+    status: 500
+  - code: JOB_PAYLOAD_INVALID
+    status: 500
+  - code: JOB_REGISTRY_FROZEN
+    status: 500
+  - code: JOB_REGISTRY_NOT_FROZEN
+    status: 500
+  - code: JOB_RUNTIME_CATALOG_DRIFT
+    status: 500
+  - code: JOB_RUNTIME_PROFILE_INVALID
+    status: 400
+  - code: JSON_OBJECT_REQUIRED
+    status: 400
+  - code: JSON_VALUE_INVALID
+    status: 400
+  - code: KMS_DECRYPT_FAILED
+    status: 500
+  - code: KMS_DECRYPT_INPUT_INVALID
+    status: 500
+  - code: KMS_ENCRYPT_FAILED
+    status: 500
+  - code: KMS_ENDPOINT_INVALID
+    status: 500
+  - code: KMS_ENVELOPE_INVALID
+    status: 500
+  - code: KMS_KEY_REFERENCE_INVALID
+    status: 500
+  - code: KMS_PLAINTEXT_EMPTY
+    status: 500
+  - code: KMS_PLAINTEXT_INVALID
+    status: 500
+  - code: LEASE_ARGUMENT_INVALID
+    status: 400
+  - code: LEASE_DURATION_INVALID
+    status: 400
+  - code: LEASE_LOST
+    status: 503
+  - code: LEGACY_BENEFIT_ENTRY_STILL_PRESENT
+    status: 500
+  - code: LEGACY_CADDY_RELOAD_MUST_REMAIN_EXCLUDED
+    status: 500
+  - code: LEGACY_INVENTORY_TABLE_REMAINS
+    status: 500
+  - code: LEGACY_PUBLIC_FUNCTION_REMAINS
+    status: 500
+  - code: LEGACY_SUPPORT_CASE_REFERENCE_REMAINS
+    status: 500
+  - code: LEGACY_USER_ROLE_UNMAPPED
+    status: 500
+  - code: LISTING_NOT_PURCHASABLE
+    status: 409
+  - code: LOCAL_BASELINE_INCOMPLETE
+    status: 500
+  - code: LOCAL_CHALLENGE_ENVELOPE_MISSING
+    status: 500
+  - code: LOCAL_EMPLOYEE_MEMBERSHIP_SELECTION_INVALID
+    status: 500
+  - code: LOCAL_EMPLOYEE_MEMBERSHIPS_INVALID
+    status: 500
+  - code: LOCAL_EMPLOYEE_PERMISSIONS_MISSING
+    status: 500
+  - code: LOCAL_EMPLOYEE_SESSION_COOKIE_MISSING
+    status: 500
+  - code: LOCAL_EMPLOYEE_SESSION_INVALID
+    status: 500
+  - code: LOCAL_EMPLOYEE_SESSION_PERMISSIONS_INVALID
+    status: 500
+  - code: LOCAL_EMPLOYEE_SESSION_PERMISSIONS_MISSING
+    status: 500
+  - code: LOCAL_EMPLOYEE_STOREFRONT_MEMBERSHIP_MISSING
+    status: 500
+  - code: LOCAL_ENVIRONMENT_FILE_INVALID
+    status: 500
+  - code: LOCAL_ETHAN_OPERATOR_MEMBERSHIP_MISSING
+    status: 500
+  - code: LOCAL_ETHAN_PRINCIPAL_MISSING
+    status: 500
+  - code: LOCAL_ETHAN_STOREFRONT_MEMBERSHIP_MISSING
+    status: 500
+  - code: LOCAL_HEALTH_FAILED
+    status: 500
+  - code: LOCAL_HTTP_FAILED
+    status: 500
+  - code: LOCAL_HTTP_JSON_INVALID
+    status: 500
+  - code: LOCAL_HTTPS_CONFIGURATION_INVALID
+    status: 500
+  - code: LOCAL_JSON_INVALID
+    status: 500
+  - code: LOCAL_KMS_BEARER_TOKEN_DRIFT
+    status: 500
+  - code: LOCAL_KMS_ENVELOPE_INVALID
+    status: 500
+  - code: LOCAL_KMS_MASTER_KEY_INVALID
+    status: 500
+  - code: LOCAL_KMS_ROUNDTRIP_FAILED
+    status: 500
+  - code: LOCAL_LAUNCH_ARGUMENTS_MISSING
+    status: 500
+  - code: LOCAL_OBJECT_COMPLETION_INVALID
+    status: 500
+  - code: LOCAL_OBJECT_DATA_CORRUPT
+    status: 400
+  - code: LOCAL_OBJECT_METADATA_CORRUPT
+    status: 500
+  - code: LOCAL_OBJECT_ROUNDTRIP_FAILED
+    status: 500
+  - code: LOCAL_OBJECT_UPLOAD_INVALID
+    status: 500
+  - code: LOCAL_OBJECTS_CONFIGURATION_INVALID
+    status: 500
+  - code: LOCAL_OTP_CLIPBOARD_FAILED
+    status: 500
+  - code: LOCAL_OTP_CLIPBOARD_UNAVAILABLE
+    status: 503
+  - code: LOCAL_OTP_DATABASE_INVALID
+    status: 400
+  - code: LOCAL_OTP_ENVIRONMENT_REQUIRED
+    status: 400
+  - code: LOCAL_OTP_IDENTITY_KEY_INVALID
+    status: 400
+  - code: LOCAL_OTP_MACOS_REQUIRED
+    status: 400
+  - code: LOCAL_OTP_MOBILE_INVALID
+    status: 400
+  - code: LOCAL_OTP_SECRET_REFERENCE_INVALID
+    status: 400
+  - code: LOCAL_PROCESS_FAILED
+    status: 500
+  - code: LOCAL_REGISTRATION_OTP_INVALID
+    status: 400
+  - code: LOCAL_REGISTRATION_OTP_NOT_FOUND
+    status: 404
+  - code: LOCAL_RUNTIME_COUNTS_INVALID
+    status: 500
+  - code: LOCAL_RUNTIME_PROFILE_INVALID
+    status: 500
+  - code: LOCAL_SECRET_INVALID
+    status: 500
+  - code: LOCAL_SECRET_MISSING
+    status: 500
+  - code: LOCAL_SECRET_REQUEST_INVALID
+    status: 500
+  - code: LOCAL_SECRET_STORE_BEARER_TOKEN_DRIFT
+    status: 500
+  - code: LOCAL_SECRET_VALUE_INVALID
+    status: 500
+  - code: LOCAL_SECRETS_INVALID
+    status: 500
+  - code: LOCAL_SERVICE_HEALTH_FAILED
+    status: 500
+  - code: LOCAL_WORKLOAD_BEARER_TOKENS_MUST_DIFFER
+    status: 500
+  - code: MALL_APPLICATION_ACTION_INVALID
+    status: 400
+  - code: MALL_APPLICATION_ALREADY_PUBLISHED
+    status: 500
+  - code: MALL_APPLICATION_CODE_OR_SLUG_CONFLICT
+    status: 409
+  - code: MALL_APPLICATION_HISTORY_NOT_FOUND
+    status: 404
+  - code: MALL_APPLICATION_INPUT_INVALID
+    status: 400
+  - code: MALL_APPLICATION_NOT_FOUND
+    status: 404
+  - code: MALL_APPLICATION_REASON_REQUIRED
+    status: 400
+  - code: MALL_APPLICATION_SCHEMA_INVALID
+    status: 400
+  - code: MALL_APPLICATION_SCOPE_FORBIDDEN
+    status: 403
+  - code: MALL_APPLICATION_VERSION_CONFLICT
+    status: 409
+  - code: MALL_FINANCE_POLICY_KIND_FORBIDDEN
+    status: 403
+  - code: MALL_FINANCE_POLICY_NOT_DELEGATED
+    status: 403
+  - code: MALL_FINANCE_THRESHOLD_OUT_OF_RANGE
+    status: 400
+  - code: MARKETING_BUDGET_CONFLICT
+    status: 409
+  - code: MARKETING_RULE_INVALID
+    status: 400
+  - code: MEAL_CATALOG_CURSOR_INVALID
+    status: 400
+  - code: MEAL_CATALOG_SCOPE_DUPLICATE
+    status: 409
+  - code: MEAL_CATALOG_SCOPE_MISSING
+    status: 400
+  - code: MEAL_EXTERNAL_ID_INVALID
+    status: 400
+  - code: MEAL_HEALTH_ENDPOINT_INVALID
+    status: 400
+  - code: MEAL_MANIFEST_SIGNATURE_MISSING
+    status: 400
+  - code: MEAL_MENU_ENDPOINT_INVALID
+    status: 400
+  - code: MEAL_ORDER_BRAND_INVALID
+    status: 400
+  - code: MEAL_ORDER_GOOD_FIELD_UNSUPPORTED
+    status: 400
+  - code: MEAL_ORDER_GOODS_INVALID
+    status: 400
+  - code: MEAL_ORDER_MODEL_INVALID
+    status: 400
+  - code: MEAL_ORDER_SCHEMA_INVALID
+    status: 400
+  - code: MEAL_PRICE_KEY_DUPLICATE
+    status: 409
+  - code: MEAL_PRICE_PRODUCT_MISSING
+    status: 400
+  - code: MEAL_PRICE_SCOPE_INVALID
+    status: 400
+  - code: MEAL_PRODUCT_COMPARE_PRICE_INVALID
+    status: 400
+  - code: MEAL_PRODUCT_DUPLICATE
+    status: 409
+  - code: MEAL_RESPONSE_DATA_MISSING
+    status: 400
+  - code: MEAL_STORE_CODE_INVALID
+    status: 400
+  - code: MEMBER_CLIENT_INVALID
+    status: 400
+  - code: MEMBER_DATA_SCOPE_RESOLVER_MISSING
+    status: 400
+  - code: MEMBER_IMPORT_PROGRESS_INVALID
+    status: 400
+  - code: MEMBER_IMPORT_STAGE_INCOMPLETE
+    status: 500
+  - code: MEMBER_MEMBERSHIP_COMPATIBILITY_REMAINS
+    status: 500
+  - code: MEMBER_OPERATION_AUDIENCE_MISMATCH
+    status: 409
+  - code: MEMBER_PROFILE_NOT_FOUND
+    status: 404
+  - code: MEMBER_RESET_CSRF_MISSING
+    status: 400
+  - code: MEMBER_RESET_NOT_AVAILABLE
+    status: 500
+  - code: MEMBER_RESET_TARGET_PROTECTED
+    status: 500
+  - code: MEMBERSHIP_CREATE_FAILED
+    status: 500
+  - code: MEMBERSHIP_FUNCTION_SOURCE_UNEXPECTED
+    status: 500
+  - code: MEMBERSHIP_INACTIVE
+    status: 403
+  - code: MEMBERSHIP_NOT_FOUND
+    status: 404
+  - code: MEMBERSHIP_ORGANIZATION_ORPHAN
+    status: 500
+  - code: MEMBERSHIP_OWNER_CHANGED
+    status: 409
+  - code: MEMBERSHIP_RESOLVER_INVALID
+    status: 400
+  - code: MEMBERSHIP_SCOPE_DUPLICATE
+    status: 409
+  - code: MEMBERSHIP_SCOPE_KIND_MISMATCH
+    status: 409
+  - code: MEMBERSHIP_SCOPE_KIND_RESERVED
+    status: 500
+  - code: MEMBERSHIP_SCOPE_OUTSIDE_TENANT
+    status: 500
+  - code: MEMBERSHIP_STATUS_INVALID
+    status: 400
+  - code: MIGRATION_HISTORY_CONTRACT_INVALID
+    status: 500
+  - code: MIGRATION_HISTORY_FILESET_DRIFT
+    status: 500
+  - code: MIGRATION_HISTORY_HASH_DRIFT
+    status: 500
+  - code: MIGRATION_ROLE_INVALID
+    status: 500
+  - code: MIGRATION_SOURCE_SNAPSHOT_REF_INVALID
+    status: 500
+  - code: MIGRATION_TARGET_INVALID
+    status: 500
+  - code: MINIAPP_BRAND_GENERATED_DRIFT
+    status: 500
+  - code: MINIAPP_CONTRACT_GENERATED_DRIFT
+    status: 500
+  - code: MINIAPP_DEEPLINK_GENERATED_DRIFT
+    status: 409
+  - code: MINIAPP_ENVIRONMENT_GENERATED_DRIFT
+    status: 500
+  - code: MINIAPP_EXACT_SCHEMA_NOT_GENERATED
+    status: 500
+  - code: MINIAPP_OPERATION_EXECUTOR_REQUIRED
+    status: 500
+  - code: MINIAPP_SCOPE_NOT_ALLOWED
+    status: 403
+  - code: MINIAPP_SESSION_SIGNING_KEY_NOT_CONFIGURED
+    status: 503
+  - code: MINIAPP_THEME_GENERATED_DRIFT
+    status: 500
+  - code: MINIAPP_WING_CODE_GENERATED_DRIFT
+    status: 409
+  - code: MOBILE_ASSURANCE_REQUIRED
+    status: 403
+  - code: MOBILE_CHANGE_STEP_UP_REQUIRED
+    status: 403
+  - code: MOBILE_ENROLLMENT_PASSWORD_REQUIRED
+    status: 403
+  - code: MOBILE_INVALID
+    status: 400
+  - code: MODULE_DEPENDENCY_CYCLE
+    status: 500
+  - code: MODULE_DEPENDENCY_MISSING
+    status: 500
+  - code: MODULE_DUPLICATE
+    status: 500
+  - code: MODULE_OPERATION_CATALOG_MISMATCH
+    status: 500
+  - code: MODULE_OPERATION_FACTORY_MISSING
+    status: 500
+  - code: MODULE_OPERATION_OWNER_MISMATCH
+    status: 500
+  - code: MONEY_CURRENCY_MISMATCH
+    status: 409
+  - code: MONEY_FACTOR_INVALID
+    status: 400
+  - code: MONEY_MINOR_INVALID
+    status: 400
+  - code: MONEY_OVERFLOW
+    status: 500
+  - code: MOVIE_MANIFEST_SIGNATURE_MISSING
+    status: 400
+  - code: MULTIPLE_PACKAGE_LOCKS
+    status: 500
+  - code: MVP_DATABASE_CONNECTION_OVERLAP
+    status: 500
+  - code: MVP_DATABASE_TRANSACTION_NOT_CLOSED
+    status: 500
+  - code: MVP_DELIVERY_COUNT_INVALID
+    status: 400
+  - code: MVP_DELIVERY_ID_DRIFT
+    status: 500
+  - code: MVP_EVIDENCE_MISSING
+    status: 400
+  - code: MVP_MODULE_MISSING
+    status: 400
+  - code: MVP_OBJECT_STORE_NOT_AVAILABLE
+    status: 500
+  - code: MVP_OPERATION_MISSING
+    status: 400
+  - code: MVP_OUTBOX_RELAY_DID_NOT_DRAIN
+    status: 500
+  - code: MVP_REQUIREMENT_COUNT_INVALID
+    status: 400
+  - code: MVP_ROUTE_INVALID
+    status: 400
+  - code: MVP_STATUS_INVALID
+    status: 400
+  - code: MVP_TABLE_MISSING
+    status: 400
+  - code: NEXT_ENVIRONMENT_UNAVAILABLE
+    status: 500
+  - code: NODE_ENVIRONMENT_UNAVAILABLE
+    status: 500
+  - code: NOT_FOUND
+    status: 404
+  - code: NOTIFICATION_ANNOUNCEMENT_INVALID
+    status: 400
+  - code: NOTIFICATION_ANNOUNCEMENT_STATE_INVALID
+    status: 409
+  - code: NOTIFICATION_ATTEMPT_INVALID
+    status: 400
+  - code: NOTIFICATION_AUDIENCE_INVALID
+    status: 400
+  - code: NOTIFICATION_AUTHORIZATION_INVALID
+    status: 400
+  - code: NOTIFICATION_CHANNEL_INVALID
+    status: 400
+  - code: NOTIFICATION_DISPATCH_BACKFILL_INCOMPLETE
+    status: 500
+  - code: NOTIFICATION_DISPATCH_INVALID
+    status: 400
+  - code: NOTIFICATION_ENDPOINT_CHANNEL_INVALID
+    status: 400
+  - code: NOTIFICATION_EVENT_INVALID
+    status: 400
+  - code: NOTIFICATION_IDENTITY_IMMUTABLE
+    status: 500
+  - code: NOTIFICATION_JOB_SUBTYPE_INVALID
+    status: 400
+  - code: NOTIFICATION_MEMBER_INVALID
+    status: 400
+  - code: NOTIFICATION_PLACEHOLDER_INVALID
+    status: 400
+  - code: NOTIFICATION_PLACEHOLDER_UNDECLARED
+    status: 400
+  - code: NOTIFICATION_PREFERENCE_INVALID
+    status: 400
+  - code: NOTIFICATION_PROVIDER_TEMPLATE_REQUIRED
+    status: 400
+  - code: NOTIFICATION_RECIPIENT_MISSING
+    status: 400
+  - code: NOTIFICATION_SCOPE_REQUIRED
+    status: 400
+  - code: NOTIFICATION_SUBSCRIPTION_AUTHORIZATION_REQUIRED
+    status: 400
+  - code: NOTIFICATION_SUBSCRIPTION_REJECTED
+    status: 400
+  - code: NOTIFICATION_TEMPLATE_FIELD_INVALID
+    status: 400
+  - code: NOTIFICATION_TEMPLATE_ID_CONFLICT
+    status: 409
+  - code: NOTIFICATION_TEMPLATE_IMMUTABLE_OR_TRANSITION_INVALID
+    status: 409
+  - code: NOTIFICATION_TEMPLATE_INVALID
+    status: 400
+  - code: NOTIFICATION_TEMPLATE_STATE_INVALID
+    status: 409
+  - code: NOTIFICATION_VARIABLE_INVALID
+    status: 400
+  - code: NOTIFICATION_VARIABLE_SCHEMA_INVALID
+    status: 400
+  - code: OBJECT_AUTHORIZATION_INVALID
+    status: 400
+  - code: OBJECT_AUTHORIZATION_RESPONSE_INVALID
+    status: 400
+  - code: OBJECT_METADATA_INVALID
+    status: 400
+  - code: OBJECT_PATH_INVALID
+    status: 400
+  - code: OBJECT_READ_METADATA_INVALID
+    status: 400
+  - code: OBJECT_READ_SIZE_INVALID
+    status: 400
+  - code: OBJECT_READ_TOO_LARGE
+    status: 413
+  - code: OBJECT_REFERENCE_INVALID
+    status: 400
+  - code: OBJECT_STORE_CONFIGURATION_INVALID
+    status: 500
+  - code: OBJECT_STORE_UNAVAILABLE
+    status: 503
+  - code: OBJECT_UPLOAD_CHUNK_INVALID
+    status: 400
+  - code: OBJECT_UPLOAD_EMPTY
+    status: 400
+  - code: OBJECT_UPLOAD_INTEGRITY_INVALID
+    status: 400
+  - code: OBJECT_UPLOAD_METADATA_INVALID
+    status: 400
+  - code: OBJECT_UPLOAD_RESPONSE_INVALID
+    status: 400
+  - code: OFFLINE_FINAL_ACTION_FORBIDDEN
+    status: 403
+  - code: OFFLINE_INTENT_INVALID
+    status: 400
+  - code: OFFLINE_QUEUE_FULL
+    status: 429
+  - code: OPENSSL_NOT_FOUND
+    status: 500
+  - code: OPERATION_ABORTED
+    status: 408
+  - code: OPERATION_ACTION_MISSING
+    status: 400
+  - code: OPERATION_AUDIENCE_DRIFT
+    status: 500
+  - code: OPERATION_FROZEN
+    status: 409
+  - code: OPERATION_HANDLER_DUPLICATE
+    status: 500
+  - code: OPERATION_HANDLER_MISSING
+    status: 500
+  - code: OPERATION_ID_DUPLICATE
+    status: 500
+  - code: OPERATION_ID_INVALID
+    status: 500
+  - code: OPERATION_INPUT_INVALID
+    status: 400
+  - code: OPERATION_NOT_EXPOSED
+    status: 500
+  - code: OPERATION_PATH_INVALID
+    status: 500
+  - code: OPERATION_PERMISSION_UNKNOWN
+    status: 500
+  - code: OPERATION_QUERY_INVALID
+    status: 400
+  - code: OPERATION_REGISTRY_COUNT_MISMATCH
+    status: 409
+  - code: OPERATION_REQUIREMENT_INVALID
+    status: 500
+  - code: OPERATION_ROUTE_DUPLICATE
+    status: 500
+  - code: OPERATION_ROUTE_INVALID
+    status: 500
+  - code: OPERATION_SUMMARY_INVALID
+    status: 500
+  - code: OPERATION_UNKNOWN
+    status: 404
+  - code: ORDER_AFTERSALE_NOT_ALLOWED
+    status: 409
+  - code: ORDER_ID_REQUIRED
+    status: 400
+  - code: ORDER_ITEMS_NOT_FOUND
+    status: 404
+  - code: ORDER_KEYSET_INDEX_MISSING
+    status: 400
+  - code: ORDER_MEMBER_ORPHAN
+    status: 500
+  - code: ORDER_NOT_AFTER_SALE_ELIGIBLE
+    status: 500
+  - code: ORDER_NOT_CANCELLABLE
+    status: 409
+  - code: ORDER_NOT_FOUND
+    status: 404
+  - code: ORDER_NOT_PAYABLE
+    status: 500
+  - code: ORDER_NOT_SHIPPABLE
+    status: 500
+  - code: ORDER_NUMBER_DUPLICATE
+    status: 409
+  - code: ORDER_NUMBER_GENERATION_FAILED
+    status: 500
+  - code: ORDER_PAYMENT_STATE_CONFLICT
+    status: 409
+  - code: ORDER_REMINDER_NOT_ALLOWED_OR_RATE_LIMITED
+    status: 429
+  - code: ORDER_REMINDER_TABLE_MISSING
+    status: 400
+  - code: ORG_UNIT_CYCLE
+    status: 500
+  - code: ORG_UNIT_PARENT_KIND_INVALID
+    status: 400
+  - code: ORG_UNIT_PARENT_NOT_FOUND
+    status: 404
+  - code: ORG_UNIT_PARENT_REQUIRED
+    status: 400
+  - code: ORG_UNIT_TENANT_MISMATCH
+    status: 409
+  - code: ORG_UNIT_TENANT_REQUIRED
+    status: 400
+  - code: ORGANIZATION_NOT_FOUND
+    status: 404
+  - code: ORGANIZATION_ORPHAN
+    status: 500
+  - code: ORIGIN_REQUIRED
+    status: 403
+  - code: OUTBOX_CLAIM_INVALID
+    status: 400
+  - code: OUTBOX_LEASE_LOST
+    status: 503
+  - code: OWNER_ACTION_PROOF_KEY_INVALID
+    status: 400
+  - code: OWNER_APPROVED_UI_LOCK_EMPTY
+    status: 500
+  - code: OWNER_APPROVED_UI_POLICY_INVALID
+    status: 500
+  - code: OWNER_BOOTSTRAP_ACTOR_INVALID
+    status: 400
+  - code: OWNER_BOOTSTRAP_CONFIRMATION_REQUIRED
+    status: 400
+  - code: OWNER_BOOTSTRAP_DATABASE_BOUNDARY_INVALID
+    status: 400
+  - code: OWNER_BOOTSTRAP_DATABASE_ENDPOINT_INVALID
+    status: 400
+  - code: OWNER_BOOTSTRAP_DATABASE_NAME_MISMATCH
+    status: 400
+  - code: OWNER_BOOTSTRAP_DATABASE_URL_INVALID
+    status: 400
+  - code: OWNER_BOOTSTRAP_IDENTITY_KEY_INVALID
+    status: 400
+  - code: OWNER_BOOTSTRAP_PASSWORD_INVALID
+    status: 400
+  - code: OWNER_BOOTSTRAP_PENDING
+    status: 409
+  - code: OWNER_BOOTSTRAP_PRODUCTION_ENV_REQUIRED
+    status: 400
+  - code: OWNER_BOOTSTRAP_RESULT_INVALID
+    status: 400
+  - code: OWNER_BOOTSTRAP_SECRET_REFERENCES_MUST_DIFFER
+    status: 400
+  - code: OWNER_BOOTSTRAP_SECRET_STORE_ENDPOINT_INVALID
+    status: 400
+  - code: OWNER_BOOTSTRAP_SECRET_VALUE_INVALID
+    status: 400
+  - code: OWNER_BOOTSTRAP_SENTINEL_INVALID
+    status: 400
+  - code: OWNER_BOOTSTRAP_SUMMARY_IDENTITY_INVALID
+    status: 400
+  - code: OWNER_MEMBERSHIP_PROTECTED
+    status: 500
+  - code: OWNER_MOBILE_INVALID
+    status: 400
+  - code: OWNER_PASSWORD_INVALID
+    status: 400
+  - code: OWNER_ROLE_PROTECTED
+    status: 500
+  - code: OWNER_TRANSFER_ALREADY_PENDING
+    status: 409
+  - code: OWNER_TRANSFER_COOLING_PERIOD
+    status: 409
+  - code: OWNER_TRANSFER_CSRF_MISSING
+    status: 400
+  - code: OWNER_TRANSFER_PENDING_MISSING
+    status: 400
+  - code: OWNER_TRANSFER_PREVIEW_INVALID
+    status: 400
+  - code: OWNER_TRANSFER_ROLE_INVALID
+    status: 400
+  - code: OWNER_TRANSFER_TARGET_INVALID
+    status: 400
+  - code: P0_CLIENT_ENVIRONMENT_EXAMPLE_MISSING
+    status: 400
+  - code: P0_CLIENT_PORT_INVALID
+    status: 400
+  - code: P0_CORS_PORT_MISSING
+    status: 400
+  - code: P0_DATABASE_OBJECT_MISSING
+    status: 400
+  - code: P0_ENTRY_MISSING
+    status: 400
+  - code: P0_LOCAL_CONTRACT_MISSING
+    status: 400
+  - code: P0_LOCAL_DEPENDENCY_VERSION_INVALID
+    status: 400
+  - code: P0_LOCAL_PORT_INVALID
+    status: 400
+  - code: P0_LOCAL_SECRET_NOT_IGNORED
+    status: 500
+  - code: P0_OPERATION_MISSING
+    status: 400
+  - code: P0_PRODUCTION_CLIENT_LOCAL_BRANCH
+    status: 500
+  - code: P0_PRODUCTION_SUBSTITUTE
+    status: 500
+  - code: PACKAGE_LOCK_VERSION_INVALID
+    status: 400
+  - code: PACKAGE_LOCK_WORKSPACE_DRIFT
+    status: 500
+  - code: PACKAGE_LOCK_WORKSPACES_DRIFT
+    status: 500
+  - code: PAGE_INVALID
+    status: 400
+  - code: PARALLEL_CONCURRENCY_INVALID
+    status: 400
+  - code: PARENT_ORDER_RECIPIENT_NOT_FOUND
+    status: 404
+  - code: PARTNER_ADDRESS_SECURE_STAGE_INCOMPLETE
+    status: 500
+  - code: PASSWORD_POLICY_REJECTED
+    status: 400
+  - code: PAYMENT_ACCOUNTING_EVIDENCE_MISMATCH
+    status: 409
+  - code: PAYMENT_ACCOUNTING_PENDING
+    status: 500
+  - code: PAYMENT_APPLICATION_CONFLICT
+    status: 409
+  - code: PAYMENT_CAPTURE_PROVIDER_EFFECT_MISMATCH
+    status: 409
+  - code: PAYMENT_CAPTURE_STATE_INVALID
+    status: 409
+  - code: PAYMENT_CLOSE_OPERATION_MISMATCH
+    status: 409
+  - code: PAYMENT_CLOSE_RESULT_INVALID
+    status: 400
+  - code: PAYMENT_CURRENCY_UNSUPPORTED
+    status: 400
+  - code: PAYMENT_DEADLETTER_EVIDENCE_INVALID
+    status: 400
+  - code: PAYMENT_EFFECT_IDENTITY_IMMUTABLE
+    status: 500
+  - code: PAYMENT_EFFECT_ORDER_MISSING
+    status: 400
+  - code: PAYMENT_EFFECT_WORKER_INVALID
+    status: 400
+  - code: PAYMENT_EXPIRY_INVALID
+    status: 400
+  - code: PAYMENT_EXTERNAL_TENDER_FORBIDDEN
+    status: 403
+  - code: PAYMENT_EXTERNAL_TENDER_NOT_CAPTURED
+    status: 409
+  - code: PAYMENT_FULFILLMENT_EVIDENCE_MISMATCH
+    status: 409
+  - code: PAYMENT_FULFILLMENT_ITEMS_MISSING
+    status: 400
+  - code: PAYMENT_FULFILLMENT_SUBORDER_MISSING
+    status: 400
+  - code: PAYMENT_INTENT_CARDINALITY_INVALID
+    status: 400
+  - code: PAYMENT_INTENT_NOT_FOUND
+    status: 404
+  - code: PAYMENT_INTENT_NOT_PAYABLE
+    status: 409
+  - code: PAYMENT_INTERNAL_BENEFIT_ONLY
+    status: 400
+  - code: PAYMENT_INTERNAL_CAPTURE_PROVIDER_OCCURRED_AT_FORBIDDEN
+    status: 403
+  - code: PAYMENT_INTERNAL_OUTBOX_STATE_MISMATCH
+    status: 409
+  - code: PAYMENT_INTERNAL_REFUND_PROVIDER_REFERENCE_FORBIDDEN
+    status: 403
+  - code: PAYMENT_LEGACY_RUNTIME_REMAINS
+    status: 500
+  - code: PAYMENT_NOT_REFUNDABLE
+    status: 409
+  - code: PAYMENT_NOTIFICATION_EVIDENCE_MISMATCH
+    status: 409
+  - code: PAYMENT_OPERATION_QUERY_INVALID
+    status: 400
+  - code: PAYMENT_OUTBOX_EFFECTS_NOT_STARTED
+    status: 500
+  - code: PAYMENT_OUTBOX_ENVELOPE_IMMUTABLE
+    status: 500
+  - code: PAYMENT_OUTBOX_EVIDENCE_MISMATCH
+    status: 409
+  - code: PAYMENT_OUTBOX_LEASE_LOST
+    status: 503
+  - code: PAYMENT_OUTBOX_NOT_AUTHORIZED
+    status: 500
+  - code: PAYMENT_OUTBOX_OPERATION_INVALID
+    status: 400
+  - code: PAYMENT_OUTBOX_QUERY_INVALID
+    status: 400
+  - code: PAYMENT_OUTBOX_REPLAY_SUPERSEDED
+    status: 500
+  - code: PAYMENT_OUTBOX_REQUEST_CONFLICT
+    status: 409
+  - code: PAYMENT_OUTBOX_RESULT_INVALID
+    status: 400
+  - code: PAYMENT_OUTBOX_SOURCE_INVALID
+    status: 400
+  - code: PAYMENT_OUTBOX_STATE_MISMATCH
+    status: 409
+  - code: PAYMENT_OUTBOX_WORKER_INVALID
+    status: 400
+  - code: PAYMENT_PROVIDER_AMOUNT_MISMATCH
+    status: 409
+  - code: PAYMENT_PROVIDER_EFFECT_MISMATCH
+    status: 409
+  - code: PAYMENT_PROVIDER_EVENT_EFFECT_MISMATCH
+    status: 409
+  - code: PAYMENT_PROVIDER_EVENT_MISSING
+    status: 400
+  - code: PAYMENT_PROVIDER_TRANSACTION_MISSING
+    status: 400
+  - code: PAYMENT_QUERY_FAILURE_INVALID
+    status: 400
+  - code: PAYMENT_QUERY_LINKAGE_INVALID
+    status: 400
+  - code: PAYMENT_QUERY_OPERATION_MISMATCH
+    status: 409
+  - code: PAYMENT_QUERY_ORDER_MISSING
+    status: 400
+  - code: PAYMENT_QUERY_WORKER_INVALID
+    status: 400
+  - code: PAYMENT_RECOVERY_ACTION_INVALID
+    status: 400
+  - code: PAYMENT_RECOVERY_ALREADY_RESOLVED
+    status: 409
+  - code: PAYMENT_RECOVERY_NOT_FOUND
+    status: 404
+  - code: PAYMENT_RECOVERY_OPERATION_INVALID
+    status: 400
+  - code: PAYMENT_RECOVERY_PERMISSION_MISSING
+    status: 400
+  - code: PAYMENT_RECOVERY_REQUEST_CONFLICT
+    status: 409
+  - code: PAYMENT_RECOVERY_RESOURCE_INVALID
+    status: 400
+  - code: PAYMENT_REFERENCE_SOURCE_INVALID
+    status: 400
+  - code: PAYMENT_REFUND_EXCEEDS_AVAILABLE
+    status: 409
+  - code: PAYMENT_REFUND_IDEMPOTENCY_CONFLICT
+    status: 409
+  - code: PAYMENT_REFUND_NOT_FOUND
+    status: 404
+  - code: PAYMENT_REFUND_NOT_RETRYABLE
+    status: 409
+  - code: PAYMENT_REFUND_PLAN_INTEGRITY_FAILED
+    status: 409
+  - code: PAYMENT_REFUND_PLAN_MISSING
+    status: 400
+  - code: PAYMENT_REFUND_PROVIDER_EFFECT_MISMATCH
+    status: 409
+  - code: PAYMENT_REFUND_PROVIDER_EFFECT_REQUIRED
+    status: 400
+  - code: PAYMENT_REFUND_PROVIDER_EVENT_EFFECT_MISMATCH
+    status: 409
+  - code: PAYMENT_REFUND_PROVIDER_REFERENCE_REQUIRED
+    status: 400
+  - code: PAYMENT_REFUND_STATE_INVALID
+    status: 409
+  - code: PAYMENT_SCENE_INVALID
+    status: 400
+  - code: PAYMENT_TENDER_CAPTURE_INTEGRITY_FAILED
+    status: 409
+  - code: PAYMENT_TENDER_PLAN_INVALID
+    status: 400
+  - code: PAYMENT_TENDER_PLAN_MISSING
+    status: 400
+  - code: PAYMENT_TENDER_SUM_MISMATCH
+    status: 409
+  - code: PAYMENT_TOTAL_MISMATCH
+    status: 409
+  - code: PAYMENT_TRANSACTION_REFERENCE_MISSING
+    status: 400
+  - code: PAYMENT_WEBHOOK_INTEGRITY_MISMATCH
+    status: 409
+  - code: PAYMENT_WEBHOOK_KIND_INVALID
+    status: 400
+  - code: PAYMENT_WEBHOOK_SCOPE_APP_EXECUTE_MISSING
+    status: 400
+  - code: PAYMENT_WEBHOOK_SCOPE_MISMATCH
+    status: 409
+  - code: PAYMENT_WEBHOOK_SCOPE_PUBLIC_EXECUTE
+    status: 500
+  - code: PAYMENT_WEBHOOK_SCOPE_RESOLVER_MISSING
+    status: 400
+  - code: PAYMENT_WEBHOOK_TARGET_NOT_FOUND
+    status: 404
+  - code: PAYOUT_CONFIGURATION_INVALID
+    status: 500
+  - code: PAYOUT_PROCESSING
+    status: 409
+  - code: PAYOUT_PROVIDER_RESPONSE_INVALID
+    status: 400
+  - code: PAYOUT_PROVIDER_UNAVAILABLE
+    status: 503
+  - code: PERMANENT_FAILURE
+    status: 500
+  - code: PERMISSION_DENIED
+    status: 403
+  - code: PERMISSION_DUPLICATE
+    status: 409
+  - code: PERMISSION_NOT_FOUND
+    status: 404
+  - code: PERMISSION_UNKNOWN
+    status: 404
+  - code: PHONE_VERIFICATION_REQUIRED
+    status: 400
+  - code: PII_STAGE_REMAINS
+    status: 500
+  - code: PLATFORM_ORG_UNIT_MUST_BE_GLOBAL_ROOT
+    status: 500
+  - code: PLATFORM_OWNER_ROLE_NOT_FOUND
+    status: 404
+  - code: PLATFORM_SCOPE_NOT_FOUND
+    status: 404
+  - code: PLATFORM_SCOPE_REQUIRES_OWNER
+    status: 500
+  - code: POOL_ALLOCATION_TARGET_INVALID
+    status: 400
+  - code: POOL_CAPACITY_INVALID
+    status: 400
+  - code: POSTGRES_ADAPTER_TARGET_INVALID
+    status: 500
+  - code: POSTGRES_FRESH_ROLE_INVALID
+    status: 500
+  - code: POSTGRES_FRESH_URL_INVALID
+    status: 500
+  - code: POSTGRES_INIT_FIXTURE_COMMAND_REJECTED
+    status: 400
+  - code: POSTGRES_INIT_FIXTURE_CONFIRMATION_REQUIRED
+    status: 400
+  - code: POSTGRES_INIT_FIXTURE_PRIVATE_ADDRESS_MISSING
+    status: 400
+  - code: POSTGRES_INIT_FIXTURE_START_TIMEOUT
+    status: 400
+  - code: POSTGRES_PROXY_CA_FILE_INVALID
+    status: 500
+  - code: POSTGRES_PROXY_CA_FILE_UNSAFE
+    status: 500
+  - code: POSTGRES_PROXY_CA_INVALID
+    status: 500
+  - code: POSTGRES_PROXY_CERTIFICATE_UNAUTHORIZED
+    status: 403
+  - code: POSTGRES_PROXY_SSL_RESPONSE_TIMEOUT
+    status: 500
+  - code: POSTGRES_PROXY_TLS_HANDSHAKE_TIMEOUT
+    status: 500
+  - code: POSTGRES_PROXY_UPSTREAM_HOST_INVALID
+    status: 500
+  - code: POSTGRES_PROXY_UPSTREAM_PORT_INVALID
+    status: 500
+  - code: POSTGRES_PROXY_UPSTREAM_TIMEOUT
+    status: 500
+  - code: POSTGRES_PROXY_UPSTREAM_TLS_REQUIRED
+    status: 500
+  - code: POSTGRES_QUEUE_CLAIM_INVALID
+    status: 500
+  - code: POSTGRES_REPOSITORY_ENDPOINT_REQUIRED
+    status: 500
+  - code: PRICE_QUOTE_EXPIRED
+    status: 409
+  - code: PRIVATE_MANIFEST_SIGNATURE_MISSING
+    status: 400
+  - code: PRIVATE_PROVIDER_CONFIGURATION_INVALID
+    status: 500
+  - code: PRIVATE_PROVIDER_DISABLED
+    status: 500
+  - code: PRIVATE_PROVIDER_IDEMPOTENCY_REQUIRED
+    status: 400
+  - code: PRIVATE_PROVIDER_RESULT_INVALID
+    status: 400
+  - code: PRIVATE_REFUND_REFERENCE_REQUIRED
+    status: 400
+  - code: PRODUCT_BRAND_ORPHAN
+    status: 500
+  - code: PRODUCT_DISABLED
+    status: 409
+  - code: PRODUCT_ID_REQUIRED
+    status: 400
+  - code: PRODUCT_NOT_FOUND
+    status: 404
+  - code: PRODUCT_PARTNER_ORPHAN
+    status: 500
+  - code: PRODUCT_VERSION_STALE
+    status: 409
+  - code: PRODUCTION_AUTH_MODE_INVALID
+    status: 500
+  - code: PRODUCTION_SHOWCASE_CADDY_MATCHER_MISSING
+    status: 500
+  - code: PRODUCTION_SHOWCASE_MUST_BE_EXPLICIT_NON_MOCK
+    status: 500
+  - code: PROMOTION_AUTHORITY_INVALID
+    status: 400
+  - code: PROMOTION_COMMIT_MISMATCH
+    status: 409
+  - code: PROMOTION_EVIDENCE_MISMATCH
+    status: 409
+  - code: PROMOTION_IMAGE_INVALID
+    status: 400
+  - code: PROMOTION_IMAGE_PROVENANCE_INVALID
+    status: 400
+  - code: PROMOTION_INPUTS_REQUIRED
+    status: 400
+  - code: PROMOTION_OUTPUT_OUTSIDE_CANDIDATE
+    status: 500
+  - code: PROMOTION_RELEASE_ID_INVALID
+    status: 400
+  - code: PROMOTION_ROLLBACK_INVALID
+    status: 400
+  - code: PROMOTION_SCHEMA_INVALID
+    status: 400
+  - code: PROMOTION_SNAPSHOT_INVALID
+    status: 400
+  - code: PROVIDER_CAPABILITY_MISSING
+    status: 400
+  - code: PROVIDER_CONNECTION_CONFIGURATION_INVALID
+    status: 500
+  - code: PROVIDER_CONNECTION_MISSING
+    status: 400
+  - code: PROVIDER_CONTRACT_MISMATCH
+    status: 500
+  - code: PROVIDER_ENDPOINTS_INVALID
+    status: 400
+  - code: PROVIDER_EVENT_ID_COLLISION
+    status: 409
+  - code: PROVIDER_FACTORY_MISSING
+    status: 500
+  - code: PROVIDER_FIXTURE_MISSING
+    status: 400
+  - code: PROVIDER_HEALTH_OPERATION_MISMATCH
+    status: 409
+  - code: PROVIDER_INSTALLATION_NOT_ACTIVE
+    status: 409
+  - code: PROVIDER_INSTALLATION_NOT_RUNNABLE
+    status: 409
+  - code: PROVIDER_LOCAL_PORTS_MISSING
+    status: 500
+  - code: PROVIDER_MANIFEST_CAPABILITY_INVALID
+    status: 500
+  - code: PROVIDER_MANIFEST_ID_MISMATCH
+    status: 500
+  - code: PROVIDER_MANIFEST_INVALID
+    status: 500
+  - code: PROVIDER_MANIFEST_NOT_REGISTERED
+    status: 500
+  - code: PROVIDER_MANIFEST_PRIORITY_INVALID
+    status: 500
+  - code: PROVIDER_MANIFEST_STORAGE_INVALID
+    status: 500
+  - code: PROVIDER_NOT_MVP_LOADABLE
+    status: 409
+  - code: PROVIDER_OPERATION_NOT_FOUND
+    status: 404
+  - code: PROVIDER_OPERATION_NOT_REPLAYABLE
+    status: 409
+  - code: PROVIDER_PORTS_MISSING
+    status: 500
+  - code: PROVIDER_SECRET_JSON_INVALID
+    status: 400
+  - code: PROVIDER_SECRET_REQUIRED
+    status: 400
+  - code: PROVIDER_SECRET_VALUE_INVALID
+    status: 400
+  - code: PROVIDER_SIGNATURE_MISSING
+    status: 400
+  - code: PROVIDER_UNAVAILABLE
+    status: 503
+  - code: PROVIDER_WEBHOOK_BODY_INVALID
+    status: 400
+  - code: PROVIDER_WEBHOOK_SECRET_MISSING
+    status: 400
+  - code: PROVIDER_WEBHOOK_SIGNATURE_INVALID
+    status: 400
+  - code: PUBLIC_BUSINESS_TABLE_REMAINS
+    status: 500
+  - code: PURCHASE_API_BIND_HOST_INVALID
+    status: 500
+  - code: PURCHASE_API_ORIGINS_INVALID
+    status: 500
+  - code: PURCHASE_API_PORT_INVALID
+    status: 500
+  - code: PURCHASE_API_PROFILE_INVALID
+    status: 500
+  - code: PURCHASE_API_SECRET_STORE_ENDPOINT_INVALID
+    status: 500
+  - code: PURCHASE_AUDIENCE_TARGET_MISMATCH
+    status: 400
+  - code: PURCHASE_CADDY_HANDLER_ORDER_INVALID
+    status: 500
+  - code: PURCHASE_CADDY_MATCHER_MISSING
+    status: 500
+  - code: PURCHASE_CADDY_NON_EXACT_PATH_FORBIDDEN
+    status: 403
+  - code: PURCHASE_CADDY_PROXY_INVALID
+    status: 500
+  - code: PURCHASE_DELIVERY_ROUTE_INVALID
+    status: 500
+  - code: PURCHASE_DELIVERY_RUNTIME_INVALID
+    status: 500
+  - code: PURCHASE_ENTRY_CONFIGURATION_BOUNDARY_MISSING
+    status: 500
+  - code: PURCHASE_LIMIT_EXCEEDED
+    status: 409
+  - code: PURCHASE_PAYMENT_INTENT_CONTEXT_REQUIRED
+    status: 400
+  - code: PURCHASE_PREFLIGHT_CADDY_MATCHER_MISSING
+    status: 500
+  - code: PURCHASE_PREFLIGHT_CADDY_NON_EXACT_PATH_FORBIDDEN
+    status: 403
+  - code: PURCHASE_PREFLIGHT_CADDY_PROXY_INVALID
+    status: 500
+  - code: PURCHASE_PRIVATE_DEPENDENCY_CONFIGURATION_INVALID
+    status: 500
+  - code: PURCHASE_PUBLIC_BLOCK_CADDY_HANDLER_INVALID
+    status: 500
+  - code: PURCHASE_PUBLIC_BLOCK_CADDY_MATCHER_MISSING
+    status: 500
+  - code: PURCHASE_PUBLIC_BLOCK_CADDY_NON_EXACT_PATH_FORBIDDEN
+    status: 403
+  - code: PURCHASE_PUBLIC_CUTOVER_MUST_REMAIN_BLOCKED
+    status: 500
+  - code: PURCHASE_RECEIPT_CONTRACT_INVALID
+    status: 500
+  - code: PURCHASE_RECEIPT_SCHEMA_MARKER_DRIFT
+    status: 500
+  - code: PURCHASE_RECOVERY_FORBIDDEN
+    status: 403
+  - code: PURCHASE_REFUND_FORBIDDEN
+    status: 403
+  - code: PURCHASE_REGISTRATION_MIGRATION_TARGET_INVALID
+    status: 500
+  - code: PURCHASE_SCHEMA_MARKER_DRIFT
+    status: 500
+  - code: PURCHASE_SCHEMA_NORMALIZED_DIGEST_DRIFT
+    status: 500
+  - code: PURCHASE_SYSTEMD_FAIL_OPEN
+    status: 500
+  - code: PURCHASE_VOUCHER_FORBIDDEN
+    status: 403
+  - code: QUALIFICATION_ACTIVE_RESOURCE_EMPTY
+    status: 400
+  - code: QUALIFICATION_ACTOR_INVALID
+    status: 400
+  - code: QUALIFICATION_APPROVAL_ALREADY_PENDING
+    status: 409
+  - code: QUALIFICATION_APPROVAL_NOT_FOUND
+    status: 404
+  - code: QUALIFICATION_APPROVAL_NOT_PENDING
+    status: 409
+  - code: QUALIFICATION_APPROVAL_NOT_REQUIRED
+    status: 400
+  - code: QUALIFICATION_APPROVER_INVALID
+    status: 400
+  - code: QUALIFICATION_CHANGE_REASON_REQUIRED
+    status: 400
+  - code: QUALIFICATION_CODE_CONFLICT
+    status: 409
+  - code: QUALIFICATION_CONFIG_INVALID
+    status: 400
+  - code: QUALIFICATION_CONFIG_KIND_INVALID
+    status: 400
+  - code: QUALIFICATION_CONFIG_NOT_FOUND
+    status: 404
+  - code: QUALIFICATION_HISTORY_NOT_FOUND
+    status: 404
+  - code: QUALIFICATION_LIMIT_REQUIRED
+    status: 400
+  - code: QUALIFICATION_PARENT_NOT_FOUND
+    status: 404
+  - code: QUALIFICATION_RESOURCE_OUTSIDE_MALL
+    status: 500
+  - code: QUALIFICATION_RESOURCE_TENANT_MISMATCH
+    status: 409
+  - code: QUALIFICATION_REVIEW_INVALID
+    status: 400
+  - code: QUALIFICATION_SELF_APPROVAL_FORBIDDEN
+    status: 403
+  - code: QUALIFICATION_STATUS_INVALID
+    status: 400
+  - code: QUALIFICATION_SUBJECT_INVALID
+    status: 400
+  - code: QUALIFICATION_SUBJECT_TENANT_MISMATCH
+    status: 409
+  - code: QUALIFICATION_VERSION_CONFLICT
+    status: 409
+  - code: QUERY_BUS_FROZEN
+    status: 500
+  - code: QUERY_CACHE_CONFIGURATION_INVALID
+    status: 500
+  - code: QUERY_HANDLER_DUPLICATE
+    status: 500
+  - code: QUERY_HANDLER_MISSING
+    status: 500
+  - code: QUERY_LIMIT_INVALID
+    status: 400
+  - code: QUOTE_EXPIRED_OR_CONFLICT
+    status: 409
+  - code: QUOTE_SIGNATURE_INVALID
+    status: 400
+  - code: QUOTE_SIGNING_KEY_TOO_SHORT
+    status: 400
+  - code: RATE_LIMITED
+    status: 429
+  - code: RATE_LIMITER_INVALID
+    status: 400
+  - code: RECONCILIATION_EVIDENCE_INVALID
+    status: 400
+  - code: RECONCILIATION_NOT_RUNNABLE
+    status: 409
+  - code: REDEMPTION_DUPLICATE
+    status: 409
+  - code: REDIS_CONNECTION_INVALID
+    status: 500
+  - code: REDIS_LEASE_CREATE_INVALID
+    status: 500
+  - code: REDIS_LEASE_DUPLICATE_INVALID
+    status: 500
+  - code: REDIS_LEASE_READ_INVALID
+    status: 500
+  - code: REFERRAL_BASE_AMOUNT_INVALID
+    status: 400
+  - code: REFERRAL_BASE_AMOUNT_OVERFLOW
+    status: 500
+  - code: REFERRAL_BENEFIT_AMOUNT_INVALID
+    status: 400
+  - code: REFERRAL_BINDING_DAYS_INVALID
+    status: 400
+  - code: REFERRAL_BINDING_FAILED
+    status: 409
+  - code: REFERRAL_BINDING_ID_CONFLICT
+    status: 409
+  - code: REFERRAL_BINDING_INPUT_INVALID
+    status: 400
+  - code: REFERRAL_BINDING_MODE_INVALID
+    status: 400
+  - code: REFERRAL_CANCELLATION_EVIDENCE_MISMATCH
+    status: 409
+  - code: REFERRAL_COMMISSION_ALREADY_REVERSED
+    status: 409
+  - code: REFERRAL_COMMISSION_AMOUNT_INVALID
+    status: 500
+  - code: REFERRAL_COMMISSION_AMOUNT_OVERFLOW
+    status: 500
+  - code: REFERRAL_COMMISSION_EVIDENCE_MISMATCH
+    status: 409
+  - code: REFERRAL_COMMISSION_MOVEMENT_IMMUTABLE
+    status: 500
+  - code: REFERRAL_COMMISSION_NOT_FOUND
+    status: 404
+  - code: REFERRAL_COMMISSION_NOT_WITHDRAWABLE
+    status: 409
+  - code: REFERRAL_EVENT_CONTEXT_MISSING
+    status: 409
+  - code: REFERRAL_EVENT_UNSUPPORTED
+    status: 400
+  - code: REFERRAL_FINANCIAL_EVENT_BOUNDARY_MISSING
+    status: 500
+  - code: REFERRAL_FOUNDATION_OBJECT_MISSING
+    status: 500
+  - code: REFERRAL_INVITER_INVALID
+    status: 400
+  - code: REFERRAL_LINE_AMOUNT_INVALID
+    status: 500
+  - code: REFERRAL_LINE_INVALID
+    status: 400
+  - code: REFERRAL_MALL_SCOPE_REQUIRED
+    status: 400
+  - code: REFERRAL_MEMBER_APPLICATION_CONFLICT
+    status: 409
+  - code: REFERRAL_MEMBER_CONTEXT_INVALID
+    status: 400
+  - code: REFERRAL_MEMBER_DISQUALIFIED
+    status: 409
+  - code: REFERRAL_MEMBER_LOCK_MISMATCH
+    status: 409
+  - code: REFERRAL_MEMBER_NOT_ACTIVE
+    status: 409
+  - code: REFERRAL_MEMBER_STATE_CONFLICT
+    status: 409
+  - code: REFERRAL_NOT_ENABLED
+    status: 409
+  - code: REFERRAL_ORDER_AMOUNT_INVALID
+    status: 500
+  - code: REFERRAL_ORDER_EVIDENCE_MISMATCH
+    status: 409
+  - code: REFERRAL_ORDER_PLACED_NOT_PROCESSED
+    status: 409
+  - code: REFERRAL_ORDER_REFERENCE_REQUIRED
+    status: 400
+  - code: REFERRAL_PREVIEW_READ_ONLY
+    status: 400
+  - code: REFERRAL_RATE_INVALID
+    status: 400
+  - code: REFERRAL_RATE_TOTAL_INVALID
+    status: 400
+  - code: REFERRAL_RECOVERY_AMOUNT_INVALID
+    status: 500
+  - code: REFERRAL_RECOVERY_AMOUNT_OVERFLOW
+    status: 500
+  - code: REFERRAL_RECOVERY_IDEMPOTENCY_MISMATCH
+    status: 409
+  - code: REFERRAL_RECOVERY_MEMBER_NOT_FOUND
+    status: 404
+  - code: REFERRAL_RECOVERY_MOVEMENT_IMMUTABLE
+    status: 500
+  - code: REFERRAL_RECOVERY_OFFSET_EXCEEDS_OUTSTANDING
+    status: 409
+  - code: REFERRAL_RECOVERY_OFFSET_EXCEEDS_PAYABLE
+    status: 409
+  - code: REFERRAL_RECOVERY_OFFSET_SOURCE_MISMATCH
+    status: 409
+  - code: REFERRAL_RECOVERY_REVERSAL_MISMATCH
+    status: 409
+  - code: REFERRAL_RECOVERY_SETTLEMENT_MISMATCH
+    status: 409
+  - code: REFERRAL_RECOVERY_SOURCE_MISMATCH
+    status: 409
+  - code: REFERRAL_RECRUITMENT_NOT_AVAILABLE
+    status: 409
+  - code: REFERRAL_REFUND_AMOUNT_INVALID
+    status: 400
+  - code: REFERRAL_REFUND_EVIDENCE_MISMATCH
+    status: 409
+  - code: REFERRAL_REFUND_LINE_INVALID
+    status: 400
+  - code: REFERRAL_REFUND_REFERENCE_REQUIRED
+    status: 400
+  - code: REFERRAL_REQUIRED_PRIVILEGE_MISSING
+    status: 500
+  - code: REFERRAL_REVERSAL_AMOUNT_INVALID
+    status: 500
+  - code: REFERRAL_REVERSAL_AMOUNT_OVERFLOW
+    status: 500
+  - code: REFERRAL_REVERSAL_EVIDENCE_MISMATCH
+    status: 409
+  - code: REFERRAL_REVERSAL_EXCEEDS_REMAINING
+    status: 409
+  - code: REFERRAL_REVERSAL_IDEMPOTENCY_MISMATCH
+    status: 409
+  - code: REFERRAL_REVERSAL_JOURNAL_MUST_DIFFER
+    status: 409
+  - code: REFERRAL_REVERSAL_WITHDRAWAL_IN_FLIGHT
+    status: 409
+  - code: REFERRAL_REVIEW_CSRF_MISSING
+    status: 403
+  - code: REFERRAL_REVIEW_FAILED
+    status: 409
+  - code: REFERRAL_REVIEW_MALL_SCOPE_REQUIRED
+    status: 400
+  - code: REFERRAL_REVIEW_NOT_AVAILABLE
+    status: 409
+  - code: REFERRAL_RLS_POLICY_COUNT_MISMATCH
+    status: 500
+  - code: REFERRAL_ROLE_BYPASSES_RLS
+    status: 500
+  - code: REFERRAL_SCOPE_MISMATCH
+    status: 409
+  - code: REFERRAL_SCOPE_REQUIRED
+    status: 400
+  - code: REFERRAL_SELF_BINDING_FORBIDDEN
+    status: 409
+  - code: REFERRAL_SETTLE_DELAY_INVALID
+    status: 400
+  - code: REFERRAL_SETTLE_TRIGGER_INVALID
+    status: 400
+  - code: REFERRAL_SETTLED_REVERSAL_JOURNAL_REQUIRED
+    status: 409
+  - code: REFERRAL_SETTLEMENT_CONFLICT
+    status: 409
+  - code: REFERRAL_SKU_NOT_LISTED
+    status: 404
+  - code: REFERRAL_TABLE_PRIVILEGE_BOUNDARY_OPEN
+    status: 500
+  - code: REFERRAL_TRIGGER_EVIDENCE_MISMATCH
+    status: 409
+  - code: REFERRAL_UNSETTLED_REVERSAL_JOURNAL_FORBIDDEN
+    status: 409
+  - code: REFERRAL_WITHDRAW_AMOUNT_INVALID
+    status: 400
+  - code: REFERRAL_WITHDRAW_BALANCE_INVALID
+    status: 500
+  - code: REFERRAL_WITHDRAW_BELOW_MINIMUM
+    status: 409
+  - code: REFERRAL_WITHDRAW_CLAIM_EVIDENCE_MISMATCH
+    status: 409
+  - code: REFERRAL_WITHDRAW_CREATE_FAILED
+    status: 409
+  - code: REFERRAL_WITHDRAW_CURRENCY_INVALID
+    status: 400
+  - code: REFERRAL_WITHDRAW_INSUFFICIENT
+    status: 409
+  - code: REFERRAL_WITHDRAW_MEMBER_NOT_FOUND
+    status: 404
+  - code: REFERRAL_WITHDRAW_MONTHLY_MAX_EXCEEDED
+    status: 409
+  - code: REFERRAL_WITHDRAW_OUTSTANDING_RECOVERY
+    status: 409
+  - code: REFERRAL_WITHDRAW_POLICY_INVALID
+    status: 500
+  - code: REFERRAL_WITHDRAW_RESERVATION_CONFLICT
+    status: 409
+  - code: REFERRAL_WITHDRAW_REVERSAL_PENDING
+    status: 409
+  - code: REFERRAL_WITHDRAW_STATE_TRANSITION_INVALID
+    status: 409
+  - code: REFERRAL_WITHDRAW_SUBMISSION_CONFLICT
+    status: 409
+  - code: REFERRAL_WITHDRAWAL_CLAIM_AMOUNT_EXCEEDS_AVAILABLE
+    status: 409
+  - code: REFERRAL_WITHDRAWAL_CLAIM_IDENTITY_IMMUTABLE
+    status: 500
+  - code: REFERRAL_WITHDRAWAL_CLAIM_INITIAL_STATE_INVALID
+    status: 400
+  - code: REFERRAL_WITHDRAWAL_SOURCE_CONTRACT_MISSING
+    status: 500
+  - code: REFUND_ALLOCATION_RULE_REQUIRED
+    status: 400
+  - code: REFUND_ALREADY_REQUESTED
+    status: 500
+  - code: REFUND_AMOUNT_EXCEEDED
+    status: 500
+  - code: REFUND_AMOUNT_INVALID
+    status: 400
+  - code: REFUND_CHANNEL_UNSUPPORTED
+    status: 400
+  - code: REFUND_FINANCE_CHANNEL_UNSUPPORTED
+    status: 400
+  - code: REFUND_FINANCE_EVIDENCE_MISMATCH
+    status: 409
+  - code: REFUND_INTERNAL_EVIDENCE_MISMATCH
+    status: 409
+  - code: REFUND_OPERATOR_NOT_AUTHORIZED
+    status: 500
+  - code: REFUND_WEBHOOK_INTEGRITY_MISMATCH
+    status: 409
+  - code: REGISTRATION_BOOTSTRAP_ACTOR_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_AUDIT_CONFLICT
+    status: 409
+  - code: REGISTRATION_BOOTSTRAP_AUDIT_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_BUILD_ENTRY_MISSING
+    status: 500
+  - code: REGISTRATION_BOOTSTRAP_CONFIRMATION_REQUIRED
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_DATABASE_BOUNDARY_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_DATABASE_ENDPOINT_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_DATABASE_NAME_MISMATCH
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_DATABASE_URL_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_DIRECT_UPDATE_PRIVILEGE_FORBIDDEN
+    status: 403
+  - code: REGISTRATION_BOOTSTRAP_EXPIRY_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_EXPORT_COLLISION
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_EXPORT_EXPIRED
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_EXPORT_FIELDS_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_EXPORT_INPUT_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_EXPORT_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_EXPORT_JSON_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_EXPORT_NOT_PREPARED
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_EXPORT_PERMISSIONS_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_EXPORT_PROMOTION_CONFLICT
+    status: 409
+  - code: REGISTRATION_BOOTSTRAP_EXPORT_TIME_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_IDENTITY_KEY_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_IDENTITY_KEY_REF_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_INVITATION_CONFLICT
+    status: 409
+  - code: REGISTRATION_BOOTSTRAP_INVITATION_EXPIRED
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_INVITATION_TIME_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_NORMALIZED_DIGEST_DRIFT
+    status: 500
+  - code: REGISTRATION_BOOTSTRAP_OUTPUT_BOUNDARY_INVALID
+    status: 500
+  - code: REGISTRATION_BOOTSTRAP_OUTPUT_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_OUTPUT_PARENT_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_PRODUCTION_COMMAND_INVALID
+    status: 500
+  - code: REGISTRATION_BOOTSTRAP_REPAIR_NORMALIZED_DIGEST_DRIFT
+    status: 500
+  - code: REGISTRATION_BOOTSTRAP_REPAIR_SCHEMA_MARKER_DRIFT
+    status: 500
+  - code: REGISTRATION_BOOTSTRAP_RUNTIME_COMPILATION_FORBIDDEN
+    status: 403
+  - code: REGISTRATION_BOOTSTRAP_SCHEMA_MARKER_DRIFT
+    status: 500
+  - code: REGISTRATION_BOOTSTRAP_SECRET_STORE_ENDPOINT_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_SENTINEL_INVALID
+    status: 400
+  - code: REGISTRATION_BOOTSTRAP_TEST_ENV_REQUIRED
+    status: 400
+  - code: REGISTRATION_MIGRATION_DATABASE_BOUNDARY_INVALID
+    status: 400
+  - code: REGISTRATION_MIGRATION_DIRECTORY_INVALID
+    status: 500
+  - code: REGISTRATION_MIGRATION_HISTORY_CONTRACT_INVALID
+    status: 400
+  - code: REGISTRATION_MIGRATION_HISTORY_FILESET_DRIFT
+    status: 400
+  - code: REGISTRATION_MIGRATION_LEDGER_INVALID
+    status: 400
+  - code: REGISTRATION_MIGRATION_PRODUCTION_ENV_REQUIRED
+    status: 500
+  - code: REGISTRATION_MIGRATION_SOURCE_SNAPSHOT_REF_INVALID
+    status: 500
+  - code: REGISTRATION_MIGRATION_TARGET_FILESET_INVALID
+    status: 400
+  - code: REGISTRATION_MIGRATION_TARGET_INVALID
+    status: 400
+  - code: REGISTRATION_MIGRATION_UNMANAGED_DATABASE_NOT_EMPTY
+    status: 409
+  - code: REGISTRATION_RDS_INIT_TRANSACTION_OR_SECRET_BOUNDARY_INVALID
+    status: 500
+  - code: REGISTRATION_REPAIR_NORMALIZED_DIGEST_DRIFT
+    status: 500
+  - code: REGISTRATION_REPAIR_SCHEMA_MARKER_DRIFT
+    status: 500
+  - code: REGISTRATION_REQUIRED
+    status: 400
+  - code: RELEASE_APPROVAL_INVALID
+    status: 400
+  - code: RELEASE_BUNDLE_FILE_MISSING
+    status: 400
+  - code: RELEASE_BUNDLE_ROOT_INVALID
+    status: 400
+  - code: RELEASE_CANDIDATE_IDENTITY_MISMATCH
+    status: 409
+  - code: RELEASE_CLIENT_ARTIFACT_MISMATCH
+    status: 409
+  - code: RELEASE_CLIENT_INVALID
+    status: 400
+  - code: RELEASE_CLIENT_SET_INVALID
+    status: 400
+  - code: RELEASE_COMMERCE_ARTIFACT_MISMATCH
+    status: 409
+  - code: RELEASE_COMMIT_INVALID
+    status: 400
+  - code: RELEASE_EVIDENCE_HASH_MISMATCH
+    status: 409
+  - code: RELEASE_ID_INVALID
+    status: 400
+  - code: RELEASE_MANIFEST_REQUIRED
+    status: 400
+  - code: RELEASE_POINTER_MISMATCH
+    status: 409
+  - code: RELEASE_PROMOTION_LINK_MISMATCH
+    status: 409
+  - code: RELEASE_ROLLBACK_EVIDENCE_INVALID
+    status: 400
+  - code: RELEASE_RUNTIME_IDENTITY_INVALID
+    status: 400
+  - code: RELEASE_SBOM_MISMATCH
+    status: 409
+  - code: RELEASE_SCHEMA_HEAD_INVALID
+    status: 400
+  - code: RELEASE_SCHEMA_INVALID
+    status: 400
+  - code: RELEASE_SNAPSHOT_EVIDENCE_INVALID
+    status: 400
+  - code: RELEASE_SPECIAL_FILE_FORBIDDEN
+    status: 403
+  - code: RELEASE_STAGE_EVIDENCE_INVALID
+    status: 400
+  - code: RELEASE_STATIC_BUCKET_INVALID
+    status: 400
+  - code: RELEASE_SUPPLY_CHAIN_EVIDENCE_INVALID
+    status: 400
+  - code: REMOVED_MEMBERSHIP_TABLE_REFERENCE_REMAINS
+    status: 500
+  - code: REPAIR_MIGRATION_SEQUENCE_DRIFT
+    status: 500
+  - code: REPORT_AUTHORIZATION_SNAPSHOT_REQUIRED
+    status: 400
+  - code: REPORT_COCKPIT_FAILED
+    status: 400
+  - code: REPORT_EVENT_MAPPING_MISSING
+    status: 400
+  - code: REPORT_EVENT_VERSION_UNSUPPORTED
+    status: 400
+  - code: REPORT_EXPORT_ATTEMPTS_INVALID
+    status: 400
+  - code: REPORT_EXPORT_OBJECT_INVALID
+    status: 400
+  - code: REPORT_EXPORT_SCAN_OR_INTEGRITY_FAILED
+    status: 409
+  - code: REPORT_EXPORT_STATE_CONFLICT
+    status: 409
+  - code: REPORT_EXPORT_TYPE_UNSUPPORTED
+    status: 400
+  - code: REPORT_FILTER_INVALID
+    status: 400
+  - code: REPORT_FILTER_TOO_LARGE
+    status: 413
+  - code: REPORT_INBOX_LEASE_LOST
+    status: 503
+  - code: REPORT_INTEGER_INVALID
+    status: 400
+  - code: REPORT_METRIC_INVALID
+    status: 400
+  - code: REPORT_ORDER_PROJECTION_MISSING
+    status: 400
+  - code: REPORT_PERIOD_INVALID
+    status: 400
+  - code: REPORT_PROJECTION_OFFSET_FAILED
+    status: 500
+  - code: REPORTING_QUERY_INDEX_MISSING
+    status: 400
+  - code: REQUEST_ABORTED
+    status: 408
+  - code: REQUEST_BODY_TOO_LARGE
+    status: 413
+  - code: REQUEST_HOST_MISSING
+    status: 400
+  - code: REQUEST_JSON_INVALID
+    status: 400
+  - code: RESOURCE_LOADING_ELEMENT_REQUIRED
+    status: 400
+  - code: RESOURCE_NOT_FOUND
+    status: 404
+  - code: RESOURCE_RESULT_ID_MISSING
+    status: 400
+  - code: RESOURCE_SCOPE_NOT_FOUND
+    status: 404
+  - code: RESOURCE_STATE_ELEMENT_REQUIRED
+    status: 400
+  - code: RETIRED_DEPLOYMENT_REFERENCE
+    status: 500
+  - code: RETRY_ATTEMPTS_INVALID
+    status: 400
+  - code: RETRY_DELAY_INVALID
+    status: 400
+  - code: RETRY_EXHAUSTED
+    status: 503
+  - code: RETRY_POLICY_INVALID
+    status: 400
+  - code: RETURN_INSPECTION_CONFLICT
+    status: 409
+  - code: RETURN_RESTOCK_NOT_RUNNABLE
+    status: 409
+  - code: RISK_ACTIVE_VERSION_STATE_MISMATCH
+    status: 409
+  - code: RISK_CASE_ACTION_INVALID
+    status: 400
+  - code: RISK_CASE_EVIDENCE_INVALID
+    status: 400
+  - code: RISK_CASE_INVALID
+    status: 400
+  - code: RISK_CASE_REVIEWER_SEPARATION_REQUIRED
+    status: 403
+  - code: RISK_CASE_TRANSITION_INVALID
+    status: 409
+  - code: RISK_POLICY_ACTION_INVALID
+    status: 400
+  - code: RISK_POLICY_FIELD_UNKNOWN
+    status: 404
+  - code: RISK_POLICY_IDENTITY_INVALID
+    status: 400
+  - code: RISK_POLICY_LIST_INVALID
+    status: 400
+  - code: RISK_POLICY_NUMBER_INVALID
+    status: 400
+  - code: RISK_POLICY_SCORE_SIGNAL_INVALID
+    status: 400
+  - code: RISK_POLICY_SCORES_INVALID
+    status: 400
+  - code: RISK_POLICY_VELOCITY_OUTCOME_INVALID
+    status: 400
+  - code: RISK_REPLAY_PREVIEW_INVALID
+    status: 400
+  - code: RISK_ROLLOUT_INVALID
+    status: 400
+  - code: RISK_SIGNAL_INVALID
+    status: 400
+  - code: RLS_SCOPE_READ_ISOLATION_INVALID
+    status: 400
+  - code: RLS_SCOPE_WRITE_ISOLATION_INVALID
+    status: 400
+  - code: ROLE_CODE_CONFLICT
+    status: 409
+  - code: ROLE_GRANT_EXCEEDS_ACTOR
+    status: 500
+  - code: ROLE_NOT_FOUND
+    status: 404
+  - code: ROUTE_DUPLICATE
+    status: 500
+  - code: ROUTE_OPERATIONS_MISSING
+    status: 500
+  - code: ROUTE_REGISTRY_FROZEN
+    status: 500
+  - code: ROUTE_REGISTRY_NOT_FROZEN
+    status: 500
+  - code: RUNTIME_CONTRACT_CHECKSUM_MISMATCH
+    status: 409
+  - code: SANDBOX_CATALOG_CONFIRMATION_REQUIRED
+    status: 400
+  - code: SANDBOX_CATALOG_DATABASE_BOUNDARY_INVALID
+    status: 400
+  - code: SANDBOX_CATALOG_DATABASE_ENDPOINT_INVALID
+    status: 400
+  - code: SANDBOX_CATALOG_DATABASE_NAME_MISMATCH
+    status: 400
+  - code: SANDBOX_CATALOG_DATABASE_URL_INVALID
+    status: 400
+  - code: SANDBOX_CATALOG_SENTINEL_INVALID
+    status: 400
+  - code: SANDBOX_CATALOG_TEST_ENV_REQUIRED
+    status: 400
+  - code: SANDBOX_QUALIFICATION_CONFIRMATION_REQUIRED
+    status: 400
+  - code: SANDBOX_QUALIFICATION_DATABASE_BOUNDARY_INVALID
+    status: 400
+  - code: SANDBOX_QUALIFICATION_DATABASE_ENDPOINT_INVALID
+    status: 400
+  - code: SANDBOX_QUALIFICATION_DATABASE_NAME_MISMATCH
+    status: 400
+  - code: SANDBOX_QUALIFICATION_DATABASE_URL_INVALID
+    status: 400
+  - code: SANDBOX_QUALIFICATION_MEMBERSHIP_INVALID
+    status: 400
+  - code: SANDBOX_QUALIFICATION_RESULT_INVALID
+    status: 400
+  - code: SANDBOX_QUALIFICATION_SENTINEL_INVALID
+    status: 400
+  - code: SANDBOX_QUALIFICATION_TEST_ENV_REQUIRED
+    status: 400
+  - code: SANDBOX_WELFARE_AMOUNT_INVALID
+    status: 400
+  - code: SANDBOX_WELFARE_CURRENCY_INVALID
+    status: 400
+  - code: SANDBOX_WELFARE_DATABASE_BOUNDARY_INVALID
+    status: 400
+  - code: SANDBOX_WELFARE_DATABASE_ENDPOINT_INVALID
+    status: 400
+  - code: SANDBOX_WELFARE_DATABASE_NAME_MISMATCH
+    status: 400
+  - code: SANDBOX_WELFARE_DATABASE_URL_INVALID
+    status: 400
+  - code: SANDBOX_WELFARE_MEMBERSHIP_INVALID
+    status: 400
+  - code: SANDBOX_WELFARE_OWNER_CONFIRMATION_REQUIRED
+    status: 400
+  - code: SANDBOX_WELFARE_RESULT_INVALID
+    status: 400
+  - code: SANDBOX_WELFARE_SENTINEL_INVALID
+    status: 400
+  - code: SANDBOX_WELFARE_TEST_ENV_REQUIRED
+    status: 400
+  - code: SCOPE_DENIED
+    status: 403
+  - code: SCOPE_DENY_UNSUPPORTED
+    status: 400
+  - code: SCOPE_GRANT_EXCEEDS_ACTOR
+    status: 500
+  - code: SCOPE_MISMATCH
+    status: 409
+  - code: SCOPE_NOT_ALLOWED_FOR_OPERATION
+    status: 403
+  - code: SDK_ACTION_PROOF_REQUIRED
+    status: 400
+  - code: SDK_ACTION_REQUEST_HASH_MISMATCH
+    status: 409
+  - code: SDK_ACTION_REQUEST_INVALID
+    status: 400
+  - code: SDK_BASE_URL_INVALID
+    status: 500
+  - code: SDK_CONTRACT_VERSION_MISMATCH
+    status: 409
+  - code: SDK_EXPECTED_VERSION_REQUIRED
+    status: 400
+  - code: SDK_IDEMPOTENCY_KEY_REQUIRED
+    status: 400
+  - code: SDK_OPERATION_FROZEN
+    status: 409
+  - code: SDK_PATH_VALUE_MISSING
+    status: 500
+  - code: SDK_SECURE_HASH_SOURCE_UNAVAILABLE
+    status: 503
+  - code: SDK_SECURE_ID_SOURCE_UNAVAILABLE
+    status: 503
+  - code: SECRET_READ_FAILED
+    status: 500
+  - code: SECRET_REFERENCE_INVALID
+    status: 500
+  - code: SECRET_STORE_ENDPOINT_INVALID
+    status: 500
+  - code: SECRET_VALUE_INVALID
+    status: 500
+  - code: SECURITY_DEFINER_SEARCH_PATH_UNSET
+    status: 500
+  - code: SELF_ACCESS_MUTATION_FORBIDDEN
+    status: 403
+  - code: SELF_ROLE_MUTATION_FORBIDDEN
+    status: 403
+  - code: SEMAPHORE_CAPACITY_INVALID
+    status: 400
+  - code: SEMAPHORE_QUEUE_FULL
+    status: 429
+  - code: SEMAPHORE_QUEUE_INVALID
+    status: 400
+  - code: SESSION_SIGNING_KEY_NOT_CONFIGURED
+    status: 503
+  - code: SETTLEMENT_FROZEN_BASIS_MISMATCH
+    status: 409
+  - code: SETTLEMENT_LINE_TOTAL_MISMATCH
+    status: 409
+  - code: SETTLEMENT_NOT_RUNNABLE
+    status: 409
+  - code: SHOP_SMOKE_BASE_URL_INVALID
+    status: 400
+  - code: SHOP_SMOKE_RELEASE_INVALID
+    status: 400
+  - code: SIMULATION_TARGET_NOT_FOUND
+    status: 404
+  - code: SIMULATION_VOUCHER_REQUIRED
+    status: 400
+  - code: SKU_NOT_AVAILABLE
+    status: 500
+  - code: SKU_NOT_ELIGIBLE
+    status: 500
+  - code: SMOKE_PROBE_FAILED
+    status: 500
+  - code: SMOKE_PROBE_INVALID
+    status: 400
+  - code: SOURCE_MIGRATION_LEDGER_MISSING
+    status: 400
+  - code: SOURCE_OBJECT_MANIFEST_INVALID
+    status: 400
+  - code: SPECIFICATION_EMPTY
+    status: 400
+  - code: STAGE_AND_CANDIDATE_REQUIRED
+    status: 400
+  - code: STAGE_CANDIDATE_MISMATCH
+    status: 409
+  - code: STAGE_CHECK_INVALID
+    status: 400
+  - code: STAGE_COMMIT_MISMATCH
+    status: 409
+  - code: STAGE_EVIDENCE_STALE
+    status: 409
+  - code: STAGE_PROVIDER_INVALID
+    status: 400
+  - code: STAGE_PROVIDER_SET_INVALID
+    status: 400
+  - code: STAGE_REQUIREMENT_INVALID
+    status: 400
+  - code: STAGE_REQUIREMENT_SET_INVALID
+    status: 400
+  - code: STAGE_SCHEMA_INVALID
+    status: 400
+  - code: STAGE_TIME_INVALID
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_ACTOR_INVALID
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_CONFIRMATION_REQUIRED
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_DATABASE_BOUNDARY_INVALID
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_DATABASE_ENDPOINT_INVALID
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_DATABASE_NAME_MISMATCH
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_DATABASE_URL_INVALID
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_IDENTITY_KEY_INVALID
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_RECEIPT_INVALID
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_RESULT_INVALID
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_SECRET_REFERENCES_MUST_DIFFER
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_SECRET_STORE_ENDPOINT_INVALID
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_SECRET_VALUE_INVALID
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_SENTINEL_INVALID
+    status: 400
+  - code: STAGING_OWNER_BOOTSTRAP_STAGING_ENV_REQUIRED
+    status: 400
+  - code: STALE_SCOPE_RESPONSE
+    status: 409
+  - code: STATE_INVALID
+    status: 400
+  - code: STATEMENT_CURRENCY_UNSUPPORTED
+    status: 400
+  - code: STATEMENT_DATE_INVALID
+    status: 400
+  - code: STATEMENT_HASH_INVALID
+    status: 400
+  - code: STATEMENT_HEADER_INVALID
+    status: 400
+  - code: STATEMENT_INTEGRITY_FAILED
+    status: 409
+  - code: STATEMENT_OCCURRED_AT_INVALID
+    status: 400
+  - code: STATEMENT_OCCURRED_AT_OUTSIDE_PERIOD
+    status: 400
+  - code: STATEMENT_REFERENCE_DUPLICATE
+    status: 409
+  - code: STATEMENT_REFERENCE_INVALID
+    status: 400
+  - code: STATEMENT_TAX_INVALID
+    status: 400
+  - code: STATEMENT_TOTAL_OVERFLOW
+    status: 500
+  - code: STATEMENT_TYPE_INVALID
+    status: 400
+  - code: STEP_UP_CHALLENGE_EXPIRED
+    status: 500
+  - code: STEP_UP_CHALLENGE_INVALID
+    status: 400
+  - code: STEP_UP_DESTINATION_FORBIDDEN
+    status: 400
+  - code: STEP_UP_DESTINATION_MISSING
+    status: 409
+  - code: STEP_UP_FACTOR_NOT_CONFIGURED
+    status: 500
+  - code: STEP_UP_IDENTITY_INVALID
+    status: 400
+  - code: STEP_UP_SESSION_INVALID
+    status: 400
+  - code: STEP_UP_SESSION_RECEIPT_INVALID
+    status: 400
+  - code: STEPUP_REQUIRED
+    status: 403
+  - code: STOCK_EXHAUSTED
+    status: 409
+  - code: STORE_ROUTE_FORBIDDEN
+    status: 403
+  - code: STORE_SCOPE_MISSING
+    status: 400
+  - code: STORE_SESSION_MISSING
+    status: 401
+  - code: STOREFRONT_CONFIG_INVALID
+    status: 500
+  - code: STOREFRONT_MALL_ID_INVALID
+    status: 400
+  - code: STOREFRONT_MALL_SCOPE_MISSING
+    status: 400
+  - code: STOREFRONT_MEMBERSHIP_REQUIRED
+    status: 400
+  - code: STOREFRONT_OFFER_CAPABILITY_MISSING
+    status: 400
+  - code: STOREFRONT_ROOT_MISSING
+    status: 500
+  - code: STOREFRONT_ROUTE_MODULE_INVALID
+    status: 500
+  - code: STOREFRONT_RUNTIME_MISSING
+    status: 400
+  - code: STOREFRONT_SCOPE_MISSING
+    status: 400
+  - code: STOREFRONT_SCOPE_REQUIRED
+    status: 400
+  - code: STOREFRONT_SESSION_MISSING
+    status: 401
+  - code: STRING_ARRAY_REQUIRED
+    status: 400
+  - code: SUPABASE_NOT_CONFIGURED
+    status: 503
+  - code: SUPPLIER_EXPORT_ID_INVALID
+    status: 400
+  - code: SUPPLIER_ROUTE_FORBIDDEN
+    status: 403
+  - code: SUPPLIER_SCOPE_MISSING
+    status: 400
+  - code: SUPPLIER_SESSION_MISSING
+    status: 401
+  - code: SUPPLIER_STOCK_RECONCILIATION_REQUIRED
+    status: 400
+  - code: SUPPLIER_STOCK_SNAPSHOT_INVALID
+    status: 400
+  - code: SUPPORT_AGENT_CAPACITY_EXCEEDED
+    status: 429
+  - code: SUPPORT_APPEND_ONLY
+    status: 500
+  - code: SUPPORT_ASSIGNMENT_INVALID
+    status: 400
+  - code: SUPPORT_ASSIGNMENT_RULE_INVALID
+    status: 400
+  - code: SUPPORT_ATTACHMENT_HASH_INVALID
+    status: 400
+  - code: SUPPORT_ATTACHMENT_TOO_LARGE
+    status: 413
+  - code: SUPPORT_ATTACHMENT_TYPE_INVALID
+    status: 400
+  - code: SUPPORT_BENEFIT_REFERENCE_INVALID
+    status: 400
+  - code: SUPPORT_CASE_CLOSED
+    status: 500
+  - code: SUPPORT_CASE_CONTEXT_MISSING
+    status: 500
+  - code: SUPPORT_CONVERSATION_INVALID
+    status: 400
+  - code: SUPPORT_FORM_INVALID
+    status: 400
+  - code: SUPPORT_KEYSET_INDEX_MISSING
+    status: 400
+  - code: SUPPORT_MESSAGE_APPEND_FAILED
+    status: 500
+  - code: SUPPORT_MESSAGE_CSRF_MISSING
+    status: 400
+  - code: SUPPORT_MESSAGE_EMPTY
+    status: 400
+  - code: SUPPORT_MESSAGE_INVALID
+    status: 400
+  - code: SUPPORT_MESSAGE_NOT_AVAILABLE
+    status: 500
+  - code: SUPPORT_MESSAGE_TOO_LONG
+    status: 400
+  - code: SUPPORT_ORDER_SCOPE_INVALID
+    status: 400
+  - code: SUPPORT_PRIORITY_INVALID
+    status: 400
+  - code: SUPPORT_REASSIGNMENT_BATCH_EXCEEDED
+    status: 413
+  - code: SUPPORT_REFERENCE_TYPE_INVALID
+    status: 400
+  - code: SUPPORT_RESPONSE_INVALID
+    status: 502
+  - code: SUPPORT_SLA_INVALID
+    status: 400
+  - code: SUPPORT_SLA_NOT_CONFIGURED
+    status: 500
+  - code: SUPPORT_SLA_PHASE_INVALID
+    status: 400
+  - code: SUPPORT_SLA_VERSION_CONFLICT
+    status: 409
+  - code: SUPPORT_STATE_INVALID
+    status: 409
+  - code: SUPPORT_TICKET_INVALID
+    status: 400
+  - code: SUPPORT_TICKET_NOT_WRITABLE
+    status: 409
+  - code: SUPPORT_TICKET_TRANSITION_INVALID
+    status: 409
+  - code: SUPPORT_VIEW_UNKNOWN
+    status: 404
+  - code: SYNC_KIND_INVALID
+    status: 400
+  - code: SYSTEM_ROLE_READ_ONLY
+    status: 500
+  - code: TARGET_CATALOG_INVALID
+    status: 400
+  - code: TARGET_MEMBERSHIP_OUTSIDE_ACTOR_SCOPE
+    status: 500
+  - code: TARGET_SCHEMA_SET_MISMATCH
+    status: 409
+  - code: TARGET_SCHEMA_VERSION_MISSING
+    status: 400
+  - code: TARGET_TABLE_RLS_DISABLED
+    status: 500
+  - code: TELEMETRY_BUFFER_CONFIG_INVALID
+    status: 500
+  - code: TELEMETRY_ENDPOINT_INVALID
+    status: 500
+  - code: TENANT_ALREADY_ATTACHED_TO_DISTRIBUTOR
+    status: 500
+  - code: TERMS_ACCEPTANCE_REQUIRED
+    status: 400
+  - code: TEST_BINDING_DUPLICATE
+    status: 500
+  - code: TEST_BINDING_MISSING
+    status: 500
+  - code: TEST_CLOCK_ADVANCE_INVALID
+    status: 500
+  - code: TEST_IDENTITY_REMAINS
+    status: 500
+  - code: TEST_PRODUCT_NOT_ORDERABLE
+    status: 500
+  - code: TEST_RSA_KEYPAIR_REQUIRED
+    status: 500
+  - code: TMALLMARKET_MANIFEST_SIGNATURE_MISSING
+    status: 400
+  - code: TRANSACTION_RETRY_EXHAUSTED
+    status: 503
+  - code: UNSAFE_INVENTORY_CUTOVER_PARTIAL_COMMIT
+    status: 500
+  - code: UNSAFE_INVENTORY_CUTOVER_UNEXPECTEDLY_SUCCEEDED
+    status: 500
+  - code: UNUSED
+    status: 500
+  - code: UNVERIFIED_ARTIFACT_MARKED_RELEASE_ELIGIBLE
+    status: 500
+  - code: VALIDATION_FAILED
+    status: 400
+  - code: VENDOR_AUTH_INVALID
+    status: 400
+  - code: VENDOR_BASE_URL_HTTPS_REQUIRED
+    status: 400
+  - code: VENDOR_CIRCUIT_POLICY_INVALID
+    status: 400
+  - code: VENDOR_CONCURRENCY_INVALID
+    status: 400
+  - code: VENDOR_CONNECTION_ID_MISSING
+    status: 400
+  - code: VENDOR_DEADLINE_EXCEEDED
+    status: 504
+  - code: VENDOR_ENDPOINT_INVALID
+    status: 400
+  - code: VENDOR_HEALTH_OPERATION_MISSING
+    status: 400
+  - code: VENDOR_HMAC_SECRET_INVALID
+    status: 400
+  - code: VENDOR_RATE_POLICY_INVALID
+    status: 400
+  - code: VENDOR_RSA_SECRET_INVALID
+    status: 400
+  - code: VENDOR_SECRET_MISSING
+    status: 400
+  - code: VERIFICATION_DEVICE_DENIED
+    status: 403
+  - code: VERIFICATION_MEMBER_INACTIVE
+    status: 409
+  - code: VERIFICATION_NONCE_REPLAYED
+    status: 409
+  - code: VERIFICATION_PURPOSE_UNSUPPORTED
+    status: 400
+  - code: VERSION_CONFLICT
+    status: 409
+  - code: VERSION_CONFLICT_OR_CONNECTION_ACTIVE
+    status: 409
+  - code: VERSION_INVALID
+    status: 400
+  - code: VOUCHER_ALLOCATION_MISSING
+    status: 400
+  - code: VOUCHER_API_RESPONSE_INVALID
+    status: 502
+  - code: VOUCHER_APPROVAL_LINK_MISSING
+    status: 400
+  - code: VOUCHER_APPROVED_RESERVE_REQUIRED
+    status: 400
+  - code: VOUCHER_BALANCE_INSUFFICIENT
+    status: 409
+  - code: VOUCHER_BATCH_ACTION_INVALID
+    status: 400
+  - code: VOUCHER_BATCH_TOO_LARGE
+    status: 413
+  - code: VOUCHER_BINDING_CONFLICT
+    status: 409
+  - code: VOUCHER_CARD_DUPLICATE
+    status: 409
+  - code: VOUCHER_CARD_LIBRARY_ALLOCATION_INSUFFICIENT
+    status: 409
+  - code: VOUCHER_CARD_LIBRARY_INSUFFICIENT
+    status: 409
+  - code: VOUCHER_CARD_LIBRARY_MODE_INVALID
+    status: 400
+  - code: VOUCHER_CARD_LIBRARY_NOT_READY
+    status: 409
+  - code: VOUCHER_CARD_POOL_NOT_AVAILABLE
+    status: 500
+  - code: VOUCHER_CLIENT_INPUT_INVALID
+    status: 400
+  - code: VOUCHER_DECISION_CONFLICT_OR_SEPARATION
+    status: 409
+  - code: VOUCHER_DISABLED
+    status: 409
+  - code: VOUCHER_EXPIRED
+    status: 409
+  - code: VOUCHER_EXPIRY_INVALID
+    status: 400
+  - code: VOUCHER_EXTENSION_NOT_LATER
+    status: 409
+  - code: VOUCHER_EXTENSION_STATE_INVALID
+    status: 409
+  - code: VOUCHER_FINANCE_DEPENDENCY_REQUIRED
+    status: 400
+  - code: VOUCHER_FINGERPRINT_DUPLICATE
+    status: 409
+  - code: VOUCHER_HOLD_MANAGE_OPERATION_REQUIRED
+    status: 501
+  - code: VOUCHER_HOLD_MISSING
+    status: 400
+  - code: VOUCHER_HOLD_READ_OPERATION_REQUIRED
+    status: 501
+  - code: VOUCHER_IMPORT_PROGRESS_INVALID
+    status: 400
+  - code: VOUCHER_IMPORT_STAGE_INCOMPLETE
+    status: 409
+  - code: VOUCHER_INSUFFICIENT_BALANCE
+    status: 500
+  - code: VOUCHER_ISSUE_ACCOUNTING_MISSING
+    status: 400
+  - code: VOUCHER_ISSUE_BATCH_COMPLETE
+    status: 409
+  - code: VOUCHER_ISSUE_BATCH_NOT_RETRYABLE
+    status: 409
+  - code: VOUCHER_ISSUE_BATCH_NOT_RUNNABLE
+    status: 409
+  - code: VOUCHER_ISSUE_COUNT_CONFLICT
+    status: 409
+  - code: VOUCHER_ISSUE_JOB_ACTIVE
+    status: 409
+  - code: VOUCHER_MEMBER_SCOPE_INVALID
+    status: 400
+  - code: VOUCHER_MERCHANT_REFERENCE_DUPLICATE
+    status: 409
+  - code: VOUCHER_NOT_ACTIVATABLE
+    status: 500
+  - code: VOUCHER_NOT_DISABLEABLE
+    status: 500
+  - code: VOUCHER_NOT_EXTENDABLE
+    status: 500
+  - code: VOUCHER_NOT_FOUND
+    status: 404
+  - code: VOUCHER_NOT_REDEEMABLE
+    status: 409
+  - code: VOUCHER_NOT_USABLE
+    status: 409
+  - code: VOUCHER_NOT_VOIDABLE
+    status: 500
+  - code: VOUCHER_OPERATOR_NOT_AUTHORIZED
+    status: 500
+  - code: VOUCHER_PROGRAM_INACTIVE
+    status: 409
+  - code: VOUCHER_PROGRAM_NOT_AVAILABLE
+    status: 500
+  - code: VOUCHER_PROGRAM_STATUS_INVALID
+    status: 400
+  - code: VOUCHER_RECONCILIATION_REFERENCE_DUPLICATE
+    status: 409
+  - code: VOUCHER_REDEMPTION_ALREADY_REVERSED
+    status: 500
+  - code: VOUCHER_REDEMPTION_CONFLICT
+    status: 409
+  - code: VOUCHER_REDEMPTION_CREATE_OPERATION_REQUIRED
+    status: 501
+  - code: VOUCHER_REDEMPTION_DUPLICATE
+    status: 409
+  - code: VOUCHER_REDEMPTION_NOT_FOUND
+    status: 404
+  - code: VOUCHER_REDEMPTION_NOT_REVERSIBLE
+    status: 500
+  - code: VOUCHER_REDEMPTION_REVERSAL_CONFLICT
+    status: 409
+  - code: VOUCHER_REFERENCE_REQUIRED
+    status: 400
+  - code: VOUCHER_REFUND_EXCEEDS_REDEMPTION
+    status: 409
+  - code: VOUCHER_REFUND_REDEMPTION_MISSING
+    status: 400
+  - code: VOUCHER_REFUND_REFERENCE_MISSING
+    status: 400
+  - code: VOUCHER_RESERVE_ALREADY_DECIDED
+    status: 500
+  - code: VOUCHER_RESERVE_NOT_APPROVED
+    status: 500
+  - code: VOUCHER_RESERVE_NOT_FOUND
+    status: 404
+  - code: VOUCHER_RESERVE_NOT_PENDING
+    status: 500
+  - code: VOUCHER_RESERVE_VALUE_MISMATCH
+    status: 409
+  - code: VOUCHER_REVERSAL_AMOUNT_DIFFERENCE
+    status: 500
+  - code: VOUCHER_REVERSAL_BALANCE_CONFLICT
+    status: 409
+  - code: VOUCHER_SECURE_STAGE_INCOMPLETE
+    status: 500
+  - code: VOUCHER_SELECTION_DUPLICATE
+    status: 409
+  - code: VOUCHER_STAGE_REMAINS
+    status: 500
+  - code: VOUCHER_STATE_CONFLICT
+    status: 409
+  - code: VOUCHER_STATE_INVALID
+    status: 409
+  - code: VOUCHER_STATUS_BATCH_NOT_RUNNABLE
+    status: 409
+  - code: VOUCHER_TENDER_AMOUNT_INVALID
+    status: 400
+  - code: VOUCHER_VERSION_CONFLICT
+    status: 409
+  - code: VOUCHER_VOID
+    status: 409
+  - code: VOUCHER_VOID_HOLD_NOT_FOUND
+    status: 404
+  - code: VOUCHER_VOID_HOLD_NOT_OPEN
+    status: 500
+  - code: WEB_BUSINESS_API_BIND_HOST_INVALID
+    status: 500
+  - code: WEB_BUSINESS_API_ORIGINS_INVALID
+    status: 500
+  - code: WEB_BUSINESS_API_PORT_INVALID
+    status: 500
+  - code: WEB_BUSINESS_API_PROFILE_INVALID
+    status: 500
+  - code: WEB_BUSINESS_BASELINE_SCHEMA_MARKER_MISSING
+    status: 500
+  - code: WEB_BUSINESS_CADDY_MATCHER_MISSING
+    status: 500
+  - code: WEB_BUSINESS_DELIVERY_ROUTE_INVALID
+    status: 500
+  - code: WEB_BUSINESS_DELIVERY_RUNTIME_INVALID
+    status: 500
+  - code: WEB_BUSINESS_LEDGER_SCHEMA_TARGET_INVALID
+    status: 500
+  - code: WEB_BUSINESS_ORIGIN_ALLOWLIST_INVALID
+    status: 500
+  - code: WEB_BUSINESS_PRIVATE_DEPENDENCY_CONFIGURATION_INVALID
+    status: 500
+  - code: WEB_BUSINESS_SANDBOX_SCHEMA_TARGET_INVALID
+    status: 500
+  - code: WEB_BUSINESS_SCHEMA_MARKER_DRIFT
+    status: 500
+  - code: WEB_BUSINESS_SYSTEMD_FAIL_OPEN
+    status: 500
+  - code: WECHAT_APP_ID_INVALID
+    status: 400
+  - code: WECHAT_APPLICATION_CONFIG_INVALID
+    status: 400
+  - code: WECHAT_AUTHORIZATION_SCENE_INVALID
+    status: 400
+  - code: WECHAT_AUTHORIZATION_STATE_MISSING
+    status: 400
+  - code: WECHAT_AUTHORIZATION_URL_INVALID
+    status: 400
+  - code: WECHAT_BIND_ROLLBACK
+    status: 500
+  - code: WECHAT_BINDING_TOKEN_INVALID
+    status: 400
+  - code: WECHAT_CODE_EXCHANGE_FAILED
+    status: 502
+  - code: WECHAT_CODE_INVALID
+    status: 400
+  - code: WECHAT_CODE_REJECTED
+    status: 401
+  - code: WECHAT_DELIVERY_CONFIGURATION_INVALID
+    status: 500
+  - code: WECHAT_DELIVERY_FAILED
+    status: 503
+  - code: WECHAT_DELIVERY_REJECTED
+    status: 502
+  - code: WECHAT_DELIVERY_REQUEST_INVALID
+    status: 400
+  - code: WECHAT_IDENTITY_ALREADY_BOUND
+    status: 409
+  - code: WECHAT_IDENTITY_BIND_CONFLICT
+    status: 409
+  - code: WECHAT_IDENTITY_CONFIGURATION_INVALID
+    status: 500
+  - code: WECHAT_IDENTITY_NOT_BOUND
+    status: 401
+  - code: WECHAT_IDENTITY_REQUIRED
+    status: 400
+  - code: WECHAT_IDENTITY_RESPONSE_INVALID
+    status: 400
+  - code: WECHAT_IDENTITY_REVOKED
+    status: 401
+  - code: WECHAT_IDENTITY_SECURE_STAGE_INCOMPLETE
+    status: 500
+  - code: WECHAT_IDENTITY_STAGE_REMAINS
+    status: 500
+  - code: WECHAT_LOGIN_CODE_MISSING
+    status: 401
+  - code: WECHAT_MEMBERSHIP_INACTIVE
+    status: 409
+  - code: WECHAT_OAUTH_STATE_INVALID
+    status: 409
+  - code: WECHAT_OUT_TRADE_NO_INVALID
+    status: 400
+  - code: WECHAT_PAY_API_V3_KEY_INVALID
+    status: 400
+  - code: WECHAT_PAY_BASE64_INVALID
+    status: 400
+  - code: WECHAT_PAY_CLOCK_INVALID
+    status: 400
+  - code: WECHAT_PAY_KEY_INVALID
+    status: 400
+  - code: WECHAT_PAY_NONCE_INVALID
+    status: 400
+  - code: WECHAT_PAY_NOTIFICATION_BODY_MISSING
+    status: 400
+  - code: WECHAT_PAY_PREPAY_ID_INVALID
+    status: 400
+  - code: WECHAT_PAYMENT_ATTEMPT_CONFLICT
+    status: 409
+  - code: WECHAT_PAYMENT_ATTEMPT_NOT_FOUND
+    status: 404
+  - code: WECHAT_PAYMENT_LINKAGE_INVALID
+    status: 400
+  - code: WECHAT_PAYMENT_OBSERVATION_INVALID
+    status: 400
+  - code: WECHAT_PAYMENT_OBSERVATION_REPLAY_MISMATCH
+    status: 409
+  - code: WECHAT_PREPAY_INPUT_INVALID
+    status: 400
+  - code: WECHAT_PREPAY_INVALID
+    status: 400
+  - code: WECHAT_PREPAY_RESULT_INVALID
+    status: 400
+  - code: WECHAT_REFUND_ATTEMPT_IDENTITY_IMMUTABLE
+    status: 500
+  - code: WECHAT_REFUND_CLOSED_STATE_MISMATCH
+    status: 409
+  - code: WECHAT_REFUND_COMMAND_NOT_FOUND
+    status: 404
+  - code: WECHAT_REFUND_EVENT_EVIDENCE_MISMATCH
+    status: 409
+  - code: WECHAT_REFUND_EVENT_IDENTITY_IMMUTABLE
+    status: 500
+  - code: WECHAT_REFUND_EVENT_INBOX_MISMATCH
+    status: 409
+  - code: WECHAT_REFUND_EVENT_NOT_FOUND
+    status: 404
+  - code: WECHAT_REFUND_EVENT_REPLAY_INPUT_INVALID
+    status: 400
+  - code: WECHAT_REFUND_EVENT_REPLAY_NOT_AUTHORIZED
+    status: 500
+  - code: WECHAT_REFUND_EVENT_REPLAY_STATE_INVALID
+    status: 409
+  - code: WECHAT_REFUND_EVENT_STATE_INVALID
+    status: 409
+  - code: WECHAT_REFUND_EVENT_WORKER_INVALID
+    status: 400
+  - code: WECHAT_REFUND_NOTIFICATION_EVIDENCE_MISMATCH
+    status: 409
+  - code: WECHAT_REFUND_NOTIFICATION_INVALID
+    status: 400
+  - code: WECHAT_REFUND_NOTIFICATION_REPLAY_MISMATCH
+    status: 409
+  - code: WECHAT_REFUND_ORDER_AMOUNT_EXCEEDED
+    status: 500
+  - code: WECHAT_REFUND_PAYMENT_AMOUNT_EXCEEDED
+    status: 500
+  - code: WECHAT_REFUND_PAYMENT_EVIDENCE_MISSING
+    status: 400
+  - code: WECHAT_REFUND_PROVIDER_ID_CONFLICT
+    status: 409
+  - code: WECHAT_REFUND_RESULT_EVIDENCE_MISMATCH
+    status: 409
+  - code: WECHAT_REFUND_RESULT_INVALID
+    status: 400
+  - code: WECHAT_REFUND_SUCCESS_STATE_MISMATCH
+    status: 409
+  - code: WECHAT_REFUND_TERMINAL_STATE_CONFLICT
+    status: 409
+  - code: WECHAT_REFUND_WORKER_INVALID
+    status: 400
+  - code: WECHAT_REFUNDED_PAYMENT_EVIDENCE_MISMATCH
+    status: 409
+  - code: WECHAT_SCENE_INVALID
+    status: 400
+  - code: WECHAT_SESSION_ACTION_INVALID
+    status: 400
+  - code: WECHAT_SESSION_INVALID
+    status: 400
+  - code: WECHAT_SESSION_RESPONSE_INVALID
+    status: 400
+  - code: WECHAT_SUBSCRIPTION_TEMPLATE_MISSING
+    status: 400
+  - code: WECHAT_TOKEN_FAILED
+    status: 503
+  - code: WECHAT_TOKEN_REJECTED
+    status: 502
+  - code: WECHAT_VARIABLE_TOO_LONG
+    status: 400
+  - code: WECHAT_WEB_PAYMENT_BRIDGE_TIMEOUT
+    status: 504
+  - code: WECHAT_WEB_PAYMENT_ENVIRONMENT_REQUIRED
+    status: 400
+  - code: WECHAT_WEB_PAYMENT_FAILED
+    status: 500
+  - code: WING_CODE_MEDIA_REQUIRED
+    status: 503
+  - code: WITHDRAWAL_NOT_RUNNABLE
+    status: 409
+  - code: WITHDRAWAL_SOURCE_INVALID
+    status: 400
+  - code: WORKLOAD_BEARER_TOKEN_INVALID
+    status: 500
+  - code: WORKSPACE_LINK_FORBIDDEN
+    status: 403
+  - code: WORKSTATION_PAGE_MISSING
+    status: 400
+  - code: WORKSTATION_SCOPE_MISSING
+    status: 400
+  - code: WORKSTATION_UNKNOWN
+    status: 404
+  - code: WRITE_SHORT_CIRCUIT_FORBIDDEN
+    status: 403

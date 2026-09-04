@@ -1,0 +1,1557 @@
+/*
+ * ZHUDATUAN Console VI refinement.
+ *
+ * This layer is deliberately presentation-only. It builds on the recovered
+ * admin-web visual language while preserving the current permission model,
+ * queries, commands and route behavior.
+ */
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) {
+  background:
+    radial-gradient(circle at 82% -12%, rgb(31 94 255 / 7%), transparent 28rem),
+    #f5f7fa;
+  color: #172033;
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] {
+  --vi-brand: #1f5eff;
+  --vi-brand-strong: #174ed1;
+  --vi-brand-soft: #eaf1ff;
+  --vi-ink: #07182f;
+  --vi-text: #172033;
+  --vi-muted: #475569;
+  --vi-line: #e2e8f0;
+  --vi-line-strong: #cbd5e1;
+  --vi-canvas: #f5f7fa;
+  --vi-surface: #fff;
+  --vi-success: #0f9f6e;
+  --vi-warning: #f59e0b;
+  --vi-danger: #dc2626;
+  --vi-route-accent: var(--vi-brand);
+  --vi-route-soft: var(--vi-brand-soft);
+  --vi-radius-card: 16px;
+  --vi-radius-panel: 12px;
+  --vi-radius-control: 12px;
+  --vi-shadow-card: 0 1px 2px rgb(11 29 53 / 4%), 0 8px 24px rgb(11 29 53 / 5%);
+  --vi-shadow-raised: 0 2px 5px rgb(11 29 53 / 7%), 0 16px 38px rgb(11 29 53 / 8%);
+  --vi-shadow-focus: 0 0 0 3px rgb(31 94 255 / 12%);
+  --legacy-brand: var(--vi-brand);
+  --legacy-brand-hover: var(--vi-brand-strong);
+  --legacy-ink: var(--vi-ink);
+  --legacy-canvas: var(--vi-canvas);
+  --legacy-line: var(--vi-line);
+  --legacy-muted: var(--vi-muted);
+  --legacy-success: var(--vi-success);
+  --legacy-warning: var(--vi-warning);
+  --legacy-danger: var(--vi-danger);
+  --legacy-card-radius: var(--vi-radius-card);
+  --legacy-control-radius: var(--vi-radius-control);
+  --sw-brand: var(--vi-brand);
+  --sw-brand-dark: var(--vi-brand-strong);
+  --sw-brand-light: var(--vi-brand-soft);
+  --sw-brand-ink: var(--vi-ink);
+  --sw-background: var(--vi-canvas);
+  --sw-surface: var(--vi-surface);
+  --sw-surface-subtle: #f5f7fa;
+  --sw-border: var(--vi-line);
+  --sw-border-strong: var(--vi-line-strong);
+  --sw-text: var(--vi-text);
+  --sw-text-secondary: #475569;
+  --sw-muted: var(--vi-muted);
+  background: var(--vi-canvas);
+  line-height: 1.4;
+}
+
+/* Shell: calmer hierarchy, stronger brand recognition and complete states. */
+.consolelayout[data-visual-theme='admin-web-v1'] .consolesidebar {
+  isolation: isolate;
+  border-right-color: rgb(136 176 231 / 14%);
+  background:
+    radial-gradient(circle at 28px 26px, rgb(31 94 255 / 22%), transparent 105px),
+    linear-gradient(180deg, #10294d 0%, #07182f 100%);
+  box-shadow: 10px 0 32px rgb(7 24 47 / 9%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .consolesidebar::after {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 56px;
+  left: 0;
+  height: 190px;
+  background: linear-gradient(180deg, transparent, rgb(31 94 255 / 5%));
+  content: '';
+  pointer-events: none;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarbrand {
+  border-bottom-color: rgb(255 255 255 / 8%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarproductmark {
+  display: grid;
+  width: var(--sw-icon-container-md);
+  height: var(--sw-icon-container-md);
+  flex: 0 0 var(--sw-icon-container-md);
+  place-items: center;
+  border-radius: var(--sw-radius-sm);
+  background: var(--sw-brand);
+  color: var(--sw-text-inverse);
+  font-size: var(--sw-font-size-h3);
+  font-weight: var(--sw-font-weight-bold);
+  box-shadow: var(--sw-shadow-brand-control);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarbrand .swbrand-mark img {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 10%), 0 8px 20px rgb(0 61 183 / 34%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarbrandcopy strong {
+  letter-spacing: -0.025em;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 16%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarnavigation {
+  overflow-y: auto;
+  scrollbar-color: rgb(148 163 184 / 24%) transparent;
+  scrollbar-width: thin;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarnavigation button {
+  position: relative;
+  overflow: hidden;
+  color: #c5d2e2;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarnavigation button::after {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
+  background: #64a0ff;
+  content: '';
+  opacity: 0;
+  transform: scaleY(.35);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarnavigation button:hover {
+  background: linear-gradient(90deg, rgb(255 255 255 / 7%), rgb(255 255 255 / 3%));
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarnavigation button:disabled,
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarnavigation button:disabled:hover {
+  border-color: rgb(255 255 255 / 3%);
+  background: #071b32;
+  color: #8fa0b8;
+  cursor: not-allowed;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 2%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarnavigation button:disabled::after {
+  opacity: 0;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarnavigation button:disabled > svg {
+  color: #7f91aa;
+  filter: none;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarnavigation button[aria-current='page'] {
+  border-color: rgb(84 145 255 / 28%);
+  background: linear-gradient(90deg, rgb(31 94 255 / 27%), rgb(31 94 255 / 15%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), 0 8px 20px rgb(0 49 135 / 14%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarnavigation button[aria-current='page']::after {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarnavigation button[aria-current='page'] > svg {
+  color: #bfdbfe;
+  filter: drop-shadow(0 2px 5px rgb(31 94 255 / 35%));
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarprofile {
+  width: 100%;
+  height: 56px;
+  min-height: 56px;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  border-top-color: rgb(255 255 255 / 8%);
+  background: linear-gradient(180deg, rgb(0 0 0 / 10%), rgb(0 0 0 / 22%));
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sw-duration-fast), box-shadow var(--sw-duration-fast);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] button.sidebarprofile:hover {
+  background: color-mix(in srgb, var(--sw-brand) 18%, var(--sw-brand-ink));
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] button.sidebarprofile[aria-current='page'] {
+  background: color-mix(in srgb, var(--sw-brand) 27%, var(--sw-brand-ink));
+  box-shadow: inset var(--sw-border-width-strong) 0 0 var(--sw-brand);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarprofilecopy strong {
+  line-height: 16px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarprofilecopy small {
+  line-height: 14px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .sidebarprofileavatar {
+  border-color: rgb(255 255 255 / 25%);
+  box-shadow: 0 4px 12px rgb(0 39 111 / 32%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .consoleheader {
+  border-bottom-color: rgb(207 218 232 / 84%);
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 1px 2px rgb(11 29 53 / 3%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .consolebreadcrumb > strong {
+  color: var(--vi-ink);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .consoleheadersummary {
+  color: var(--vi-muted);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .commandtrigger {
+  border-color: #dce5f0;
+  border-radius: var(--vi-radius-control);
+  background: #f8fafc;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .commandtrigger:hover {
+  border-color: #bfcde0;
+  background: #fff;
+  box-shadow: var(--vi-shadow-focus);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .commandtrigger kbd {
+  color: var(--vi-muted);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .taskbutton {
+  border-color: rgb(232 134 9 / 24%);
+  background: #fff8eb;
+  color: #8a4c08;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .taskbutton span {
+  width: 6px;
+  height: 6px;
+  background: #b45309;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .taskbutton span::after {
+  content: none;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .avatarbutton {
+  border-color: rgb(31 94 255 / 25%);
+  background: linear-gradient(145deg, #f1f6ff, #e5efff);
+  box-shadow: 0 3px 9px rgb(31 94 255 / 12%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .operatorcopy strong {
+  line-height: 16px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .accountpopup .accountprofileentry {
+  border-color: color-mix(in srgb, var(--sw-brand) 24%, var(--sw-border));
+  background: var(--sw-brand-light);
+  color: var(--sw-brand-dark);
+  font-weight: var(--sw-font-weight-semibold);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .accountpopup .accountprofileentry:hover {
+  border-color: var(--sw-brand);
+  background: var(--sw-surface-selected);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .accountpopup .accountlogout {
+  color: var(--sw-text-secondary);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .operatorcopy em,
+.consolelayout[data-visual-theme='admin-web-v1'] .operatorcopy small {
+  line-height: 14px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .operatorcopy small {
+  color: var(--vi-muted);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .scopebar {
+  border-bottom-color: #e5ebf3;
+  background: rgb(255 255 255 / 88%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .scopecontext select:hover {
+  background: var(--vi-brand-soft);
+  color: var(--vi-brand-strong);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .scopecontext select:focus-visible {
+  outline: 2px solid rgb(31 94 255 / 38%);
+  outline-offset: 1px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .workspacebody {
+  background:
+    radial-gradient(circle at 92% 0, rgb(31 94 255 / 4%), transparent 24rem),
+    var(--vi-canvas);
+  scrollbar-color: #c7d3e2 transparent;
+  scrollbar-width: thin;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .consolefooter {
+  border-top-color: #e3eaf2;
+  background: rgb(255 255 255 / 92%);
+  color: var(--vi-muted);
+  backdrop-filter: blur(12px);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .consolefooterstatus {
+  color: var(--vi-muted);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .consolefooterstatus i {
+  box-shadow: 0 0 0 3px rgb(7 150 105 / 10%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(.cockpitpage, .controlpage) > p[role='status'],
+.consolelayout[data-visual-theme='admin-web-v1'] :where(.cockpitpage, .controlpage) > section[role='alert'] {
+  display: grid;
+  min-height: 220px;
+  align-content: center;
+  justify-items: center;
+  border: 1px solid var(--vi-line);
+  border-radius: var(--vi-radius-card);
+  background: #fff;
+  color: var(--vi-muted);
+  padding: 32px;
+  text-align: center;
+  box-shadow: var(--vi-shadow-card);
+}
+
+/* Shared controls, focus treatment and overlays. */
+.consolelayout[data-visual-theme='admin-web-v1'] .shopbutton {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--vi-line-strong);
+  border-radius: var(--vi-radius-control);
+  background: #fff;
+  color: #3d516d;
+  padding: 0 14px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  box-shadow: 0 1px 2px rgb(11 29 53 / 4%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .shopbutton:hover:not(:disabled) {
+  border-color: #9fb7d6;
+  background: #f7faff;
+  color: var(--vi-brand-strong);
+  box-shadow: 0 4px 12px rgb(11 29 53 / 7%);
+  transform: translateY(-1px);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .shopbuttonprimary {
+  border-color: var(--vi-brand);
+  background: linear-gradient(135deg, #1f5eff 0%, #143a8f 100%);
+  color: #fff;
+  box-shadow: 0 6px 15px rgb(31 94 255 / 20%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .shopbuttonprimary:hover:not(:disabled) {
+  border-color: #174ecf;
+  background: linear-gradient(135deg, #2a69ff 0%, #173f9b 100%);
+  color: #fff;
+  box-shadow: 0 8px 18px rgb(31 94 255 / 26%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .shopbuttondanger {
+  border-color: #f2b5bf;
+  background: #fff7f8;
+  color: var(--vi-danger);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(button, input, select, textarea):focus-visible {
+  outline: 2px solid rgb(31 94 255 / 48%);
+  outline-offset: 2px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(input, select, textarea)::placeholder {
+  color: #9aa8ba;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .ordercolumnsettings,
+  .financecolumnsettings,
+  .headerpopup
+) {
+  border-color: var(--vi-line);
+  border-radius: 12px;
+  box-shadow: var(--vi-shadow-raised);
+}
+
+/* Generic professional workstations: turn API-first scaffolds into complete UI. */
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel {
+  position: relative;
+  min-height: min(640px, calc(100vh - 180px));
+  overflow: hidden;
+  border: 1px solid var(--vi-line);
+  border-radius: var(--vi-radius-card);
+  background: #fff;
+  padding: 0;
+  box-shadow: var(--vi-shadow-card);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel::before {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--vi-route-accent), color-mix(in srgb, var(--vi-route-accent) 32%, white), transparent 82%);
+  content: '';
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourceheading {
+  position: relative;
+  min-height: 126px;
+  align-items: center;
+  padding: 22px 24px 20px;
+  background:
+    radial-gradient(circle at 92% 18%, color-mix(in srgb, var(--vi-route-accent) 8%, transparent), transparent 15rem),
+    linear-gradient(180deg, #fff, #fcfdff);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourceheading::after {
+  position: absolute;
+  right: 34px;
+  bottom: 18px;
+  width: 112px;
+  height: 52px;
+  border: 1px solid color-mix(in srgb, var(--vi-route-accent) 9%, transparent);
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: 90px 0 0;
+  content: '';
+  pointer-events: none;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourceheading > div {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourceheading .eyebrow {
+  margin: 0 0 5px;
+  color: var(--vi-route-accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .095em;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourceheading h1 {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0 0 5px;
+  overflow: visible;
+  clip: auto;
+  color: var(--vi-ink);
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -.035em;
+  line-height: 36px;
+  white-space: normal;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourceheading > div > p:last-child {
+  max-width: 760px;
+  color: #647790;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .datasource {
+  position: relative;
+  z-index: 3;
+  min-height: 30px;
+  border-color: color-mix(in srgb, var(--vi-route-accent) 18%, var(--vi-line));
+  background: rgb(255 255 255 / 84%);
+  color: #526780;
+  padding: 0 11px;
+  font-size: 12px;
+  box-shadow: 0 2px 8px rgb(11 29 53 / 4%);
+  backdrop-filter: blur(8px);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .datasource i {
+  width: 7px;
+  height: 7px;
+  background: var(--vi-warning);
+  box-shadow: 0 0 0 3px rgb(232 134 9 / 9%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(.datasource-ready, .datasource-empty, .datasource-refreshing) i {
+  background: var(--vi-success);
+  box-shadow: 0 0 0 3px rgb(7 150 105 / 9%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .datasource-denied,
+  .datasource-notfound,
+  .datasource-offline,
+  .datasource-conflict,
+  .datasource-ratelimited,
+  .datasource-stale,
+  .datasource-failure
+) i {
+  background: var(--vi-danger);
+  box-shadow: 0 0 0 3px rgb(223 61 85 / 9%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > .resourceactions {
+  min-height: 54px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+  border-top: 1px solid #edf1f6;
+  border-bottom: 1px solid var(--vi-line);
+  background: #f9fbfd;
+  padding: 8px 24px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .inlinefield {
+  gap: 8px;
+  color: #687b94;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .inlinefield select {
+  height: 36px;
+  min-width: 116px;
+  border: 1px solid var(--vi-line-strong);
+  border-radius: var(--vi-radius-control);
+  outline: 0;
+  background: #fff;
+  color: #40546f;
+  padding: 0 28px 0 10px;
+  font-size: 12px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .inlinefield select:hover {
+  border-color: #a9bbd1;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .featurestack {
+  gap: 14px;
+  margin: 0;
+  padding: 16px 18px 18px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .capabilitynote {
+  position: relative;
+  display: grid;
+  min-height: 58px;
+  align-content: center;
+  overflow: hidden;
+  border: 1px solid #f1d7a9;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #fff9ee, #fffdf8);
+  padding: 10px 14px 10px 48px;
+  box-shadow: inset 3px 0 0 #f0a32c;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .capabilitynote::before {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff0cf;
+  color: #bd6904;
+  content: '!';
+  font-size: 12px;
+  font-weight: 800;
+  place-items: center;
+  transform: translateY(-50%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .capabilitynote h2 {
+  margin: 0;
+  color: #8e530c;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.5;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .capabilitynote p {
+  margin: 1px 0 0;
+  color: #8c683a;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .featurestack > .tablewrap {
+  overflow: auto;
+  border: 1px solid var(--vi-line);
+  border-radius: var(--vi-radius-panel);
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(11 29 53 / 3%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .featurestack .tablewrap table {
+  min-width: 760px;
+  font-size: 12px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .featurestack .tablewrap th,
+.consolelayout[data-visual-theme='admin-web-v1'] .featurestack .tablewrap td {
+  height: 48px;
+  border-bottom-color: #e8edf4;
+  padding: 9px 13px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .featurestack .tablewrap th {
+  z-index: 1;
+  height: 39px;
+  background: #f5f8fb;
+  color: var(--vi-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .015em;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .featurestack .tablewrap td {
+  color: #3b4d66;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .featurestack .tablewrap td:first-child {
+  color: #182c47;
+  font-weight: 650;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .featurestack .tablewrap tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .featurestack .tablewrap tbody tr:hover {
+  background: color-mix(in srgb, var(--vi-route-soft) 70%, white);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .featurestack .pagination {
+  min-height: 50px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  border: 1px solid var(--vi-line);
+  border-radius: 9px;
+  background: #fbfcfe;
+  padding: 7px 10px 7px 14px;
+  color: #687b94;
+  font-size: 12px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > p[role='status'],
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > section[role='status'],
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > section[role='alert'] {
+  width: auto;
+  min-height: 210px;
+  align-content: center;
+  justify-items: center;
+  margin: 18px;
+  border: 1px dashed #cfdae7;
+  border-radius: 12px;
+  background: #fbfcfe;
+  padding: 34px;
+  color: #75869d;
+  text-align: center;
+  box-shadow: none;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > p[role='status'] {
+  display: grid;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > p[role='status']::before {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 12px;
+  border: 3px solid #dce6f2;
+  border-top-color: var(--vi-route-accent);
+  border-radius: 50%;
+  content: '';
+  animation: vi-spin .8s linear infinite;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > section[role='status'] h2,
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > section[role='alert'] h2 {
+  margin: 0 0 6px;
+  color: var(--vi-ink);
+  font-size: 17px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > section[role='status'] p,
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > section[role='alert'] p {
+  max-width: 680px;
+  margin: 0 0 14px;
+  color: #71839a;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > section[role='alert'] {
+  border-color: #efc7ce;
+  background: linear-gradient(180deg, #fffafb, #fff7f8);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > section[role='alert']::before {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: #ffe8ec;
+  color: var(--vi-danger);
+  content: '!';
+  font-size: 18px;
+  font-weight: 800;
+  place-items: center;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcestatestale > section[role='status'] {
+  border-color: #f0d6ab;
+  background: #fffaf1;
+  box-shadow: none;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcestatebusy {
+  position: relative;
+  opacity: .66;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .resourcestatebusy::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--vi-route-accent), transparent);
+  background-size: 40% 100%;
+  content: '';
+  animation: vi-progress 1.15s ease-in-out infinite;
+}
+
+/* Cockpit and control room: premium executive surfaces without changing data. */
+.consolelayout[data-visual-theme='admin-web-v1'] :where(.cockpithero, .controlhero) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: rgb(101 151 224 / 18%);
+  background:
+    radial-gradient(circle at 85% 130%, rgb(31 94 255 / 24%), transparent 17rem),
+    linear-gradient(135deg, #1f5eff 0%, #143a8f 58%, #07182f 100%);
+  box-shadow: 0 10px 28px rgb(7 24 47 / 15%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(.cockpithero, .controlhero)::after {
+  position: absolute;
+  z-index: -1;
+  top: -70px;
+  right: 11%;
+  width: 220px;
+  height: 220px;
+  border: 1px solid rgb(116 169 255 / 12%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 34px rgb(116 169 255 / 4%), 0 0 0 70px rgb(116 169 255 / 2%);
+  content: '';
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .cockpithero h1,
+.consolelayout[data-visual-theme='admin-web-v1'] .controlhero h1 {
+  letter-spacing: -.025em;
+  text-shadow: 0 2px 9px rgb(0 0 0 / 18%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .cockpitmetricband article,
+.consolelayout[data-visual-theme='admin-web-v1'] .cockpitcard,
+.consolelayout[data-visual-theme='admin-web-v1'] .controlcard {
+  position: relative;
+  border-color: var(--vi-line);
+  box-shadow: var(--vi-shadow-card);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .cockpitmetricband article {
+  overflow: hidden;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .cockpitmetricband article::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--vi-brand);
+  content: '';
+  opacity: .88;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .cockpitmetricband article:nth-child(2)::before { opacity: .68; }
+.consolelayout[data-visual-theme='admin-web-v1'] .cockpitmetricband article:nth-child(3)::before { opacity: .48; }
+.consolelayout[data-visual-theme='admin-web-v1'] .cockpitmetricband article:nth-child(4)::before { opacity: .3; }
+
+.consolelayout[data-visual-theme='admin-web-v1'] .cockpitmetricband strong {
+  letter-spacing: -.025em;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .cockpitmetricband span {
+  color: var(--vi-muted);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .cockpitmetricband .ispositive {
+  color: #047857 !important;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(.cockpitcard, .controlcard) {
+  border-radius: var(--vi-radius-card);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(.cockpitcard, .controlcard) h2 {
+  color: var(--vi-ink);
+  letter-spacing: -.015em;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .cockpitchart {
+  height: auto;
+  aspect-ratio: 560 / 224;
+  filter: drop-shadow(0 3px 5px rgb(31 94 255 / 5%));
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .malltrack {
+  background: #eaf0f7;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .malltrack i {
+  background: linear-gradient(135deg, #1f5eff 0%, #143a8f 100%);
+  box-shadow: 0 2px 5px rgb(31 94 255 / 16%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .businessinsights article {
+  border-color: #bfe6d8;
+  background: linear-gradient(135deg, #f5fff9, #fbfffd);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .businessinsights article[data-tone='warning'] {
+  border-color: #f5c8cd;
+  background: linear-gradient(135deg, #fff7f8, #fffdfd);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .incidentqueue article {
+  border-color: var(--vi-line);
+  border-radius: 9px;
+  box-shadow: 0 1px 2px rgb(11 29 53 / 3%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .incidentqueue article[data-selected='true'] {
+  border-color: #abc4ef;
+  background: #f7faff;
+  box-shadow: 0 0 0 3px rgb(31 94 255 / 7%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] article[data-priority='P2'] .prioritytag {
+  background: #fff7e6;
+  color: #92400e;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .capabilitynode {
+  border-color: #ced9e6;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgb(11 29 53 / 3%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .capabilitynode[data-affected='true'] {
+  transform: none;
+}
+
+/* High-density business workstations: one component language across modules. */
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .productpage,
+  .orderworkspace,
+  .financeworkspace
+) {
+  overflow: hidden;
+  border: 1px solid var(--vi-line);
+  border-radius: var(--vi-radius-card);
+  background: #fff;
+  box-shadow: var(--vi-shadow-card);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .producthero,
+  .orderpageheader,
+  .financepageheader
+) {
+  position: relative;
+  border-top: 3px solid var(--vi-route-accent);
+  background:
+    radial-gradient(circle at 92% 0, color-mix(in srgb, var(--vi-route-accent) 8%, transparent), transparent 15rem),
+    linear-gradient(180deg, #fff, #fcfdff);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .producthero h1,
+  .orderpageheader h1,
+  .financepageheader h1
+) {
+  color: var(--vi-ink);
+  font-weight: 750;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .producteyebrow,
+  .orderpageheader p,
+  .financepageheader p
+) {
+  color: var(--vi-route-accent);
+  letter-spacing: .085em;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .producttabs,
+  .orderstatustabs,
+  .financetabs
+) {
+  background: #fff;
+  scrollbar-width: thin;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .producttabs button,
+  .orderstatustabs button,
+  .financetabs button,
+  .productdrawertabs button,
+  .orderdrawertabs [role='tab']
+):hover {
+  color: var(--vi-brand);
+  background: linear-gradient(180deg, transparent, rgb(31 94 255 / 3%));
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .productcontrols,
+  .orderfilterarea,
+  .financetoolbararea
+) {
+  background: #f9fbfd;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .productcontrols {
+  border-color: var(--vi-line);
+  border-radius: 11px;
+  box-shadow: 0 1px 2px rgb(11 29 53 / 3%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .productpage[data-drawer='open'] {
+  width: 100%;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .producttoolbar {
+  flex-wrap: wrap;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .financefilters {
+  flex-wrap: wrap;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .productsearchfield,
+  .productselectcontrol,
+  .productcompactfield,
+  .ordersearchfield,
+  .orderselectcontrol select,
+  .financesearchfield,
+  .financeselect select
+) {
+  border-color: var(--vi-line-strong);
+  background: #fff;
+  box-shadow: inset 0 1px 1px rgb(11 29 53 / 2%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .productsearchfield,
+  .productselectcontrol,
+  .productcompactfield,
+  .ordersearchfield,
+  .financesearchfield,
+  .financeselect
+):focus-within {
+  border-color: #7ba6ec;
+  box-shadow: var(--vi-shadow-focus);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .productaction,
+  .productheroactions button,
+  .ordertoolbutton,
+  .orderpageactions button,
+  .financepageactions button,
+  .financefilterbutton
+):disabled {
+  border-color: var(--vi-line);
+  background: #f3f6fa;
+  color: #8797ab;
+  box-shadow: none;
+  opacity: 1;
+  transform: none;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .producttablewrap table,
+.consolelayout[data-visual-theme='admin-web-v1'] .productidentity strong {
+  font-size: 12px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .producttablewrap th {
+  font-size: 11px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .productactionprimary,
+  .productheroactions .productactionprimary,
+  .orderconfirmbutton,
+  .financepageactions .financeprimarybutton,
+  .financedrawerfooter .financesubmitreview
+) {
+  background: linear-gradient(135deg, #1f5eff 0%, #143a8f 100%);
+  box-shadow: 0 6px 15px rgb(31 94 255 / 20%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .productactionprimary,
+  .productheroactions .productactionprimary,
+  .orderconfirmbutton,
+  .financepageactions .financeprimarybutton,
+  .financedrawerfooter .financesubmitreview
+):hover:not(:disabled) {
+  background: #174ed1;
+  box-shadow: 0 8px 20px rgb(31 94 255 / 25%);
+  transform: translateY(-1px);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .producttablecard,
+  .productpagination,
+  .ordertablewrap,
+  .financetablewrap
+) {
+  border-color: var(--vi-line);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(.producttablewrap, .ordertablewrap) {
+  max-height: clamp(20rem, 50dvh, 42rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .orderlistpanel {
+  overflow: hidden;
+  margin: 14px 16px 0;
+  border: 1px solid var(--vi-line);
+  border-radius: var(--vi-radius-panel);
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(11 29 53 / 3%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .orderworkspace {
+  min-height: 0;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .producttablewrap th,
+  .ordertable th,
+  .financetable th
+) {
+  background: #f4f7fb;
+  color: var(--vi-muted);
+  font-weight: 700;
+  letter-spacing: .012em;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .producttablewrap tbody tr,
+  .ordertable tbody tr,
+  .financetable tbody tr
+) {
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .producttablewrap tbody tr:hover,
+  .ordertable tbody tr:hover,
+  .financetable tbody tr:hover
+) {
+  background: #f3f7ff;
+  box-shadow: inset 3px 0 0 rgb(31 94 255 / 48%);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .producttablewrap tbody tr[data-active='true'] {
+  background: var(--vi-brand-soft);
+  box-shadow: inset 3px 0 0 var(--vi-brand), inset 0 0 0 1px #a9c5f7;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .productstatus,
+  .orderstatuspill,
+  .financestate
+) {
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .productstatus[data-tone='success'] {
+  background: #ebf9f3;
+  padding: 3px 8px 3px 4px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .productstatus[data-tone='warning'] {
+  background: #fff7e9;
+  padding: 3px 8px 3px 4px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .productstatus[data-tone='info'] {
+  background: var(--vi-brand-soft);
+  padding: 3px 8px 3px 4px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .productidentity span,
+  .productcellpair small,
+  .productfacts dt,
+  .productlistingversion
+) {
+  color: #60738c;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .productstatus[data-tone='success'] {
+  color: #087651;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .productstatus[data-tone='warning'] {
+  color: #a75a03;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .productpagination,
+  .orderpagination,
+  .financepagination
+) {
+  background: #fbfcfe;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .productpagebuttons button,
+  .orderpagination button,
+  .financepagination button
+):hover:not(:disabled) {
+  border-color: #9eb8dd;
+  background: var(--vi-brand-soft);
+  color: var(--vi-brand-strong);
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(
+  .financetable,
+  .financetable th,
+  .financetable td,
+  .financepagination,
+  .financefilters input,
+  .financefilters select,
+  .financefilters button
+) {
+  font-size: 12px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(.financecellpair strong, .financemoney) {
+  font-size: 12px;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] :where(.financecellpair small, .financestate, .financeviewbutton) {
+  font-size: 11px;
+}
+
+/* Drawers, dialogs and review surfaces. Portals live outside the console root. */
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+  .productdraweroverlay,
+  .orderdraweroverlay,
+  .financedraweroverlay,
+  .dialogbackdrop
+) {
+  background: rgb(8 22 43 / 48%);
+  backdrop-filter: blur(3px) saturate(110%);
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+  .productdraweroverlay,
+  .orderdraweroverlay,
+  .financedraweroverlay
+) {
+  z-index: 60;
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+  .productdrawer,
+  .orderdrawer,
+  .financedrawer,
+  .dialogpanel
+) {
+  border-color: #dce5ef;
+  box-shadow: -22px 0 55px rgb(8 22 43 / 24%);
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+  .productdrawerheader,
+  .orderdrawerheader,
+  .financedrawerheader
+) {
+  position: relative;
+  overflow: hidden;
+  border-bottom-color: #162f52;
+  background:
+    radial-gradient(circle at 80% 120%, rgb(31 94 255 / 28%), transparent 13rem),
+    linear-gradient(135deg, #143a8f 0%, #07182f 100%);
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+  .productdrawerheader,
+  .orderdrawerheader,
+  .financedrawerheader
+)::after {
+  position: absolute;
+  right: -28px;
+  bottom: -60px;
+  width: 155px;
+  height: 155px;
+  border: 1px solid rgb(120 170 255 / 14%);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+  .productdrawerbody,
+  .orderdrawerbody,
+  .financedrawerbody
+) {
+  scrollbar-color: #c9d5e3 transparent;
+  scrollbar-width: thin;
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+  .productdrawerfooter,
+  .orderdrawerfooter,
+  .financedrawerfooter
+) {
+  border-top-color: #dfe7f0;
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 -8px 22px rgb(11 29 53 / 5%);
+  backdrop-filter: blur(14px);
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+  .productdrawertabs,
+  .orderdrawertabs
+) {
+  background: #fff;
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+  .productblocker,
+  .ordersummarynote,
+  .financeimmutablealert,
+  .financeproductionboundary
+) {
+  border-radius: 9px;
+  box-shadow: inset 3px 0 0 rgb(232 134 9 / 70%);
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) .financeimmutablealert p {
+  color: #7c2d12;
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) .dialogpanel {
+  overflow: hidden;
+  border-radius: 16px;
+  box-shadow: 0 28px 80px rgb(8 22 43 / 30%);
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) .dialogcontent > header {
+  border-bottom-color: #e2e9f2;
+  background: rgb(255 255 255 / 95%);
+  backdrop-filter: blur(12px);
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) .dialogcontent > header h2 {
+  color: var(--vi-ink, #0b1d35);
+  letter-spacing: -.02em;
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) .commandhint {
+  border-left-color: #1f5eff;
+  border-radius: 0 8px 8px 0;
+  background: #eaf1ff;
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) .dialogpanel:has(.productcolumnpanel) {
+  width: min(30rem, calc(100vw - 24px));
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) .dialogpanel:has(.productbatchpreview) {
+  width: min(36rem, calc(100vw - 24px));
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+  .financedetailgrid dt,
+  .financedetailgrid dd,
+  .financeevidence dt,
+  .financeevidence dd,
+  .financeentrypreview,
+  .financeresultgrid dt,
+  .financeresultgrid dd,
+  .financechecklist strong,
+  .financechecklist small,
+  .financedrawerfooter > p
+) {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+  .productdrawerfooter button,
+  .orderdrawerfooter button,
+  .financedrawerfooter button
+):disabled {
+  border-color: #e2e8f0;
+  background: #f5f7fa;
+  color: #64748b;
+  box-shadow: none;
+  opacity: .68;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .consolelayout[data-visual-theme='admin-web-v1'] .measuretabs button {
+    min-height: 28px;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .grainbuttons button {
+    min-height: 30px;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] :where(.businessinsights button, .auditlink) {
+    min-height: 24px;
+  }
+}
+
+/* Responsive refinement for the same information hierarchy. */
+@media (max-width: 1220px) {
+  .consolelayout[data-visual-theme='admin-web-v1'] .workspacebody {
+    padding: 20px 16px;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .consoleheader {
+    align-items: center;
+    flex-direction: row;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .resourceheading {
+    padding-inline: 20px;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > .resourceactions {
+    padding-inline: 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  .consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel {
+    min-height: calc(100dvh - 160px);
+    border-radius: 12px;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .resourceheading {
+    min-height: 0;
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 20px 16px;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .resourceheading::after {
+    display: none;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .resourceheading h1 {
+    font-size: 24px;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .datasource {
+    align-self: flex-start;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > .resourceactions {
+    justify-content: flex-start;
+    padding-inline: 16px;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .featurestack {
+    padding: 12px;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .featurestack .pagination {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+    .productdraweroverlay,
+    .orderdraweroverlay,
+    .financedraweroverlay
+  ) {
+    inset: 0;
+  }
+
+  body:has(.consolelayout[data-visual-theme='admin-web-v1']) .orderdrawermodal {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .consolelayout[data-visual-theme='admin-web-v1'] .consoleheader {
+    height: 52px;
+    min-height: 52px;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .workspacebody {
+    padding: 12px 9px;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > .resourceactions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .inlinefield {
+    justify-content: space-between;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > p[role='status'],
+  .consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > section[role='status'],
+  .consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > section[role='alert'] {
+    min-height: 180px;
+    margin: 12px;
+    padding: 24px 16px;
+  }
+
+  body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+    .productfacts,
+    .productdetailunavailable dl,
+    .orderdetailgrid
+  ) {
+    grid-template-columns: 1fr;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .controlhero {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .controlhero > div {
+    max-width: none;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .controlhero > button {
+    position: static;
+    min-height: 44px;
+    align-self: flex-start;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .consolelayout[data-visual-theme='admin-web-v1'] .sidebarnavigation button,
+  .consolelayout[data-visual-theme='admin-web-v1'] .sidebarnavigation button::after,
+  .consolelayout[data-visual-theme='admin-web-v1'] .shopbutton,
+  .consolelayout[data-visual-theme='admin-web-v1'] :where(
+    .productactionprimary,
+    .orderconfirmbutton,
+    .financeprimarybutton,
+    .financesubmitreview
+  ),
+  .consolelayout[data-visual-theme='admin-web-v1'] .cockpitmetricband article,
+  .consolelayout[data-visual-theme='admin-web-v1'] :where(.cockpitcard, .controlcard) {
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  }
+
+  .consolelayout[data-visual-theme='admin-web-v1'] .cockpitmetricband article:hover,
+  .consolelayout[data-visual-theme='admin-web-v1'] :where(.cockpitcard, .controlcard):hover {
+    border-color: #d2deec;
+    box-shadow: var(--vi-shadow-raised);
+    transform: translateY(-1px);
+  }
+
+  body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
+    .productdrawer,
+    .orderdrawer,
+    .financedrawer
+  ) {
+    animation: vi-drawer-in 180ms cubic-bezier(.2, .75, .3, 1) both;
+  }
+}
+
+@keyframes vi-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes vi-progress {
+  from { background-position: -60% 0; }
+  to { background-position: 160% 0; }
+}
+
+@keyframes vi-drawer-in {
+  from { opacity: .75; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consolelayout[data-visual-theme='admin-web-v1'] .resourcepanel > p[role='status']::before,
+  .consolelayout[data-visual-theme='admin-web-v1'] .resourcestatebusy::after {
+    animation: none;
+  }
+}

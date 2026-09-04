@@ -1,0 +1,450 @@
+version: 1
+events:
+  - id: identity.session.created
+    owner: identity
+    version: 1
+    schema: contract://events/identity.session.created/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: identity.session.revoked
+    owner: identity
+    version: 1
+    schema: contract://events/identity.session.revoked/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: identity.challenge.started
+    owner: identity
+    version: 1
+    schema: contract://events/identity.challenge.started/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: []
+  - id: identity.member.registered
+    owner: identity
+    version: 1
+    schema: contract://events/identity.member.registered/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: identity.member.reset
+    owner: identity
+    version: 1
+    schema: contract://events/identity.member.reset/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: access.version.changed
+    owner: access
+    version: 1
+    schema: contract://events/access.version.changed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: access.owner.transfer.initiated
+    owner: access
+    version: 1
+    schema: contract://events/access.owner.transfer.initiated/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: []
+  - id: access.owner.bootstrapped
+    owner: access
+    version: 1
+    schema: contract://events/access.owner.bootstrapped/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: []
+  - id: access.owner.transferred
+    owner: access
+    version: 1
+    schema: contract://events/access.owner.transferred/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: []
+  - id: access.owner.transfer.cancelled
+    owner: access
+    version: 1
+    schema: contract://events/access.owner.transfer.cancelled/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: []
+  - id: catalog.listing.published
+    owner: catalog
+    version: 1
+    schema: contract://events/catalog.listing.published/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: inventory.stock.changed
+    owner: inventory
+    version: 1
+    schema: contract://events/inventory.stock.changed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: inventory.stock.reserved
+    owner: inventory
+    version: 1
+    schema: contract://events/inventory.stock.reserved/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: experience.published
+    owner: experience
+    version: 1
+    schema: contract://events/experience.published/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [experiencepublish, projection]
+  - id: checkout.quote.created
+    owner: checkout
+    version: 1
+    schema: contract://events/checkout.quote.created/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: []
+  - id: checkout.quote.confirmed
+    owner: checkout
+    version: 1
+    schema: contract://events/checkout.quote.confirmed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: order.placed
+    owner: order
+    version: 1
+    schema: contract://events/order.placed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, reconciliation, referral]
+  - id: order.paid
+    owner: order
+    version: 1
+    schema: contract://events/order.paid/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, referral]
+  - id: order.received
+    owner: order
+    version: 1
+    schema: contract://events/order.received/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [referral]
+  - id: order.cancelled
+    owner: order
+    version: 1
+    schema: contract://events/order.cancelled/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, reconciliation, referral]
+  - id: payment.succeeded
+    owner: payment
+    version: 1
+    schema: contract://events/payment.succeeded/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification, reconciliation]
+  - id: payment.refunded
+    owner: payment
+    version: 1
+    schema: contract://events/payment.refunded/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification, reconciliation, referral]
+  - id: payment.late.detected
+    owner: payment
+    version: 1
+    schema: contract://events/payment.late.detected/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification, reconciliation]
+  - id: payment.attempt.failed
+    owner: payment
+    version: 1
+    schema: contract://events/payment.attempt.failed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: []
+  - id: payment.provider.observed
+    owner: payment
+    version: 1
+    schema: contract://events/payment.provider.observed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: []
+  - id: payment.autorefund.requested
+    owner: payment
+    version: 1
+    schema: contract://events/payment.autorefund.requested/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification, reconciliation]
+  - id: payment.recovery.opened
+    owner: payment
+    version: 1
+    schema: contract://events/payment.recovery.opened/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: fulfillment.shipped
+    owner: fulfillment
+    version: 1
+    schema: contract://events/fulfillment.shipped/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]
+  - id: voucher.issued
+    owner: voucher
+    version: 1
+    schema: contract://events/voucher.issued/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: voucher.issue.failed
+    owner: voucher
+    version: 1
+    schema: contract://events/voucher.issue.failed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: voucher.import.failed
+    owner: voucher
+    version: 1
+    schema: contract://events/voucher.import.failed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: voucher.status.failed
+    owner: voucher
+    version: 1
+    schema: contract://events/voucher.status.failed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: voucher.redeemed
+    owner: voucher
+    version: 1
+    schema: contract://events/voucher.redeemed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: benefit.granted
+    owner: benefit
+    version: 1
+    schema: contract://events/benefit.granted/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]
+  - id: benefit.expired
+    owner: benefit
+    version: 1
+    schema: contract://events/benefit.expired/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]
+  - id: benefit.expiry.reminded
+    owner: benefit
+    version: 1
+    schema: contract://events/benefit.expiry.reminded/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: benefit.revoked
+    owner: benefit
+    version: 1
+    schema: contract://events/benefit.revoked/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]
+  - id: benefit.grant.failed
+    owner: benefit
+    version: 1
+    schema: contract://events/benefit.grant.failed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: benefit.revoke.failed
+    owner: benefit
+    version: 1
+    schema: contract://events/benefit.revoke.failed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: benefit.expiry.failed
+    owner: benefit
+    version: 1
+    schema: contract://events/benefit.expiry.failed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: finance.entry.posted
+    owner: finance
+    version: 1
+    schema: contract://events/finance.entry.posted/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: finance.reconciliation.difference
+    owner: finance
+    version: 1
+    schema: contract://events/finance.reconciliation.difference/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: finance.settlement.approved
+    owner: finance
+    version: 1
+    schema: contract://events/finance.settlement.approved/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]
+  - id: finance.settlement.adjusted
+    owner: finance
+    version: 1
+    schema: contract://events/finance.settlement.adjusted/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]
+  - id: finance.period.closed
+    owner: finance
+    version: 1
+    schema: contract://events/finance.period.closed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]
+  - id: finance.withdrawal.paid
+    owner: finance
+    version: 1
+    schema: contract://events/finance.withdrawal.paid/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]
+  - id: finance.withdrawal.uncertain
+    owner: finance
+    version: 1
+    schema: contract://events/finance.withdrawal.uncertain/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: invoice.issued
+    owner: finance
+    version: 1
+    schema: contract://events/invoice.issued/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]
+  - id: invoice.red.issued
+    owner: finance
+    version: 1
+    schema: contract://events/invoice.red.issued/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]
+  - id: support.message.sent
+    owner: support
+    version: 1
+    schema: contract://events/support.message.sent/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]
+  - id: support.ticket.assigned
+    owner: support
+    version: 1
+    schema: contract://events/support.ticket.assigned/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]
+  - id: support.sla.escalated
+    owner: support
+    version: 1
+    schema: contract://events/support.sla.escalated/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: channel.sync.completed
+    owner: channel
+    version: 1
+    schema: contract://events/channel.sync.completed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: channel.webhook.applied
+    owner: channel
+    version: 1
+    schema: contract://events/channel.webhook.applied/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: channel.refund.changed
+    owner: channel
+    version: 1
+    schema: contract://events/channel.refund.changed/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]
+  - id: notification.delivered
+    owner: notification
+    version: 1
+    schema: contract://events/notification.delivered/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: risk.policy.activated
+    owner: risk
+    version: 1
+    schema: contract://events/risk.policy.activated/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: catalog.listing.unpublished
+    owner: catalog
+    version: 1
+    schema: contract://events/catalog.listing.unpublished/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: risk.case.opened
+    owner: risk
+    version: 1
+    schema: contract://events/risk.case.opened/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: risk.case.resolved
+    owner: risk
+    version: 1
+    schema: contract://events/risk.case.resolved/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: risk.transaction.blocked
+    owner: risk
+    version: 1
+    schema: contract://events/risk.transaction.blocked/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [notification]
+  - id: extension.enabled
+    owner: extension
+    version: 1
+    schema: contract://events/extension.enabled/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: extension.disabled
+    owner: extension
+    version: 1
+    schema: contract://events/extension.disabled/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection]
+  - id: extension.degraded
+    owner: extension
+    version: 1
+    schema: contract://events/extension.degraded/v1
+    serializer: packages/contract/src/EventSerializer.ts
+    schemaRegistry: services/commerce/src/app/events.ts
+    handlers: [projection, notification]

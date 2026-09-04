@@ -1,0 +1,322 @@
+// Generated shell from definitions/operations.yml. Do not edit.
+import { OperationCatalog, type OperationId } from '@shop/contract';
+import { token } from '../../bootstrap/Container';
+import type { ModuleContext } from '../../bootstrap/ModuleRegistry';
+import type { OperationHandler, OperationInput, OperationResult } from '../application/OperationHandler';
+import type { AccessContext } from '../security/AccessContext';
+import type { HttpRequest } from './HttpRequest';
+import { json } from './HttpResponse';
+
+export const CONTROLLER_OPERATION_IDS = Object.freeze([
+  'runtime.health.live',
+  'runtime.health.ready',
+  'runtime.health.startup',
+  'runtime.health.dependency',
+  'identity.sessions.create',
+  'identity.tickets.exchange',
+  'identity.session.read',
+  'identity.session.delete',
+  'identity.sessions.read',
+  'identity.sessions.revoke',
+  'identity.challenges.create',
+  'identity.invitations.read',
+  'identity.invitations.create',
+  'identity.invitations.revoke',
+  'identity.members.create',
+  'identity.members.manage',
+  'identity.members.reset',
+  'identity.password.change',
+  'identity.password.verify',
+  'identity.password.reset',
+  'identity.mobile.challenge',
+  'identity.mobile.manage',
+  'identity.stepup.start',
+  'identity.stepup.complete',
+  'identity.wechat.session',
+  'identity.wechat.bind',
+  'organization.layers.read',
+  'access.center.read',
+  'access.roles.manage',
+  'access.scopes.manage',
+  'access.ownership.read',
+  'access.ownership.transfers.preview',
+  'access.ownership.transfers.create',
+  'access.ownership.transfers.accept.preview',
+  'access.ownership.transfers.accept',
+  'access.ownership.transfers.cancel',
+  'access.ownership.transfers.cancel.preview',
+  'capability.assignments.read',
+  'capability.assignments.manage',
+  'partner.partners.read',
+  'partner.partners.manage',
+  'organization.stores.read',
+  'organization.stores.manage',
+  'member.members.read',
+  'member.profile.read',
+  'member.addresses.read',
+  'member.addresses.manage',
+  'member.imports.create',
+  'member.imports.read',
+  'qualification.center.read',
+  'qualification.decisions.preview',
+  'qualification.policies.manage',
+  'channel.distributors.create',
+  'channel.distributors.read',
+  'channel.distributors.update',
+  'channel.distributors.disable',
+  'channel.bindings.manage',
+  'channel.quotas.manage',
+  'catalog.pools.read',
+  'catalog.pools.attach',
+  'catalog.pools.detach',
+  'catalog.pools.allocate',
+  'catalog.products.create',
+  'catalog.products.update',
+  'catalog.products.archive',
+  'catalog.listings.read',
+  'catalog.listings.publish',
+  'catalog.listings.unpublish',
+  'catalog.listings.batch',
+  'catalog.imports.create',
+  'catalog.imports.read',
+  'pricing.rules.create',
+  'pricing.rules.publish',
+  'pricing.offers.read',
+  'inventory.availability.read',
+  'inventory.imports.create',
+  'inventory.imports.read',
+  'marketing.campaigns.read',
+  'referral.settings.read',
+  'referral.settings.manage',
+  'referral.products.read',
+  'referral.products.manage',
+  'referral.members.read',
+  'referral.members.apply',
+  'referral.members.approve',
+  'referral.members.disqualify',
+  'referral.bindings.read',
+  'referral.bindings.create',
+  'referral.commissions.read',
+  'referral.earnings.read',
+  'referral.links.read',
+  'referral.withdrawals.read',
+  'referral.withdrawals.create',
+  'reporting.dashboard.read',
+  'reporting.sales.read',
+  'reporting.products.read',
+  'reporting.malls.read',
+  'reporting.categories.read',
+  'reporting.channels.read',
+  'reporting.powderclass.read',
+  'reporting.voucherconsumption.read',
+  'reporting.exports.create',
+  'reporting.exports.read',
+  'experience.applications.create',
+  'experience.published.read',
+  'experience.applications.copy',
+  'experience.applications.read',
+  'experience.applications.update',
+  'experience.versions.save',
+  'experience.versions.validate',
+  'experience.versions.publish',
+  'experience.versions.restore',
+  'cart.current.read',
+  'cart.items.put',
+  'cart.items.batch',
+  'checkout.quote.create',
+  'order.orders.create',
+  'order.orders.read',
+  'order.reminders.create',
+  'order.orders.export',
+  'order.aftersales.read',
+  'order.aftersales.apply',
+  'order.aftersales.approve',
+  'order.aftersales.reject',
+  'fulfillment.shipments.create',
+  'fulfillment.tracking.read',
+  'fulfillment.returns.receive',
+  'fulfillment.returns.inspect',
+  'payment.intents.create',
+  'verification.challenges.issue',
+  'verification.sessions.read',
+  'verification.challenges.verify',
+  'verification.history.read',
+  'verification.devices.read',
+  'verification.devices.manage',
+  'payment.refunds.request',
+  'payment.recoveries.read',
+  'payment.recoveries.resolve',
+  'payment.webhooks.wechat',
+  'voucher.cardlibraries.read',
+  'voucher.cardlibraries.create',
+  'voucher.cardlibraries.allocate',
+  'voucher.imports.read',
+  'voucher.programs.read',
+  'voucher.programs.manage',
+  'voucher.reserves.read',
+  'voucher.reserves.request',
+  'voucher.reserves.decide',
+  'voucher.batches.read',
+  'voucher.batches.issue',
+  'voucher.batches.retry',
+  'voucher.status.batch',
+  'voucher.statusbatches.read',
+  'voucher.bindings.read',
+  'voucher.bindings.manage',
+  'voucher.redemptions.read',
+  'voucher.history.read',
+  'voucher.redemptions.reverse',
+  'benefit.accounts.read',
+  'benefit.ledgers.read',
+  'benefit.plans.read',
+  'benefit.plans.manage',
+  'benefit.budgets.read',
+  'benefit.budgets.manage',
+  'benefit.grants.create',
+  'benefit.grants.decide',
+  'benefit.grants.read',
+  'benefit.grants.control',
+  'benefit.grants.revoke',
+  'benefit.lots.read',
+  'finance.overview.read',
+  'finance.entries.read',
+  'finance.statements.read',
+  'finance.statements.export',
+  'finance.reconciliations.manage',
+  'finance.reconciliations.read',
+  'finance.reconciliationrepairs.read',
+  'finance.reconciliationrepairs.preview',
+  'finance.reconciliationrepairs.submit',
+  'finance.reconciliationrepairs.decide',
+  'finance.reconciliationrepairs.reverse',
+  'finance.settlements.read',
+  'finance.settlements.decide',
+  'finance.settlements.adjust',
+  'finance.withdrawals.read',
+  'finance.withdrawals.create',
+  'finance.withdrawals.decide',
+  'finance.withdrawals.recover',
+  'finance.holds.read',
+  'finance.periods.read',
+  'finance.periods.manage',
+  'finance.backfills.read',
+  'finance.backfills.decide',
+  'finance.policies.manage',
+  'finance.policies.preview',
+  'finance.policies.read',
+  'finance.audit.read',
+  'invoice.profiles.manage',
+  'invoice.profiles.read',
+  'invoice.operatorprofiles.read',
+  'invoice.requests.create',
+  'invoice.requests.read',
+  'invoice.requests.cancel',
+  'invoice.requests.decide',
+  'invoice.requests.red',
+  'support.cases.create',
+  'support.cases.read',
+  'support.cases.update',
+  'support.cases.close',
+  'support.cases.reopen',
+  'support.messages.send',
+  'support.messages.read',
+  'support.attachments.create',
+  'support.assignments.manage',
+  'support.agents.manage',
+  'support.agents.read',
+  'support.accounts.manage',
+  'support.accounts.read',
+  'support.rules.read',
+  'support.rules.manage',
+  'support.slas.read',
+  'support.slas.manage',
+  'support.history.read',
+  'notification.notifications.read',
+  'notification.preferences.read',
+  'notification.preferences.manage',
+  'notification.endpoints.manage',
+  'notification.templates.manage',
+  'notification.templates.read',
+  'notification.announcements.read',
+  'notification.announcements.manage',
+  'risk.center.read',
+  'risk.policies.manage',
+  'risk.cases.review',
+  'audit.records.read',
+  'observability.clienterrors.create',
+  'observability.clienterrors.read',
+  'channel.connections.read',
+  'channel.connections.create',
+  'channel.connections.update',
+  'channel.connections.test',
+  'channel.connections.enable',
+  'channel.connections.disable',
+  'channel.webhooks.receive',
+  'channel.syncruns.start',
+  'channel.syncruns.read',
+  'channel.syncruns.cancel',
+  'channel.operations.read',
+  'channel.operations.replay',
+  'extension.installations.read',
+] as const satisfies readonly OperationId[]);
+
+export interface OperationAuthorizer {
+  authorize(headers: Readonly<Record<string, string>>, operation: string, permission: string, resource?: string): Promise<AccessContext>;
+}
+
+export const OPERATION_HANDLERS = token<Map<OperationId, OperationHandler>>('operation.handlers');
+export const OPERATION_AUTHORIZER = token<OperationAuthorizer>('operation.authorizer');
+
+export function registerOperationRoutes(module: string, context: ModuleContext): void {
+  registerRoutes(OperationCatalog.all().filter((candidate) => candidate.module === module), context);
+}
+
+export function registerSelectedOperationRoutes(operationIds: readonly OperationId[], context: ModuleContext): void {
+  registerRoutes(operationIds.map((operationId) => OperationCatalog.get(operationId)), context);
+}
+
+function registerRoutes(operations: ReturnType<typeof OperationCatalog.all>, context: ModuleContext): void {
+  const handlers = context.container.get(OPERATION_HANDLERS);
+  const authorizer = context.container.get(OPERATION_AUTHORIZER);
+  for (const operation of operations) {
+    const handler = handlers.get(operation.id);
+    if (!handler) throw new Error(`OPERATION_HANDLER_MISSING:${operation.id}`);
+    context.routes.register({ operation: operation.id, handler: async (request) => {
+      const resource = operationResource(operation.id, request);
+      const access = operation.audience === 'public' || operation.audience === 'provider' ? null : await authorizer.authorize(request.headers, operation.id, operation.permission ?? operation.id, resource);
+      const result: OperationResult = await handler.handle({ type: operation.id, input: operationInput(operation.id, request, resource), access });
+      return json(result.status, result.body, result.headers);
+    } });
+  }
+}
+
+function operationInput(operation: string, request: HttpRequest, resource: string | undefined): OperationInput {
+  const idempotency = request.headers['idempotency-key'];
+  if (OperationCatalog.get(operation as OperationId).idempotency === 'required' && idempotency === undefined) throw new Error('IDEMPOTENCY_KEY_REQUIRED');
+  const header = request.headers['if-match'];
+  const normalized = header?.replace(/^W\//, '').replace(/^"|"$/g, '');
+  const expectedVersion = normalized === undefined ? undefined : Number(normalized);
+  if (normalized !== undefined && (!Number.isSafeInteger(expectedVersion) || expectedVersion! < 0)) throw new Error('EXPECTED_VERSION_INVALID');
+  if (OperationCatalog.get(operation as OperationId).expectedVersion === 'required' && expectedVersion === undefined) throw new Error('EXPECTED_VERSION_REQUIRED');
+  return { path: request.parameters, query: queryObject(request.query), headers: request.headers, body: request.body, rawBody: request.rawBody, deadline: request.deadline, signal: request.signal,
+    ...(resource === undefined ? {} : { resource }), ...(idempotency === undefined ? {} : { idempotency }), ...(expectedVersion === undefined ? {} : { expectedVersion }) };
+}
+
+function operationResource(operation: string, request: HttpRequest): string | undefined {
+  // A new policy id is not resolvable before its first approved revision. The selected Scope is the authorization resource; the path id remains bound by ExpectedVersion and the canonical request hash.
+  if (operation === 'finance.policies.manage' || operation === 'finance.policies.preview') return undefined;
+  const pathResource = Object.values(request.parameters)[0];
+  if (pathResource !== undefined) return pathResource;
+  if (!['finance.withdrawals.create', 'invoice.requests.create'].includes(operation) || request.body === null || typeof request.body !== 'object' || Array.isArray(request.body)) return undefined;
+  const settlement = Reflect.get(request.body, 'settlement');
+  return typeof settlement === 'string' && settlement.length > 0 ? settlement : undefined;
+}
+
+function queryObject(parameters: URLSearchParams): Readonly<Record<string, string | readonly string[]>> {
+  const result: Record<string, string | readonly string[]> = {};
+  for (const key of new Set(parameters.keys())) {
+    const values = parameters.getAll(key);
+    result[key] = values.length === 1 ? values[0]! : Object.freeze(values);
+  }
+  return Object.freeze(result);
+}
