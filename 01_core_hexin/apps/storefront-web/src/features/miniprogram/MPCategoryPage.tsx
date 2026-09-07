@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Plus, Search, ShoppingBag } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
+import { ConnectionWave } from '../../components/mobile/LoadingMotions';
 import { WeChatCapsule } from '../../components/mobile/WeChatCapsule';
 import { useMall } from '../../context/MallContext';
 import { storefrontImageUrl } from '../../services/storefrontImageUrl';
@@ -16,9 +17,7 @@ export const MPCategoryPage: React.FC = () => {
       <div className="flex h-full min-h-0 flex-col bg-[#F4F6FA] font-sans text-gray-900">
         <WeChatCapsule title="商品分类" />
         <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-[var(--sw-brand)] shadow-[0_10px_30px_rgba(30,64,175,0.10)]">
-            <ShoppingBag className="h-7 w-7" strokeWidth={1.8} />
-          </div>
+          <ConnectionWave />
           <h1 className="mt-4 text-sm font-black text-gray-900">商品分类正在同步</h1>
           <p className="mt-1 text-xs leading-5 text-gray-400">网络恢复后会自动加载，无需刷新整个页面。</p>
         </div>

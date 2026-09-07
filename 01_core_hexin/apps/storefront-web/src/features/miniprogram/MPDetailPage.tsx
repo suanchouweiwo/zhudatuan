@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useMall } from '../../context/MallContext';
 import { WeChatCapsule } from '../../components/mobile/WeChatCapsule';
 import { WeChatTabBar } from '../../components/mobile/WeChatTabBar';
+import { ConnectionWave } from '../../components/mobile/LoadingMotions';
 import { Share2, Headphones, ShoppingCart, ShieldCheck, Truck, CheckCircle2, ChevronRight, Heart, Store, CreditCard } from 'lucide-react';
 
 export const MPDetailPage: React.FC = () => {
@@ -18,7 +19,7 @@ export const MPDetailPage: React.FC = () => {
       <div className="flex min-h-full flex-col bg-[#F5F7FA] font-sans text-gray-800">
         <WeChatCapsule title="企业福利" showBack={true} onBack={() => setMpPage('home')} />
         <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-          <div className="h-12 w-12 animate-pulse rounded-2xl bg-blue-100" />
+          <ConnectionWave />
           <h1 className="mt-4 text-sm font-bold text-gray-800">企业福利商品正在同步</h1>
           <p className="mt-1 text-xs leading-5 text-gray-500">页面会保留当前位置，网络恢复后商品将自动出现。</p>
           <button type="button" onClick={() => setMpPage('home')} className="mt-5 min-h-11 touch-manipulation rounded-xl bg-[var(--sw-brand)] px-6 text-xs font-bold text-white active:opacity-70">

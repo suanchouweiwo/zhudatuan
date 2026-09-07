@@ -27,18 +27,13 @@ function render(status: 'checking' | 'guest' | 'authenticated') {
 }
 
 describe('mini-program authentication shell', () => {
-  it('shows a monochrome symmetrical wave without flashing blunt copy or the login action', () => {
+  it('uses a home-specific structural skeleton without flashing blunt copy or the login action', () => {
     const html = render('checking');
 
     expect(html).toContain('data-auth-shell="checking"');
-    expect(html).toContain('data-auth-loader="wave"');
-    expect(html.match(/sw-auth-loader-wave-bar/g)).toHaveLength(7);
-    expect(html.match(/sw-auth-loader-wave-wing /g)).toHaveLength(2);
-    expect(html).toContain('bg-[var(--sw-brand)]');
-    expect(html).not.toContain('sw-auth-loader-dot');
-    expect(html).not.toContain('#06B6D4');
-    expect(html).not.toContain('#F59E0B');
-    expect(html).not.toContain('#10B981');
+    expect(html).toContain('data-loading-motion="home-auth-skeleton"');
+    expect(html).not.toContain('data-loading-motion="connection-wave"');
+    expect(html).not.toContain('data-loading-motion="breathing-dots"');
     expect(html).not.toContain('正在恢复登录状态');
     expect(html).not.toContain('商城内容已就绪');
     expect(html).toContain('h-[68px]');

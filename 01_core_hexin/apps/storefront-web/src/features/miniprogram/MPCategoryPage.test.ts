@@ -30,6 +30,7 @@ describe('mini-program category page', () => {
 
   it('renders a stable Chinese loading state while the catalog is empty', () => {
     const html = renderToStaticMarkup(React.createElement(MPCategoryPage));
+    expect(html).toContain('data-loading-motion="connection-wave"');
     expect(html).toContain('商品分类正在同步');
     expect(html).toContain('无需刷新整个页面');
   });

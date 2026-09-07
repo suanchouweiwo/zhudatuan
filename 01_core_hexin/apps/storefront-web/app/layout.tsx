@@ -31,60 +31,116 @@ const firstPaintGuardCss = `
 
   #sw-first-paint-card {
     display: flex;
-    width: min(78vw, 280px);
+    width: min(70vw, 220px);
+    min-height: 68px;
     align-items: center;
-    gap: 14px;
+    justify-content: center;
     border: 1px solid #dbe7ff;
     border-radius: 18px;
     background: #ffffff;
-    padding: 18px;
+    padding: 0 18px;
     box-shadow: 0 8px 28px rgba(20, 58, 143, 0.10);
   }
 
-  #sw-first-paint-mark {
+  #sw-first-paint-wave {
     display: flex;
-    width: 42px;
-    height: 42px;
-    flex: 0 0 42px;
+    width: 160px;
+    height: 40px;
     align-items: center;
     justify-content: center;
-    border-radius: 14px;
-    background: #1f5eff;
-    color: #ffffff;
-    font-size: 22px;
-    font-weight: 800;
+    gap: 8px;
   }
 
-  #sw-first-paint-copy {
-    min-width: 0;
+  #sw-first-paint-wave-core {
+    display: flex;
+    width: 80px;
+    height: 36px;
+    flex: 0 0 80px;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: 1px solid #dbeafe;
+    border-radius: 999px;
+    background: linear-gradient(#ffffff, #eff6ff);
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.08);
   }
 
-  #sw-first-paint-title,
-  #sw-first-paint-note {
+  .sw-first-paint-wave-bar {
     display: block;
+    width: 2px;
+    border-radius: 999px;
+    background: #1f5eff;
+    opacity: 0.28;
+    transform: scaleY(0.36);
+    transform-origin: center;
   }
 
-  #sw-first-paint-title {
-    color: #172033;
-    font-size: 15px;
-    font-weight: 800;
+  .sw-first-paint-wave-bar:nth-child(1),
+  .sw-first-paint-wave-bar:nth-child(7) {
+    height: 8px;
   }
 
-  #sw-first-paint-note {
-    margin-top: 4px;
-    color: #64748b;
-    font-size: 12px;
+  .sw-first-paint-wave-bar:nth-child(2),
+  .sw-first-paint-wave-bar:nth-child(6) {
+    height: 12px;
+  }
+
+  .sw-first-paint-wave-bar:nth-child(3),
+  .sw-first-paint-wave-bar:nth-child(5) {
+    height: 16px;
+  }
+
+  .sw-first-paint-wave-bar:nth-child(4) {
+    height: 20px;
+  }
+
+  .sw-first-paint-wave-wing {
+    display: block;
+    width: 32px;
+    height: 1px;
+    flex: 0 0 32px;
+    opacity: 0.12;
+    transform: scaleX(0.42);
+  }
+
+  .sw-first-paint-wave-wing-left {
+    background: linear-gradient(90deg, transparent, rgba(31, 94, 255, 0.42));
+    transform-origin: right center;
+  }
+
+  .sw-first-paint-wave-wing-right {
+    background: linear-gradient(90deg, rgba(31, 94, 255, 0.42), transparent);
+    transform-origin: left center;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    #sw-first-paint-mark {
-      animation: sw-first-paint-pulse 1.2s ease-in-out infinite alternate;
+    .sw-first-paint-wave-bar {
+      animation: sw-first-paint-wave-breathe 1.48s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      will-change: opacity, transform;
+    }
+
+    .sw-first-paint-wave-bar:nth-child(4) { animation-delay: -740ms; }
+    .sw-first-paint-wave-bar:nth-child(3),
+    .sw-first-paint-wave-bar:nth-child(5) { animation-delay: -620ms; }
+    .sw-first-paint-wave-bar:nth-child(2),
+    .sw-first-paint-wave-bar:nth-child(6) { animation-delay: -500ms; }
+    .sw-first-paint-wave-bar:nth-child(1),
+    .sw-first-paint-wave-bar:nth-child(7) { animation-delay: -380ms; }
+
+    .sw-first-paint-wave-wing {
+      animation: sw-first-paint-wave-expand 1.48s cubic-bezier(0.45, 0, 0.55, 1) -740ms infinite;
+      will-change: opacity, transform;
     }
   }
 
-  @keyframes sw-first-paint-pulse {
-    from { opacity: 0.72; transform: scale(0.96); }
-    to { opacity: 1; transform: scale(1); }
+  @keyframes sw-first-paint-wave-breathe {
+    0%, 100% { opacity: 0.28; transform: scaleY(0.36); }
+    50% { opacity: 1; transform: scaleY(1); }
+  }
+
+  @keyframes sw-first-paint-wave-expand {
+    0%, 100% { opacity: 0.12; transform: scaleX(0.42); }
+    50% { opacity: 0.62; transform: scaleX(1); }
   }
 `;
 
@@ -172,10 +228,18 @@ export default function RootLayout({
       <body>
         <div id="sw-first-paint" role="status" aria-live="polite" aria-label="商城正在加载">
           <div id="sw-first-paint-card">
-            <span id="sw-first-paint-mark" aria-hidden="true">翼</span>
-            <span id="sw-first-paint-copy">
-              <strong id="sw-first-paint-title">智慧翼福利商城</strong>
-              <span id="sw-first-paint-note">网络较慢，正在准备商城…</span>
+            <span id="sw-first-paint-wave" aria-hidden="true">
+              <span className="sw-first-paint-wave-wing sw-first-paint-wave-wing-left" />
+              <span id="sw-first-paint-wave-core">
+                <span className="sw-first-paint-wave-bar" />
+                <span className="sw-first-paint-wave-bar" />
+                <span className="sw-first-paint-wave-bar" />
+                <span className="sw-first-paint-wave-bar" />
+                <span className="sw-first-paint-wave-bar" />
+                <span className="sw-first-paint-wave-bar" />
+                <span className="sw-first-paint-wave-bar" />
+              </span>
+              <span className="sw-first-paint-wave-wing sw-first-paint-wave-wing-right" />
             </span>
           </div>
         </div>

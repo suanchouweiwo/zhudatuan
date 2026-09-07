@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, CircleAlert, Clock3, LoaderCircle, ReceiptText, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, CircleAlert, Clock3, ReceiptText, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ConnectionWave } from '../mobile/LoadingMotions';
 import { useMall } from '../../context/MallContext';
 import { productionApi, type ApiPaymentResult, type ApiPaymentResultState, ProductionApiError } from '../../services/productionApi';
 
@@ -134,7 +135,7 @@ export function PaymentResultPage({ paymentId }: PaymentResultPageProps) {
 
 function StatusIcon({ state, refreshing }: Readonly<{ state: ApiPaymentResultState; refreshing: boolean }>) {
   const shell = 'mx-auto flex h-20 w-20 items-center justify-center rounded-[24px]';
-  if (refreshing) return <div className={`${shell} bg-blue-50 text-blue-600`}><LoaderCircle className="h-10 w-10 animate-spin" /></div>;
+  if (refreshing) return <div className={`${shell} bg-blue-50 text-blue-600`}><ConnectionWave compact /></div>;
   if (state === 'captured') return <div className={`${shell} bg-emerald-50 text-emerald-600`}><CheckCircle2 className="h-11 w-11" /></div>;
   if (state === 'failed') return <div className={`${shell} bg-red-50 text-red-600`}><CircleAlert className="h-11 w-11" /></div>;
   if (state === 'expired') return <div className={`${shell} bg-slate-100 text-slate-500`}><Clock3 className="h-11 w-11" /></div>;
