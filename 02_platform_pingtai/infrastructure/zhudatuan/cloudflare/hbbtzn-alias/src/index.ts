@@ -88,6 +88,9 @@ function belongsToPathFamily(pathname: string, root: string): boolean {
 }
 
 function hongtaiNodeRoute(request: Request, incoming: URL, pathname: string): HongtaiNodeRoute | undefined {
+  if (incoming.hostname === HONGTAI_CONSOLE_HOST) {
+    return { nodeId: HONGTAI_NODE_ID, surface: 'catalog-operator' };
+  }
   const routedMethod = request.method === 'OPTIONS'
     ? request.headers.get('access-control-request-method')?.toUpperCase() ?? request.method
     : request.method;

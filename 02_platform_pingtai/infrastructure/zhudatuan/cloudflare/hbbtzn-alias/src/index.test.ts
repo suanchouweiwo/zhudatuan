@@ -172,6 +172,20 @@ describe('hbbtzn H5 alias worker', () => {
     expect((fetchMock.mock.calls[0][0] as Request).url).toBe(destination);
   });
 
+  it('binds the Hongtai console document and assets to its L1 operator surface', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response('ok'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await worker.fetch(new Request('https://console.hbbtzn.com/products'));
+    await worker.fetch(new Request('https://console.hbbtzn.com/__hbbtzn-v1/assets/console.js'));
+
+    for (const call of fetchMock.mock.calls) {
+      const upstreamRequest = call[0] as Request;
+      expect(upstreamRequest.headers.get('x-sfl-node-id')).toBe('node:hbbtzn:l1');
+      expect(upstreamRequest.headers.get('x-sfl-node-surface')).toBe('catalog-operator');
+    }
+  });
+
   it('rewrites canonical control origins inside JavaScript bundles', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(
       "const api='https://api.zhudatuan.com';const auth='https://accounts.zhudatuan.com';",
