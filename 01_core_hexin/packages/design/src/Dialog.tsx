@@ -31,9 +31,11 @@ export function Dialog({ open, title, children, onClose, dismissable = true, eye
                   {eyebrow === undefined ? null : <p>{eyebrow}</p>}
                   <Heading slot="title">{title}</Heading>
                 </div>
-                <Button aria-label="关闭" onPress={close}>
-                  <span aria-hidden="true">×</span>
-                </Button>
+                {dismissable ? (
+                  <Button aria-label="关闭" onPress={close}>
+                    <span aria-hidden="true">×</span>
+                  </Button>
+                ) : null}
               </header>
               <div className="dialogbody">{children}</div>
             </>

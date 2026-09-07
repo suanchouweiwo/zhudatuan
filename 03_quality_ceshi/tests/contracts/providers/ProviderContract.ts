@@ -14,9 +14,10 @@ export async function providerContract(factory: ProviderFactory, createManifest:
   assert.ok(signed.limits.maxConcurrency > 0);
   assert.ok(signed.limits.maxAttempts > 0);
   assert.throws(() => createManifest(''));
+  const endpoints = contractEndpoints(factory.id, signed.healthOperation);
   const provider = factory.transport === 'remote'
     ? factory.create({ manifest: signed, connection: { id: `sandbox:${factory.id}`, baseUrl: 'https://sandbox.invalid', secret: contractSecret(),
-      endpoints: { health: '/health' }, healthOperation: 'health', limits: signed.limits } })
+      endpoints, healthOperation: signed.healthOperation, limits: signed.limits } })
     : factory.create({ manifest: signed, local: { ports: localPorts(), health: async () => true } });
   for (const port of ports) assert.equal(provider.has(port), true, `${factory.id} does not expose ${port}`);
   assert.throws(() => factory.create({ manifest: { ...signed, contractVersion: 'wrong' }, ...(factory.transport === 'remote'
@@ -28,9 +29,28 @@ export async function providerContract(factory: ProviderFactory, createManifest:
   assert.equal((await provider.health()).state, 'unavailable');
 }
 
+function contractEndpoints(providerId: string, healthOperation: string): Readonly<Record<string, string>> {
+  if (providerId === 'cake') return {
+    'cake.categories': '/channelapi/product/get_cats_list',
+    'cake.category.1': '/channelapi/product/get_products_list',
+  };
+  if (providerId === 'flower') return {
+    'flower.categories': '/channelapi/product/get_cats_list',
+    'flower.category.1': '/channelapi/product/get_products_list',
+  };
+  if (providerId === 'meal') return {
+    [healthOperation]: '/h5/online/kfc_list_by_store',
+    'meal.menu.kfc.CONTRACT-STORE': '/h5/online/kfc_list_by_store',
+  };
+  return { [healthOperation]: '/health' };
+}
+
 function contractSecret(): Readonly<Record<string, string>> {
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 1024, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
-  return { keyId: 'contract-key', secret: 'contract-secret', privateKey };
+  return {
+    keyId: 'contract-key', secret: 'contract-secret', privateKey,
+    channelNo: 'contract-channel', channelKey: 'contract-channel-key', userId: 'contract-user',
+  };
 }
 
 function localPorts(): Partial<ProviderPorts> {

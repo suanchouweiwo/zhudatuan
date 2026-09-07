@@ -1,4 +1,13 @@
 export function parseCsv(bytes: Uint8Array, maximumRows: number): readonly Readonly<Record<string, string>>[] {
+  return parseCsvDocument(bytes, maximumRows).rows;
+}
+
+export interface CsvDocument {
+  readonly headers: readonly string[];
+  readonly rows: readonly Readonly<Record<string, string>>[];
+}
+
+export function parseCsvDocument(bytes: Uint8Array, maximumRows: number): CsvDocument {
   const source = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '');
   const rows: string[][] = [];
   let row: string[] = [];
@@ -20,8 +29,9 @@ export function parseCsv(bytes: Uint8Array, maximumRows: number): readonly Reado
   if (field.length > 0 || row.length > 0) { row.push(field.replace(/\r$/, '')); rows.push(row); }
   const headers = rows.shift()?.map((value) => value.trim());
   if (!headers?.length || headers.some((value) => !/^[A-Za-z][A-Za-z0-9]{0,63}$/.test(value)) || new Set(headers).size !== headers.length) throw new Error('CSV_HEADER_INVALID');
-  return Object.freeze(rows.filter((values) => values.some((value) => value.trim())).map((values) => {
+  const records = Object.freeze(rows.filter((values) => values.some((value) => value.trim())).map((values) => {
     if (values.length !== headers.length) throw new Error('CSV_COLUMN_COUNT_INVALID');
     return Object.freeze(Object.fromEntries(headers.map((header, index) => [header, values[index]!.trim()])));
   }));
+  return Object.freeze({ headers: Object.freeze(headers), rows: records });
 }

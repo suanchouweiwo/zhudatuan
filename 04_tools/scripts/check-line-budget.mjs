@@ -4,7 +4,12 @@ import { repositoryRoot } from './lib/RepositoryRoot.mjs';
 
 const root = repositoryRoot;
 const limit = 299;
-const roots = ['apps', 'services', 'packages', 'extensions'];
+const roots = [
+  '01_core_hexin/apps',
+  '01_core_hexin/services',
+  '01_core_hexin/packages',
+  '01_core_hexin/extensions',
+];
 const sourceExtensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css', '.wxml', '.wxss']);
 const ignoredDirectories = new Set(['.next', '.open-next', 'build', 'coverage', 'dist', 'node_modules', 'out', 'storybook-static', 'test', 'tests', '__tests__']);
 const vendoredStaticPrefixes = Object.freeze([

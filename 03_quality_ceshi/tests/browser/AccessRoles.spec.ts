@@ -66,8 +66,8 @@ test('IAM-002 自定义身份创建、正式回读与响应式工作台', async 
   await screenshot(page, 'iam-002-mobile.png');
 
   await page.getByRole('button', { name: '邀请记录' }).click();
-  await expect(page.getByText(/尚未提供邀请记录列表读取/)).toBeVisible();
-  await expect(page.getByText(/不会用模拟记录伪造闭环/)).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('无权读取邀请记录');
+  await expect(page.getByRole('status')).toContainText('当前身份没有邀请管理权限');
   await page.getByRole('button', { name: '成员' }).click();
   await expect(page.getByRole('heading', { name: '会员与权限控制中心' })).toBeVisible();
 

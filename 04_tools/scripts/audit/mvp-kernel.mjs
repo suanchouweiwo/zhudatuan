@@ -15,7 +15,7 @@ import { orderOperations } from '../../../01_core_hexin/services/commerce/src/mo
 import { paymentOperations } from '../../../01_core_hexin/services/commerce/src/modules/payment_zhifu/05_interface_jieru/http/PaymentOperations.ts';
 import { PaymentJobProcessor } from '../../../01_core_hexin/services/commerce/src/modules/payment_zhifu/05_interface_jieru/jobs_renwu/PaymentJobs.ts';
 import { PAYMENT_GATEWAY } from '../../../01_core_hexin/services/commerce/src/modules/payment_zhifu/01_public_gongkai/ports_jiekou/PaymentGateway.ts';
-import { ReconciliationJobProcessor } from '../../../01_core_hexin/services/commerce/src/modules/finance/interface/job/ReconciliationJob.ts';
+import { ReconciliationJobProcessor } from '../../../01_core_hexin/services/commerce/src/modules/finance/05_interface_jieru/job/ReconciliationJob.ts';
 
 const fixture = Object.freeze({
   tenant: 'mvp:tenant', enterprise: 'mvp:enterprise', mall: 'mvp:mall', member: 'mvp:member', membership: 'mvp:membership',
@@ -107,9 +107,16 @@ async function verifyPayment(database, context, access, gateway, order) {
   const controller = new AbortController();
   gateway.stop = () => controller.abort();
   const jobPool = pglitePool(database, 'shopjob');
+  let paymentJobOutcome;
+  let paymentJobError;
+  const paymentMetrics = { observe(_job, _owner, _milliseconds, outcome, errorCode) {
+    paymentJobOutcome = outcome;
+    paymentJobError = errorCode;
+  } };
   const runner = new JobRunner(jobPool, { worker: 'mvp:worker', owner: 'payment', batch: 1, lease: 30, concurrency: 1,
-    attempts: 3, poll: 1, deadline: 30_000, retryMinimum: 10, retryMaximum: 100 });
+    attempts: 3, poll: 1, deadline: 30_000, retryMinimum: 10, retryMaximum: 100 }, undefined, paymentMetrics);
   await runner.run('paymentquery', new PaymentJobProcessor(jobPool, gateway, 'paymentquery'), controller.signal);
+  assert(paymentJobOutcome === 'success', `MVP_PAYMENT_JOB_FAILED:${String(paymentJobOutcome)}:${String(paymentJobError)}`);
   await relayAvailableEvents(jobPool);
   await runReconciliation(database, jobPool);
   await relayAvailableEvents(jobPool);
@@ -162,7 +169,14 @@ async function relayAvailableEvents(jobPool) {
 
 async function runReconciliation(database, jobPool) {
   const queued = (await database.query("select count(*)::integer count from runtime.job where kind='reconciliation' and state='queued'")).rows[0]?.count;
-  assert(queued === 1, `MVP_FINANCE_JOB_INVALID:${String(queued)}`);
+  if (queued !== 1) {
+    const evidence = (await database.query(`select
+      coalesce((select jsonb_agg(jsonb_build_object('kind',kind,'state',state,'owner',owner) order by kind,state)
+        from runtime.job),'[]'::jsonb) jobs,
+      coalesce((select jsonb_agg(jsonb_build_object('type',event_type,'published',published_at is not null,
+        'error',error_code) order by event_type) from runtime.outbox),'[]'::jsonb) outbox`)).rows[0];
+    throw new Error(`MVP_FINANCE_JOB_INVALID:${String(queued)}:${JSON.stringify(evidence)}`);
+  }
   const controller = new AbortController();
   const processor = new ReconciliationJobProcessor(jobPool, unavailableObjects());
   const guarded = Object.freeze({
@@ -193,7 +207,8 @@ function paymentBoundary() {
     async query(orderNumber, application) {
       assert(orderNumber === boundary.providerReference && application.applicationHash === fixture.applicationHash, 'MVP_PAYMENT_QUERY_CONTEXT_INVALID');
       boundary.stop?.();
-      return Object.freeze({ state: 'succeeded', transaction: 'mvp:wechat-transaction', amountMinor: 5180 });
+      return Object.freeze({ state: 'succeeded', transaction: 'mvp:wechat-transaction', amountMinor: 5180,
+        occurredAt: new Date().toISOString(), evidence: Object.freeze({ source: 'mvp-provider-query' }) });
     },
     async close() {},
     async refund() { return Object.freeze({ state: 'succeeded', reference: 'mvp:refund' }); },
@@ -217,12 +232,16 @@ function webhookRequest() {
 }
 
 function accessContext() {
+  const permissions = Object.freeze(['cart.items.put','checkout.quote.create','order.orders.create','payment.intents.create']);
   return Object.freeze({
     actor: Object.freeze({ id: fixture.member, session: 'mvp:session', membership: fixture.membership, credentialVersion: 1,
       accessVersion: 1, target: 'storefront', assurance: Object.freeze({ level: 2 }) }),
-    membership: Object.freeze({ id: fixture.membership, active: true, accessVersion: 1, denies: Object.freeze([]), grants: Object.freeze([]) }),
-    scope: Object.freeze({ kind: 'owner', id: fixture.member, path: Object.freeze([]) }),
-    accessVersion: 1, capabilities: Object.freeze(['cart.items.put','checkout.quote.create','order.orders.create']),
+    membership: Object.freeze({ id: fixture.membership, active: true, accessVersion: 1, denies: Object.freeze([]),
+      grants: Object.freeze([{ scope: Object.freeze({ kind: 'owner', id: fixture.member, tenant: fixture.mall, path: Object.freeze([]) }),
+        permissions, effective: '2026-09-07T00:00:00.000Z', expires: null }]) }),
+    scope: Object.freeze({ kind: 'owner', id: fixture.member, tenant: fixture.mall, path: Object.freeze([]) }),
+    mallContext: Object.freeze({ mall_id: fixture.mall }), mall_id: fixture.mall,
+    accessVersion: 1, capabilities: permissions,
     assurance: Object.freeze({ level: 2 }), trace: 'mvp:kernel',
   });
 }

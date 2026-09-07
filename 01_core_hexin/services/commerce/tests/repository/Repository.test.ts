@@ -92,7 +92,7 @@ describe.runIf(endpointAvailable)('PostgreSQL repository contract', () => {
         { append: async (decision) => { decisions.push(decision); } },
       );
 
-      const access = await pipeline.authorize({}, 'member.profile.read', 'member.profile.read');
+      const access = await pipeline.authorize({}, 'member.profile.read', 'member.profile.read', row.member_id);
 
       expect(access.membership.id).toBe(row.membership_id);
       expect(access.scope).toMatchObject({ kind: 'owner', id: row.member_id });

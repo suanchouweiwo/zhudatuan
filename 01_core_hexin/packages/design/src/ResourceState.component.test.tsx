@@ -1,13 +1,14 @@
 import { isValidElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Empty } from './Empty';
+import { ContextualAccessDenied } from './AccessDenied';
 import { ErrorView } from './Error';
 import { ResourceState, resourceCondition, resourceConditions, type ResourceCondition } from './ResourceState';
 
 describe('resource state contract', () => {
   it('exposes the complete asynchronous state union', () => {
     expect(resourceConditions).toEqual([
-      'loading', 'empty', 'ready', 'refreshing', 'stale', 'denied',
+      'loading', 'empty', 'ready', 'refreshing', 'stale', 'unauthenticated', 'denied',
       'notfound', 'conflict', 'ratelimited', 'offline', 'failure', 'retry',
     ]);
   });
@@ -23,7 +24,7 @@ describe('resource state contract', () => {
     expect(resourceCondition(data, rows, error)).toBe(expected);
   });
 
-  it.each(['denied', 'notfound', 'conflict', 'ratelimited', 'offline', 'failure'] as const)(
+  it.each(['notfound', 'conflict', 'ratelimited', 'offline', 'failure'] as const)(
     'renders %s as an explicit error boundary',
     (condition: ResourceCondition) => {
       const result = ResourceState({ condition, error: 'FAILURE_CODE', retry: () => undefined, children: 'ready' });
@@ -33,6 +34,18 @@ describe('resource state contract', () => {
       expect(result.props.message).toBe('FAILURE_CODE');
     },
   );
+
+  it.each([
+    ['unauthenticated', 'unauthenticated'],
+    ['denied', undefined],
+  ] as const)('renders %s through the contextual access boundary', (condition, kind) => {
+    const result = ResourceState({ condition, resourceLabel: '订单', children: 'ready' });
+    expect(isValidElement(result)).toBe(true);
+    if (!isValidElement<{ kind?: string; resourceLabel?: string }>(result)) throw new Error('RESOURCE_ACCESS_ELEMENT_REQUIRED');
+    expect(result.type).toBe(ContextualAccessDenied);
+    expect(result.props.kind).toBe(kind);
+    expect(result.props.resourceLabel).toBe('订单');
+  });
 
   it('announces loading, renders empty and preserves ready children', () => {
     const loading = ResourceState({ condition: 'loading', children: 'ready' });

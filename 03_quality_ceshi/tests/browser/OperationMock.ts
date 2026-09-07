@@ -1,4 +1,5 @@
 import type { Page, Request, Route } from '@playwright/test';
+import { API_ORIGIN, STOREFRONT_ORIGIN } from './Origins';
 
 export interface OperationCall {
   readonly method: string;
@@ -44,7 +45,8 @@ export class OperationMock {
   }
 
   async install(): Promise<void> {
-    await this.page.route('http://127.0.0.1:4311/api/v1/**', (route) => this.dispatch(route));
+    await this.page.route(`${API_ORIGIN}/api/v1/**`, (route) => this.dispatch(route));
+    await this.page.route(`${STOREFRONT_ORIGIN}/api/v1/**`, (route) => this.dispatch(route));
   }
 
   private register(method: string, path: string, body: unknown, status: number): this {
@@ -129,7 +131,7 @@ function preflight(origin?: string) {
       'access-control-allow-origin': origin ?? 'http://127.0.0.1',
       'access-control-allow-credentials': 'true',
       'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
-      'access-control-allow-headers': 'accept,content-type,idempotency-key,if-match,x-access-version,x-action-proof,x-client-version,x-contract-version,x-csrf-token,x-scope-hint,x-trace-id',
+      'access-control-allow-headers': 'accept,content-type,idempotency-key,if-match,x-access-version,x-action-proof,x-client-version,x-contract-version,x-csrf-token,x-device-id,x-request-id,x-scope-hint,x-trace-id',
       'access-control-max-age': '600',
     },
     body: '',

@@ -16,7 +16,7 @@
 .cockpitmetricband span { color: #64748b; font-size: 12px; line-height: 18px; }
 .cockpitmetricband strong { margin-top: 3px; color: #07182f; font-size: clamp(21px, 2.15vw, 28px); line-height: 34px; font-weight: 700; white-space: nowrap; }
 .cockpitmetricband small { margin-top: 2px; font-size: 12px; line-height: 18px; }
-.ispositive { color: #0f9f6e !important; }
+.ispositive { color: #047857 !important; }
 .isnegative { color: #dc2626 !important; }
 .cockpitprimarygrid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(270px, .85fr); gap: 14px; }
 .cockpitsecondarygrid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(280px, .92fr); gap: 14px; }

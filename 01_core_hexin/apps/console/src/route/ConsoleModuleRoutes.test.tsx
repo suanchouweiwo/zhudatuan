@@ -24,21 +24,21 @@ afterEach(cleanup);
 
 describe('Console module route materializer', () => {
   it('materializes enabled lazy and redirect routes with static handles', () => {
-    const lazy = vi.fn(async () => ({ Component: BusinessRoute }));
+    const lazy = vi.fn(() => Promise.resolve({ Component: BusinessRoute }));
     const routes = materializeConsoleModule(fixtureModule('enabled', lazy));
 
     expect(routes).toHaveLength(2);
     expect(routes[0]?.lazy).toBe(lazy);
     expect(routes[1]?.element).toBeDefined();
     expect(routes[1]?.Component).toBeUndefined();
-    expect(routes.map(({ handle }) => handle)).toEqual([
+    expect(routes.map(({ handle }) => isConsoleRouteHandle(handle) ? handle : undefined)).toEqual([
       expect.objectContaining({ moduleId: 'cockpit', routeId: 'cockpit.index', kind: 'entry' }),
       expect.objectContaining({ moduleId: 'cockpit', routeId: 'cockpit.redirect', kind: 'redirect' }),
     ]);
   });
 
   it('materializes every disabled path with the shared disabled component and never calls business lazy', async () => {
-    const lazy = vi.fn(async () => ({ Component: BusinessRoute }));
+    const lazy = vi.fn(() => Promise.resolve({ Component: BusinessRoute }));
     const routes = materializeConsoleModule(fixtureModule('disabled', lazy));
 
     expect(routes.every((route) => typeof route.lazy === 'function' && !('element' in route))).toBe(true);
@@ -48,7 +48,7 @@ describe('Console module route materializer', () => {
   });
 
   it('omits hidden routes so their direct URLs reach the existing wildcard 404', async () => {
-    const lazy = vi.fn(async () => ({ Component: BusinessRoute }));
+    const lazy = vi.fn(() => Promise.resolve({ Component: BusinessRoute }));
     const routes = materializeConsoleModule(fixtureModule('hidden', lazy));
 
     expect(routes).toEqual([]);
@@ -60,19 +60,19 @@ describe('Console module route materializer', () => {
   it('injects a valid module handle into every registered route', () => {
     const routes = materializeConsoleModules(consoleModules);
 
-    expect(routes).toHaveLength(32);
+    expect(routes).toHaveLength(33);
     for (const route of routes) {
       expect(isConsoleRouteHandle(route.handle), route.id).toBe(true);
     }
     expect(routes.map(({ handle }) => isConsoleRouteHandle(handle) ? handle.moduleId : undefined)
       .filter((moduleId, index, values) => values.indexOf(moduleId) === index)).toEqual([
         'cockpit', 'control', 'applications', 'products', 'orders', 'referral', 'channels',
-        'vouchers', 'finance', 'access', 'qualification', 'reports', 'support',
+        'vouchers', 'finance', 'storefront-members', 'access', 'qualification', 'reports', 'support',
       ]);
   });
 
   it('supplies the Router index, all registry routes, the profile route, and the existing wildcard', () => {
-    expect(consoleScopeChildren).toHaveLength(35);
+    expect(consoleScopeChildren).toHaveLength(36);
     expect(consoleScopeChildren[0]).toMatchObject({ index: true });
     expect(consoleScopeChildren.at(-2)).toMatchObject({ path: 'settings/profile' });
     expect(consoleScopeChildren.at(-1)).toMatchObject({ path: '*' });

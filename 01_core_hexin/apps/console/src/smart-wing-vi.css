@@ -59,6 +59,7 @@ body:has(.consolelayout[data-visual-theme='admin-web-v1']) {
   --sw-text: var(--vi-text);
   --sw-text-secondary: #475569;
   --sw-muted: var(--vi-muted);
+  --sw-warning-strong: #92400e;
   background: var(--vi-canvas);
   line-height: 1.4;
 }
@@ -250,7 +251,11 @@ body:has(.consolelayout[data-visual-theme='admin-web-v1']) {
 }
 
 .consolelayout[data-visual-theme='admin-web-v1'] .consoleheadersummary {
-  color: #7789a0;
+  color: #52657d;
+}
+
+.consolelayout[data-visual-theme='admin-web-v1'] .commandtrigger kbd {
+  color: #52657d;
 }
 
 .consolelayout[data-visual-theme='admin-web-v1'] .commandtrigger {
@@ -313,6 +318,10 @@ body:has(.consolelayout[data-visual-theme='admin-web-v1']) {
   line-height: 14px;
 }
 
+.consolelayout[data-visual-theme='admin-web-v1'] .operatorcopy small {
+  color: #52657d;
+}
+
 .consolelayout[data-visual-theme='admin-web-v1'] .scopebar {
   border-bottom-color: #e5ebf3;
   background: rgb(255 255 255 / 88%);
@@ -339,6 +348,7 @@ body:has(.consolelayout[data-visual-theme='admin-web-v1']) {
 .consolelayout[data-visual-theme='admin-web-v1'] .consolefooter {
   border-top-color: #e3eaf2;
   background: rgb(255 255 255 / 92%);
+  color: #52657d;
   backdrop-filter: blur(12px);
 }
 
@@ -818,6 +828,10 @@ body:has(.consolelayout[data-visual-theme='admin-web-v1']) {
   overflow: hidden;
 }
 
+.consolelayout[data-visual-theme='admin-web-v1'] .cockpitmetricband span {
+  color: #52657d;
+}
+
 .consolelayout[data-visual-theme='admin-web-v1'] .cockpitmetricband article::before {
   position: absolute;
   top: 0;
@@ -1096,7 +1110,7 @@ body:has(.consolelayout[data-visual-theme='admin-web-v1']) {
   .financetable th
 ) {
   background: #f4f7fb;
-  color: #65778f;
+  color: #52657d;
   font-weight: 700;
   letter-spacing: .012em;
 }
@@ -1297,6 +1311,10 @@ body:has(.consolelayout[data-visual-theme='admin-web-v1']) :where(
 ) {
   border-radius: 9px;
   box-shadow: inset 3px 0 0 rgb(232 134 9 / 70%);
+}
+
+body:has(.consolelayout[data-visual-theme='admin-web-v1']) .financedrawerheader .financeimmutablealert p {
+  color: #92400e;
 }
 
 body:has(.consolelayout[data-visual-theme='admin-web-v1']) .dialogpanel {

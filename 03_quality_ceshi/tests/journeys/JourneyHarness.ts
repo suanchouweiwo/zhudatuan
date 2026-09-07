@@ -29,7 +29,7 @@ export function journey(requirement: `MVP${number}`, evidence: JourneyEvidence):
       const operation = OperationCatalog.get(id);
       assert.ok(sdkOperations.has(id), `${id} has no generated named SDK method`);
       assert.ok(operation.requirements.includes(requirement), `${id} does not trace to ${requirement}`);
-      assert.match(source(`01_core_hexin/services/commerce/src/modules/${operation.module}/${title(operation.module)}Module.ts`), new RegExp(operation.module, 'i'));
+      assert.match(moduleSource(operation.module), new RegExp(operation.module, 'i'));
     }
   });
 
@@ -56,7 +56,7 @@ export function journey(requirement: `MVP${number}`, evidence: JourneyEvidence):
   test(`${requirement} downstream failure is explicit and recoverable`, () => {
     const modules = new Set(evidence.operations.map((id) => OperationCatalog.get(id).module));
     for (const module of modules) {
-      const text = sourceTree(`01_core_hexin/services/commerce/src/modules/${module}`, '.ts');
+      const text = sourceTree(`01_core_hexin/services/commerce/src/modules/${moduleDirectory(module)}`, '.ts');
       assert.doesNotMatch(text, /catch\s*\{\s*return\s+(?:\[\]|\{\s*success:\s*true)/);
     }
     assert.match(migrationText, /deadletter|failed_at/i);
@@ -97,6 +97,30 @@ function sourceTree(relative: string, suffix: string): string {
   };
   walk(directory);
   return files.join('\n');
+}
+
+function moduleSource(logicalModule: string): string {
+  const directory = join(root, '01_core_hexin/services/commerce/src/modules', moduleDirectory(logicalModule));
+  const expected = `${title(logicalModule)}Module.ts`;
+  const matches: string[] = [];
+  const walk = (path: string): void => {
+    for (const entry of readdirSync(path, { withFileTypes: true })) {
+      const target = join(path, entry.name);
+      if (entry.isDirectory()) walk(target);
+      else if (entry.name === expected) matches.push(target);
+    }
+  };
+  walk(directory);
+  assert.ok(matches.length > 0, `${logicalModule} must expose ${expected}`);
+  matches.sort((left, right) => left.length - right.length || left.localeCompare(right, 'en'));
+  return readFileSync(matches[0]!, 'utf8');
+}
+
+function moduleDirectory(logicalModule: string): string {
+  if (logicalModule === 'order') return 'order_dingdan';
+  if (logicalModule === 'payment') return 'payment_zhifu';
+  if (logicalModule === 'checkout') return 'checkout_jiesuan';
+  return logicalModule;
 }
 
 function title(value: string): string {

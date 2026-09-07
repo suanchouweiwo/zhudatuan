@@ -151,13 +151,13 @@ export const Footer: React.FC = () => {
           <div className="mt-4 pt-3 border-t border-gray-700/80">
             <div className="text-[11px] text-gray-400">项目状态：</div>
             <div className="text-sm font-black text-white mt-0.5">智慧翼福利商城</div>
-            <div className="text-[10px] text-gray-500 mt-1">技术服务：雍彻科技</div>
+            <div className="text-[10px] text-gray-300 mt-1">技术服务：雍彻科技</div>
           </div>
         </div>
       </div>
 
       {/* 3. 版权、备案与技术服务方标志 */}
-      <div className="border-t border-gray-800 bg-gray-950 py-5 text-center text-gray-500 text-[11px]">
+        <div className="border-t border-gray-800 bg-gray-950 py-5 text-center text-gray-300 text-[11px]">
         <div className="sw-web-container max-w-[1280px] mx-auto px-4 space-y-2">
           <div className="flex items-center justify-center gap-4 flex-wrap text-gray-400">
             <span className="flex items-center gap-1.5">
@@ -175,7 +175,7 @@ export const Footer: React.FC = () => {
 
           <div>© 2026 智慧翼 Enterprise Welfare Mall. All Rights Reserved. 技术服务：雍彻科技</div>
 
-          <div className="text-gray-600 text-[10px]">商品、库存、企业权益与订单状态以登录账户的实时数据为准。</div>
+          <div className="text-gray-400 text-[10px]">商品、库存、企业权益与订单状态以登录账户的实时数据为准。</div>
         </div>
       </div>
     </footer>

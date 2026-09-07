@@ -5,12 +5,14 @@ import { parse, stringify } from 'yaml';
 
 import { loadRequirementAuthority } from './Authority';
 import { executionTrace } from './FrontendTrace';
+import { loadOrderRequirementProfile, orderRequirementYaml } from './OrderRequirementProfile';
 import { MVP_JOURNEYS, MVP_LABELS, MVP_ROUTES, MVP_RUNBOOKS, PROVIDERS, SHEETS, type ProviderDefinition } from './RequirementSource';
 import { journeyFor, moduleFor, operationFor, priorityFrom, routeFor, stepupFor, TABLE_BY_MODULE, type OperationDefinition } from './RequirementTrace';
 import { sharedStrings, worksheet } from './WorkbookReader';
 
 const root = resolve(import.meta.dirname, '../../../..');
 const { authority, bytes: workbookBytes } = await loadRequirementAuthority(root);
+const orderRequirementProfile = await loadOrderRequirementProfile(root);
 const workbookHash = authority.sha256;
 const archive = unzipSync(workbookBytes);
 const shared = sharedStrings(xml('xl/sharedStrings.xml'));
@@ -194,6 +196,7 @@ const outputs = new Map<string, string>([
     chain: ['Requirement', 'Client', 'Route', 'Feature', 'Operation', 'Test', 'Evidence'],
     requirements: frontendRequirements,
   }, { lineWidth: 0 })],
+  [resolve(root, '05_docs_ziliao/docs_wendang/requirements/order.yml'), orderRequirementYaml(orderRequirementProfile)],
   [resolve(root, '01_core_hexin/packages/contract/src/RequirementCatalog.generated.ts'), contractType(
     requirements.map(({ id }) => String(id)),
     mvpRequirements.map(({ id }) => id),

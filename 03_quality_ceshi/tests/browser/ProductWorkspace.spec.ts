@@ -17,8 +17,8 @@ test('Console 商品工作台只在平台预览 Scope 展示演示详情并保�
   const table = page.getByRole('table', { name: '商品列表' });
   await expect(table.locator('tbody tr')).toHaveCount(50);
 
-  await expect(page.getByRole('button', { name: '导入', exact: true })).toBeDisabled();
-  await expect(page.getByRole('button', { name: '导出', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '批量导入', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '导出当前页', exact: true })).toBeEnabled();
   await expect(page.getByRole('button', { name: '新建商品', exact: true })).toBeDisabled();
 
   const jiuyangRow = table.getByRole('row', { name: /九阳5\.5L大容量可视空气炸锅/ });

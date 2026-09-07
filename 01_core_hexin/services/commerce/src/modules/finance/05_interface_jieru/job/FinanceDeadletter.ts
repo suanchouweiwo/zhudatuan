@@ -20,8 +20,11 @@ export class FinanceDeadletter implements JobDeadletter {
     if (reconciliation !== null) await database.query(`update finance.reconciliation set state='difference',evidence=evidence||$2::jsonb,
       updated_at=clock_timestamp(),version=version+1 where id=$1 and state in('matching','approved')`,
     [reconciliation, JSON.stringify({ deadletter: `job:${job.id}`, error })]);
-    if (invoice !== null) await database.query(`update invoice.request set state='failed',evidence=evidence||$2::jsonb,version=version+1
-      where id=$1 and state='issuing'`, [invoice, JSON.stringify({ deadletter: `job:${job.id}`, error })]);
+    if (invoice !== null) {
+      if (job.scope_id === null) throw new Error('INVOICE_JOB_SCOPE_REQUIRED');
+      await database.query("select set_config('app.scope_id',$1,true),set_config('app.workload','jobs',true)", [job.scope_id]);
+      await database.query(`select invoice.fail_issue($1,$2,$3)`, [invoice, `job:${job.id}`, error]);
+    }
   }
 }
 

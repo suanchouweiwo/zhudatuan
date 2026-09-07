@@ -25,7 +25,7 @@ const productsModule = defineConsoleModuleManifest({
     id: 'products.index',
     path: 'products',
     kind: 'entry',
-    lazy: async () => ({ Component: () => null }),
+    lazy: () => Promise.resolve({ Component: () => null }),
     operations: ['catalog.listings.read'],
     presentation: {
       title: '商品管理',
@@ -47,7 +47,7 @@ const invalidOperationRoute = {
   id: 'products.invalid-operation',
   path: 'products/invalid-operation',
   kind: 'entry',
-  lazy: async () => ({ Component: () => null }),
+  lazy: () => Promise.resolve({ Component: () => null }),
   operations: [
     // @ts-expect-error OperationId must come from the contract catalog.
     'catalog.listings.typo',
@@ -60,7 +60,7 @@ const invalidRoutePrefix = {
   id: 'orders.index',
   path: 'products/wrong-prefix',
   kind: 'entry',
-  lazy: async () => ({ Component: () => null }),
+  lazy: () => Promise.resolve({ Component: () => null }),
   operations: [],
   presentation: { title: '错误前缀', summary: '类型负夹具' },
 } as const satisfies ConsoleModuleRoute<'products'>;
@@ -82,7 +82,7 @@ describe('ConsoleModuleManifest', () => {
   it('publishes the approved module id set and narrows known ids', () => {
     expect(consoleModuleIds).toEqual([
       'cockpit', 'control', 'applications', 'products', 'orders', 'referral', 'channels',
-      'vouchers', 'finance', 'access', 'qualification', 'reports', 'support',
+      'vouchers', 'finance', 'storefront-members', 'access', 'qualification', 'reports', 'support',
     ]);
     expect(isConsoleModuleId('products')).toBe(true);
     expect(isConsoleModuleId('unknown')).toBe(false);

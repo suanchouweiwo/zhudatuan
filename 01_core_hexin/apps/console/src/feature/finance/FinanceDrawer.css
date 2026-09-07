@@ -107,11 +107,11 @@
 .financeimmutablealert svg {
   width: 15px;
   height: 15px;
-  color: var(--sw-warning-strong);
+  color: #92400e;
 }
 .financeimmutablealert p {
   margin: 0;
-  color: var(--sw-warning-strong);
+  color: #92400e;
   font-size: 9px;
   line-height: 1.55;
 }

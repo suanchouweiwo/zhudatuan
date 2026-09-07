@@ -48,7 +48,11 @@
     "test:integration": "npm run test:integration --workspace @shop/commerce && node --import tsx --test 03_quality_ceshi/tests/integration/*.spec.ts 03_quality_ceshi/tests/recovery/*.spec.ts",
     "test:adapters": "node 04_tools/scripts/check/adapters.mjs",
     "test:component": "npm run test:component --workspaces --if-present",
-    "test:e2e": "playwright test",
+    "test:e2e": "npm run test:e2e:core && npm run test:e2e:access && npm run test:e2e:finance && npm run test:e2e:invitation",
+    "test:e2e:core": "playwright test --config playwright.config.ts",
+    "test:e2e:access": "playwright test --config 03_quality_ceshi/tests/browser/AccessRoles.config.ts",
+    "test:e2e:finance": "playwright test --config 03_quality_ceshi/tests/browser/FinancePlaywright.config.ts",
+    "test:e2e:invitation": "playwright test --config 03_quality_ceshi/tests/browser/MemberInvitationPlaywright.config.ts",
     "test:journey": "node --import tsx --test 03_quality_ceshi/tests/journeys/*.spec.ts",
     "test:security": "node --import tsx --test 03_quality_ceshi/tests/security/*.spec.ts",
     "test:performance": "node --import tsx --test 03_quality_ceshi/tests/performance/*.spec.ts",
@@ -137,8 +141,9 @@
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
     },
-    "fast-uri": "3.1.5",
+    "fast-uri": "4.1.4",
     "nanoid": "3.3.18",
+    "qs": "6.16.0",
     "sharp": "0.35.3"
   }
 }

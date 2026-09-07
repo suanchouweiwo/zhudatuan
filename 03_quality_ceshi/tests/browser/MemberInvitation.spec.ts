@@ -6,9 +6,9 @@ import { CONSOLE_ORIGIN } from './Origins';
 const membersPath = '/scopes/platform/platform%3Ae2e/settings/members';
 
 const scenarios = [
-  { name: 'wide-1500', viewport: { width: 1500, height: 900 }, expectedWidth: 760 },
-  { name: 'standard-1314', viewport: { width: 1314, height: 820 }, expectedWidth: 520 },
-  { name: 'narrow-390', viewport: { width: 390, height: 844 }, expectedWidth: 374 },
+  { name: 'wide-1500', viewport: { width: 1500, height: 900 }, expectedWidth: 832 },
+  { name: 'standard-1314', viewport: { width: 1314, height: 820 }, expectedWidth: 832 },
+  { name: 'narrow-390', viewport: { width: 390, height: 844 }, expectedWidth: 390 },
 ] as const;
 
 for (const scenario of scenarios) {
@@ -40,7 +40,7 @@ for (const scenario of scenarios) {
     await formDialog.getByRole('button', { name: '生成邀请码' }).click();
 
     const receiptDialog = page.getByRole('dialog', { name: '邀请码已生成' });
-    await expect(receiptDialog).toContainText('A'.repeat(32));
+    await expect(receiptDialog).toContainText('A'.repeat(10));
     await expectDialogWidth(receiptDialog, scenario.expectedWidth);
     await expect(receiptDialog.getByRole('button', { name: /^关闭$/ })).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
@@ -95,7 +95,7 @@ test('生成请求处理中不能通过关闭按钮、Esc 或遮罩误关', asyn
 
   if (finishInvitation === undefined) throw new Error('INVITATION_TEST_RESOLVER_MISSING');
   finishInvitation();
-  await expect(page.getByRole('dialog', { name: '邀请码已生成' })).toContainText('A'.repeat(32));
+  await expect(page.getByRole('dialog', { name: '邀请码已生成' })).toContainText('A'.repeat(10));
   expect(api.unmatched).toEqual([]);
 });
 
@@ -126,6 +126,7 @@ const session = Object.freeze({
   accessVersion: 7,
   permissions: ['member.read', 'identity.invitation.manage'],
   capabilities: ['member.members.read', 'identity.invitations.create'],
+  governance: { level: 'owner', exactOwner: true, organization: 'tenant-zhudatuan' },
   assurance: { level: 2, verified: 'password' },
   csrf: 'csrf-token-for-invitation',
   target: 'console',
@@ -158,7 +159,7 @@ const memberPage = Object.freeze({
 
 const invitationReceipt = Object.freeze({
   id: 'invite:e2e',
-  code: 'A'.repeat(32),
+  code: 'A'.repeat(10),
   label: '集团运营邀请',
   target: 'console',
   max_uses: 1,

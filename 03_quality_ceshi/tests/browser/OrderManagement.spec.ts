@@ -17,7 +17,7 @@ test('Console 订单管理呈现参考结构并只用服务端筛选结果', asy
   await page.goto(ordersUrl);
 
   await expect(page.getByRole('heading', { level: 1, name: '订单管理系统' })).toBeVisible();
-  await expect(page).toHaveTitle('订单管理 · 智慧翼');
+  await expect(page).toHaveTitle('订单管理 · zdt-next');
   await expect(page.getByText('ORDER OPERATIONS', { exact: true })).toBeVisible();
   await expect(page.getByText('统一处理订单、支付、履约、退款与售后', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '导出订单' })).toBeEnabled();

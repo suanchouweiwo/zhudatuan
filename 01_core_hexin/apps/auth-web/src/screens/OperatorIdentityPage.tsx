@@ -205,7 +205,7 @@ export const OperatorIdentityPage: React.FC<Readonly<{
         </header>
 
         <div className="p-6 sm:p-8">
-          <div className="mb-6 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+          <div role="tablist" aria-label="身份操作" className="mb-6 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
             <ModeButton active={mode === 'login'} onClick={() => changeMode('login')}>登录</ModeButton>
             <ModeButton active={mode === 'register'} onClick={() => changeMode('register')}>邀请注册</ModeButton>
             <ModeButton active={mode === 'reset'} onClick={() => changeMode('reset')}>找回密码</ModeButton>
@@ -288,7 +288,7 @@ export const OperatorIdentityPage: React.FC<Readonly<{
 };
 
 const ModeButton: React.FC<{ active: boolean; onClick: () => void; children: React.ReactNode }> = ({ active, onClick, children }) => (
-  <button type="button" role="tab" aria-selected={active} onClick={onClick} className={`rounded-lg px-2 py-2.5 transition ${active ? 'bg-white text-[var(--sw-brand)] shadow-sm' : 'text-slate-500'}`}>{children}</button>
+  <button type="button" role="tab" aria-selected={active} onClick={onClick} className={`rounded-lg px-2 py-2.5 transition ${active ? 'bg-white text-[var(--sw-brand)] shadow-sm' : 'text-slate-600'}`}>{children}</button>
 );
 
 const TextField: React.FC<{ label: string; value: string; onChange: (value: string) => void; autoComplete: string; inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'] }> = ({ label, value, onChange, autoComplete, inputMode }) => (

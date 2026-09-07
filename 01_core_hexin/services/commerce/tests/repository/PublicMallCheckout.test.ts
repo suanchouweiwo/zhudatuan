@@ -35,6 +35,10 @@ interface PublicMallFixture {
   readonly mall: string;
   readonly otherMall: string;
   readonly principal: string;
+  readonly realm: string;
+  readonly node: string;
+  readonly account: string;
+  readonly target: string;
   readonly member: string;
   readonly membership: string;
   readonly session: string;
@@ -64,6 +68,10 @@ describe.runIf(endpointAvailable)('public Mall Core checkout on PostgreSQL', () 
     mall: `mall:public:${suffix}`,
     otherMall: `mall:other:${suffix}`,
     principal: `principal:public:${suffix}`,
+    realm: `realm:public-${suffix}`,
+    node: `public-${suffix}`,
+    account: `account:public:${suffix}`,
+    target: `storefront-public-${suffix}`,
     member: `member:public:${suffix}`,
     membership: `membership:public:${suffix}`,
     session: `session:public:${suffix}`,
@@ -284,9 +292,13 @@ describe.runIf(endpointAvailable)('public Mall Core checkout on PostgreSQL', () 
     return {
       type,
       access: {
-        actor: { id: fixture.principal, session: fixture.session, membership: fixture.membership, credentialVersion: 1,
-          accessVersion: 1, target: 'storefront', assurance: { level: 2 } },
-        membership: { id: fixture.membership, active: true, accessVersion: 1, denies: [], grants: [] },
+        actor: { id: fixture.principal, account: fixture.account, realm: fixture.realm, session: fixture.session,
+          membership: fixture.membership, credentialVersion: 1, accessVersion: 1, target: 'storefront', assurance: { level: 2 } },
+        membership: { id: fixture.membership, active: true, accessVersion: 1, denies: [], grants: [{
+          scope: { id: fixture.member, kind: 'owner', tenant: fixture.mall, path: [] },
+          permissions: ['cart.items.put', 'checkout.quote.create', 'order.orders.create', 'payment.intents.create'],
+          effective: '2026-09-07T00:00:00.000Z', expires: null,
+        }] },
         scope: browsing
           ? { id: fixture.mall, kind: 'mall', tenant: fixture.enterprise, path: [] }
           : { id: fixture.member, kind: 'owner', tenant: fixture.mall, path: [] },
@@ -371,21 +383,34 @@ async function seed(admin: Client, fixture: PublicMallFixture): Promise<void> {
     ($1,$2,1),($1,$3,1)`, [fixture.enterprise, fixture.mall, fixture.otherMall]);
   await admin.query(`insert into identity.principal(id,status,credential_version,created_at,updated_at,version)
     values($1,'active',1,clock_timestamp(),clock_timestamp(),0)`, [fixture.principal]);
+  await admin.query(`insert into identity.realm(id,node_id,status,created_at,updated_at,version,node_profile,mall_id)
+    values($1,$2,'active',clock_timestamp(),clock_timestamp(),0,'operating_mall',$3)`,
+  [fixture.realm, fixture.node, fixture.mall]);
+  await admin.query(`insert into identity.realmtarget(realm_id,surface,target,membership_client,membership_organization_id,
+    application_slug,return_origin,created_at,node_profile)
+    values($1,'consumer',$2,'storefront',$3,'public-mall-contract','https://public-mall.invalid',clock_timestamp(),'operating_mall')`,
+  [fixture.realm, fixture.target, fixture.mall]);
+  await admin.query(`insert into identity.account(id,realm_id,legacy_principal_id,status,credential_version,assurance_level,
+    created_at,updated_at,version) values($1,$2,$3,'active',1,2,clock_timestamp(),clock_timestamp(),0)`,
+  [fixture.account, fixture.realm, fixture.principal]);
   await admin.query(`insert into member.profile(id,principal_id,display_name,status,created_at,updated_at,version)
     values($1,$2,'Public Mall Member','active',clock_timestamp(),clock_timestamp(),0)`, [fixture.member, fixture.principal]);
-  await admin.query(`insert into access.membership(id,member_id,organization_id,client,status,access_version,joined_at)
-    values($1,$2,$3,'storefront','active',1,clock_timestamp())`, [fixture.membership, fixture.member, fixture.mall]);
+  await admin.query(`insert into access.membership(id,member_id,organization_id,client,status,access_version,joined_at,
+    realm_id,account_id,node_profile) values($1,$2,$3,'storefront','active',1,clock_timestamp(),$4,$5,'operating_mall')`,
+  [fixture.membership, fixture.member, fixture.mall, fixture.realm, fixture.account]);
   await admin.query(`insert into identity.session(id,principal_id,membership_id,token_hash,credential_version,access_version,client,
-    ip_hash,user_agent,device_label,assurance_level,expires_at,last_seen_at,created_at)
+    ip_hash,user_agent,device_label,assurance_level,expires_at,last_seen_at,created_at,realm_id,account_id,auth_target)
     values($1,$2,$3,repeat('1',64),1,1,'storefront',repeat('2',64),'public-mall-test','postgres',2,
-      clock_timestamp()+interval '1 hour',clock_timestamp(),clock_timestamp())`, [fixture.session, fixture.principal, fixture.membership]);
-  await admin.query(`insert into identity.assurance(id,principal_id,session_id,method,level,evidence_hash,verified_at,expires_at)
-    values($1,$2,$3,'phone_otp',2,repeat('3',64),clock_timestamp(),clock_timestamp()+interval '30 minutes')`,
-  [fixture.assurance, fixture.principal, fixture.session]);
+      clock_timestamp()+interval '1 hour',clock_timestamp(),clock_timestamp(),$4,$5,$6)`,
+  [fixture.session, fixture.principal, fixture.membership, fixture.realm, fixture.account, fixture.target]);
+  await admin.query(`insert into identity.assurance(id,principal_id,session_id,method,level,evidence_hash,verified_at,expires_at,
+    realm_id,account_id) values($1,$2,$3,'phone_otp',2,repeat('3',64),clock_timestamp(),clock_timestamp()+interval '30 minutes',$4,$5)`,
+  [fixture.assurance, fixture.principal, fixture.session, fixture.realm, fixture.account]);
   await admin.query(`insert into identity.federatedidentity(id,principal_id,membership_id,provider,application_hash,subject_hash,
-    subject_ciphertext,subject_key_version,status,bound_at,created_at,updated_at)
-    values($1,$2,$3,'wechat',repeat('a',64),repeat('c',64),'ciphertext-public-mall','v1','active',clock_timestamp(),clock_timestamp(),clock_timestamp())`,
-  [fixture.federatedIdentity, fixture.principal, fixture.membership]);
+    subject_ciphertext,subject_key_version,status,bound_at,created_at,updated_at,realm_id,account_id)
+    values($1,$2,$3,'wechat',repeat('a',64),repeat('c',64),'ciphertext-public-mall','v1','active',clock_timestamp(),
+      clock_timestamp(),clock_timestamp(),$4,$5)`,
+  [fixture.federatedIdentity, fixture.principal, fixture.membership, fixture.realm, fixture.account]);
   await admin.query(`insert into qualification.profile(member_id,scope_id,city_code,city_name,attributes,status,version,updated_at)
     values($1,$2,'310000','上海市','{}','active',1,clock_timestamp())`, [fixture.member, fixture.mall]);
   await admin.query(`insert into catalog.category(id,code,name,status,sort_order) values($1,$2,'公开商城商品','active',1)`,

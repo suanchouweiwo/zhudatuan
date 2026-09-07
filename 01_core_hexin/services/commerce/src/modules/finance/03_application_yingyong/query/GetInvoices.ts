@@ -24,8 +24,9 @@ export function getInvoicesOperations(): OperationActions {
         coalesce((select jsonb_agg(jsonb_build_object('settlementLine',line.settlement_line_id,'amountMinor',line.amount_minor,
           'taxMinor',line.tax_minor,'sourceHash',line.source_hash) order by line.settlement_line_id)
           from invoice.requestline line where line.request_id=request.id),'[]'::jsonb) lines from invoice.request request
-        join invoice.profile profile on profile.id=request.profile_id left join invoice.document document on document.request_id=request.id
-        where profile.owner_id=$1 and ($2::timestamptz is null or (request.created_at,request.id)<($2::timestamptz,$3))
+        join invoice.requestprofile snapshot on snapshot.request_id=request.id
+        left join invoice.document document on document.request_id=request.id
+        where snapshot.owner_id=$1 and ($2::timestamptz is null or (request.created_at,request.id)<($2::timestamptz,$3))
         order by request.created_at desc,request.id desc limit $4`, [access.scope.id, page.sort, page.id, page.fetch]);
       return keysetResult(result, page, 'created_at');
     },
