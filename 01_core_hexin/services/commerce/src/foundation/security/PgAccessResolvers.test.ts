@@ -1,5 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PgMembershipResolver } from './PgAccessResolvers';
+import { PgMembershipResolver, PgSessionResolver } from './PgAccessResolvers';
+
+describe('PgSessionResolver realm account projection', () => {
+  it('projects the account and realm selected by the database session boundary', async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [{
+      actor_id: 'principal:shared', account_id: 'account:l11', realm_id: 'realm:l11',
+      session_id: 'session:l11', membership_id: 'membership:l11', credential_version: 7,
+      access_version: 3, target: 'console', assurance_level: 1, assurance_verified_at: null,
+    }] });
+    const resolver = new PgSessionResolver({ query } as never);
+
+    await expect(resolver.resolve({ authorization: `Bearer ${'t'.repeat(32)}`, host: 'API.L11.Example.com:443' })).resolves.toMatchObject({
+      id: 'principal:shared', account: 'account:l11', realm: 'realm:l11',
+      session: 'session:l11', membership: 'membership:l11', credentialVersion: 7,
+    });
+    expect(query.mock.calls[0]?.[0]).toContain('actor_id,account_id,realm_id,session_id');
+    expect(query.mock.calls[0]?.[0]).toContain('identity.resolve_session($1,$2)');
+    expect(query.mock.calls[0]?.[1]?.[1]).toBe('api.l11.example.com');
+  });
+});
 
 describe('PgMembershipResolver authorization time snapshot', () => {
   it('returns the database evaluation time with the resolved membership', async () => {
