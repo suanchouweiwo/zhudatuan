@@ -90,6 +90,36 @@ describe('hbbtzn H5 alias worker', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe('https://console.hbbtzn.com');
   });
 
+  it('separates Hongtai catalog reads from operator mutations on the API alias', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await worker.fetch(new Request('https://api.hbbtzn.com/api/v1/catalog/listings', {
+      headers: { origin: 'https://console.hbbtzn.com' },
+    }));
+    await worker.fetch(new Request('https://api.hbbtzn.com/api/v1/catalog/listings/listing%3A1/publication', {
+      method: 'DELETE',
+      headers: { origin: 'https://console.hbbtzn.com' },
+    }));
+
+    const readRequest = fetchMock.mock.calls[0][0] as Request;
+    expect(readRequest.headers.get('x-sfl-node-surface')).toBe('web-business');
+    const mutationRequest = fetchMock.mock.calls[1][0] as Request;
+    expect(mutationRequest.headers.get('x-sfl-node-surface')).toBe('catalog-operator');
+  });
+
+  it('marks Hongtai-only catalog media for its L1 storefront route', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response('image'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await worker.fetch(new Request('https://hbbtzn.com/catalog-media/mockpool-test-product.svg'));
+
+    const upstreamRequest = fetchMock.mock.calls[0][0] as Request;
+    expect(upstreamRequest.url).toBe('https://zhudatuan.com/catalog-media/mockpool-test-product.svg');
+    expect(upstreamRequest.headers.get('x-sfl-node-id')).toBe('node:hbbtzn:l1');
+    expect(upstreamRequest.headers.get('x-sfl-node-surface')).toBe('web-business');
+  });
+
   it('keeps shared Hongtai identity calls on the canonical routing contract', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}'));
     vi.stubGlobal('fetch', fetchMock);

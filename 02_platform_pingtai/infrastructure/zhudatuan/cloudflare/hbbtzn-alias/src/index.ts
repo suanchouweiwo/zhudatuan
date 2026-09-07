@@ -88,19 +88,27 @@ function belongsToPathFamily(pathname: string, root: string): boolean {
 }
 
 function hongtaiNodeRoute(request: Request, incoming: URL, pathname: string): HongtaiNodeRoute | undefined {
-  const ordersRead = pathname !== '/api/v1/orders'
-    || request.method === 'GET'
-    || (request.method === 'OPTIONS'
-      && request.headers.get('access-control-request-method')?.toUpperCase() === 'GET');
+  const routedMethod = request.method === 'OPTIONS'
+    ? request.headers.get('access-control-request-method')?.toUpperCase() ?? request.method
+    : request.method;
+  const ordersRead = pathname !== '/api/v1/orders' || routedMethod === 'GET';
   const webBusiness = ordersRead
     && HONGTAI_WEB_BUSINESS_PATHS.some((root) => belongsToPathFamily(pathname, root));
-  if ((incoming.hostname === ROOT_STOREFRONT_HOST && webBusiness)
-    || (incoming.hostname === HONGTAI_API_HOST
-      && belongsToPathFamily(pathname, '/api/v1/catalog/public/products'))) {
-    return { nodeId: HONGTAI_NODE_ID, surface: 'web-business' };
-  }
-  if (incoming.hostname === HONGTAI_API_HOST && belongsToPathFamily(pathname, '/api/v1/catalog')) {
+  const catalogListingRead = pathname === '/api/v1/catalog/listings'
+    && (routedMethod === 'GET' || routedMethod === 'HEAD');
+  const publicCatalog = belongsToPathFamily(pathname, '/api/v1/catalog/public/products');
+  const catalogOperator = incoming.hostname === HONGTAI_API_HOST
+    && belongsToPathFamily(pathname, '/api/v1/catalog')
+    && !catalogListingRead
+    && !publicCatalog;
+  if (catalogOperator) {
     return { nodeId: HONGTAI_NODE_ID, surface: 'catalog-operator' };
+  }
+  if (((incoming.hostname === ROOT_STOREFRONT_HOST || incoming.hostname === HONGTAI_API_HOST)
+      && webBusiness)
+    || (incoming.hostname === ROOT_STOREFRONT_HOST
+      && belongsToPathFamily(pathname, '/catalog-media'))) {
+    return { nodeId: HONGTAI_NODE_ID, surface: 'web-business' };
   }
   return undefined;
 }
