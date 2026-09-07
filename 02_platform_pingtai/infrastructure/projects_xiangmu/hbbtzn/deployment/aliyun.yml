@@ -7,12 +7,13 @@ mode: preserve-existing
 domains:
   storefront: hbbtzn.com
   storefrontAlias: www.hbbtzn.com
-  console: smart.hbbtzn.com
-  accounts: auth.hbbtzn.com
+  console: console.hbbtzn.com
+  accounts: accounts.hbbtzn.com
   api: api.hbbtzn.com
 
 artifacts:
   manifest: ../../../config/artifacts.json
+  nodeManifest: ../../../config/node-manifests/hbbtzn-l1.json
   copySourceCode: false
 
 isolation:

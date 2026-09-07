@@ -52,7 +52,7 @@ describe('hbbtzn H5 alias worker', () => {
     expect((fetchMock.mock.calls[1][0] as Request).url).toBe('https://api.zhudatuan.com/api/v1/catalog/listings');
   });
 
-  it('sends public API paths to the canonical API while preserving the public request origin', async () => {
+  it('sends the Hongtai storefront catalog to its L1 web runtime without rewriting its origin', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}'));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -62,7 +62,50 @@ describe('hbbtzn H5 alias worker', () => {
 
     const upstreamRequest = fetchMock.mock.calls[0][0] as Request;
     expect(upstreamRequest.url).toBe('https://api.zhudatuan.com/api/v1/catalog/listings');
-    expect(upstreamRequest.headers.get('origin')).toBe('https://zhudatuan.com');
+    expect(upstreamRequest.headers.get('origin')).toBe('https://hbbtzn.com');
+    expect(upstreamRequest.headers.get('x-sfl-node-id')).toBe('node:hbbtzn:l1');
+    expect(upstreamRequest.headers.get('x-sfl-node-surface')).toBe('web-business');
+  });
+
+  it('sends Hongtai console catalog operations to its L1 catalog runtime', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, {
+      status: 204,
+      headers: { 'access-control-allow-origin': 'https://console.hbbtzn.com' },
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await worker.fetch(new Request('https://api.hbbtzn.com/api/v1/catalog/imports', {
+      method: 'OPTIONS',
+      headers: {
+        origin: 'https://console.hbbtzn.com',
+        'x-sfl-node-id': 'node:zhudatuan:l0',
+        'x-sfl-node-surface': 'web-business',
+      },
+    }));
+
+    const upstreamRequest = fetchMock.mock.calls[0][0] as Request;
+    expect(upstreamRequest.headers.get('origin')).toBe('https://console.hbbtzn.com');
+    expect(upstreamRequest.headers.get('x-sfl-node-id')).toBe('node:hbbtzn:l1');
+    expect(upstreamRequest.headers.get('x-sfl-node-surface')).toBe('catalog-operator');
+    expect(response.headers.get('access-control-allow-origin')).toBe('https://console.hbbtzn.com');
+  });
+
+  it('keeps shared Hongtai identity calls on the canonical routing contract', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await worker.fetch(new Request('https://api.hbbtzn.com/api/v1/identity/session', {
+      headers: {
+        origin: 'https://console.hbbtzn.com',
+        'x-sfl-node-id': 'node:injected',
+        'x-sfl-node-surface': 'catalog-operator',
+      },
+    }));
+
+    const upstreamRequest = fetchMock.mock.calls[0][0] as Request;
+    expect(upstreamRequest.headers.get('origin')).toBe('https://console.zhudatuan.com');
+    expect(upstreamRequest.headers.get('x-sfl-node-id')).toBeNull();
+    expect(upstreamRequest.headers.get('x-sfl-node-surface')).toBeNull();
   });
 
   it.each([

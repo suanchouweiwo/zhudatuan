@@ -4,6 +4,8 @@ const ACCOUNTS_UPSTREAM_ORIGIN = 'https://accounts.zhudatuan.com';
 const CONSOLE_UPSTREAM_ORIGIN = 'https://console.zhudatuan.com';
 const HONGTAI_CONSOLE_HOST = 'console.hbbtzn.com';
 const HONGTAI_CONSOLE_ORIGIN = `https://${HONGTAI_CONSOLE_HOST}`;
+const HONGTAI_API_HOST = 'api.hbbtzn.com';
+const HONGTAI_NODE_ID = 'node:hbbtzn:l1';
 const HONGTAI_ACCOUNTS_ORIGIN = 'https://accounts.hbbtzn.com';
 const HONGTAI_CONSOLE_SCOPE = '/scopes/mall/mall%3Ad1708f04df2dd8a61736852c4900fb43/cockpit';
 const HONGTAI_CONTROL_ASSET_PREFIX = '/__hbbtzn-v1/assets/';
@@ -45,6 +47,27 @@ const UPSTREAM_REQUEST_ORIGINS = Object.freeze({
   [HONGTAI_CONSOLE_ORIGIN]: CONSOLE_UPSTREAM_ORIGIN,
 } as const);
 
+const HONGTAI_WEB_BUSINESS_PATHS = Object.freeze([
+  '/api/v1/members/me',
+  '/api/v1/organizations/layers',
+  '/api/v1/reports/dashboard',
+  '/api/v1/catalog/listings',
+  '/api/v1/catalog/public/products',
+  '/api/v1/pricing/offers',
+  '/api/v1/inventory/availability',
+  '/api/v1/carts/current',
+  '/api/v1/benefits/accounts',
+  '/api/v1/benefits/ledgers',
+  '/api/v1/orders',
+] as const);
+
+type HongtaiNodeSurface = 'catalog-operator' | 'web-business';
+
+interface HongtaiNodeRoute {
+  readonly nodeId: typeof HONGTAI_NODE_ID;
+  readonly surface: HongtaiNodeSurface;
+}
+
 function rewriteOrigins(value: string, origins: Readonly<Record<string, string>>): string {
   return Object.entries(origins).reduce(
     (current, [source, destination]) => current.replaceAll(source, destination),
@@ -58,6 +81,23 @@ function isApiPath(pathname: string): boolean {
 
 function isConsumerAccountPath(pathname: string): boolean {
   return pathname === CONSUMER_ACCOUNT_PATH || pathname.startsWith(`${CONSUMER_ACCOUNT_PATH}/`);
+}
+
+function belongsToPathFamily(pathname: string, root: string): boolean {
+  return pathname === root || pathname.startsWith(`${root}/`);
+}
+
+function hongtaiNodeRoute(incoming: URL, pathname: string): HongtaiNodeRoute | undefined {
+  const webBusiness = HONGTAI_WEB_BUSINESS_PATHS.some((root) => belongsToPathFamily(pathname, root));
+  if ((incoming.hostname === ROOT_STOREFRONT_HOST && webBusiness)
+    || (incoming.hostname === HONGTAI_API_HOST
+      && belongsToPathFamily(pathname, '/api/v1/catalog/public/products'))) {
+    return { nodeId: HONGTAI_NODE_ID, surface: 'web-business' };
+  }
+  if (incoming.hostname === HONGTAI_API_HOST && belongsToPathFamily(pathname, '/api/v1/catalog')) {
+    return { nodeId: HONGTAI_NODE_ID, surface: 'catalog-operator' };
+  }
+  return undefined;
 }
 
 function wechatVerificationResponse(request: Request, incoming: URL): Response | null {
@@ -99,7 +139,7 @@ function controlAssetUpstreamPath(incoming: URL): string | undefined {
   return `/assets/${incoming.pathname.slice(HONGTAI_CONTROL_ASSET_PREFIX.length)}`;
 }
 
-function upstreamRequest(request: Request, target: URL): Request {
+function upstreamRequest(request: Request, target: URL, nodeRoute?: HongtaiNodeRoute): Request {
   const headers = new Headers(request.headers);
   const incoming = new URL(request.url);
   const controlDocument = (incoming.hostname === HONGTAI_CONSOLE_HOST || incoming.hostname === 'accounts.hbbtzn.com')
@@ -108,9 +148,16 @@ function upstreamRequest(request: Request, target: URL): Request {
     headers.delete('if-modified-since');
     headers.delete('if-none-match');
   }
-  for (const header of ['origin', 'referer']) {
-    const value = headers.get(header);
-    if (value) headers.set(header, rewriteOrigins(value, UPSTREAM_REQUEST_ORIGINS));
+  headers.delete('x-sfl-node-id');
+  headers.delete('x-sfl-node-surface');
+  if (nodeRoute) {
+    headers.set('x-sfl-node-id', nodeRoute.nodeId);
+    headers.set('x-sfl-node-surface', nodeRoute.surface);
+  } else {
+    for (const header of ['origin', 'referer']) {
+      const value = headers.get(header);
+      if (value) headers.set(header, rewriteOrigins(value, UPSTREAM_REQUEST_ORIGINS));
+    }
   }
   return new Request(target, {
     method: request.method,
@@ -120,7 +167,11 @@ function upstreamRequest(request: Request, target: URL): Request {
   });
 }
 
-async function publicResponse(request: Request, upstream: Response): Promise<Response> {
+async function publicResponse(
+  request: Request,
+  upstream: Response,
+  nodeRoute?: HongtaiNodeRoute,
+): Promise<Response> {
   const incoming = new URL(request.url);
   const headers = new Headers(upstream.headers);
   const publicOrigins = incoming.hostname === ROOT_STOREFRONT_HOST
@@ -130,7 +181,9 @@ async function publicResponse(request: Request, upstream: Response): Promise<Res
   const upstreamAllowedOrigin = headers.get('access-control-allow-origin');
   const normalizedRequestOrigin = requestOrigin === null
     ? null
-    : rewriteOrigins(requestOrigin, UPSTREAM_REQUEST_ORIGINS);
+    : nodeRoute
+      ? requestOrigin
+      : rewriteOrigins(requestOrigin, UPSTREAM_REQUEST_ORIGINS);
   if (requestOrigin !== null && upstreamAllowedOrigin === normalizedRequestOrigin) {
     headers.set('access-control-allow-origin', requestOrigin);
   }
@@ -236,7 +289,12 @@ const worker = {
 
     const path = controlAssetUpstreamPath(incoming) ?? storefrontPath(request, incoming);
     const target = new URL(`${path}${incoming.search}`, isApiPath(path) ? API_UPSTREAM_ORIGIN : upstreamOrigin);
-    return await publicResponse(request, await fetch(upstreamRequest(request, target), { redirect: 'manual' }));
+    const nodeRoute = hongtaiNodeRoute(incoming, path);
+    return await publicResponse(
+      request,
+      await fetch(upstreamRequest(request, target, nodeRoute), { redirect: 'manual' }),
+      nodeRoute,
+    );
   },
 };
 
