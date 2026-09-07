@@ -87,8 +87,13 @@ function belongsToPathFamily(pathname: string, root: string): boolean {
   return pathname === root || pathname.startsWith(`${root}/`);
 }
 
-function hongtaiNodeRoute(incoming: URL, pathname: string): HongtaiNodeRoute | undefined {
-  const webBusiness = HONGTAI_WEB_BUSINESS_PATHS.some((root) => belongsToPathFamily(pathname, root));
+function hongtaiNodeRoute(request: Request, incoming: URL, pathname: string): HongtaiNodeRoute | undefined {
+  const ordersRead = pathname !== '/api/v1/orders'
+    || request.method === 'GET'
+    || (request.method === 'OPTIONS'
+      && request.headers.get('access-control-request-method')?.toUpperCase() === 'GET');
+  const webBusiness = ordersRead
+    && HONGTAI_WEB_BUSINESS_PATHS.some((root) => belongsToPathFamily(pathname, root));
   if ((incoming.hostname === ROOT_STOREFRONT_HOST && webBusiness)
     || (incoming.hostname === HONGTAI_API_HOST
       && belongsToPathFamily(pathname, '/api/v1/catalog/public/products'))) {
@@ -289,7 +294,7 @@ const worker = {
 
     const path = controlAssetUpstreamPath(incoming) ?? storefrontPath(request, incoming);
     const target = new URL(`${path}${incoming.search}`, isApiPath(path) ? API_UPSTREAM_ORIGIN : upstreamOrigin);
-    const nodeRoute = hongtaiNodeRoute(incoming, path);
+    const nodeRoute = hongtaiNodeRoute(request, incoming, path);
     return await publicResponse(
       request,
       await fetch(upstreamRequest(request, target, nodeRoute), { redirect: 'manual' }),
