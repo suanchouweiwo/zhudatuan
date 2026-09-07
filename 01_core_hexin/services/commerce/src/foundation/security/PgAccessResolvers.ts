@@ -39,7 +39,8 @@ export class PgSessionResolver implements SessionResolver {
     const result = await this.pool.query<SessionRow>('select actor_id,account_id,realm_id,session_id,membership_id,credential_version,access_version,target,assurance_level,assurance_verified_at from identity.resolve_session($1,$2)',
       [createHash('sha256').update(token).digest('hex'), entryHost]);
     const row = result.rows[0];
-    if (!row?.account_id || !row.realm_id) throw new Error('AUTH_REALM_CONTEXT_MISSING');
+    if (!row) throw new Error('AUTHENTICATION_REQUIRED');
+    if (!row.account_id || !row.realm_id) throw new Error('AUTH_REALM_CONTEXT_MISSING');
     return {
       id: row.actor_id,
       account: row.account_id,
