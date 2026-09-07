@@ -3,7 +3,7 @@ import type { MembershipAccess, Scope, ScopeGrant } from '@shop/authz';
 import { identityEntryHost } from '@shop/config/server';
 import type { DatabasePool } from '../persistence/Pool';
 import type { AccessVersionResolver, CapabilityResolver, MembershipResolver, MembershipSnapshot } from './AccessPipeline';
-import type { Actor } from './AccessContext';
+import type { Actor, AuthenticatedActor } from './AccessContext';
 import type { ScopeResolver } from './ScopeResolver';
 import type { SessionResolver } from './SessionResolver';
 
@@ -32,14 +32,14 @@ interface ScopeRow { readonly scope: Scope }
 export class PgSessionResolver implements SessionResolver {
   constructor(private readonly pool: DatabasePool) {}
 
-  async resolve(headers: Readonly<Record<string, string>>): Promise<Actor> {
+  async resolve(headers: Readonly<Record<string, string>>): Promise<AuthenticatedActor> {
     const token = bearer(headers.authorization) ?? cookie(headers.cookie, 'shop_session');
     if (!token) throw new Error('AUTHENTICATION_REQUIRED');
     const entryHost = identityEntryHost(headers.host);
     const result = await this.pool.query<SessionRow>('select actor_id,account_id,realm_id,session_id,membership_id,credential_version,access_version,target,assurance_level,assurance_verified_at from identity.resolve_session($1,$2)',
       [createHash('sha256').update(token).digest('hex'), entryHost]);
     const row = result.rows[0];
-    if (!row) throw new Error('AUTHENTICATION_REQUIRED');
+    if (!row?.account_id || !row.realm_id) throw new Error('AUTH_REALM_CONTEXT_MISSING');
     return {
       id: row.actor_id,
       account: row.account_id,

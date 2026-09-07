@@ -6,7 +6,7 @@ describe('PgSessionResolver realm account projection', () => {
     const query = vi.fn().mockResolvedValue({ rows: [{
       actor_id: 'principal:shared', account_id: 'account:l11', realm_id: 'realm:l11',
       session_id: 'session:l11', membership_id: 'membership:l11', credential_version: 7,
-      access_version: 3, target: 'console', assurance_level: 1, assurance_verified_at: null,
+      access_version: 3, target: 'storefront', assurance_level: 1, assurance_verified_at: null,
     }] });
     const resolver = new PgSessionResolver({ query } as never);
 
@@ -17,6 +17,18 @@ describe('PgSessionResolver realm account projection', () => {
     expect(query.mock.calls[0]?.[0]).toContain('actor_id,account_id,realm_id,session_id');
     expect(query.mock.calls[0]?.[0]).toContain('identity.resolve_session($1,$2)');
     expect(query.mock.calls[0]?.[1]?.[1]).toBe('api.l11.example.com');
+  });
+
+  it('fails closed when a resolved session has lost its realm or account binding', async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [{
+      actor_id: 'principal:shared', account_id: null, realm_id: 'realm:l0',
+      session_id: 'session:l0', membership_id: 'membership:l0', credential_version: 1,
+      access_version: 1, target: 'console', assurance_level: 1, assurance_verified_at: null,
+    }] });
+    const resolver = new PgSessionResolver({ query } as never);
+
+    await expect(resolver.resolve({ authorization: `Bearer ${'t'.repeat(32)}`, host: 'api.example.com' }))
+      .rejects.toThrow('AUTH_REALM_CONTEXT_MISSING');
   });
 });
 

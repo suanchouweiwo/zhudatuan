@@ -34,6 +34,12 @@ export interface Actor {
   readonly assurance: Readonly<{ level: number; verified?: Date }>;
 }
 
+/** A resolved runtime session is never allowed to lose its realm/account binding. */
+export interface AuthenticatedActor extends Actor {
+  readonly account: string;
+  readonly realm: string;
+}
+
 export interface AccessContext {
   readonly actor: Actor;
   readonly membership: MembershipAccess;
