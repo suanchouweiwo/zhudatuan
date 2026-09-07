@@ -63,14 +63,21 @@ export function MPAuthStatusCard({ authHref, sessionStatus, user, onOpenProfile 
           aria-busy="true"
         >
           <span
-            data-auth-loader="visual"
+            data-auth-loader="wave"
             aria-hidden="true"
-            className="flex h-9 min-w-20 items-center justify-center gap-1.5 rounded-full bg-slate-50 ring-1 ring-inset ring-slate-100"
+            className="sw-auth-loader-wave flex h-10 w-40 items-center justify-center gap-2"
           >
-            <span className="sw-auth-loader-dot h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-            <span className="sw-auth-loader-dot h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
-            <span className="sw-auth-loader-dot h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
-            <span className="sw-auth-loader-dot h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+            <span className="sw-auth-loader-wave-wing sw-auth-loader-wave-wing-left h-px w-8 flex-none" />
+            <span className="relative flex h-9 min-w-20 flex-none items-center justify-center gap-[3px] overflow-hidden rounded-full bg-gradient-to-b from-white to-blue-50/80 ring-1 ring-inset ring-blue-100/80 shadow-[0_6px_18px_rgba(37,99,235,0.08)]">
+              <span className="sw-auth-loader-wave-bar h-2 w-0.5 rounded-full bg-[var(--sw-brand)]" />
+              <span className="sw-auth-loader-wave-bar h-3 w-0.5 rounded-full bg-[var(--sw-brand)]" />
+              <span className="sw-auth-loader-wave-bar h-4 w-0.5 rounded-full bg-[var(--sw-brand)]" />
+              <span className="sw-auth-loader-wave-bar h-5 w-0.5 rounded-full bg-[var(--sw-brand)]" />
+              <span className="sw-auth-loader-wave-bar h-4 w-0.5 rounded-full bg-[var(--sw-brand)]" />
+              <span className="sw-auth-loader-wave-bar h-3 w-0.5 rounded-full bg-[var(--sw-brand)]" />
+              <span className="sw-auth-loader-wave-bar h-2 w-0.5 rounded-full bg-[var(--sw-brand)]" />
+            </span>
+            <span className="sw-auth-loader-wave-wing sw-auth-loader-wave-wing-right h-px w-8 flex-none" />
           </span>
         </div>
       ) : sessionStatus === 'guest' ? (
