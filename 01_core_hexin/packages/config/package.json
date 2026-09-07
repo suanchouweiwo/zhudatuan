@@ -13,6 +13,7 @@
   "exports": {
     "./client": "./src/ClientEnvironment.ts",
     "./miniapp": "./src/MiniappEnvironment.ts",
+    "./identity-node-manifest": "./src/IdentityNodeManifest.ts",
     "./runtime": "./src/RuntimeCatalog.generated.ts",
     "./server": "./src/ServerEnvironment.ts"
   },

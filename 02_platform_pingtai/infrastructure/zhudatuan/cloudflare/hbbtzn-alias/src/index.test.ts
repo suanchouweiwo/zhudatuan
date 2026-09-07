@@ -63,12 +63,14 @@ describe('hbbtzn H5 alias worker', () => {
     const upstreamRequest = fetchMock.mock.calls[0][0] as Request;
     expect(upstreamRequest.url).toBe('https://api.zhudatuan.com/api/v1/catalog/listings');
     expect(upstreamRequest.headers.get('origin')).toBe('https://zhudatuan.com');
+    expect(upstreamRequest.headers.get('x-zdt-identity-entry-host')).toBe('hbbtzn.com');
   });
 
   it.each([
     ['https://accounts.hbbtzn.com/assets/auth.js', 'https://accounts.zhudatuan.com/assets/auth.js'],
     ['https://api.hbbtzn.com/api/v1/identity/sessions', 'https://api.zhudatuan.com/api/v1/identity/sessions'],
     ['https://console.hbbtzn.com/assets/console.js', 'https://console.zhudatuan.com/assets/console.js'],
+    ['https://console.hbbtzn.com/api/v1/auth/session', 'https://api.zhudatuan.com/api/v1/auth/session'],
   ])('proxies tenant control-plane alias %s to %s', async (source, destination) => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response('ok'));
     vi.stubGlobal('fetch', fetchMock);
@@ -76,7 +78,10 @@ describe('hbbtzn H5 alias worker', () => {
     const response = await worker.fetch(new Request(source));
 
     expect(response.status).toBe(200);
-    expect((fetchMock.mock.calls[0][0] as Request).url).toBe(destination);
+    const upstreamRequest = fetchMock.mock.calls[0][0] as Request;
+    expect(upstreamRequest.url).toBe(destination);
+    expect(upstreamRequest.headers.get('x-zdt-identity-entry-host'))
+      .toBe(source.includes('/api/') ? 'api.hbbtzn.com' : null);
   });
 
   it('rewrites canonical control origins inside JavaScript bundles', async () => {

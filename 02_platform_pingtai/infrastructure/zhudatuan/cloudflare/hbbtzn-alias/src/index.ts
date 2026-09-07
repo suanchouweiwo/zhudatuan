@@ -9,6 +9,7 @@ const HONGTAI_CONSOLE_SCOPE = '/scopes/mall/mall%3Ad1708f04df2dd8a61736852c4900f
 const HONGTAI_CONTROL_ASSET_PREFIX = '/__hbbtzn-v1/assets/';
 const CONSUMER_ACCOUNT_PATH = '/accounts';
 const HONGTAI_CONSUMER_APPLICATION = 'zdt-l1-verify';
+const IDENTITY_ENTRY_HOST_HEADER = 'x-zdt-identity-entry-host';
 const WECHAT_VERIFICATION_FILES = Object.freeze({
   '/MP_verify_5ebC4TM1ep4hKgu3.txt': '5ebC4TM1ep4hKgu3',
 } as const);
@@ -111,6 +112,12 @@ function upstreamRequest(request: Request, target: URL): Request {
   for (const header of ['origin', 'referer']) {
     const value = headers.get(header);
     if (value) headers.set(header, rewriteOrigins(value, UPSTREAM_REQUEST_ORIGINS));
+  }
+  if (isApiPath(target.pathname)) {
+    headers.set(IDENTITY_ENTRY_HOST_HEADER,
+      incoming.hostname === HONGTAI_CONSOLE_HOST ? 'api.hbbtzn.com' : incoming.hostname);
+  } else {
+    headers.delete(IDENTITY_ENTRY_HOST_HEADER);
   }
   return new Request(target, {
     method: request.method,
