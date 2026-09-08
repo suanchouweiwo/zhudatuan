@@ -1,6 +1,5 @@
 import { bearerToken, distinctValues, enumValue, integerValue, processEnvironment, requiredValue, type EnvironmentSource } from './Environment';
 import { apiAllowedOrigins } from './ApiEnvironment';
-import { nodeManifestDeclarationByManifestId } from './SflNodeRegistry';
 
 export const IDENTITY_REGISTRATION_API_PROFILE = 'registration-only' as const;
 
@@ -27,6 +26,7 @@ export const IDENTITY_REGISTRATION_API_ENVIRONMENT_KEYS = Object.freeze([
   'NODE_MANIFEST_PATH',
   'NODE_MANIFEST_ID',
   'NODE_MANIFEST_DIGEST',
+  'NODE_IDENTITY_RUNTIME_PATH',
   'NODE_RUNTIME_INSTANCE_ID',
   'NODE_RUNTIME_CONFIG_REF',
   'NODE_RESOURCE_BINDING_VERSION',
@@ -58,7 +58,7 @@ export function validateIdentityRegistrationApiEnvironment(source: EnvironmentSo
   }
   if (requiredValue(source.IDENTITY_REGISTRATION_API_PROFILE, 'IDENTITY_REGISTRATION_API_PROFILE_INVALID')
     !== IDENTITY_REGISTRATION_API_PROFILE) throw new Error('IDENTITY_REGISTRATION_API_PROFILE_INVALID');
-  const app = enumValue(source.APP_ENV, ['development', 'test', 'production'], 'APP_ENV_INVALID');
+  enumValue(source.APP_ENV, ['development', 'test', 'production'], 'APP_ENV_INVALID');
   if (enumValue(source.AUTH_MODE, ['membership'], 'AUTH_MODE_INVALID') !== 'membership') throw new Error('AUTH_MODE_INVALID');
   for (const [key, code] of [
     ['SERVICE_VERSION', 'SERVICE_VERSION_MISSING'],
@@ -90,15 +90,7 @@ export function validateIdentityRegistrationApiEnvironment(source: EnvironmentSo
   const kmsBearer = bearerToken(source.KMS_BEARER_TOKEN, 'KMS_BEARER_TOKEN_INVALID');
   const secretStoreBearer = bearerToken(source.SECRET_STORE_BEARER_TOKEN, 'SECRET_STORE_BEARER_TOKEN_INVALID');
   distinctValues(kmsBearer, secretStoreBearer, 'WORKLOAD_BEARER_TOKENS_MUST_DIFFER');
-  const origins = apiAllowedOrigins(source);
-  const manifest = nodeManifestDeclarationByManifestId(source.NODE_MANIFEST_ID!);
-  const expectedOrigins = manifest.domain_bindings
-    .filter((binding) => binding.surface_ref !== 'surface:api')
-    .map((binding) => `https://${binding.host}`)
-    .sort();
-  if (app === 'production' && [...origins].sort().join(',') !== expectedOrigins.join(',')) {
-    throw new Error('IDENTITY_REGISTRATION_API_ORIGINS_INVALID');
-  }
+  apiAllowedOrigins(source);
   identityRegistrationApiPort(source);
 }
 

@@ -99,6 +99,8 @@ export function gatewayConfiguration(manifest, nodeRoot, ports, options = {}) {
 `\thandle @identityApi {\n${proxy(ports.identity)}\n\t}\n\n` +
 `\t@gatewayHealth {\n\t\thost ${apiHost}\n\t\tpath /health/gateway\n\t}\n` +
 `\thandle @gatewayHealth {\n\t\theader Content-Type application/json\n\t\trespond \`${JSON.stringify({ status: 'ready', nodeId: manifest.node_id, manifestId: manifest.manifest_id })}\` 200\n\t}\n\n` +
+`\t@identityRuntime {\n\t\thost ${identityHosts.join(' ')}\n\t\tpath /identity-runtime.json\n\t}\n` +
+`\thandle @identityRuntime {\n\t\troot * ${nodeRoot}/runtime\n\t\tfile_server\n\t}\n\n` +
 `\t@accounts host ${identityHosts.join(' ')}\n\thandle @accounts {\n\t\troot * ${nodeRoot}/current/01_core_hexin/apps/auth-web/dist\n\t\ttry_files {path} /index.html\n\t\tfile_server\n\t}\n\n` +
 `\t@consoleRuntime {\n\t\thost ${consoleHosts.join(' ')}\n\t\tpath /console-runtime.json\n\t}\n` +
 `\thandle @consoleRuntime {\n\t\troot * ${nodeRoot}/runtime\n\t\tfile_server\n\t}\n\n` +

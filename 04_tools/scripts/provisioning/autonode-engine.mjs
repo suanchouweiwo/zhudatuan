@@ -16,6 +16,7 @@ import {
   generateNodeManifest,
 } from '../../../01_core_hexin/packages/config/src/SflNodeKernel.ts';
 import { parseSflConsoleNodeRuntime } from '../../../01_core_hexin/packages/config/src/SflNodeKernelConsole.ts';
+import { parseIdentityNodeRegistry } from '../../../01_core_hexin/packages/sdk/src/IdentityNodeRegistry.ts';
 import { CreateMall } from '../../../01_core_hexin/services/commerce/src/modules/provisioning/03_application_yingyong/CreateMall.ts';
 import { gatewayConfiguration } from '../release/generate-sfl-node-gateway.mjs';
 
@@ -36,7 +37,28 @@ export function parseNodeProvisioningRequest(value) {
   return normalizeRequest(value);
 }
 
-const PORT_NAMES = Object.freeze([
+export async function activateCandidateNodeManifest(manifest, activatedAt = manifest?.generated_at) {
+  const version = typeof manifest?.manifest_version === 'string'
+    ? Number.parseInt(manifest.manifest_version.split('.').at(-1) ?? '', 10)
+    : Number.NaN;
+  if (!Number.isSafeInteger(version)) throw new Error('AUTONODE_MANIFEST_VERSION_INVALID');
+  const {
+    schema_version: _schemaVersion,
+    manifest_version: _manifestVersion,
+    manifest_digest: _manifestDigest,
+    generated_at: _generatedAt,
+    lifecycle_status: _lifecycleStatus,
+    ...spec
+  } = manifest;
+  return await generateNodeManifest({
+    ...spec,
+    manifest_revision: version + 1,
+    generated_at: activatedAt,
+    lifecycle_status: 'active',
+  });
+}
+
+export const AUTONODE_PORT_NAMES = Object.freeze([
   'gateway',
   'storefront',
   'catalog',
@@ -45,6 +67,7 @@ const PORT_NAMES = Object.freeze([
   'purchase',
   'webhook',
   'object_store',
+  'tunnel_metrics',
 ]);
 const PORT_MINIMUM = 18_000;
 const PORT_MAXIMUM = 58_000;
@@ -322,20 +345,26 @@ export class FileNodeProvisioningEngine {
     const manifest = await readRequiredJson(join(nodeDirectory, 'manifest.json'));
     const resources = await readRequiredJson(join(nodeDirectory, 'runtime', 'resource-plan.json'));
     const files = [];
-    const gatewayFile = join(nodeDirectory, 'runtime', 'gateway.Caddyfile');
+    const gatewayFile = join(nodeDirectory, 'runtime', 'api-gateway.Caddyfile');
     await writeTextAtomic(gatewayFile, gatewayConfiguration(manifest, nodeDirectory, resources.ports, {
       allowProvisioning: true,
     }));
     files.push(gatewayFile);
 
     const cloudflaredFile = join(nodeDirectory, 'runtime', 'cloudflared.yml');
-    await writeTextAtomic(cloudflaredFile, cloudflaredConfiguration(request, nodeDirectory, resources.ports.gateway));
+    await writeTextAtomic(cloudflaredFile, cloudflaredConfiguration(
+      request,
+      nodeDirectory,
+      resources.ports.gateway,
+      resources.ports.tunnel_metrics,
+    ));
     files.push(cloudflaredFile);
 
-    const environment = runtimeEnvironment(manifest, nodeDirectory, resources.ports);
+    const identityRegistry = identityNodeRegistry(request, manifest);
+    const environment = runtimeEnvironment(request, manifest, identityRegistry, nodeDirectory, resources.ports);
     for (const [service, values] of Object.entries(environment)) {
-      const file = join(nodeDirectory, 'runtime', 'env', `${service}.env`);
-      await writeTextAtomic(file, `${Object.entries(values).map(([key, value]) => `${key}=${value}`).join('\n')}\n`);
+      const file = join(nodeDirectory, 'runtime', `${service}.env`);
+      await writeTextAtomic(file, `${Object.entries(values).map(([key, value]) => systemdEnvironmentLine(key, value)).join('\n')}\n`);
       files.push(file);
     }
 
@@ -381,7 +410,16 @@ export class FileNodeProvisioningEngine {
     });
     const consoleFile = join(nodeDirectory, 'runtime', 'console-runtime.json');
     await writeJsonAtomic(consoleFile, consoleRuntime);
-    return await stepOutput('RELEASE_BOUND', [pointerFile, consoleFile], this.root);
+    const identityFile = join(nodeDirectory, 'runtime', 'identity-runtime.json');
+    await writeJsonAtomic(identityFile, {
+      schema_version: 'sfl.identity-node-runtime.v1',
+      source_sha: request.artifact.source_sha,
+      build_id: request.artifact.build_id,
+      build_count: 1,
+      immutable_artifact_digest: request.artifact.immutable_artifact_digest,
+      identity_node_registry: identityNodeRegistry(request, manifest),
+    });
+    return await stepOutput('RELEASE_BOUND', [pointerFile, consoleFile, identityFile], this.root);
   }
 
   async #candidateReady(request) {
@@ -620,9 +658,17 @@ function manifestSpec(request, identity, business) {
     brand_ref: reference(`brand:${identity.nodeToken}`),
     applications: Object.keys(request.domains).map((surface) => reference(`application:${surface}`)),
     surfaces: Object.keys(request.domains).map((surface) => reference(`surface:${surface}`)),
-    enabled_features: ['commerce', 'console', 'identity', 'storefront'].map((feature) => reference(`feature:${feature}`)),
+    enabled_features: [
+      'catalog',
+      'checkout',
+      'commerce',
+      'console',
+      'identity',
+      'storefront',
+      ...(request.resources.payment ? ['payment'] : []),
+    ].map((feature) => reference(`feature:${feature}`)),
     api_contract_refs: [{ ref: 'contract:commerce-api', version: '1.0.0' }],
-    realm_ref: reference(`realm:${identity.nodeToken}`),
+    realm_ref: reference(`realm:${request.node_slug}-${request.signed_level.toLowerCase()}`),
     data_scope_ref: reference(mallId ?? `scope:${identity.nodeToken}`),
     resource_binding_set_ref: reference(`resource-binding-set:${identity.nodeToken}`),
     secret_binding_set_ref: reference(`secret-binding-set:${identity.nodeToken}`),
@@ -671,7 +717,7 @@ function allocatePorts(nodeId, occupied) {
   const start = Number.parseInt(sha256(nodeId).slice(0, 8), 16) % capacity;
   const ports = {};
   let cursor = start;
-  for (const name of PORT_NAMES) {
+  for (const name of AUTONODE_PORT_NAMES) {
     let selected = null;
     for (let scanned = 0; scanned < capacity; scanned += 1) {
       const candidate = PORT_MINIMUM + (cursor % capacity);
@@ -688,7 +734,7 @@ function allocatePorts(nodeId, occupied) {
   return ports;
 }
 
-function runtimeEnvironment(manifest, nodeDirectory, ports) {
+function runtimeEnvironment(request, manifest, identityRegistry, nodeDirectory, ports) {
   const shared = {
     APP_ENV: 'candidate',
     SFL_NODE_ID: manifest.node_id,
@@ -701,19 +747,81 @@ function runtimeEnvironment(manifest, nodeDirectory, ports) {
     NODE_RELEASE_POINTER_REF: join(nodeDirectory, 'release-pointer.json'),
   };
   const withPort = (port) => ({ ...shared, API_BIND_HOST: '127.0.0.1', API_PORT: String(port) });
-  return {
-    'api-gateway': withPort(ports.gateway),
-    storefront: { ...shared, HOST: '127.0.0.1', PORT: String(ports.storefront) },
-    'catalog-api': withPort(ports.catalog),
-    'web-api': withPort(ports.web),
-    'identity-api': withPort(ports.identity),
-    'purchase-api': withPort(ports.purchase),
+  const hosts = (surface) => manifest.domain_bindings
+    .filter((binding) => binding.surface_ref === `surface:${surface}`)
+    .map((binding) => `https://${binding.host}`);
+  const apiOrigin = hosts('api')[0];
+  const identityOrigin = hosts('identity')[0];
+  const consoleOrigin = hosts('console')[0];
+  const storefrontOrigins = hosts('storefront');
+  const environment = {
+    storefront: {
+      ...shared,
+      STOREFRONT_PORT: String(ports.storefront),
+      NEXT_PUBLIC_API_BASE_URL: apiOrigin,
+      NEXT_PUBLIC_AUTH_ORIGIN: identityOrigin,
+      NEXT_PUBLIC_CLIENT_VERSION: manifest.release_pointer_ref.build_id,
+      NEXT_PUBLIC_STOREFRONT_HOSTNAME: new URL(storefrontOrigins[0]).hostname,
+      NEXT_PUBLIC_STOREFRONT_APPLICATION: request.business.public_slug,
+      NEXT_PUBLIC_IDENTITY_NODE_REGISTRY: JSON.stringify(identityRegistry),
+      SFL_STOREFRONT_HOSTNAME: new URL(storefrontOrigins[0]).hostname,
+      SFL_STOREFRONT_APPLICATION: request.business.public_slug,
+      SFL_STOREFRONT_IDENTITY_NODE_REGISTRY: JSON.stringify(identityRegistry),
+    },
+    'catalog-api': { ...withPort(ports.catalog), API_ALLOWED_ORIGINS: consoleOrigin },
+    'web-api': { ...withPort(ports.web), API_ALLOWED_ORIGINS: [consoleOrigin, ...storefrontOrigins].join(',') },
+    'identity-api': {
+      ...withPort(ports.identity),
+      API_ALLOWED_ORIGINS: [identityOrigin, consoleOrigin, ...storefrontOrigins].join(','),
+      NODE_IDENTITY_RUNTIME_PATH: join(nodeDirectory, 'runtime', 'identity-runtime.json'),
+    },
+    'purchase-api': { ...withPort(ports.purchase), API_ALLOWED_ORIGINS: storefrontOrigins.join(',') },
     'payment-webhook-api': withPort(ports.webhook),
     'catalog-jobs': shared,
     'payment-jobs': shared,
-    'catalog-object-store': { ...shared, OBJECT_STORE_BIND_HOST: '127.0.0.1', OBJECT_STORE_PORT: String(ports.object_store) },
-    cloudflared: shared,
+    'object-store': {
+      ...shared,
+      LOCAL_OBJECTS_PORT: String(ports.object_store),
+      LOCAL_OBJECTS_DIRECTORY: join(nodeDirectory, 'data', 'objects'),
+    },
   };
+  if (!request.resources.payment) {
+    delete environment['payment-webhook-api'];
+    delete environment['payment-jobs'];
+  }
+  return environment;
+}
+
+function identityNodeRegistry(request, manifest) {
+  const origins = (surface) => manifest.domain_bindings
+    .filter((binding) => binding.surface_ref === `surface:${surface}`)
+    .map((binding) => `https://${binding.host}`);
+  return parseIdentityNodeRegistry(JSON.stringify({
+    version: 2,
+    nodes: [{
+      nodeId: manifest.node_id,
+      nodeProfile: manifest.node_profile,
+      displayName: request.business.name,
+      mallName: request.business.name,
+      brandName: request.business.name,
+      accountsOrigin: origins('identity')[0],
+      apiOrigin: origins('api')[0],
+      consumerApiOrigin: origins('api')[0],
+      storefrontOrigin: origins('storefront')[0],
+      storefrontHosts: origins('storefront').map((origin) => new URL(origin).hostname),
+      consumerTarget: 'storefront',
+      consumerApplication: request.business.public_slug,
+      mallId: manifest.mall_id,
+      hostNodeId: null,
+      adminOrigin: origins('console')[0],
+      adminTarget: 'console',
+    }],
+  }));
+}
+
+function systemdEnvironmentLine(key, value) {
+  const escaped = String(value).replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n');
+  return `${key}="${escaped}"`;
 }
 
 function systemdPlan(request, nodeDirectory, environment) {
@@ -728,26 +836,35 @@ function systemdPlan(request, nodeDirectory, environment) {
     'payment-webhook-api': 'sfl-payment-webhook-api',
     'catalog-jobs': 'sfl-catalog-jobs',
     'payment-jobs': 'sfl-payment-jobs',
-    'catalog-object-store': 'sfl-catalog-object-store',
+    'object-store': 'sfl-catalog-object-store',
     cloudflared: 'sfl-cloudflared',
   };
+  const services = [...Object.keys(environment), 'api-gateway', 'cloudflared'];
   return {
     schema_version: 'sfl.autonode-systemd-plan.v1',
     node_id: requestIdentity(request).nodeId,
     status: 'NOT_INSTALLED',
-    instances: Object.keys(environment).map((service) => ({
+    instances: services.map((service) => ({
       service,
       unit: `${unitByService[service]}@${instance}.service`,
-      environment_file: join(nodeDirectory, 'runtime', 'env', `${service}.env`),
+      environment_file: Object.hasOwn(environment, service)
+        ? join(nodeDirectory, 'runtime', `${service}.env`)
+        : null,
     })),
   };
 }
 
-function cloudflaredConfiguration(request, nodeDirectory, gatewayPort) {
+function cloudflaredConfiguration(request, nodeDirectory, gatewayPort, metricsPort) {
   const hosts = Object.values(request.domains).sort();
   return `# Candidate only. External binding remains WAITING_EXTERNAL.\n` +
     `tunnel: \${SFL_TUNNEL_ID}\n` +
-    `credentials-file: ${nodeDirectory}/runtime/cloudflared/credentials.json\n` +
+    `credentials-file: ${nodeDirectory}/tunnel/credentials.json\n` +
+    `metrics: 127.0.0.1:${metricsPort}\n` +
+    `no-autoupdate: true\n\n` +
+    `originRequest:\n` +
+    `  matchSNItoHost: true\n` +
+    `  caPool: ${nodeDirectory}/runtime/tls/origin-ca.crt\n` +
+    `  connectTimeout: 5s\n\n` +
     `ingress:\n${hosts.map((host) => `  - hostname: ${host}\n    service: https://127.0.0.1:${gatewayPort}`).join('\n')}\n` +
     `  - service: http_status:404\n`;
 }

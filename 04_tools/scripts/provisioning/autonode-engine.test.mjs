@@ -34,6 +34,8 @@ test('one shared artifact provisions three durable and independently rollbackabl
   assert.deepEqual(new Set(results.map((result) => result.receipt.node_specific_build_count)), new Set([0]));
   assert(results.every((result) => result.receipt.production_status === 'PENDING_STABLE_BASELINE'));
   assert(results.every((result) => result.receipt.external_status === 'WAITING_EXTERNAL'));
+  assert(results.every((result) => result.manifest.enabled_features.some(({ ref }) => ref === 'feature:catalog')));
+  assert(results.every((result) => result.manifest.enabled_features.some(({ ref }) => ref === 'feature:checkout')));
 
   const resourcePlans = await Promise.all(results.map((result) => readJson(join(result.nodeDirectory, 'runtime', 'resource-plan.json'))));
   const allPorts = resourcePlans.flatMap((plan) => Object.values(plan.ports));
@@ -42,11 +44,26 @@ test('one shared artifact provisions three durable and independently rollbackabl
   const allHosts = resourcePlans.flatMap((plan) => plan.hosts);
   assert.equal(new Set(allHosts).size, allHosts.length);
 
-  const gateway = await readFile(join(results[0].nodeDirectory, 'runtime', 'gateway.Caddyfile'), 'utf8');
+  const gateway = await readFile(join(results[0].nodeDirectory, 'runtime', 'api-gateway.Caddyfile'), 'utf8');
   assert(gateway.indexOf('path /console-runtime.json') < gateway.indexOf('@console host'));
+  assert(gateway.indexOf('path /identity-runtime.json') < gateway.indexOf('@accounts host'));
+  const cloudflared = await readFile(join(results[0].nodeDirectory, 'runtime', 'cloudflared.yml'), 'utf8');
+  assert.match(cloudflared, /credentials-file: .*\/tunnel\/credentials\.json/);
+  assert.match(cloudflared, /metrics: 127\.0\.0\.1:\d+/);
+  assert.match(cloudflared, /matchSNItoHost: true/);
+  const systemd = await readJson(join(results[0].nodeDirectory, 'runtime', 'systemd-instances.json'));
+  assert.equal(systemd.instances.find(({ service }) => service === 'web-api').environment_file,
+    join(results[0].nodeDirectory, 'runtime', 'web-api.env'));
+  assert.equal(systemd.instances.find(({ service }) => service === 'object-store').environment_file,
+    join(results[0].nodeDirectory, 'runtime', 'object-store.env'));
+  assert.equal(systemd.instances.find(({ service }) => service === 'cloudflared').environment_file, null);
   const nodeRuntime = await readJson(join(results[0].nodeDirectory, 'runtime', 'console-runtime.json'));
   assert.equal(nodeRuntime.node_manifest.node_id, results[0].manifest.node_id);
   assert.equal(nodeRuntime.immutable_artifact_digest, artifact.immutable_artifact_digest);
+  const identityRuntime = await readJson(join(results[0].nodeDirectory, 'runtime', 'identity-runtime.json'));
+  assert.equal(identityRuntime.identity_node_registry.nodes[0].nodeId, results[0].manifest.node_id);
+  const storefrontEnvironment = await readFile(join(results[0].nodeDirectory, 'runtime', 'storefront.env'), 'utf8');
+  assert.match(storefrontEnvironment, /^NEXT_PUBLIC_IDENTITY_NODE_REGISTRY="\{\\"version\\":2,/m);
 
   const replayed = await Promise.all(Array.from(
     { length: 5 },
@@ -60,7 +77,7 @@ test('one shared artifact provisions three durable and independently rollbackabl
   const thirdBefore = await directoryDigest(results[2].nodeDirectory);
   const rollback = await engine.rollback(requests[1], 'prove isolated candidate rollback');
   assert.equal(rollback.node_id, results[1].manifest.node_id);
-  assert.equal(Object.keys(rollback.released_ports).length, 8);
+  assert.equal(Object.keys(rollback.released_ports).length, 9);
   assert.equal(await directoryDigest(results[0].nodeDirectory), firstBefore);
   assert.equal(await directoryDigest(results[2].nodeDirectory), thirdBefore);
   assert.deepEqual(await engine.rollback(requests[1], 'retry ignored'), rollback);

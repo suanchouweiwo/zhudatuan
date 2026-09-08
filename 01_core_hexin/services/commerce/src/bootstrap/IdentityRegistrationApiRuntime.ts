@@ -1,6 +1,7 @@
 import { SystemClock } from '@shop/kernel';
 import type { Telemetry } from '@shop/telemetry';
 import type { OperationId } from '@shop/contract';
+import type { IdentityNodeDefinition } from '@shop/sdk/identity-node';
 import {
   CONTRACT_SCHEMA_HEAD,
   RUNTIME_CONTRACT_CHECKSUM,
@@ -35,7 +36,7 @@ import type { Container } from './Container';
 import { bindServerNodeManifestRegistry, singleNodeManifestRegistry } from './ApiBootstrap';
 import { ExtensionRegistry } from './ExtensionRegistry';
 import { assertIdentityRuntimeDatabaseBoundary } from './LiveDatabaseBoundary';
-import { assertIdentityNodeManifestRuntime } from './IdentityNodeManifestRuntime';
+import { assertIdentityNodeManifestRuntime, loadIdentityNodeRuntimeDefinition } from './IdentityNodeManifestRuntime';
 import { NODE_DATABASE_ROLE, NODE_MANIFEST } from './NodeRuntime';
 
 interface CompatibilityRow {
@@ -70,6 +71,7 @@ export async function createIdentityRegistrationApiRuntime(
     releasePointerRef: required(environment.NODE_RELEASE_POINTER_REF, 'NODE_RELEASE_POINTER_REF_MISSING'),
   });
   assertIdentityRegistrationNodeManifest(manifest, environment);
+  const identityNode = await loadIdentityNodeRuntimeDefinition(environment.NODE_IDENTITY_RUNTIME_PATH, manifest);
   const secrets = new WorkloadSecretStore(
     required(environment.SECRET_STORE_ENDPOINT, 'SECRET_STORE_ENDPOINT_MISSING'),
     required(environment.SECRET_STORE_BEARER_TOKEN, 'SECRET_STORE_BEARER_TOKEN_MISSING'),
@@ -91,7 +93,7 @@ export async function createIdentityRegistrationApiRuntime(
   );
   const databaseRole = required(environment.DATABASE_API_ROLE, 'DATABASE_API_ROLE_MISSING');
   try {
-    await assertIdentityRegistrationRuntimeCompatibility(pool, databaseRole);
+    await assertIdentityRegistrationRuntimeCompatibility(pool, databaseRole, manifest, identityNode);
     await objects.find('catalog/readiness-probe');
   } catch (cause) {
     await pool.end();
@@ -178,13 +180,15 @@ export async function identityRegistrationRuntimeCompatibility(
 export async function assertIdentityRegistrationRuntimeCompatibility(
   pool: DatabasePool,
   expectedRole = 'zhudatuanidentityapi',
+  manifest?: NodeManifest,
+  identityNode?: IdentityNodeDefinition,
 ): Promise<void> {
   await identityRegistrationRuntimeCompatibility(pool, expectedRole);
   await assertIdentityRuntimeDatabaseBoundary(
     pool,
     expectedRole as 'zhudatuanidentityapi' | 'zhudatuanidentityjob',
   );
-  await assertIdentityNodeManifestRuntime(pool);
+  await assertIdentityNodeManifestRuntime(pool, manifest, identityNode);
 }
 
 export function assertIdentityRegistrationNodeManifest(

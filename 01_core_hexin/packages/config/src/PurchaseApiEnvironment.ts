@@ -7,7 +7,6 @@ import {
   type EnvironmentSource,
 } from './Environment';
 import { apiAllowedOrigins } from './ApiEnvironment';
-import { nodeManifestDeclarationByManifestId } from './SflNodeRegistry';
 
 export const PURCHASE_API_PROFILE = 'purchase-only' as const;
 
@@ -93,16 +92,8 @@ export function validatePurchaseApiEnvironment(source: EnvironmentSource): void 
   }
   bearerToken(source.SECRET_STORE_BEARER_TOKEN, 'SECRET_STORE_BEARER_TOKEN_INVALID');
   if (paymentProviderEnabled) bearerToken(source.KMS_BEARER_TOKEN, 'KMS_BEARER_TOKEN_INVALID');
-  const origins = apiAllowedOrigins(source);
-  const manifest = nodeManifestDeclarationByManifestId(source.NODE_MANIFEST_ID!);
-  const expectedOrigins = manifest.domain_bindings
-    .filter((binding) => binding.surface_ref === 'surface:storefront')
-    .map((binding) => `https://${binding.host}`)
-    .sort();
-  if (app === 'production' && [...origins].sort().join(',') !== expectedOrigins.join(',')) {
-    throw new Error('PURCHASE_API_ORIGINS_INVALID');
-  }
-  if (![4323, 4423, 4434].includes(purchaseApiPort(source))) throw new Error('PURCHASE_API_PORT_INVALID');
+  apiAllowedOrigins(source);
+  purchaseApiPort(source);
 }
 
 export function purchasePaymentProviderEnabled(source: EnvironmentSource): boolean {
