@@ -1,7 +1,11 @@
-import type { FrontendOrder, FrontendOrderItem, FrontendProduct } from '../../adapters/frontendData';
+import type { FrontendOrder, FrontendOrderItem } from '../../adapters/frontendData';
 import type { MobileFulfillmentStage } from '../../context/MallContext';
+import type { Product } from '../../types';
 
 export type MobileInventoryStatus = 'available' | 'tight' | 'unavailable' | 'pending';
+export type MobileInventoryProduct = Pick<Product, 'purchasable' | 'stock'> & {
+  readonly stockCount?: number;
+};
 
 export interface MobileMerchantPackage {
   id: string;
@@ -18,10 +22,11 @@ export function mobileOrderPayableAmount(order: FrontendOrder): number {
   return Math.max(0, orderTotal - order.payment.welfareDeducted - order.payment.mealDeducted);
 }
 
-export function inventoryStatus(product: FrontendProduct): MobileInventoryStatus {
-  if (!product.purchasable && product.stockCount === 0) return 'pending';
-  if (product.stockCount <= 0) return 'unavailable';
-  if (product.stockCount <= 8) return 'tight';
+export function inventoryStatus(product: MobileInventoryProduct): MobileInventoryStatus {
+  const stockCount = product.stockCount ?? product.stock;
+  if (!product.purchasable && stockCount === 0) return 'pending';
+  if (stockCount <= 0) return 'unavailable';
+  if (stockCount <= 8) return 'tight';
   return 'available';
 }
 
