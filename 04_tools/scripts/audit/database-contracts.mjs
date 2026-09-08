@@ -160,8 +160,8 @@ const REPAIR_FILES = [
 ];
 
 const mode = process.argv[2];
-if (!['--check-inventory','--schema-fresh','--environment-bootstrap','--inventory-cutover-unsafe','--postgres-fresh','--mvp-kernel'].includes(mode)) {
-  throw new Error('usage: database-contracts.mjs --check-inventory|--schema-fresh|--environment-bootstrap|--inventory-cutover-unsafe|--postgres-fresh|--mvp-kernel [URL]');
+if (!['--check-inventory','--schema-fresh','--environment-bootstrap','--inventory-cutover-unsafe','--postgres-fresh','--mvp-sfl-0908'].includes(mode)) {
+  throw new Error('usage: database-contracts.mjs --check-inventory|--schema-fresh|--environment-bootstrap|--inventory-cutover-unsafe|--postgres-fresh|--mvp-sfl-0908 [URL]');
 }
 const replayRole = mode === '--postgres-fresh' ? process.argv[4] : undefined;
 if (replayRole !== undefined && !/^[a-z][a-z0-9_]{2,62}$/.test(replayRole)) throw new Error('POSTGRES_FRESH_ROLE_INVALID');
@@ -226,14 +226,27 @@ try {
   if (mode !== '--inventory-cutover-unsafe') {
     if (mode === '--registration-fresh') await reconcileRegistrationReplayBoundary(database);
     await verifyTarget(database);
-    if (mode === '--mvp-kernel') {
-      const { verifyMvpKernel } = await import('./mvp-kernel.mjs');
-      await verifyMvpKernel(database);
+    if (mode === '--mvp-sfl-0908') {
+      await runMvpSfl0908(database);
     }
     console.log(`target schema replay passed: migrations=${applied} historical=94 repair=${REPAIR_FILES.length}`);
   }
 } finally {
   await database.close();
+}
+
+async function runMvpSfl0908(database) {
+  try {
+    const module = await import('./mvp-sfl-0908.mjs');
+    if (typeof module.verifyMvpSfl0908 !== 'function') throw new TypeError('MVP_SFL_0908_EXPORT_MISSING');
+    await module.verifyMvpSfl0908(database);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.startsWith('mvp-sfl-0908:')) throw error;
+    const category = (error instanceof Error && 'code' in error && error.code === 'ERR_MODULE_NOT_FOUND')
+      || message.includes('MVP_SFL_0908_EXPORT_MISSING') ? 'HARNESS_DRIFT' : 'PRODUCT_REGRESSION';
+    throw new Error(`mvp-sfl-0908:2026-09-08.1:${category}:${message}`, { cause: error });
+  }
 }
 
 async function openDatabase() {

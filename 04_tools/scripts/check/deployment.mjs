@@ -23,7 +23,7 @@ for (const value of retired) if (source.toLowerCase().includes(value)) throw new
 for (const value of ['ApiMain.js', 'JobsMain.js', 'MigrationMain.js', 'SmokeMain.js', '/health/live', '/health/ready', '/health/startup', 'replicas: 3', 'replicas: 2', 'sha256:', 'cosign verify-blob', 'providerSandboxAccepted', 'stagePassed', 'SHOP_CUTOVER_CONTROLLER', 'SHOP_CUTOVER_EVIDENCE', 'shop.cutover.v1', 'requirementsReleased', '5 25 50 100', 'automatic rollback']) {
   if (!source.includes(value)) throw new Error(`DEPLOYMENT_CONTRACT_MISSING:${value}`);
 }
-for (const command of ['npm ci', 'npm run check:cleaninstall', 'npm run check:artifacts', 'npm run check:migrations', 'npm run test:sql', 'npm run test:mvp', 'npm run typecheck', 'npm run test:unit', 'npm run test:contract', 'npm run test:component', 'npm run test:journey', 'npm run test:security', 'npm run test:performance', 'npm run replay:postgres', 'npm run test:integration', 'npm run test:adapters', 'npm run build']) {
+for (const command of ['npm ci', 'npm run check:cleaninstall', 'npm run check:artifacts', 'npm run check:migrations', 'npm run test:mvp-sfl-0908', 'npm run typecheck', 'npm run test:unit', 'npm run test:contract', 'npm run test:component', 'npm run test:journey', 'npm run test:security', 'npm run test:performance', 'npm run replay:postgres', 'npm run test:integration', 'npm run test:adapters', 'npm run build']) {
   if (!source.includes(command)) throw new Error(`CI_COMMAND_MISSING:${command}`);
 }
 for (const client of ['console', 'storefront', 'auth', 'miniapp']) {

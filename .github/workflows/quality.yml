@@ -62,11 +62,10 @@ jobs:
           npm run check:cleaninstall
           npm run check:artifacts
 
-      - name: Verify immutable migrations and MVP kernel
+      - name: Verify immutable migrations and the SFL-subordinate transaction kernel
         run: |
           npm run check:migrations
-          npm run test:sql
-          npm run test:mvp
+          npm run test:mvp-sfl-0908
 
       - name: Typecheck and deterministic tests
         run: |
