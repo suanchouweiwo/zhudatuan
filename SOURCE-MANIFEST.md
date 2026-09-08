@@ -80,7 +80,7 @@
 - Compatibility BFF 已補齊 Storefront 的安全本地回跳：只接受同源相對路徑，Cookie 建立後回到商城，不將帳密或票據放進 URL；登入、初始改密與登出均有 Origin／CSRF 邊界。
 - 核心 Commerce API TypeScript、34 個 test files／127 tests 與 bundle 通過。
 - 消費端相容 API TypeScript、33 個 test files／196 tests 通過；完整 Router 隨 Storefront Worker 構建；舊域／未知 Host、labs 交易 API、缺失 Membership 選擇合同均 fail-closed。
-- 165 個 Migration Replay 與購物車／報價／訂單／支付／財務 MVP Kernel 通過。
+- 受管 Migration Replay 與購物車／報價／訂單／支付／履約／財務 `MVP-SFL-0908` 下位门禁通過。
 - Owner 門禁已驗證 3 個正式表面、38 個鎖定檔案；正式 Caddy、delivery、process topology 與必要 Migration 均納入 SHA-256 真值。
 - `npm audit --omit=dev`：0 個已知 production vulnerability。
 - GitHub 提交 `3a5f3a3` 的 [Main Baseline Run 33095749724](https://github.com/Ethan7586/zhudatuan/actions/runs/33095749724) 是上一輪搬運基線，不包含本次 Owner 入口修正；新本地提交與 CI 尚未產生前，不能拿它替代本次證據。

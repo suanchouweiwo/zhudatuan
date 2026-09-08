@@ -65,6 +65,7 @@ jobs:
       - name: Verify immutable migrations and the SFL-subordinate transaction kernel
         run: |
           npm run check:migrations
+          npm run check:mvp-sfl-gate
           npm run test:mvp-sfl-0908
 
       - name: Typecheck and deterministic tests

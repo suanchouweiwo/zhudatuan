@@ -147,11 +147,19 @@ async function verifyPayment(database, context, access, gateway, order) {
   assertProduct(replay.status === 204, `PAYMENT_WEBHOOK_REPLAY_FAILED:${replay.status}`);
 
   const controller = new AbortController();
-  gateway.stop = () => controller.abort();
   const jobPool = pglitePool(database, 'shopjob');
   const runner = new JobRunner(jobPool, { worker: 'mvp-sfl-0908:payment', owner: 'payment', batch: 1, lease: 30, concurrency: 1,
     attempts: 3, poll: 1, deadline: 30_000, retryMinimum: 10, retryMaximum: 100 });
-  await runner.run('paymentquery', new PaymentJobProcessor(jobPool, gateway, 'paymentquery'), controller.signal);
+  const paymentProcessor = new PaymentJobProcessor(jobPool, gateway, 'paymentquery');
+  let paymentFailure;
+  await runner.run('paymentquery', Object.freeze({
+    async process(job, signal) {
+      try { await paymentProcessor.process(job, signal); }
+      catch (cause) { paymentFailure = cause; throw cause; }
+      finally { controller.abort(); }
+    },
+  }), controller.signal);
+  if (paymentFailure) throw paymentFailure;
   await relayAvailableEvents(jobPool);
   await runReconciliation(database, jobPool);
   await relayAvailableEvents(jobPool);
@@ -277,16 +285,17 @@ function webhookRequest() {
 }
 
 function accessContext() {
+  const permissions = Object.freeze(['cart.items.put','checkout.quote.create','order.orders.create','payment.intents.create']);
   return Object.freeze({
     actor: Object.freeze({ id: fixture.member, session: 'mvp-sfl-0908:session', membership: fixture.membership, credentialVersion: 1,
       accessVersion: 1, target: 'storefront', assurance: Object.freeze({ level: 2 }) }),
     membership: Object.freeze({ id: fixture.membership, active: true, accessVersion: 1, denies: Object.freeze([]), grants: Object.freeze([Object.freeze({
-      scope: Object.freeze({ kind: 'owner', id: fixture.member, path: Object.freeze([]) }),
-      permissions: Object.freeze([]), effective: fixture.providerOccurredAt, expires: null,
+      scope: Object.freeze({ kind: 'owner', id: fixture.member, tenant: fixture.mall, path: Object.freeze([]) }),
+      permissions, effective: fixture.providerOccurredAt, expires: null,
     })]) }),
-    scope: Object.freeze({ kind: 'owner', id: fixture.member, path: Object.freeze([]) }),
+    scope: Object.freeze({ kind: 'owner', id: fixture.member, tenant: fixture.mall, path: Object.freeze([]) }),
     mallContext: Object.freeze({ mall_id: fixture.mall }), mall_id: fixture.mall,
-    accessVersion: 1, capabilities: Object.freeze(['cart.items.put','checkout.quote.create','order.orders.create']),
+    accessVersion: 1, capabilities: permissions,
     assurance: Object.freeze({ level: 2 }), trace: 'mvp-sfl-0908:kernel',
   });
 }

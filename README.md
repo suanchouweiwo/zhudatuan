@@ -86,7 +86,7 @@ npm run build:commerce
 - 根工作區 unit tests
 - Console、Storefront、Auth 與核心 API 的獨立 build；相容 REST Router 隨 Storefront Worker 構建
 - 根目錄單命令 `npm run build`
-- 165 個 Migration Replay 與購物車／報價／訂單／支付／財務 MVP Kernel
+- 受管 Migration Replay 與購物車／報價／訂單／支付／履約／財務 `MVP-SFL-0908` 下位门禁
 - Canonical 與 Compatibility 的 Audience／Target 身份隔離測試
 - production dependencies audit：0 個已知漏洞
 

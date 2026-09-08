@@ -84,6 +84,7 @@
     "check:dependencies": "node 04_tools/scripts/audit/dependencies.mjs",
     "check:database": "node 04_tools/scripts/audit/database.mjs",
     "check:migrations": "node 04_tools/scripts/audit/migrations.mjs",
+    "check:mvp-sfl-gate": "node 04_tools/scripts/check/mvp-sfl-gate.mjs",
     "check:operations": "node 04_tools/scripts/audit/operations.mjs",
     "check:events": "node 04_tools/scripts/audit/events.mjs",
     "check:providers": "node 04_tools/scripts/audit/providers.mjs",
@@ -101,8 +102,8 @@
     "test:environment-bootstrap": "node 04_tools/scripts/audit/database-contracts.mjs --environment-bootstrap",
     "replay:fresh": "npm run replay:schema-fresh && npm run test:inventory-cutover-unsafe && npm run test:environment-bootstrap",
     "quality": "npm run quality:baseline",
-    "quality:baseline": "npm run check:cleaninstall && npm run check:artifacts && npm run check:approved-ui && npm run check:migrations && npm run test:mvp-sfl-0908 && npm run typecheck && npm run test:unit && npm run test:contract && npm run test:journey && npm run test:security && npm run test:performance && npm run build && npm run audit:prod",
-    "quality:canonical-hard-cut": "npm run check:cleaninstall && npm run check:supplychain && npm run check:generated && npm run check:errors && npm run check:requirements && npm run audit:architecture && npm run check:lines && npm run check:deployment && npm run check:approved-ui && npm run typecheck && npm run check:migrations && npm run test:mvp-sfl-0908 && npm run test:unit && npm run test:contract && npm run test:integration && npm run test:adapters && npm run test:component && npm run test:e2e && npm run test:journey && npm run test:security && npm run test:performance && npm run build && npm run check:bundles && npm run audit:prod",
+    "quality:baseline": "npm run check:cleaninstall && npm run check:artifacts && npm run check:approved-ui && npm run check:migrations && npm run check:mvp-sfl-gate && npm run test:mvp-sfl-0908 && npm run typecheck && npm run test:unit && npm run test:contract && npm run test:journey && npm run test:security && npm run test:performance && npm run build && npm run audit:prod",
+    "quality:canonical-hard-cut": "npm run check:cleaninstall && npm run check:supplychain && npm run check:generated && npm run check:errors && npm run check:requirements && npm run audit:architecture && npm run check:lines && npm run check:deployment && npm run check:approved-ui && npm run typecheck && npm run check:migrations && npm run check:mvp-sfl-gate && npm run test:mvp-sfl-0908 && npm run test:unit && npm run test:contract && npm run test:integration && npm run test:adapters && npm run test:component && npm run test:e2e && npm run test:journey && npm run test:security && npm run test:performance && npm run build && npm run check:bundles && npm run audit:prod",
     "audit:prod": "npm audit --omit=dev"
   },
   "devDependencies": {
