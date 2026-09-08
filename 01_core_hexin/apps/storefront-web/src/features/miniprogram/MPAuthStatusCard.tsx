@@ -9,12 +9,20 @@ interface MPAuthStatusCardProps {
 }
 
 const cardClassName = 'flex h-[68px] w-full items-center rounded-xl border border-white/20 bg-white px-3.5 text-left shadow-sm';
+const generatedConsumerNamePattern = /^L(?:[6-9]|1[01])\s*消费者(?:\d{4})?$/i;
 
 export const AUTH_WELCOME_HOLD_MS = 2200;
 export const AUTH_WELCOME_FADE_MS = 720;
 export const AUTH_WELCOME_COLLAPSE_MS = 520;
 export const AUTH_WELCOME_EXIT_MS = AUTH_WELCOME_FADE_MS + AUTH_WELCOME_COLLAPSE_MS;
 export const AUTH_LOGIN_TRANSITION_MS = 420;
+
+function welcomeCopy(name: string): string {
+  const displayName = name.trim();
+  return displayName && !generatedConsumerNamePattern.test(displayName)
+    ? `欢迎 ${displayName} 回来`
+    : '欢迎回来';
+}
 
 function FrostDewVisual() {
   return (
@@ -139,7 +147,7 @@ export function MPAuthStatusCard({ authHref, sessionStatus, user }: MPAuthStatus
               : 'sw-auth-welcome-card translate-y-0 scale-100 opacity-100'
           }`}
         >
-          <span className="truncate text-sm font-semibold tracking-[0.08em] text-slate-700">欢迎 {user.name} 回来</span>
+          <span className="truncate text-sm font-semibold tracking-[0.08em] text-slate-700">{welcomeCopy(user.name)}</span>
         </div>
       )}
     </div>

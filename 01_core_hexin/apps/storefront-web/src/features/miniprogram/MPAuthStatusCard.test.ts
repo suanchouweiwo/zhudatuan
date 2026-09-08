@@ -21,11 +21,11 @@ const member = {
   enterpriseName: '已授权企业',
 };
 
-function renderMarkup(status: 'checking' | 'guest' | 'authenticated') {
+function renderMarkup(status: 'checking' | 'guest' | 'authenticated', user = member) {
   return renderToStaticMarkup(React.createElement(MPAuthStatusCard, {
     authHref: 'https://accounts.hbbtzn.com/',
     sessionStatus: status,
-    user: member,
+    user,
   }));
 }
 
@@ -83,6 +83,18 @@ describe('mini-program authentication shell', () => {
     expect(AUTH_WELCOME_FADE_MS).toBe(720);
     expect(AUTH_WELCOME_COLLAPSE_MS).toBe(520);
     expect(AUTH_WELCOME_EXIT_MS).toBe(1240);
+  });
+
+  it('uses a real nickname but never exposes an internal consumer tier in the welcome copy', () => {
+    const nicknameGreeting = renderMarkup('authenticated', { ...member, name: '小雨' });
+    const generatedNameGreeting = renderMarkup('authenticated', { ...member, name: 'L6消费者8000' });
+    const spacedTierGreeting = renderMarkup('authenticated', { ...member, name: 'L6 消费者' });
+
+    expect(nicknameGreeting).toContain('欢迎 小雨 回来');
+    expect(generatedNameGreeting).toContain('欢迎回来');
+    expect(generatedNameGreeting).not.toContain('L6消费者8000');
+    expect(spacedTierGreeting).toContain('欢迎回来');
+    expect(spacedTierGreeting).not.toContain('L6 消费者');
   });
 
   it('crossfades the invitation into frost dew before opening login', () => {

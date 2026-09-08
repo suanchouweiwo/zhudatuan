@@ -51,11 +51,14 @@ export function mapCanonicalBootstrap(
   const enterprise = session.scopes.find((scope) => scope.kind === 'enterprise');
   const tenant = session.scopes.find((scope) => scope.kind === 'tenant');
   const phoneVerified = session.assuranceLevel >= 2;
+  const displayName = optionalText(profile.wechat_nickname)
+    ?? optionalText(profile.nickname)
+    ?? text(profile.display_name, 'member.profile.display_name');
   return {
     actor: {
       userId: text(profile.id, 'member.profile.id'),
       employeeNo: optionalText(profile.employee_no) ?? session.membership,
-      displayName: text(profile.display_name, 'member.profile.display_name'),
+      displayName,
       departmentName: null,
       phoneMasked: session.phoneMasked,
       roles: [],

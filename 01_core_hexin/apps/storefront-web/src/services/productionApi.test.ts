@@ -95,6 +95,16 @@ describe('canonical storefront production API', () => {
     expect(requestPaths(fetcher).filter((path) => path === '/api/v1/members/me')).toHaveLength(1);
   });
 
+  it('prefers a WeChat nickname over the generated consumer display name', async () => {
+    const fetcher = apiFetch({ profile: { ...PROFILE, display_name: 'L6消费者8000', wechat_nickname: '小雨' } });
+    vi.stubGlobal('fetch', fetcher);
+    const { productionApi } = await import('./productionApi');
+
+    const session = await productionApi.getSession();
+
+    expect(session.bootstrap.actor.displayName).toBe('小雨');
+  });
+
   it('binds password login to the current storefront application', async () => {
     vi.stubEnv('NEXT_PUBLIC_STOREFRONT_APPLICATION', 'zdt-l1-verify');
     const fetcher = apiFetch();
