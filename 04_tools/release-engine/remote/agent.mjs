@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { appendFile, copyFile, cp, link, lstat, mkdir, readFile, readlink, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { appendFile, chmod, copyFile, cp, link, lstat, mkdir, readFile, readlink, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -75,7 +75,7 @@ async function seed(context, options) {
   assert(!(await pointer(root, 'current')), 'CURRENT_POINTER_ALREADY_EXISTS', { root });
   const protectedBefore = await protectedProcessSnapshot(context);
   const temporary = join(root, 'candidates', `.seed-${process.pid}-${Date.now()}`);
-  await mkdir(temporary, { recursive: true, mode: 0o700 });
+  await mkdir(temporary, { recursive: true, mode: 0o755 });
   try {
     for (const input of inputs) {
       const source = resolve(legacyRoot, input.source);
@@ -108,6 +108,7 @@ async function seed(context, options) {
     const release = join(root, 'releases', `seed-${evidence.treeDigest.slice(7)}`);
     await mkdir(dirname(release), { recursive: true });
     if (!(await exists(release))) await rename(temporary, release);
+    await chmod(release, 0o755);
     await atomicPointer(join(root, 'current'), release);
     if (dependencyLayer) await atomicPointer(join(root, 'runtime'), dependencyLayer.path);
     await assertProtectedUnchanged(context, protectedBefore);
@@ -224,7 +225,7 @@ async function stage(context, options) {
   const materializeStarted = Date.now();
   if (!(await exists(release))) {
     const temporary = join(candidates, `.extract-${process.pid}-${Date.now()}`);
-    await mkdir(temporary, { recursive: true, mode: 0o700 });
+    await mkdir(temporary, { recursive: true, mode: 0o755 });
     try {
       await verifyArchiveEntries(archive);
       await command(['tar', '-xzf', archive, '-C', temporary], { timeoutMs: 600_000 });
@@ -340,6 +341,7 @@ async function activate(context, options) {
   assert(options.approval === expectedApproval, 'PRODUCTION_APPROVAL_INVALID', { expectedApproval });
   const candidateStarted = Date.now();
   await runChecks(context.deployment.candidateChecks ?? [], { candidateDir: candidate, currentDir: await pointer(root, 'current') ?? '', ...contextSummary(context) });
+  await chmod(candidate, 0o755);
   timings.candidate = Date.now() - candidateStarted;
   const snapshotStarted = Date.now();
   const protectedBefore = await protectedProcessSnapshot(context);
@@ -394,6 +396,7 @@ async function activate(context, options) {
   } catch (error) {
     const rollbackStarted = Date.now();
     if (previousCurrent) {
+      await chmod(previousCurrent, 0o755);
       await atomicPointer(join(root, 'current'), previousCurrent);
       if (previousRuntime) await atomicPointer(join(root, 'runtime'), previousRuntime);
       await restart(context.deployment.restart);
@@ -428,6 +431,7 @@ async function rollback(context) {
   assert(previous, 'ROLLBACK_POINTER_MISSING');
   const protectedBefore = await protectedProcessSnapshot(context);
   const started = Date.now();
+  await chmod(previous, 0o755);
   await atomicPointer(join(root, 'current'), previous);
   if (current) await atomicPointer(join(root, 'previous'), current);
   if (previousRuntime) await atomicPointer(join(root, 'runtime'), previousRuntime);

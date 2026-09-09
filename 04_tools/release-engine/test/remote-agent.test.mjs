@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, readlink, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, mkdtemp, readFile, readlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
@@ -17,6 +17,7 @@ test('stages, activates, rolls back and reports status with immutable releases',
   const first = await createArtifact(fixture, 'first', 'a'.repeat(40));
   const staged = await invoke(fixture, 'stage', first);
   assert.ok(staged.result.timings.total >= 0);
+  assert.equal((await lstat(staged.result.release)).mode & 0o777, 0o755);
   const activated = await invoke(fixture, 'activate', first);
   assert.ok(activated.result.timings.health >= 0);
   assert.ok(activated.result.timings.total >= activated.result.timings.cutover);
