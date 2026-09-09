@@ -359,6 +359,10 @@ export class ProductionNodeActivationProvider {
       nodeDirectory,
       resources.ports,
     ), { mode: 0o640 });
+    for (const directory of ['caddy-data', 'caddy-config']) {
+      await mkdir(join(runtimeDirectory, directory), { recursive: true });
+      await chmod(join(runtimeDirectory, directory), 0o750);
+    }
     const cloudflaredFile = join(runtimeDirectory, 'cloudflared.yml');
     await writeFile(cloudflaredFile,
       (await readFile(cloudflaredFile, 'utf8')).replaceAll(candidateDirectory, nodeDirectory),

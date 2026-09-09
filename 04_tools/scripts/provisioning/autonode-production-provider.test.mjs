@@ -75,6 +75,8 @@ test('production provider materializes, activates, rolls back, and restores one 
   for (const directory of [
     active.plan.node_directory,
     join(active.plan.node_directory, 'runtime'),
+    join(active.plan.node_directory, 'runtime', 'caddy-data'),
+    join(active.plan.node_directory, 'runtime', 'caddy-config'),
     join(active.plan.node_directory, 'runtime', 'tls'),
     join(active.plan.node_directory, 'tunnel'),
   ]) assert.equal((await stat(directory)).mode & 0o777, 0o750);
