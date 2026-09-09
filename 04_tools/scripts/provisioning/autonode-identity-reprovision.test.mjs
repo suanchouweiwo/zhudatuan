@@ -9,6 +9,10 @@ const originalMigration = fileURLToPath(new URL(
   '../../../02_platform_pingtai/database/supabase/migrations/20260909062000_provision_autonode_identity_realm.sql',
   import.meta.url,
 ));
+const ledgerRecoveryMigration = fileURLToPath(new URL(
+  '../../../02_platform_pingtai/database/supabase/migrations/20260909062500_reconcile_autonode_identity_migration_ledger.sql',
+  import.meta.url,
+));
 const reprovisionMigration = fileURLToPath(new URL(
   '../../../02_platform_pingtai/database/supabase/migrations/20260909063000_reprovision_disabled_autonode_identity_realm.sql',
   import.meta.url,
@@ -19,6 +23,7 @@ test('a disabled AutoNode identity fact can be reconfigured under the same stabl
   try {
     await database.exec(baseSchema);
     await database.exec(await readFile(originalMigration, 'utf8'));
+    await database.exec(await readFile(ledgerRecoveryMigration, 'utf8'));
     await database.exec(await readFile(reprovisionMigration, 'utf8'));
 
     const first = identityFact('a');
@@ -93,7 +98,13 @@ function identityFact(digestLetter) {
 const baseSchema = `
 create schema runtime;
 create schema identity;
+create schema supabase_migrations;
 create role zhudatuanprovisioningapi;
+create table supabase_migrations.schema_migrations(
+  version text primary key,
+  statements text[] not null default array[]::text[],
+  name text not null
+);
 create table runtime.schemaversion(
   version text primary key,
   checksum text not null,

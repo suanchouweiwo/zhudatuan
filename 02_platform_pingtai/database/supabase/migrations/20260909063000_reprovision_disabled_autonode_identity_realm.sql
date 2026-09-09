@@ -9,9 +9,9 @@ begin
     raise exception 'AUTONODE_IDENTITY_REPROVISION_CONTEXT_INVALID';
   end if;
   if not exists(select 1 from runtime.schemaversion
-      where version='20260909062000'
-        and checksum='3fd8550c8331373bce69345128c464f331fcc0ca57d873621091905641c1e638')
-    or exists(select 1 from runtime.schemaversion where version>'20260909062000') then
+      where version='20260909062500'
+        and checksum='1dac0e1d1a329ea966975df812bffbe076155c9aa7d8f9da88d3350f23604ed3')
+    or exists(select 1 from runtime.schemaversion where version>'20260909062500') then
     raise exception 'AUTONODE_IDENTITY_REPROVISION_PREDECESSOR_INVALID';
   end if;
 end
@@ -188,7 +188,7 @@ revoke all on function identity.provision_node_realm(jsonb) from public;
 grant execute on function identity.provision_node_realm(jsonb) to zhudatuanprovisioningapi;
 
 insert into runtime.schemaversion(version,checksum)
-values('20260909063000','5d555d38b84ef30954fcfd4bc8b8c0f3fb64ffebb7bfd470ce640af80d74988d');
+values('20260909063000','3db05bef6312ad2f2508a64f788b254329ab0448ec7c11c443e3273356529090');
 
 do $assert$
 begin
@@ -197,7 +197,7 @@ begin
     or not has_function_privilege('zhudatuanprovisioningapi','identity.provision_node_realm(jsonb)','execute')
     or not exists(select 1 from runtime.schemaversion
       where version='20260909063000'
-        and checksum='5d555d38b84ef30954fcfd4bc8b8c0f3fb64ffebb7bfd470ce640af80d74988d') then
+        and checksum='3db05bef6312ad2f2508a64f788b254329ab0448ec7c11c443e3273356529090') then
     raise exception 'AUTONODE_IDENTITY_REPROVISION_MIGRATION_INCOMPLETE';
   end if;
 end
