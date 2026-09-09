@@ -7,6 +7,7 @@
   "lockRoot": "/run/lock/ai-delivery",
   "auditRoot": "/var/log/ai-delivery",
   "staleLockSeconds": 3600,
+  "readiness": { "timeoutMs": 30000, "intervalMs": 500, "attemptTimeoutMs": 3000, "hardFailureGraceMs": 1000 },
   "protectedProcesses": [
     { "kind": "pm2", "name": "zhudatuan-storefront" },
     { "kind": "pm2", "name": "zhudatuan-api" },

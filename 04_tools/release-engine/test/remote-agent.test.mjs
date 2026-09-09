@@ -105,7 +105,42 @@ test('an exact current artifact switches to verify-only without restart or point
   const verified = await invoke(fixture, 'activate', artifact);
   assert.equal(verified.result.mode, 'verify-only');
   assert.equal(verified.result.alreadyCurrent, true);
+  assert.equal(verified.result.readiness.status, 'ready');
   assert.equal(await readlink(join(fixture.pointerRoot, 'current')), before);
+});
+
+test('waits for a service that becomes ready after two seconds', async () => {
+  const fixture = await createFixture();
+  const readyAt = join(fixture.root, 'ready-at');
+  fixture.policy.readiness = { timeoutMs: 3_000, intervalMs: 100, attemptTimeoutMs: 200, hardFailureGraceMs: 500 };
+  fixture.policy.nodes.local.deployments.app.healthChecks = [{
+    argv: [process.execPath, '-e', "const fs=require('node:fs');process.exit(Date.now()>=Number(fs.readFileSync(process.argv[1],'utf8'))?0:75)", readyAt],
+  }];
+  await writeFile(readyAt, String(Date.now() + 2_000));
+  await writePolicy(fixture);
+  const artifact = await createArtifact(fixture, 'delayed-ready', 'a'.repeat(40));
+  await invoke(fixture, 'stage', artifact);
+  const activated = await invoke(fixture, 'activate', artifact);
+  assert.equal(activated.result.readiness.status, 'ready');
+  assert.ok(activated.result.readiness.durationMs >= 1_700, activated.result.readiness);
+  assert.ok(activated.result.readiness.durationMs < 3_000, activated.result.readiness);
+  assert.ok(activated.result.readiness.attempts > 1);
+});
+
+test('retries transient HTTP 503 failures until the fourth attempt succeeds', async () => {
+  const fixture = await createFixture();
+  const counter = join(fixture.root, 'health-attempts');
+  await writeFile(counter, '0');
+  fixture.policy.nodes.local.deployments.app.healthChecks = [{
+    argv: [process.execPath, '-e', "const fs=require('node:fs');const p=process.argv[1];const n=Number(fs.readFileSync(p,'utf8'))+1;fs.writeFileSync(p,String(n));if(n<4){process.stderr.write('HTTP 503');process.exit(22)}", counter],
+  }];
+  await writePolicy(fixture);
+  const artifact = await createArtifact(fixture, 'transient-503', 'b'.repeat(40));
+  await invoke(fixture, 'stage', artifact);
+  const activated = await invoke(fixture, 'activate', artifact);
+  assert.equal(activated.result.readiness.status, 'ready');
+  assert.equal(activated.result.readiness.attempts, 4);
+  assert.match(activated.result.readiness.lastError.details.outputTail, /HTTP 503/);
 });
 
 test('systemd dependency-isolated mode is used for activation and rollback', async () => {
@@ -117,7 +152,14 @@ test('systemd dependency-isolated mode is used for activation and rollback', asy
   await writeFile(pidFile, '100\n');
   const systemctl = join(bin, 'systemctl');
   await writeFile(systemctl, `#!/bin/sh
-if [ "$1" = "show" ]; then cat "$AI_TEST_PID_FILE"; exit 0; fi
+if [ "$1" = "show" ]; then
+  value=$(cat "$AI_TEST_PID_FILE")
+  case " $* " in
+    *" --value "*) printf '%s\\n' "$value" ;;
+    *) printf 'ActiveState=active\\nSubState=running\\nResult=success\\nMainPID=%s\\n' "$value" ;;
+  esac
+  exit 0
+fi
 printf '%s\\n' "$*" >> "$AI_TEST_LOG_FILE"
 value=$(cat "$AI_TEST_PID_FILE")
 expr "$value" + 1 > "$AI_TEST_PID_FILE"
@@ -138,22 +180,127 @@ expr "$value" + 1 > "$AI_TEST_PID_FILE"
   assert.equal(commands.match(/--job-mode=ignore-dependencies restart fixture\.service/g)?.length, 3);
 });
 
-test('health failure rolls current back within the activation transaction', async () => {
+test('a systemd hard failure starts pointer recovery within three seconds', async () => {
   const fixture = await createFixture();
-  const first = await createArtifact(fixture, 'healthy', 'c'.repeat(40));
+  const bin = join(fixture.root, 'hard-failure-bin');
+  const restartFile = join(fixture.root, 'hard-failure-restarts');
+  const commandLog = join(fixture.root, 'hard-failure-systemd.log');
+  await mkdir(bin);
+  await writeFile(restartFile, '0\n');
+  await writeFile(commandLog, '');
+  const systemctl = join(bin, 'systemctl');
+  await writeFile(systemctl, `#!/bin/sh
+value=$(cat "$AI_TEST_RESTART_FILE")
+if [ "$1" = "show" ]; then
+  case " $* " in
+    *" --value "*)
+      if [ "$value" -eq 2 ]; then printf '0\n'; else expr "$value" + 100; fi
+      ;;
+    *)
+      if [ "$value" -eq 2 ]; then
+        printf 'ActiveState=failed\nSubState=failed\nResult=exit-code\nMainPID=0\n'
+      else
+        printf 'ActiveState=active\nSubState=running\nResult=success\nMainPID=%s\n' "$(expr "$value" + 100)"
+      fi
+      ;;
+  esac
+  exit 0
+fi
+printf '%s\n' "$*" >> "$AI_TEST_COMMAND_LOG"
+expr "$value" + 1 > "$AI_TEST_RESTART_FILE"
+`);
+  await chmod(systemctl, 0o755);
+  fixture.environment = { PATH: `${bin}:${process.env.PATH}`, AI_TEST_RESTART_FILE: restartFile, AI_TEST_COMMAND_LOG: commandLog };
+  fixture.policy.nodes.local.deployments.app.restart = { kind: 'systemd', name: 'fixture.service', jobMode: 'ignore-dependencies' };
+  await writePolicy(fixture);
+
+  const first = await createArtifact(fixture, 'hard-failure-baseline', 'c'.repeat(40));
+  await invoke(fixture, 'stage', first);
+  await invoke(fixture, 'activate', first);
+  const baseline = await readlink(join(fixture.pointerRoot, 'current'));
+  const second = await createArtifact(fixture, 'hard-failure-candidate', 'd'.repeat(40));
+  await invoke(fixture, 'stage', second);
+  fixture.policy.nodes.local.deployments.app.healthChecks = [{ argv: [process.execPath, '-e', `process.exit(process.argv[1].includes('${second.sourceSha}')?7:0)`, '{{currentDir}}'] }];
+  await writePolicy(fixture);
+  const failed = await captureAgentFailure(() => invoke(fixture, 'activate', second));
+  assert.equal(failed.code, 'CUTOVER_FAILED_AND_ROLLED_BACK');
+  assert.equal(failed.details.candidateFailure.code, 'READINESS_HARD_FAILURE');
+  assert.match(failed.details.candidateFailure.details.failureConfirmedAt, /Z$/);
+  assert.match(failed.details.failureConfirmedAt, /Z$/);
+  assert.match(failed.details.rollback.startedAt, /Z$/);
+  assert.ok(failed.details.rollback.triggerDelayMs <= 3_000, failed.details.rollback);
+  assert.equal(failed.details.rollback.triggeredWithinMs, true);
+  assert.equal(failed.details.rollback.finalCurrent, baseline);
+  const commands = await readFile(commandLog, 'utf8');
+  const resetIndex = commands.indexOf('reset-failed fixture.service');
+  assert.ok(resetIndex >= 0, commands);
+  assert.ok(commands.lastIndexOf('--job-mode=ignore-dependencies restart fixture.service') < resetIndex, commands);
+  assert.deepEqual(failed.details.protectedProcesses.after, failed.details.protectedProcesses.before);
+});
+
+test('readiness timeout restores both current and runtime before reporting rollback success', async () => {
+  const fixture = await createFixture();
+  await writeFile(join(fixture.root, 'package-lock.json'), '{"lockfileVersion":3,"version":"old"}\n');
+  const layerConfig = {
+    strategy: 'shared-content-addressed',
+    runtime: 'node22-linux-x64-test',
+    keyFiles: ['package-lock.json'],
+    productionRoot: join(fixture.root, 'layers'),
+  };
+  const first = await createArtifact(fixture, 'healthy', 'e'.repeat(40), layerConfig);
+  const oldLayer = await materializeLayer(fixture, first, layerConfig);
   await invoke(fixture, 'stage', first);
   await invoke(fixture, 'activate', first);
   const before = await readlink(join(fixture.pointerRoot, 'current'));
 
-  const second = await createArtifact(fixture, 'unhealthy', 'd'.repeat(40));
+  await writeFile(join(fixture.root, 'package-lock.json'), '{"lockfileVersion":3,"version":"new"}\n');
+  const second = await createArtifact(fixture, 'unhealthy', 'f'.repeat(40), layerConfig);
+  await materializeLayer(fixture, second, layerConfig);
+  await invoke(fixture, 'stage', second);
+  fixture.policy.nodes.local.deployments.app.healthChecks = [{ argv: [process.execPath, '-e', `process.exit(process.argv[1].includes('${second.sourceSha}')?7:0)`, '{{currentDir}}'] }];
+  await writePolicy(fixture);
+  const failed = await captureAgentFailure(() => invoke(fixture, 'activate', second));
+  assert.equal(failed.code, 'CUTOVER_FAILED_AND_ROLLED_BACK');
+  assert.equal(failed.details.candidateFailure.code, 'READINESS_TIMEOUT');
+  assert.equal(failed.details.rollback.readiness.status, 'ready');
+  assert.equal(failed.details.rollback.triggeredWithinMs, true);
+  assert.equal(await readlink(join(fixture.pointerRoot, 'current')), before);
+  assert.equal(await readlink(join(fixture.pointerRoot, 'runtime')), oldLayer);
+});
+
+test('rollback waits for the previous service to become ready', async () => {
+  const fixture = await createFixture();
+  const first = await createArtifact(fixture, 'rollback-ready-baseline', '1'.repeat(40));
+  await invoke(fixture, 'stage', first);
+  await invoke(fixture, 'activate', first);
+  const second = await createArtifact(fixture, 'rollback-ready-candidate', '2'.repeat(40));
+  await invoke(fixture, 'stage', second);
+  const stateFile = join(fixture.root, 'rollback-health-state');
+  const healthScript = `const fs=require('node:fs');const current=process.argv[1];const state=process.argv[2];if(current.includes('${second.sourceSha}')){fs.writeFileSync(state,'0');process.exit(7)}const n=Number(fs.readFileSync(state,'utf8'))+1;fs.writeFileSync(state,String(n));process.exit(n>=3?0:75)`;
+  fixture.policy.nodes.local.deployments.app.healthChecks = [{ argv: [process.execPath, '-e', healthScript, '{{currentDir}}', stateFile] }];
+  fixture.policy.readiness.timeoutMs = 1_000;
+  await writePolicy(fixture);
+  const failed = await captureAgentFailure(() => invoke(fixture, 'activate', second));
+  assert.equal(failed.code, 'CUTOVER_FAILED_AND_ROLLED_BACK');
+  assert.equal(failed.details.rollback.readiness.status, 'ready');
+  assert.equal(failed.details.rollback.readiness.attempts, 3);
+  assert.ok(failed.details.rollback.readinessMs > 0);
+});
+
+test('preserves candidate and rollback failure evidence when the previous service stays unhealthy', async () => {
+  const fixture = await createFixture();
+  const first = await createArtifact(fixture, 'rollback-failure-baseline', '3'.repeat(40));
+  await invoke(fixture, 'stage', first);
+  await invoke(fixture, 'activate', first);
+  const second = await createArtifact(fixture, 'rollback-failure-candidate', '4'.repeat(40));
   await invoke(fixture, 'stage', second);
   fixture.policy.nodes.local.deployments.app.healthChecks = [{ argv: [process.execPath, '-e', 'process.exit(7)'] }];
   await writePolicy(fixture);
-  await assert.rejects(() => invoke(fixture, 'activate', second), (error) => {
-    assert.match(error.stderr, /CUTOVER_FAILED_AND_ROLLED_BACK/);
-    return true;
-  });
-  assert.equal(await readlink(join(fixture.pointerRoot, 'current')), before);
+  const failed = await captureAgentFailure(() => invoke(fixture, 'activate', second));
+  assert.equal(failed.code, 'CUTOVER_FAILED_ROLLBACK_UNHEALTHY');
+  assert.equal(failed.details.candidateFailure.code, 'READINESS_TIMEOUT');
+  assert.equal(failed.details.rollbackFailure.code, 'READINESS_TIMEOUT');
+  assert.match(failed.details.rollback.finalCurrent, new RegExp(first.sourceSha));
 });
 
 test('rejects a tampered archive before creating a candidate', async () => {
@@ -213,6 +360,29 @@ test('candidate failure never moves the candidate or current pointer', async () 
   assert.ok(audit.some((record) => record.action === 'stage' && record.error?.code === 'REMOTE_COMMAND_FAILED'));
   await assert.rejects(() => readlink(join(fixture.pointerRoot, 'candidate')), { code: 'ENOENT' });
   await assert.rejects(() => readlink(join(fixture.pointerRoot, 'current')), { code: 'ENOENT' });
+});
+
+test('activation candidate checks run once and never enter health polling', async () => {
+  const fixture = await createFixture();
+  const first = await createArtifact(fixture, 'candidate-check-baseline', '5'.repeat(40));
+  await invoke(fixture, 'stage', first);
+  await invoke(fixture, 'activate', first);
+  const baseline = await readlink(join(fixture.pointerRoot, 'current'));
+  const second = await createArtifact(fixture, 'candidate-check-failure', '6'.repeat(40));
+  await invoke(fixture, 'stage', second);
+  const candidateCounter = join(fixture.root, 'candidate-check-count');
+  const healthCounter = join(fixture.root, 'health-check-count');
+  await writeFile(candidateCounter, '0');
+  await writeFile(healthCounter, '0');
+  const increment = "const fs=require('node:fs');const p=process.argv[1];fs.writeFileSync(p,String(Number(fs.readFileSync(p,'utf8'))+1));process.exit(Number(process.argv[2]))";
+  fixture.policy.nodes.local.deployments.app.candidateChecks = [{ argv: [process.execPath, '-e', increment, candidateCounter, '9'] }];
+  fixture.policy.nodes.local.deployments.app.healthChecks = [{ argv: [process.execPath, '-e', increment, healthCounter, '0'] }];
+  await writePolicy(fixture);
+  const failed = await captureAgentFailure(() => invoke(fixture, 'activate', second));
+  assert.equal(failed.code, 'REMOTE_COMMAND_FAILED');
+  assert.equal(await readFile(candidateCounter, 'utf8'), '1');
+  assert.equal(await readFile(healthCounter, 'utf8'), '0');
+  assert.equal(await readlink(join(fixture.pointerRoot, 'current')), baseline);
 });
 
 test('production activation requires the exact source approval', async () => {
@@ -341,6 +511,7 @@ async function createFixture() {
       incomingRoot: root,
       lockRoot: join(root, 'locks'),
       auditRoot: join(root, 'audit'),
+      readiness: { timeoutMs: 200, intervalMs: 10, attemptTimeoutMs: 50, hardFailureGraceMs: 20 },
       allowedDependencyRoots: [join(root, 'layers')],
       protectedProcesses: [],
       nodes: {
@@ -393,6 +564,26 @@ async function createArtifact(fixture, contents, sourceSha, dependencyLayer = nu
   const adapter = { project: 'fixture', projectRoot: fixture.root, targets: { app: { kind: 'frontend', criticalFiles: ['app.txt'], dependencyLayer } } };
   const plan = { lane: 'A1', to: { sha: sourceSha }, planDigest: digest({ sourceSha }) };
   return packageTarget(adapter, plan, evidence, join(fixture.root, 'runs', sourceSha), join(fixture.root, 'artifacts'));
+}
+
+async function materializeLayer(fixture, artifact, layerConfig) {
+  const layer = join(layerConfig.productionRoot, artifact.dependencyLayer.digest.slice(7));
+  await mkdir(layer, { recursive: true });
+  await writeFile(join(layer, 'AI_DELIVERY_LAYER.json'), `${JSON.stringify({
+    schema: 'ai.delivery.dependency-layer.v1',
+    digest: artifact.dependencyLayer.digest,
+    runtime: layerConfig.runtime,
+  })}\n`);
+  return layer;
+}
+
+async function captureAgentFailure(action) {
+  try {
+    await action();
+  } catch (error) {
+    return JSON.parse(error.stderr).error;
+  }
+  assert.fail('Expected remote agent action to fail');
 }
 
 async function invoke(fixture, action, artifact, approval = null, node = 'local', expectedCurrent = undefined) {
