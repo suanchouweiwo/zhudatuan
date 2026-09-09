@@ -43,9 +43,9 @@ interface LedgerRecord {
 }
 
 const BACKFILL = '20260821026000_backfill_domain_data.sql';
-const REGISTRATION_TARGET_VERSION = '20260908013000';
-const REGISTRATION_TARGET_CHECKSUM = '6c0e5cd69b82934cf6d5609ce540ec4d07f9906c78a53fb985f4f5cd75ec625a';
-const REGISTRATION_TARGET_FILE = '20260908013000_generalize_storefront_roles.sql';
+const REGISTRATION_TARGET_VERSION = '20260909063000';
+const REGISTRATION_TARGET_CHECKSUM = '5d555d38b84ef30954fcfd4bc8b8c0f3fb64ffebb7bfd470ce640af80d74988d';
+const REGISTRATION_TARGET_FILE = '20260909063000_reprovision_disabled_autonode_identity_realm.sql';
 const REGISTRATION_DATABASE = 'zhudatuan_registration';
 const REGISTRATION_MIGRATION_ROLE = 'shopmigration';
 const MIGRATION_FILE = /^\d{14}_[a-z0-9_]+\.sql$/;
