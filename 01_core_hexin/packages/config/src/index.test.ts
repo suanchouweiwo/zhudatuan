@@ -135,6 +135,16 @@ describe('runtime configuration schema', () => {
       NODE_RELEASE_POINTER_REF: '/opt/sfl/nodes/zhudatuan-l0/current',
     };
     expect(identityRegistrationApiEnvironment(registration).IDENTITY_REGISTRATION_API_PROFILE).toBe('registration-only');
+    const {
+      WECHAT_APPLICATION_CONFIG_REF: _wechatApplications,
+      WECHAT_IDENTITY_CONFIG_REF: _wechatIdentity,
+      ...withoutWechat
+    } = registration;
+    expect(identityRegistrationApiEnvironment(withoutWechat).WECHAT_APPLICATION_CONFIG_REF).toBeUndefined();
+    expect(() => identityRegistrationApiEnvironment({
+      ...withoutWechat,
+      WECHAT_APPLICATION_CONFIG_REF: registration.WECHAT_APPLICATION_CONFIG_REF,
+    })).toThrow('IDENTITY_WECHAT_CONFIGURATION_PARTIAL');
     expect(() => identityRegistrationApiEnvironment({ ...registration, IDENTITY_REGISTRATION_API_PROFILE: 'full' }))
       .toThrow('IDENTITY_REGISTRATION_API_PROFILE_INVALID');
     expect(() => identityRegistrationApiEnvironment({ ...registration, REDIS_CONNECTION_REF: 'legacy/redis' }))
@@ -144,15 +154,12 @@ describe('runtime configuration schema', () => {
     expect(() => identityRegistrationApiEnvironment({ ...registration, API_BIND_HOST: '0.0.0.0' }))
       .toThrow('IDENTITY_REGISTRATION_API_BIND_HOST_INVALID');
     expect(identityRegistrationApiEnvironment(registration).API_ALLOWED_ORIGINS).toContain('https://zhudatuan.com');
+    expect(identityRegistrationApiEnvironment({ ...registration,
+      API_ALLOWED_ORIGINS: 'https://accounts.example.com,https://console.example.com' }).API_ALLOWED_ORIGINS)
+      .toContain('https://accounts.example.com');
     expect(() => identityRegistrationApiEnvironment({ ...registration,
-      API_ALLOWED_ORIGINS: 'https://accounts.zhudatuan.com,https://console.zhudatuan.com' }))
-      .toThrow('IDENTITY_REGISTRATION_API_ORIGINS_INVALID');
-    expect(() => identityRegistrationApiEnvironment({ ...registration,
-      API_ALLOWED_ORIGINS: `${registration.API_ALLOWED_ORIGINS},https://preview.zhudatuan.com` }))
-      .toThrow('IDENTITY_REGISTRATION_API_ORIGINS_INVALID');
-    expect(() => identityRegistrationApiEnvironment({ ...registration,
-      API_ALLOWED_ORIGINS: `${registration.API_ALLOWED_ORIGINS},https://evil.example.com` }))
-      .toThrow('IDENTITY_REGISTRATION_API_ORIGINS_INVALID');
+      API_ALLOWED_ORIGINS: `${registration.API_ALLOWED_ORIGINS},not-an-origin` }))
+      .toThrow('API_ALLOWED_ORIGINS_INVALID');
     expect(() => identityRegistrationApiEnvironment({ ...registration, AUTH_RETURN_TARGETS: '{}' }))
       .toThrow('IDENTITY_REGISTRATION_API_KEY_FORBIDDEN:AUTH_RETURN_TARGETS');
     expect(() => identityRegistrationApiEnvironment({ ...registration, KMS_BEARER_TOKEN: secretStoreBearerToken }))
@@ -311,6 +318,21 @@ describe('runtime configuration schema', () => {
       .toThrow('JOB_RUNTIME_PROFILE_KEY_FORBIDDEN:PAYMENT_CONFIG_REF');
     expect(() => validateJobsEnvironment({ ...identity, KMS_BEARER_TOKEN: secretStoreBearerToken }))
       .toThrow('WORKLOAD_BEARER_TOKENS_MUST_DIFFER');
+    const nodeBoundIdentity = {
+      ...identity,
+      DATABASE_JOB_CONNECTION_REF: 'hbbtzn/nodes/l1/database/identity-notification-jobs',
+      IDENTITY_NOTIFICATION_CONFIG_REF: 'hbbtzn/nodes/l1/notification/aliyun-sms',
+      NODE_MANIFEST_PATH: '/opt/sfl/nodes/hbbtzn-l1/manifest.json',
+      NODE_MANIFEST_ID: 'manifest:hbbtzn:l1:v1',
+      NODE_MANIFEST_DIGEST: `sha256:${'a'.repeat(64)}`,
+      NODE_RUNTIME_INSTANCE_ID: 'runtime:hbbtzn:l1:commerce',
+      NODE_RUNTIME_CONFIG_REF: 'sfl/nodes/hbbtzn-l1/runtime/v1',
+      NODE_RESOURCE_BINDING_VERSION: '1',
+      NODE_RELEASE_POINTER_REF: '/opt/sfl/nodes/hbbtzn-l1/current',
+    };
+    expect(() => validateJobsEnvironment(nodeBoundIdentity)).not.toThrow();
+    expect(() => validateJobsEnvironment({ ...nodeBoundIdentity, NODE_MANIFEST_ID: undefined }))
+      .toThrow('NODE_MANIFEST_ID_MISSING');
   });
 
   it('accepts only payment dependencies for the payment-only Jobs profile', () => {

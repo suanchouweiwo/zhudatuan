@@ -1,6 +1,8 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { AccountLog, CartItem, DeliveryAddress, EnterpriseMall, Order, OrderStatus, Product, ProductItemType, UserProfile } from '../types';
 import type { FrontendCategory, FrontendOrder, FrontendProduct } from '../adapters/frontendData';
+import type { ApiPaymentResult } from '../services/productionApi.types';
+import type { PaymentRecoveryRecord } from '../services/paymentRecovery';
 
 export type SessionStatus = 'checking' | 'guest' | 'authenticated';
 export type CatalogSyncStatus = 'idle' | 'syncing' | 'ready' | 'error';
@@ -37,6 +39,12 @@ export interface ToastMessage {
   id: string;
   type: 'success' | 'info' | 'error' | 'warning';
   text: string;
+  channel?: 'default' | 'cart';
+}
+
+export interface ToastOptions {
+  channel?: ToastMessage['channel'];
+  durationMs?: number;
 }
 
 export interface LoginCredentials {
@@ -90,12 +98,16 @@ export interface MallContextType {
   refreshProductionData: () => Promise<void>;
   isSubmittingOrder: boolean;
   activePaymentId: string | null;
+  activePaymentSession: PaymentRecoveryRecord | null;
   closePaymentResult: () => void;
+  continueActivePayment: () => Promise<void>;
+  recordPaymentResult: (result: ApiPaymentResult) => void;
   checkoutSelectedCart: () => Promise<boolean>;
   cart: CartItem[];
   cartCount: number;
-  addToCart: (product: Product, quantity?: number, selectedSpec?: Record<string, string>) => void;
-  updateCartQuantity: (cartItemId: string, quantity: number) => void;
+  addToCart: (product: Product, quantity?: number, selectedSpec?: Record<string, string>) => boolean;
+  updateCartQuantity: (cartItemId: string, quantity: number) => boolean;
+  prepareCart: () => void;
   toggleCartItemSelected: (cartItemId: string) => void;
   toggleSelectAllCart: (selected: boolean) => void;
   removeCartItem: (cartItemId: string) => Promise<void>;
@@ -105,7 +117,7 @@ export interface MallContextType {
   addAddress: (address: Omit<DeliveryAddress, 'id'>) => Promise<boolean>;
   setDefaultAddress: (addressId: string) => Promise<boolean>;
   toasts: ToastMessage[];
-  showToast: (text: string, type?: ToastMessage['type']) => void;
+  showToast: (text: string, type?: ToastMessage['type'], options?: ToastOptions) => void;
   removeToast: (id: string) => void;
   quickViewProduct: Product | null;
   setQuickViewProduct: Dispatch<SetStateAction<Product | null>>;

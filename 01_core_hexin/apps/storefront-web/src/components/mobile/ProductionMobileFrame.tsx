@@ -1,8 +1,9 @@
 import React from 'react';
+import { PaymentExperienceBoundary, PaymentStableCarrier } from '../common/PaymentExperienceBoundary';
 import { useMall, type MiniProgramPage } from '../../context/MallContext';
 import { MPHomePage } from '../../features/miniprogram/MPHomePage';
 import { WeChatTabBar } from './WeChatTabBar';
-import { loadMobileOrdersPage, loadMPAddressPage, loadMPCartPage, loadMPCategoryPage, loadMPDetailPage, loadMPProfilePage, loadMPWelfarePage, preloadPrimaryMiniProgramPages } from './miniProgramPageLoaders';
+import { loadMobileOrdersPage, loadMPAddressPage, loadMPCartPage, loadMPCategoryPage, loadMPDetailPage, loadMPProfilePage, loadMPWelfarePage, loadPaymentResultPage } from './miniProgramPageLoaders';
 
 const MPCartPage = React.lazy(() => loadMPCartPage().then(({ MPCartPage }) => ({ default: MPCartPage })));
 const MPCategoryPage = React.lazy(() => loadMPCategoryPage().then(({ MPCategoryPage }) => ({ default: MPCategoryPage })));
@@ -11,56 +12,65 @@ const MPProfilePage = React.lazy(() => loadMPProfilePage().then(({ MPProfilePage
 const MPWelfarePage = React.lazy(() => loadMPWelfarePage().then(({ MPWelfarePage }) => ({ default: MPWelfarePage })));
 const MPAddressPage = React.lazy(() => loadMPAddressPage().then(({ MPAddressPage }) => ({ default: MPAddressPage })));
 const MobileOrdersPage = React.lazy(() => loadMobileOrdersPage().then(({ MobileOrdersPage }) => ({ default: MobileOrdersPage })));
-const PaymentResultPage = React.lazy(() => import('../common/PaymentResultPage').then(({ PaymentResultPage }) => ({ default: PaymentResultPage })));
+const PaymentResultPage = React.lazy(() => loadPaymentResultPage().then(({ PaymentResultPage }) => ({ default: PaymentResultPage })));
 const PendingInterfaceModal = React.lazy(() => import('./PendingInterfaceModal').then(({ PendingInterfaceModal }) => ({ default: PendingInterfaceModal })));
 const ToastContainer = React.lazy(() => import('../common/ToastContainer').then(({ ToastContainer }) => ({ default: ToastContainer })));
 
 /** Production phone storefront shown after an L6 consumer opens the mall. */
 export function ProductionMobileFrame() {
-  const { mpPage, activePaymentId, pendingFeature, toasts } = useMall();
+  const {
+    mpPage, activePaymentId, activePaymentSession, closePaymentResult, navigateTo, pendingFeature,
+    setAndroidPage, setLaptopPage, setMpPage, setTabletPage, toasts,
+  } = useMall();
   const visitedPages = React.useRef(new Set<KeepAlivePage>(['home']));
-  const [warmedPages, setWarmedPages] = React.useState<WarmedPageComponents>({});
-  const activeKeepAlivePage = !activePaymentId && isKeepAlivePage(mpPage) ? mpPage : null;
+  const activeKeepAlivePage = !activePaymentSession && isKeepAlivePage(mpPage) ? mpPage : null;
 
   React.useEffect(() => {
-    let cancelled = false;
-    const warmPrimaryTabs = () => {
-      void preloadPrimaryMiniProgramPages().then(([category, welfare, cart, profile]) => {
-        if (cancelled) return;
-        setWarmedPages({
-          category: category.MPCategoryPage,
-          welfare: welfare.MPWelfarePage,
-          cart: cart.MPCartPage,
-          profile: profile.MPProfilePage,
-        });
-      });
+    const warmCart = () => {
+      void loadMPCartPage();
     };
     const idleWindow = window as Window & {
       requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number;
       cancelIdleCallback?: (handle: number) => void;
     };
     if (idleWindow.requestIdleCallback && idleWindow.cancelIdleCallback) {
-      const handle = idleWindow.requestIdleCallback(warmPrimaryTabs, { timeout: 2_000 });
+      const handle = idleWindow.requestIdleCallback(warmCart, { timeout: 2_000 });
       return () => {
-        cancelled = true;
         idleWindow.cancelIdleCallback?.(handle);
       };
     }
-    const handle = globalThis.setTimeout(warmPrimaryTabs, 500);
+    const handle = globalThis.setTimeout(warmCart, 500);
     return () => {
-      cancelled = true;
       globalThis.clearTimeout(handle);
     };
   }, []);
 
   React.useEffect(() => {
-    if (mpPage === 'cart') void loadMPAddressPage();
     if (mpPage === 'profile') void loadMobileOrdersPage();
   }, [mpPage]);
 
   if (activeKeepAlivePage) visitedPages.current.add(activeKeepAlivePage);
 
-  const transientPage = activePaymentId ? deferredPage(<PaymentResultPage paymentId={activePaymentId} />) : renderTransientPage(mpPage);
+  const viewPaymentOrder = React.useCallback(() => {
+    setMpPage('orders');
+    setAndroidPage('orders');
+    setTabletPage('orders');
+    setLaptopPage('orders');
+    navigateTo('orders');
+    closePaymentResult();
+  }, [closePaymentResult, navigateTo, setAndroidPage, setLaptopPage, setMpPage, setTabletPage]);
+  const recoverPayment = React.useCallback(() => window.location.reload(), []);
+  const transientPage = activePaymentSession ? (
+    <PaymentExperienceBoundary
+      paymentId={activePaymentId ?? activePaymentSession.idempotencyKey}
+      onRecover={recoverPayment}
+      onViewOrders={viewPaymentOrder}
+    >
+      <React.Suspense fallback={<PaymentStableCarrier session={activePaymentSession} />}>
+        <PaymentResultPage session={activePaymentSession} />
+      </React.Suspense>
+    </PaymentExperienceBoundary>
+  ) : renderTransientPage(mpPage);
 
   return (
     <div data-storefront-surface="h5" className="h-[100dvh] overflow-hidden bg-[#F5F7FA] text-gray-800">
@@ -75,12 +85,12 @@ export function ProductionMobileFrame() {
               aria-hidden={activeKeepAlivePage !== page}
               className={`absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch] ${activeKeepAlivePage === page ? 'visible z-10' : 'invisible pointer-events-none z-0'}`}
             >
-              {renderKeepAlivePage(page, warmedPages)}
+              {renderKeepAlivePage(page)}
             </div>
           ))}
           {activeKeepAlivePage === null ? (
             <div
-              data-storefront-mobile-page={activePaymentId ? 'payment-result' : mpPage}
+              data-storefront-mobile-page={activePaymentSession ? 'payment-result' : mpPage}
               data-storefront-mobile-scroll
               className="h-full overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch]"
             >
@@ -97,8 +107,6 @@ export function ProductionMobileFrame() {
 }
 
 type KeepAlivePage = Extract<MiniProgramPage, 'home' | 'category' | 'welfare' | 'detail' | 'cart' | 'profile'>;
-type WarmedPage = Extract<KeepAlivePage, 'category' | 'welfare' | 'cart' | 'profile'>;
-type WarmedPageComponents = Partial<Record<WarmedPage, React.ComponentType>>;
 
 const KEEP_ALIVE_PAGES: readonly KeepAlivePage[] = ['home', 'category', 'welfare', 'detail', 'cart', 'profile'];
 
@@ -106,10 +114,7 @@ function isKeepAlivePage(page: MiniProgramPage): page is KeepAlivePage {
   return KEEP_ALIVE_PAGES.includes(page as KeepAlivePage);
 }
 
-function renderKeepAlivePage(page: KeepAlivePage, warmedPages: WarmedPageComponents) {
-  const WarmedPage = page === 'home' || page === 'detail' ? undefined : warmedPages[page];
-  if (WarmedPage) return <WarmedPage />;
-
+function renderKeepAlivePage(page: KeepAlivePage) {
   switch (page) {
     case 'category':
       return deferredPage(<MPCategoryPage />);
@@ -118,7 +123,7 @@ function renderKeepAlivePage(page: KeepAlivePage, warmedPages: WarmedPageCompone
     case 'detail':
       return deferredPage(<MPDetailPage />);
     case 'cart':
-      return deferredPage(<MPCartPage />);
+      return deferredPage(<MPCartPage />, <MobileOrdersEntryShell />);
     case 'profile':
       return deferredPage(<MPProfilePage />);
     default:
