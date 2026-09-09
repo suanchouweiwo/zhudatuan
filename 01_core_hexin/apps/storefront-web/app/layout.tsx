@@ -127,9 +127,7 @@ const publicCatalogBootstrapScript = `
 `;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const storefrontHost = (await headers()).get('host')?.trim()
-    ?? process.env.NEXT_PUBLIC_STOREFRONT_HOSTNAME?.trim();
-  if (!storefrontHost) throw new Error('STOREFRONT_HOSTNAME_MISSING');
+  const storefrontHost = (await headers()).get('host');
 
   return {
     metadataBase: new URL(`https://${storefrontHost}`),
