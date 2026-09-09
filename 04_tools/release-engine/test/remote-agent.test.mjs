@@ -21,6 +21,7 @@ test('stages, activates, rolls back and reports status with immutable releases',
   const activated = await invoke(fixture, 'activate', first);
   assert.ok(activated.result.timings.health >= 0);
   assert.ok(activated.result.timings.total >= activated.result.timings.cutover);
+  assert.equal(activated.result.restart.commandCount, 0);
   const firstCurrent = await readlink(join(fixture.pointerRoot, 'current'));
   assert.match(firstCurrent, new RegExp(first.treeDigest.slice(7)));
 
@@ -29,7 +30,8 @@ test('stages, activates, rolls back and reports status with immutable releases',
   await invoke(fixture, 'activate', second);
   assert.match(await readlink(join(fixture.pointerRoot, 'current')), new RegExp(second.treeDigest.slice(7)));
 
-  await invoke(fixture, 'rollback', second);
+  const rolledBack = await invoke(fixture, 'rollback', second);
+  assert.equal(rolledBack.result.restart.commandCount, 0);
   assert.equal(await readlink(join(fixture.pointerRoot, 'current')), firstCurrent);
 
   await mkdir(join(fixture.pointerRoot, 'runtime'));
@@ -106,6 +108,7 @@ test('an exact current artifact switches to verify-only without restart or point
   assert.equal(verified.result.mode, 'verify-only');
   assert.equal(verified.result.alreadyCurrent, true);
   assert.equal(verified.result.readiness.status, 'ready');
+  assert.deepEqual(verified.result.restart, { kind: 'none', target: 'none', commandCount: 0, commands: [] });
   assert.equal(await readlink(join(fixture.pointerRoot, 'current')), before);
 });
 
@@ -171,11 +174,17 @@ expr "$value" + 1 > "$AI_TEST_PID_FILE"
 
   const first = await createArtifact(fixture, 'systemd-first', 'c'.repeat(40));
   await invoke(fixture, 'stage', first);
-  await invoke(fixture, 'activate', first);
+  const firstActivated = await invoke(fixture, 'activate', first);
+  assert.equal(firstActivated.result.restart.commandCount, 1);
+  assert.equal(firstActivated.result.restart.target, 'fixture.service');
   const second = await createArtifact(fixture, 'systemd-second', 'd'.repeat(40));
   await invoke(fixture, 'stage', second);
-  await invoke(fixture, 'activate', second);
-  await invoke(fixture, 'rollback', second);
+  const secondActivated = await invoke(fixture, 'activate', second);
+  assert.equal(secondActivated.result.restart.commandCount, 1);
+  assert.deepEqual(secondActivated.result.restart.commands, [['systemctl', '--job-mode=ignore-dependencies', 'restart', 'fixture.service']]);
+  const rolledBack = await invoke(fixture, 'rollback', second);
+  assert.equal(rolledBack.result.restart.commandCount, 1);
+  assert.equal(rolledBack.result.restart.target, 'fixture.service');
   const commands = await readFile(logFile, 'utf8');
   assert.equal(commands.match(/--job-mode=ignore-dependencies restart fixture\.service/g)?.length, 3);
 });
@@ -231,6 +240,9 @@ expr "$value" + 1 > "$AI_TEST_RESTART_FILE"
   assert.ok(failed.details.rollback.triggerDelayMs <= 3_000, failed.details.rollback);
   assert.equal(failed.details.rollback.triggeredWithinMs, true);
   assert.equal(failed.details.rollback.finalCurrent, baseline);
+  assert.equal(failed.details.restartCommands.total, 2);
+  assert.equal(failed.details.restartCommands.candidate.target, 'fixture.service');
+  assert.equal(failed.details.restartCommands.rollback.target, 'fixture.service');
   const commands = await readFile(commandLog, 'utf8');
   const resetIndex = commands.indexOf('reset-failed fixture.service');
   assert.ok(resetIndex >= 0, commands);
@@ -266,6 +278,63 @@ test('readiness timeout restores both current and runtime before reporting rollb
   assert.equal(failed.details.rollback.triggeredWithinMs, true);
   assert.equal(await readlink(join(fixture.pointerRoot, 'current')), before);
   assert.equal(await readlink(join(fixture.pointerRoot, 'runtime')), oldLayer);
+});
+
+test('fails with the exact protected service name when a non-target PID changes', async () => {
+  const fixture = await createFixture();
+  const bin = join(fixture.root, 'protected-change-bin');
+  const targetPid = join(fixture.root, 'target.pid');
+  const protectedPid = join(fixture.root, 'protected.pid');
+  const mutateProtected = join(fixture.root, 'mutate-protected');
+  await mkdir(bin);
+  await writeFile(targetPid, '100\n');
+  await writeFile(protectedPid, '900\n');
+  await writeFile(mutateProtected, '0\n');
+  const systemctl = join(bin, 'systemctl');
+  await writeFile(systemctl, `#!/bin/sh
+last=''
+for argument in "$@"; do last="$argument"; done
+if [ "$1" = "show" ]; then
+  if [ "$last" = "sentinel.service" ]; then value=$(cat "$AI_TEST_PROTECTED_PID"); else value=$(cat "$AI_TEST_TARGET_PID"); fi
+  case " $* " in
+    *" --value "*) printf '%s\\n' "$value" ;;
+    *) printf 'ActiveState=active\\nSubState=running\\nResult=success\\nMainPID=%s\\n' "$value" ;;
+  esac
+  exit 0
+fi
+case " $* " in
+  *" restart fixture.service ")
+    value=$(cat "$AI_TEST_TARGET_PID")
+    expr "$value" + 1 > "$AI_TEST_TARGET_PID"
+    if [ "$(cat "$AI_TEST_MUTATE_PROTECTED")" = "1" ]; then
+      value=$(cat "$AI_TEST_PROTECTED_PID")
+      expr "$value" + 1 > "$AI_TEST_PROTECTED_PID"
+    fi
+    ;;
+esac
+`);
+  await chmod(systemctl, 0o755);
+  fixture.environment = {
+    PATH: `${bin}:${process.env.PATH}`,
+    AI_TEST_TARGET_PID: targetPid,
+    AI_TEST_PROTECTED_PID: protectedPid,
+    AI_TEST_MUTATE_PROTECTED: mutateProtected,
+  };
+  fixture.policy.protectedProcesses = [{ kind: 'systemd', name: 'sentinel.service' }];
+  fixture.policy.nodes.local.deployments.app.restart = { kind: 'systemd', name: 'fixture.service', jobMode: 'ignore-dependencies' };
+  await writePolicy(fixture);
+
+  const baseline = await createArtifact(fixture, 'protected-baseline', '7'.repeat(40));
+  await invoke(fixture, 'stage', baseline);
+  await invoke(fixture, 'activate', baseline);
+  const candidate = await createArtifact(fixture, 'protected-candidate', '8'.repeat(40));
+  await invoke(fixture, 'stage', candidate);
+  await writeFile(mutateProtected, '1\n');
+  const failed = await captureAgentFailure(() => invoke(fixture, 'activate', candidate));
+  assert.equal(failed.code, 'CUTOVER_FAILED_ROLLBACK_UNHEALTHY');
+  assert.equal(failed.details.candidateFailure.code, 'PROTECTED_PROCESS_CHANGED');
+  assert.equal(failed.details.candidateFailure.details.process, 'systemd:sentinel.service');
+  assert.equal(failed.details.restartCommands.total, 2);
 });
 
 test('rollback waits for the previous service to become ready', async () => {

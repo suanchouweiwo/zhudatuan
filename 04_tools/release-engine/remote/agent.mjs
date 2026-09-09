@@ -365,6 +365,7 @@ async function activate(context, options) {
   const candidateRuntime = await dependencyLayerPath(context, manifest.dependencyLayer);
   await ensureTraversablePointerRoot(context);
   timings.snapshot = Date.now() - snapshotStarted;
+  let activationRestart = restartEvidence(context.deployment.restart, false);
   if (previousCurrent === candidate) {
     const readiness = await waitForReadiness(context, { candidateDir: candidate, currentDir: candidate, ...contextSummary(context) });
     timings.health = readiness.durationMs;
@@ -379,6 +380,7 @@ async function activate(context, options) {
       runtime: await pointer(root, 'runtime'),
       previous: await pointer(root, 'previous'),
       service: context.deployment.restart,
+      restart: activationRestart,
       readiness,
       targetProcess: { before: targetProcessBefore, after: await processId(context.deployment.restart) },
       cutoverMs: timings.health + timings.isolation,
@@ -396,7 +398,7 @@ async function activate(context, options) {
     await atomicPointer(join(root, 'current'), candidate);
     timings.cutover = Date.now() - cutoverStarted;
     const restartStarted = Date.now();
-    await restart(context.deployment.restart);
+    activationRestart = await restart(context.deployment.restart);
     timings.restart = Date.now() - restartStarted;
     readiness = await waitForReadiness(context, { candidateDir: candidate, currentDir: candidate, ...contextSummary(context) });
     timings.health = readiness.durationMs;
@@ -408,6 +410,7 @@ async function activate(context, options) {
     protectedAfter = await assertProtectedUnchanged(context, protectedBefore);
     timings.isolation = Date.now() - isolationStarted;
   } catch (candidateError) {
+    activationRestart = candidateError?.details?.restart ?? activationRestart;
     timings.health = candidateError?.details?.durationMs ?? 0;
     const failureConfirmedAt = new Date().toISOString();
     const failureDetectedAt = performance.now();
@@ -418,6 +421,7 @@ async function activate(context, options) {
       pointerRestoreMs: 0,
       failureResetMs: 0,
       restartMs: 0,
+      restart: restartEvidence(context.deployment.restart, false),
       readinessMs: 0,
       totalMs: 0,
       finalCurrent: null,
@@ -434,7 +438,7 @@ async function activate(context, options) {
       await restoreOptionalPointer(join(root, 'runtime'), previousRuntime);
       rollback.pointerRestoreMs = elapsedMs(pointerStarted);
       const restartStarted = performance.now();
-      await restart(context.deployment.restart);
+      rollback.restart = await restart(context.deployment.restart);
       rollback.restartMs = elapsedMs(restartStarted);
       const failureResetStarted = performance.now();
       await resetFailureState(context.deployment.restart);
@@ -446,6 +450,7 @@ async function activate(context, options) {
       rollback.finalCurrent = await pointer(root, 'current');
       rollback.finalRuntime = await pointer(root, 'runtime');
     } catch (error) {
+      rollback.restart = error?.details?.restart ?? rollback.restart;
       rollbackFailure = errorEvidence(error);
       rollback.finalCurrent = await pointer(root, 'current');
       rollback.finalRuntime = await pointer(root, 'runtime');
@@ -466,6 +471,11 @@ async function activate(context, options) {
       timings,
       targetProcess: { before: targetProcessBefore, after: await processId(context.deployment.restart) },
       protectedProcesses: { before: protectedBefore, after: protectedAfter },
+      restartCommands: {
+        candidate: activationRestart,
+        rollback: rollback.restart,
+        total: activationRestart.commandCount + rollback.restart.commandCount,
+      },
     };
     if (rollbackFailure) throw failure('CUTOVER_FAILED_ROLLBACK_UNHEALTHY', details);
     throw failure('CUTOVER_FAILED_AND_ROLLED_BACK', details);
@@ -478,6 +488,7 @@ async function activate(context, options) {
     runtime: await pointer(root, 'runtime'),
     previous: previousCurrent,
     service: context.deployment.restart,
+    restart: activationRestart,
     readiness,
     cutoverMs: timings.cutover + timings.restart + timings.health + timings.isolation,
     timings,
@@ -508,7 +519,7 @@ async function rollback(context) {
   await restoreOptionalPointer(join(root, 'previous-runtime'), currentRuntime);
   timings.pointer = elapsedMs(pointerStarted);
   const restartStarted = performance.now();
-  await restart(context.deployment.restart);
+  const restartOperation = await restart(context.deployment.restart);
   timings.restart = elapsedMs(restartStarted);
   const readiness = await waitForReadiness(context, { candidateDir: previous, currentDir: previous, ...contextSummary(context) });
   timings.readiness = readiness.durationMs;
@@ -516,7 +527,7 @@ async function rollback(context) {
   const protectedAfter = await assertProtectedUnchanged(context, protectedBefore);
   timings.isolation = elapsedMs(isolationStarted);
   timings.total = elapsedMs(started);
-  return { current: previous, previous: current, runtime: previousRuntime, readiness, timings, rollbackMs: timings.total, protectedProcesses: { before: protectedBefore, after: protectedAfter } };
+  return { current: previous, previous: current, runtime: previousRuntime, restart: restartOperation, readiness, timings, rollbackMs: timings.total, protectedProcesses: { before: protectedBefore, after: protectedAfter } };
 }
 
 async function status(context) {
@@ -650,14 +661,29 @@ async function processId(processDefinition) {
   throw failure('PROCESS_KIND_INVALID', processDefinition);
 }
 
+function restartEvidence(definition = { kind: 'none', name: 'none' }, executed = false) {
+  const normalized = definition ?? { kind: 'none', name: 'none' };
+  let argv = [];
+  if (normalized.kind === 'systemd') argv = ['systemctl', `--job-mode=${normalized.jobMode ?? 'replace'}`, 'restart', normalized.name];
+  else if (normalized.kind === 'pm2') argv = ['pm2', 'restart', normalized.name, '--update-env'];
+  else if (normalized.kind !== 'none') throw failure('RESTART_KIND_INVALID', normalized);
+  return {
+    kind: normalized.kind,
+    target: normalized.name,
+    commandCount: executed && argv.length > 0 ? 1 : 0,
+    commands: executed && argv.length > 0 ? [argv] : [],
+  };
+}
+
 async function restart(definition = { kind: 'none', name: 'none' }) {
-  if (!definition || definition.kind === 'none') return;
-  if (definition.kind === 'systemd') {
-    const jobMode = definition.jobMode ?? 'replace';
-    await command(['systemctl', `--job-mode=${jobMode}`, 'restart', definition.name], { timeoutMs: 45_000 });
+  const evidence = restartEvidence(definition, true);
+  if (evidence.commandCount === 0) return evidence;
+  try {
+    await command(evidence.commands[0], { timeoutMs: 45_000 });
+  } catch (error) {
+    throw failure('RESTART_COMMAND_FAILED', { restart: evidence, cause: errorEvidence(error) });
   }
-  else if (definition.kind === 'pm2') await command(['pm2', 'restart', definition.name, '--update-env'], { timeoutMs: 45_000 });
-  else throw failure('RESTART_KIND_INVALID', definition);
+  return evidence;
 }
 
 async function resetFailureState(definition = { kind: 'none', name: 'none' }) {

@@ -11,6 +11,13 @@ const root = process.env.AI_DELIVERY_FIXTURE_ROOT;
 const agent = process.env.AI_DELIVERY_FIXTURE_AGENT;
 const port = Number(process.env.AI_DELIVERY_FIXTURE_PORT);
 const unit = process.env.AI_DELIVERY_FIXTURE_UNIT;
+const unitStem = unit?.endsWith('.service') ? unit.slice(0, -'.service'.length) : 'invalid';
+const sentinelUnits = {
+  gateway: `${unitStem}-gateway.service`,
+  tunnel: `${unitStem}-tunnel.service`,
+  unrelated: `${unitStem}-unrelated.service`,
+};
+const isolatedUnits = [unit, ...Object.values(sentinelUnits)];
 const project = 'readiness-fixture';
 const node = 'isolated';
 const targetName = 'storefront';
@@ -70,6 +77,7 @@ function validateInputs() {
   assert.match(root ?? '', /^\/opt\/ai-delivery\/fixtures\/readiness-[A-Za-z0-9-]+$/);
   assert.match(agent ?? '', /^\/opt\/ai-delivery\/fixtures\/readiness-[A-Za-z0-9-]+\/agent\.mjs$/);
   assert.match(unit ?? '', /^ai-delivery-readiness-[A-Za-z0-9-]+\.service$/);
+  for (const sentinel of Object.values(sentinelUnits)) assert.match(sentinel, /^ai-delivery-readiness-[A-Za-z0-9-]+-(gateway|tunnel|unrelated)\.service$/);
   assert.ok(Number.isInteger(port) && port >= 1024 && port <= 65535);
 }
 
@@ -84,11 +92,25 @@ async function executeFixture() {
     processes: await processSnapshot(protectedUnits),
   };
   await prepareLayout();
-  await startTransientUnit();
+  await startStoppedTarget();
+  await startSentinelUnits();
   await waitForHttp(200, 5_000);
+  await assertUnitsActive(isolatedUnits);
   const unitProperties = await systemdProperties(['DynamicUser', 'User', 'WorkingDirectory', 'ProtectSystem', 'ReadOnlyPaths', 'PrivateTmp', 'NoNewPrivileges']);
   assert.equal(unitProperties.DynamicUser, 'yes');
   assert.equal(unitProperties.ProtectSystem, 'strict');
+  const dependencyGraph = {
+    gateway: await systemdProperties(['Requires', 'Wants', 'After'], sentinelUnits.gateway),
+    tunnel: await systemdProperties(['Requires', 'Wants', 'After'], sentinelUnits.tunnel),
+  };
+  assert.doesNotMatch(dependencyGraph.gateway.Requires, new RegExp(escapeRegex(unit)));
+  assert.match(dependencyGraph.gateway.Wants, new RegExp(escapeRegex(unit)));
+  assert.match(dependencyGraph.gateway.After, new RegExp(escapeRegex(unit)));
+  assert.doesNotMatch(dependencyGraph.tunnel.Requires, new RegExp(escapeRegex(sentinelUnits.gateway)));
+  assert.match(dependencyGraph.tunnel.Wants, new RegExp(escapeRegex(sentinelUnits.gateway)));
+  assert.match(dependencyGraph.tunnel.After, new RegExp(escapeRegex(sentinelUnits.gateway)));
+  const isolatedInitial = await processSnapshot(isolatedUnits);
+  for (const [name, pid] of Object.entries(isolatedInitial)) assert.notEqual(pid, '0', `${name} must have a live PID`);
 
   const baseline = join(pointerRoot, 'releases', 'baseline');
   const eventual = join(pointerRoot, 'releases', 'eventual');
@@ -105,12 +127,31 @@ async function executeFixture() {
   assert.ok(delayed.result.readiness.durationMs >= 1_500 && delayed.result.readiness.durationMs < 30_000, JSON.stringify(delayed.result.readiness));
   assert.ok(delayed.result.readiness.attempts > 1);
   assert.match(delayed.result.readiness.lastError.details.outputTail, /503/);
+  assert.equal(delayed.result.restart.commandCount, 1);
+  assert.equal(delayed.result.restart.target, unit);
+  const isolatedAfterActivation = await processSnapshot(isolatedUnits);
+  assert.notEqual(isolatedAfterActivation[unit], isolatedInitial[unit]);
+  assertSentinelsUnchanged(isolatedInitial, isolatedAfterActivation);
+
+  const verified = await agentAction('activate', [
+    '--approval', `${project}:${'b'.repeat(40)}`,
+    '--expected-current', eventual,
+  ]);
+  assert.equal(verified.result.mode, 'verify-only');
+  assert.equal(verified.result.restart.commandCount, 0);
+  const isolatedAfterVerify = await processSnapshot(isolatedUnits);
+  assert.deepEqual(isolatedAfterVerify, isolatedAfterActivation);
 
   const restored = await agentAction('rollback');
   assert.equal(restored.result.current, baseline);
   assert.equal(restored.result.runtime, baselineRuntime);
   assert.equal(restored.result.readiness.status, 'ready');
   assert.ok(restored.result.readiness.attempts > 1);
+  assert.equal(restored.result.restart.commandCount, 1);
+  assert.equal(restored.result.restart.target, unit);
+  const isolatedAfterRollback = await processSnapshot(isolatedUnits);
+  assert.notEqual(isolatedAfterRollback[unit], isolatedAfterVerify[unit]);
+  assertSentinelsUnchanged(isolatedInitial, isolatedAfterRollback);
 
   await atomicPointer(join(pointerRoot, 'candidate'), hardFailure);
   const hard = await failedAgentAction('activate', [
@@ -123,6 +164,10 @@ async function executeFixture() {
   assert.equal(hard.details.rollback.finalCurrent, baseline);
   assert.equal(hard.details.rollback.finalRuntime, baselineRuntime);
   assert.equal(hard.details.rollback.readiness.status, 'ready');
+  assert.equal(hard.details.restartCommands.total, 2);
+  assert.equal(hard.details.restartCommands.candidate.target, unit);
+  assert.equal(hard.details.restartCommands.rollback.target, unit);
+  assertSentinelsUnchanged(isolatedInitial, await processSnapshot(isolatedUnits));
 
   await atomicPointer(join(pointerRoot, 'candidate'), timeout);
   const timedOut = await failedAgentAction('activate', [
@@ -137,6 +182,10 @@ async function executeFixture() {
   assert.equal(timedOut.details.rollback.finalCurrent, baseline);
   assert.equal(timedOut.details.rollback.finalRuntime, baselineRuntime);
   assert.equal(timedOut.details.rollback.readiness.status, 'ready');
+  assert.equal(timedOut.details.restartCommands.total, 2);
+  assertSentinelsUnchanged(isolatedInitial, await processSnapshot(isolatedUnits));
+
+  const lifecycle = await exerciseIsolatedLifecycle(isolatedInitial);
 
   const productionAfter = {
     pointers: await pointerSnapshot(productionPointers),
@@ -147,7 +196,14 @@ async function executeFixture() {
     productionBefore,
     productionAfter,
     unitProperties,
+    dependencyGraph,
+    isolatedInitial,
+    isolatedAfterActivation,
+    isolatedAfterVerify,
+    isolatedAfterRollback,
+    lifecycle,
     delayedReadiness: delayed.result.readiness,
+    verifyOnly: verified.result,
     rollbackReadiness: restored.result.readiness,
     hardFailure: hard.details,
     timeoutFailure: timedOut.details,
@@ -178,13 +234,13 @@ async function prepareLayout() {
     auditRoot: join(root, 'audit'),
     staleLockSeconds: 3600,
     readiness: { timeoutMs: 30000, intervalMs: 500, attemptTimeoutMs: 3000, hardFailureGraceMs: 1000 },
-    protectedProcesses: protectedUnits.map((name) => ({ kind: 'systemd', name })),
+    protectedProcesses: [...protectedUnits, ...Object.values(sentinelUnits)].map((name) => ({ kind: 'systemd', name })),
     nodes: {
       [node]: {
         deployments: {
           [targetName]: {
             pointerRoot,
-            restart: { kind: 'systemd', name: unit },
+            restart: { kind: 'systemd', name: unit, jobMode: 'ignore-dependencies' },
             candidateChecks: [{ argv: ['/usr/bin/node', '--check', '{{candidateDir}}/server.mjs'] }],
             healthChecks: [{ argv: ['/usr/bin/curl', '-fsS', '--max-time', '1', `http://127.0.0.1:${port}/`] }],
           },
@@ -260,6 +316,69 @@ async function startTransientUnit() {
   ]);
 }
 
+async function startSentinelUnits() {
+  await startSentinelUnit(sentinelUnits.gateway, [`Wants=${unit}`, `After=${unit}`]);
+  await startSentinelUnit(sentinelUnits.tunnel, [`Wants=${sentinelUnits.gateway}`, `After=${sentinelUnits.gateway}`]);
+  await startSentinelUnit(sentinelUnits.unrelated, []);
+}
+
+async function startStoppedTarget() {
+  const loadState = await systemdProperty('LoadState', unit).catch(() => 'not-found');
+  if (loadState === 'loaded') await run('systemctl', ['start', unit]);
+  else await startTransientUnit();
+}
+
+async function startSentinelUnit(name, dependencies) {
+  await run('systemd-run', [
+    '--quiet',
+    `--unit=${name}`,
+    '--property=Type=simple',
+    '--property=DynamicUser=yes',
+    '--property=Restart=no',
+    '--property=NoNewPrivileges=yes',
+    '--property=PrivateTmp=yes',
+    ...dependencies.map((dependency) => `--property=${dependency}`),
+    '/usr/bin/sleep',
+    'infinity',
+  ]);
+}
+
+async function exerciseIsolatedLifecycle(initial) {
+  const beforeTargetStop = await processSnapshot(isolatedUnits);
+  await run('systemctl', ['stop', unit]);
+  await waitForUnitStopped(unit, 5_000);
+  const afterTargetStop = await processSnapshot(isolatedUnits);
+  assert.equal(afterTargetStop[unit], '0');
+  assertSentinelsUnchanged(initial, afterTargetStop);
+  await assertUnitsActive(Object.values(sentinelUnits));
+
+  await startStoppedTarget();
+  await waitForHttp(200, 5_000);
+  const afterTargetRestart = await processSnapshot(isolatedUnits);
+  assert.notEqual(afterTargetRestart[unit], beforeTargetStop[unit]);
+  assertSentinelsUnchanged(initial, afterTargetRestart);
+
+  const beforeGatewayRestart = await processSnapshot(isolatedUnits);
+  await run('systemctl', ['restart', sentinelUnits.gateway]);
+  await waitForUnitState(sentinelUnits.gateway, 'active', 5_000);
+  const afterGatewayRestart = await processSnapshot(isolatedUnits);
+  assert.notEqual(afterGatewayRestart[sentinelUnits.gateway], beforeGatewayRestart[sentinelUnits.gateway]);
+  assert.equal(afterGatewayRestart[unit], beforeGatewayRestart[unit]);
+  assert.equal(afterGatewayRestart[sentinelUnits.tunnel], beforeGatewayRestart[sentinelUnits.tunnel]);
+  assert.equal(afterGatewayRestart[sentinelUnits.unrelated], beforeGatewayRestart[sentinelUnits.unrelated]);
+
+  const beforeTunnelRestart = await processSnapshot(isolatedUnits);
+  await run('systemctl', ['restart', sentinelUnits.tunnel]);
+  await waitForUnitState(sentinelUnits.tunnel, 'active', 5_000);
+  const afterTunnelRestart = await processSnapshot(isolatedUnits);
+  assert.notEqual(afterTunnelRestart[sentinelUnits.tunnel], beforeTunnelRestart[sentinelUnits.tunnel]);
+  assert.equal(afterTunnelRestart[unit], beforeTunnelRestart[unit]);
+  assert.equal(afterTunnelRestart[sentinelUnits.gateway], beforeTunnelRestart[sentinelUnits.gateway]);
+  assert.equal(afterTunnelRestart[sentinelUnits.unrelated], beforeTunnelRestart[sentinelUnits.unrelated]);
+
+  return { beforeTargetStop, afterTargetStop, afterTargetRestart, beforeGatewayRestart, afterGatewayRestart, beforeTunnelRestart, afterTunnelRestart };
+}
+
 async function agentAction(action, extra = []) {
   const result = await run('/usr/bin/node', [agent, action, '--project', project, '--node', node, '--target', targetName, ...extra], {
     env: { ...process.env, AI_DELIVERY_POLICY_ROOT: policyRoot },
@@ -286,6 +405,37 @@ async function waitForHttp(expected, timeoutMs) {
   assert.fail(`HTTP fixture did not reach ${expected}`);
 }
 
+async function waitForUnitState(targetUnit, expected, timeoutMs) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    if (await systemdProperty('ActiveState', targetUnit) === expected) return;
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 100));
+  }
+  assert.fail(`${targetUnit} did not reach ${expected}`);
+}
+
+async function waitForUnitStopped(targetUnit, timeoutMs) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    const state = await systemdProperty('ActiveState', targetUnit).catch(() => 'not-found');
+    if (state === 'inactive' || state === 'failed' || state === 'not-found' || state === '') return;
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 100));
+  }
+  assert.fail(`${targetUnit} did not stop`);
+}
+
+async function assertUnitsActive(units) {
+  for (const targetUnit of units) assert.equal(await systemdProperty('ActiveState', targetUnit), 'active', targetUnit);
+}
+
+function assertSentinelsUnchanged(expected, actual) {
+  for (const sentinel of Object.values(sentinelUnits)) assert.equal(actual[sentinel], expected[sentinel], sentinel);
+}
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function httpStatus() {
   return new Promise((resolvePromise, reject) => {
     const request = http.get({ hostname: '127.0.0.1', port, path: '/', timeout: 500 }, (response) => {
@@ -310,8 +460,8 @@ async function systemdProperty(property, targetUnit = unit) {
   return result.stdout.trim();
 }
 
-async function systemdProperties(properties) {
-  const result = await run('systemctl', ['show', ...properties.map((property) => `--property=${property}`), unit]);
+async function systemdProperties(properties, targetUnit = unit) {
+  const result = await run('systemctl', ['show', ...properties.map((property) => `--property=${property}`), targetUnit]);
   return Object.fromEntries(result.stdout.trim().split('\n').filter(Boolean).map((line) => line.split(/=(.*)/s).slice(0, 2)));
 }
 
@@ -322,17 +472,17 @@ async function atomicPointer(link, target) {
 }
 
 async function cleanupFixture() {
-  if (unit) {
-    await run('systemctl', ['stop', unit], { acceptExitCodes: [0, 3, 4, 5] }).catch(() => {});
-    await run('systemctl', ['reset-failed', unit], { acceptExitCodes: [0, 1, 3, 4, 5] }).catch(() => {});
+  for (const targetUnit of isolatedUnits.filter(Boolean).reverse()) {
+    await run('systemctl', ['stop', targetUnit], { acceptExitCodes: [0, 3, 4, 5] }).catch(() => {});
+    await run('systemctl', ['reset-failed', targetUnit], { acceptExitCodes: [0, 1, 3, 4, 5] }).catch(() => {});
   }
   if (root && /^\/opt\/ai-delivery\/fixtures\/readiness-[A-Za-z0-9-]+$/.test(root)) await rm(root, { recursive: true, force: true });
   let rootExists = false;
   if (root) {
     try { await lstat(root); rootExists = true; } catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
-  const loadState = unit ? await systemdProperty('LoadState').catch(() => 'not-found') : 'not-found';
-  return { rootExists, unitLoadState: loadState };
+  const unitLoadStates = Object.fromEntries(await Promise.all(isolatedUnits.filter(Boolean).map(async (targetUnit) => [targetUnit, await systemdProperty('LoadState', targetUnit).catch(() => 'not-found')])));
+  return { rootExists, unitLoadStates };
 }
 
 async function run(command, args, options = {}) {

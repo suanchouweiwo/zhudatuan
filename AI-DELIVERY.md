@@ -65,6 +65,8 @@ node 04_tools/release-engine/adapters/zdt-next/assert-workspace-isolation.mjs
 安装、候选复用、激活和回滚都会把允许清单内的目标指针根及其受管父目录统一为 `0755`，保证 systemd `DynamicUser` 只能穿越并读取不可变制品；制品文件本身的只读边界不变。
 生产健康检查采用 30 秒单调时钟就绪窗口和 500 毫秒轮询；连接拒绝及启动阶段的非成功响应会重试，进程明确失败或窗口到期则立即恢复旧 `current/runtime`。回滚开始耗时、指针恢复、服务重启和旧版本重新 READY 分开记录，只有旧版本 READY 才报告回滚成功。
 
+A1/A2 的每个 systemd 目标只拥有一个重启 unit，激活与回滚均使用 `jobMode=ignore-dependencies`；Gateway、Tunnel 与业务服务只保留 `Wants=`/`After=` 软依赖和启动顺序，不使用会传播停止、失败或重载的生命周期绑定。代理逐次记录目标 unit、实际重启命令数量及受保护服务 PID；任一非目标 PID 改变即失败。
+
 ## 项目适配边界
 
 通用内核位于 `04_tools/release-engine/`，不包含任何业务域名、节点名或服务名。项目差异只写入：

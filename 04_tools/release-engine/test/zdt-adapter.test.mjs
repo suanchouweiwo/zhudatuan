@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const systemdRoot = join(projectRoot, '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd');
 const adapter = JSON.parse(await readFile(join(projectRoot, '02_platform_pingtai/infrastructure/release/zdt-next.release.json'), 'utf8'));
 const policy = JSON.parse(await readFile(join(projectRoot, '02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json'), 'utf8'));
 
@@ -28,6 +29,32 @@ test('every restartable fast target has a one-time legacy seed and production ro
       assert.ok(Array.isArray(deployment.seedInputs) && deployment.seedInputs.length > 0, `${nodeKey}/${target} seed inputs`);
       assert.notEqual(deployment.allowFirstActivation, true, `${nodeKey}/${target} cannot skip a rollback baseline`);
     }
+  }
+});
+
+test('every A1/A2 systemd target owns exactly one dependency-isolated restart unit', () => {
+  for (const [nodeKey, node] of Object.entries(policy.nodes)) {
+    const owners = new Set();
+    for (const [target, deployment] of Object.entries(node.deployments)) {
+      if (target === 'core' || deployment.restart.kind !== 'systemd') continue;
+      assert.match(deployment.restart.name, /^[^\s]+\.service$/, `${nodeKey}/${target} restart unit`);
+      assert.equal(deployment.restart.jobMode, 'ignore-dependencies', `${nodeKey}/${target} restart job mode`);
+      assert.ok(!owners.has(deployment.restart.name), `${nodeKey}/${target} uniquely owns ${deployment.restart.name}`);
+      owners.add(deployment.restart.name);
+    }
+  }
+});
+
+test('gateway and tunnel templates keep ordering without lifecycle propagation', async () => {
+  const cases = [
+    ['sfl-api-gateway@.service', 'sfl-storefront@%i.service'],
+    ['sfl-cloudflared@.service', 'sfl-api-gateway@%i.service'],
+  ];
+  for (const [name, orderedUnit] of cases) {
+    const source = await readFile(join(systemdRoot, name), 'utf8');
+    assert.doesNotMatch(source, /^(Requires|Requisite|BindsTo|PartOf|ConsistsOf|PropagatesReloadTo|PropagatesReloadFrom)=/m, name);
+    assert.match(source, new RegExp(`^Wants=.*${orderedUnit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'm'), `${name} soft dependency`);
+    assert.match(source, new RegExp(`^After=.*${orderedUnit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'm'), `${name} startup ordering`);
   }
 });
 
@@ -64,7 +91,7 @@ test('service definitions use target pointers instead of node-wide code pointers
     'sfl-storefront@.service': 'storefront',
   };
   for (const [name, target] of Object.entries(units)) {
-    const source = await readFile(join(projectRoot, '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd', name), 'utf8');
+    const source = await readFile(join(systemdRoot, name), 'utf8');
     assert.doesNotMatch(source, /\/opt\/sfl\/nodes\/%i\/current\//, name);
     assert.match(source, new RegExp(`/opt/sfl/nodes/%i/targets/${target}/current`), name);
   }
@@ -79,7 +106,7 @@ test('service definitions use target pointers instead of node-wide code pointers
     'zhudatuan-payment-jobs.service': 'payment-jobs',
   };
   for (const [name, target] of Object.entries(l0Units)) {
-    const source = await readFile(join(projectRoot, '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd', name), 'utf8');
+    const source = await readFile(join(systemdRoot, name), 'utf8');
     assert.doesNotMatch(source, /WorkingDirectory=\/opt\/zhudatuan\/current/, name);
     assert.match(source, new RegExp(`/opt/zhudatuan/targets/${target}/current`), name);
     assert.match(source, new RegExp(`ReadOnlyPaths=/opt/zhudatuan/targets/${target}`), name);
