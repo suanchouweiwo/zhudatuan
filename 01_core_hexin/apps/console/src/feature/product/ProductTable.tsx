@@ -5,6 +5,8 @@ import type { Listing } from './ProductSchema';
 
 export type ProductColumnKey = 'category' | 'sku' | 'malls' | 'price' | 'stock' | 'status' | 'updated';
 
+const skeletonRows = Object.freeze([0, 1, 2, 3, 4, 5]);
+
 interface ProductTableProps {
   readonly rows: readonly Listing[];
   readonly previewEnabled: boolean;
@@ -34,12 +36,9 @@ export function ProductTable({ rows, previewEnabled, visibleColumns, selected, a
           <span>
             已选择当前页 <strong>{selected.size}</strong> 项
           </span>
-          <span>跨页批量仍需 Filter Snapshot 与 action-bound proof</span>
+          <span>页面顶部的一键审核上架会处理当前商城全部合格商品</span>
           <button type="button" onClick={onBatchPreview}>
-            预览影响
-          </button>
-          <button type="button" disabled title="批量执行合同尚未闭合">
-            批量执行
+            查看所选
           </button>
         </div>
       )}
@@ -133,6 +132,27 @@ export function ProductTable({ rows, previewEnabled, visibleColumns, selected, a
             })}
           </tbody>
         </table>
+      </div>
+    </section>
+  );
+}
+
+export function ProductTableSkeleton() {
+  return (
+    <section className="producttablecard producttableskeleton" aria-busy="true">
+      <h2 className="sr-only">商品列表</h2>
+      <p className="sr-only" role="status" aria-label="正在加载商品列表" aria-live="polite">正在加载商品列表…</p>
+      <div className="producttableskeletonhead" aria-hidden="true" />
+      <div aria-hidden="true">
+        {skeletonRows.map((row) => (
+          <div className="producttableskeletonrow" key={row}>
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+        ))}
       </div>
     </section>
   );

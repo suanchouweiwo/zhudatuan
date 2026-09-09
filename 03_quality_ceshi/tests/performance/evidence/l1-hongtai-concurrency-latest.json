@@ -1,0 +1,2716 @@
+{
+  "metadata": {
+    "rootRunId": "l1-hongtai-1788892431729-e29a6e5c",
+    "generatedAt": "2026-09-08T18:33:51.729Z",
+    "gitSha": "5e548b29c8a625b84d240e54be0c6dddf7c5c93e",
+    "runtime": "v22.22.3",
+    "transport": "in-process HttpApp Request/Response with real route, contract, CSRF and authorization pipeline",
+    "database": "fresh isolated PostgreSQL 17 container",
+    "providerStubs": [
+      "SMS debug delivery",
+      "WeChat JSAPI payment/query/refund"
+    ],
+    "infrastructureFixture": "in-memory envelope key adapter for test-only challenge/mobile/openid ciphertext",
+    "cohorts": [
+      1,
+      10,
+      100
+    ]
+  },
+  "tiers": [
+    {
+      "users": 1,
+      "runId": "l1-hongtai-1788892431729-e29a6e5c-1",
+      "startSpanMs": 0,
+      "endToEndMs": {
+        "count": 1,
+        "min": 6233.522,
+        "mean": 6233.522,
+        "p50": 6233.522,
+        "p95": 6233.522,
+        "p99": 6233.522,
+        "max": 6233.522
+      },
+      "passwordHashMs": {
+        "count": 1,
+        "min": 70.875,
+        "mean": 70.875,
+        "p50": 70.875,
+        "p95": 70.875,
+        "p99": 70.875,
+        "max": 70.875
+      },
+      "stages": [
+        {
+          "name": "registration.challenge",
+          "requests": 1,
+          "wallMs": 59.073,
+          "throughputRps": 16.928,
+          "statusCounts": {
+            "202": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 58.847,
+            "mean": 58.847,
+            "p50": 58.847,
+            "p95": 58.847,
+            "p99": 58.847,
+            "max": 58.847
+          },
+          "errors": []
+        },
+        {
+          "name": "registration.create",
+          "requests": 1,
+          "wallMs": 145.883,
+          "throughputRps": 6.855,
+          "statusCounts": {
+            "201": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 145.801,
+            "mean": 145.801,
+            "p50": 145.801,
+            "p95": 145.801,
+            "p99": 145.801,
+            "max": 145.801
+          },
+          "errors": []
+        },
+        {
+          "name": "login.challenge",
+          "requests": 1,
+          "wallMs": 13.326,
+          "throughputRps": 75.041,
+          "statusCounts": {
+            "202": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 13.271,
+            "mean": 13.271,
+            "p50": 13.271,
+            "p95": 13.271,
+            "p99": 13.271,
+            "max": 13.271
+          },
+          "errors": []
+        },
+        {
+          "name": "login.session",
+          "requests": 1,
+          "wallMs": 22.994,
+          "throughputRps": 43.49,
+          "statusCounts": {
+            "201": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 22.563,
+            "mean": 22.563,
+            "p50": 22.563,
+            "p95": 22.563,
+            "p99": 22.563,
+            "max": 22.563
+          },
+          "errors": []
+        },
+        {
+          "name": "login.ticket-exchange",
+          "requests": 1,
+          "wallMs": 12.533,
+          "throughputRps": 79.789,
+          "statusCounts": {
+            "200": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 12.435,
+            "mean": 12.435,
+            "p50": 12.435,
+            "p95": 12.435,
+            "p99": 12.435,
+            "max": 12.435
+          },
+          "errors": []
+        },
+        {
+          "name": "catalog.read",
+          "requests": 1,
+          "wallMs": 50.141,
+          "throughputRps": 19.944,
+          "statusCounts": {
+            "200": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 50.096,
+            "mean": 50.096,
+            "p50": 50.096,
+            "p95": 50.096,
+            "p99": 50.096,
+            "max": 50.096
+          },
+          "errors": []
+        },
+        {
+          "name": "cart.add",
+          "requests": 1,
+          "wallMs": 56.579,
+          "throughputRps": 17.674,
+          "statusCounts": {
+            "200": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 56.508,
+            "mean": 56.508,
+            "p50": 56.508,
+            "p95": 56.508,
+            "p99": 56.508,
+            "max": 56.508
+          },
+          "errors": []
+        },
+        {
+          "name": "cart.update",
+          "requests": 1,
+          "wallMs": 34.261,
+          "throughputRps": 29.188,
+          "statusCounts": {
+            "200": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 33.935,
+            "mean": 33.935,
+            "p50": 33.935,
+            "p95": 33.935,
+            "p99": 33.935,
+            "max": 33.935
+          },
+          "errors": []
+        },
+        {
+          "name": "cart.read",
+          "requests": 1,
+          "wallMs": 27.357,
+          "throughputRps": 36.554,
+          "statusCounts": {
+            "200": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 26.776,
+            "mean": 26.776,
+            "p50": 26.776,
+            "p95": 26.776,
+            "p99": 26.776,
+            "max": 26.776
+          },
+          "errors": []
+        },
+        {
+          "name": "checkout.quote",
+          "requests": 1,
+          "wallMs": 96.672,
+          "throughputRps": 10.344,
+          "statusCounts": {
+            "201": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 96.514,
+            "mean": 96.514,
+            "p50": 96.514,
+            "p95": 96.514,
+            "p99": 96.514,
+            "max": 96.514
+          },
+          "errors": []
+        },
+        {
+          "name": "order.create",
+          "requests": 1,
+          "wallMs": 78.88,
+          "throughputRps": 12.677,
+          "statusCounts": {
+            "201": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 78.004,
+            "mean": 78.004,
+            "p50": 78.004,
+            "p95": 78.004,
+            "p99": 78.004,
+            "max": 78.004
+          },
+          "errors": []
+        },
+        {
+          "name": "order.replay",
+          "requests": 1,
+          "wallMs": 26.076,
+          "throughputRps": 38.349,
+          "statusCounts": {
+            "201": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 25.9,
+            "mean": 25.9,
+            "p50": 25.9,
+            "p95": 25.9,
+            "p99": 25.9,
+            "max": 25.9
+          },
+          "errors": []
+        },
+        {
+          "name": "payment.intent",
+          "requests": 1,
+          "wallMs": 51.511,
+          "throughputRps": 19.413,
+          "statusCounts": {
+            "201": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 51.301,
+            "mean": 51.301,
+            "p50": 51.301,
+            "p95": 51.301,
+            "p99": 51.301,
+            "max": 51.301
+          },
+          "errors": []
+        },
+        {
+          "name": "order.paid-read",
+          "requests": 1,
+          "wallMs": 73.237,
+          "throughputRps": 13.654,
+          "statusCounts": {
+            "200": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 73.147,
+            "mean": 73.147,
+            "p50": 73.147,
+            "p95": 73.147,
+            "p99": 73.147,
+            "max": 73.147
+          },
+          "errors": []
+        },
+        {
+          "name": "aftersale.apply",
+          "requests": 1,
+          "wallMs": 70.364,
+          "throughputRps": 14.212,
+          "statusCounts": {
+            "201": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 70.24,
+            "mean": 70.24,
+            "p50": 70.24,
+            "p95": 70.24,
+            "p99": 70.24,
+            "max": 70.24
+          },
+          "errors": []
+        },
+        {
+          "name": "aftersale.replay",
+          "requests": 1,
+          "wallMs": 25.173,
+          "throughputRps": 39.725,
+          "statusCounts": {
+            "201": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 25.055,
+            "mean": 25.055,
+            "p50": 25.055,
+            "p95": 25.055,
+            "p99": 25.055,
+            "max": 25.055
+          },
+          "errors": []
+        },
+        {
+          "name": "aftersale.approve",
+          "requests": 1,
+          "wallMs": 10.974,
+          "throughputRps": 91.124,
+          "statusCounts": {
+            "200": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 10.915,
+            "mean": 10.915,
+            "p50": 10.915,
+            "p95": 10.915,
+            "p99": 10.915,
+            "max": 10.915
+          },
+          "errors": []
+        },
+        {
+          "name": "order.final-read",
+          "requests": 1,
+          "wallMs": 28.015,
+          "throughputRps": 35.695,
+          "statusCounts": {
+            "200": 1
+          },
+          "latencyMs": {
+            "count": 1,
+            "min": 27.886,
+            "mean": 27.886,
+            "p50": 27.886,
+            "p95": 27.886,
+            "p99": 27.886,
+            "max": 27.886
+          },
+          "errors": []
+        }
+      ],
+      "queues": [
+        {
+          "kind": "identitynotification",
+          "jobs": 1,
+          "drainMs": 22.656,
+          "peakOutstanding": 1,
+          "finalStates": {
+            "completed": 1
+          },
+          "queueWaitMs": {
+            "count": 1,
+            "min": 0,
+            "mean": 0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "providerMs": {
+            "count": 1,
+            "min": 0.001,
+            "mean": 0.001,
+            "p50": 0.001,
+            "p95": 0.001,
+            "p99": 0.001,
+            "max": 0.001
+          }
+        },
+        {
+          "kind": "identitynotification",
+          "jobs": 1,
+          "drainMs": 22.708,
+          "peakOutstanding": 1,
+          "finalStates": {
+            "completed": 1
+          },
+          "queueWaitMs": {
+            "count": 1,
+            "min": 0,
+            "mean": 0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "providerMs": {
+            "count": 1,
+            "min": 0.001,
+            "mean": 0.001,
+            "p50": 0.001,
+            "p95": 0.001,
+            "p99": 0.001,
+            "max": 0.001
+          }
+        },
+        {
+          "kind": "paymentquery",
+          "jobs": 1,
+          "drainMs": 5217.964,
+          "peakOutstanding": 1,
+          "finalStates": {
+            "completed": 1
+          }
+        },
+        {
+          "kind": "paymentrefund",
+          "jobs": 1,
+          "drainMs": 64.348,
+          "peakOutstanding": 1,
+          "finalStates": {
+            "completed": 1
+          }
+        }
+      ],
+      "resources": {
+        "peakDatabaseConnections": 6,
+        "peakRssBytes": 205717504,
+        "maxEventLoopDelayMs": 13.474,
+        "cpuUserMs": 730.795,
+        "cpuSystemMs": 93.669,
+        "cpuPercentOfOneCore": 13.213
+      },
+      "isolation": {
+        "counts": {
+          "carts": 1,
+          "cart_items": 1,
+          "foreign_cart_items": 0,
+          "orders": 1,
+          "wrong_order_owner": 0,
+          "aftersales": 1,
+          "completed_aftersales": 1,
+          "payments": 1,
+          "refunds": 1,
+          "succeeded_refunds": 1,
+          "sessions": 1
+        },
+        "exactOneCartPerUser": true,
+        "noForeignCartItems": true,
+        "exactOneOrderPerUser": true,
+        "noCrossUserOrderOwner": true,
+        "exactOneAftersalePerUser": true,
+        "exactOnePaymentAndRefundPerUser": true,
+        "exactOneLoginSessionPerUser": true
+      },
+      "usersEvidence": [
+        {
+          "ordinal": 1,
+          "principal": "principal:2459756c-bb6f-40d3-9e35-cda87e0b72ef",
+          "member": "member:411e3e79-3bc5-47e0-85bd-5982a4f2136b",
+          "membership": "membership:d5720622-64f0-4d7a-bfd9-fa906f3c0897",
+          "session": "session:39f4f9f9-3f6b-4d2d-b849-c7630e147b04",
+          "order": "order:bc603518-4306-48dd-a9d9-6d33c7028eb6",
+          "intent": "intent:7bc06ffb-5ca0-4f34-b144-a54ee3579211",
+          "aftersale": "aftersale:a8c21bc2-5953-42bd-9a93-15cc7685e4a4",
+          "finalState": "refunded/resolved"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "users": 10,
+      "runId": "l1-hongtai-1788892431729-e29a6e5c-10",
+      "startSpanMs": 0.506,
+      "endToEndMs": {
+        "count": 10,
+        "min": 9266.448,
+        "mean": 9283.22,
+        "p50": 9287.559,
+        "p95": 9291.954,
+        "p99": 9291.954,
+        "max": 9291.954
+      },
+      "passwordHashMs": {
+        "count": 10,
+        "min": 72.891,
+        "mean": 129.026,
+        "p50": 139.839,
+        "p95": 210.661,
+        "p99": 210.661,
+        "max": 210.661
+      },
+      "stages": [
+        {
+          "name": "registration.challenge",
+          "requests": 10,
+          "wallMs": 121.873,
+          "throughputRps": 82.053,
+          "statusCounts": {
+            "202": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 27.622,
+            "mean": 76.975,
+            "p50": 72.961,
+            "p95": 121.357,
+            "p99": 121.357,
+            "max": 121.357
+          },
+          "errors": []
+        },
+        {
+          "name": "registration.create",
+          "requests": 10,
+          "wallMs": 419.038,
+          "throughputRps": 23.864,
+          "statusCounts": {
+            "201": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 165.592,
+            "mean": 296.096,
+            "p50": 286.582,
+            "p95": 418.435,
+            "p99": 418.435,
+            "max": 418.435
+          },
+          "errors": []
+        },
+        {
+          "name": "login.challenge",
+          "requests": 10,
+          "wallMs": 73.297,
+          "throughputRps": 136.431,
+          "statusCounts": {
+            "202": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 8.724,
+            "mean": 40.349,
+            "p50": 36.83,
+            "p95": 72.826,
+            "p99": 72.826,
+            "max": 72.826
+          },
+          "errors": []
+        },
+        {
+          "name": "login.session",
+          "requests": 10,
+          "wallMs": 131.488,
+          "throughputRps": 76.053,
+          "statusCounts": {
+            "201": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 18.877,
+            "mean": 74.516,
+            "p50": 67.903,
+            "p95": 129.353,
+            "p99": 129.353,
+            "max": 129.353
+          },
+          "errors": []
+        },
+        {
+          "name": "login.ticket-exchange",
+          "requests": 10,
+          "wallMs": 74.668,
+          "throughputRps": 133.926,
+          "statusCounts": {
+            "200": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 10.079,
+            "mean": 41.666,
+            "p50": 38.853,
+            "p95": 73.036,
+            "p99": 73.036,
+            "max": 73.036
+          },
+          "errors": []
+        },
+        {
+          "name": "catalog.read",
+          "requests": 10,
+          "wallMs": 181.036,
+          "throughputRps": 55.238,
+          "statusCounts": {
+            "200": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 158.579,
+            "mean": 170.369,
+            "p50": 174.299,
+            "p95": 180.648,
+            "p99": 180.648,
+            "max": 180.648
+          },
+          "errors": []
+        },
+        {
+          "name": "cart.add",
+          "requests": 10,
+          "wallMs": 260.953,
+          "throughputRps": 38.321,
+          "statusCounts": {
+            "200": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 145.411,
+            "mean": 210.277,
+            "p50": 209.093,
+            "p95": 260.145,
+            "p99": 260.145,
+            "max": 260.145
+          },
+          "errors": []
+        },
+        {
+          "name": "cart.update",
+          "requests": 10,
+          "wallMs": 179.702,
+          "throughputRps": 55.648,
+          "statusCounts": {
+            "200": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 95.499,
+            "mean": 137.24,
+            "p50": 133.433,
+            "p95": 179.273,
+            "p99": 179.273,
+            "max": 179.273
+          },
+          "errors": []
+        },
+        {
+          "name": "cart.read",
+          "requests": 10,
+          "wallMs": 99.13,
+          "throughputRps": 100.878,
+          "statusCounts": {
+            "200": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 81.289,
+            "mean": 91.358,
+            "p50": 91.784,
+            "p95": 98.745,
+            "p99": 98.745,
+            "max": 98.745
+          },
+          "errors": []
+        },
+        {
+          "name": "checkout.quote",
+          "requests": 10,
+          "wallMs": 559.133,
+          "throughputRps": 17.885,
+          "statusCounts": {
+            "201": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 278.867,
+            "mean": 424.585,
+            "p50": 401.623,
+            "p95": 558.901,
+            "p99": 558.901,
+            "max": 558.901
+          },
+          "errors": []
+        },
+        {
+          "name": "order.create",
+          "requests": 10,
+          "wallMs": 493.945,
+          "throughputRps": 20.245,
+          "statusCounts": {
+            "201": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 100.886,
+            "mean": 294.942,
+            "p50": 267.685,
+            "p95": 492.242,
+            "p99": 492.242,
+            "max": 492.242
+          },
+          "errors": []
+        },
+        {
+          "name": "order.replay",
+          "requests": 10,
+          "wallMs": 109.363,
+          "throughputRps": 91.439,
+          "statusCounts": {
+            "201": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 75.447,
+            "mean": 91.057,
+            "p50": 87.79,
+            "p95": 108.611,
+            "p99": 108.611,
+            "max": 108.611
+          },
+          "errors": []
+        },
+        {
+          "name": "payment.intent",
+          "requests": 10,
+          "wallMs": 164.067,
+          "throughputRps": 60.951,
+          "statusCounts": {
+            "201": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 123.118,
+            "mean": 152.051,
+            "p50": 156.314,
+            "p95": 162.849,
+            "p99": 162.849,
+            "max": 162.849
+          },
+          "errors": []
+        },
+        {
+          "name": "order.paid-read",
+          "requests": 10,
+          "wallMs": 170.493,
+          "throughputRps": 58.653,
+          "statusCounts": {
+            "200": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 134.041,
+            "mean": 154.817,
+            "p50": 157.703,
+            "p95": 169.997,
+            "p99": 169.997,
+            "max": 169.997
+          },
+          "errors": []
+        },
+        {
+          "name": "aftersale.apply",
+          "requests": 10,
+          "wallMs": 320.122,
+          "throughputRps": 31.238,
+          "statusCounts": {
+            "201": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 178.863,
+            "mean": 249.489,
+            "p50": 248.107,
+            "p95": 318.967,
+            "p99": 318.967,
+            "max": 318.967
+          },
+          "errors": []
+        },
+        {
+          "name": "aftersale.replay",
+          "requests": 10,
+          "wallMs": 94.414,
+          "throughputRps": 105.916,
+          "statusCounts": {
+            "201": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 58.477,
+            "mean": 83.641,
+            "p50": 86.206,
+            "p95": 93.965,
+            "p99": 93.965,
+            "max": 93.965
+          },
+          "errors": []
+        },
+        {
+          "name": "aftersale.approve",
+          "requests": 10,
+          "wallMs": 96.004,
+          "throughputRps": 104.162,
+          "statusCounts": {
+            "200": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 9.139,
+            "mean": 50.817,
+            "p50": 45.196,
+            "p95": 95.774,
+            "p99": 95.774,
+            "max": 95.774
+          },
+          "errors": []
+        },
+        {
+          "name": "order.final-read",
+          "requests": 10,
+          "wallMs": 95.413,
+          "throughputRps": 104.808,
+          "statusCounts": {
+            "200": 10
+          },
+          "latencyMs": {
+            "count": 10,
+            "min": 69.312,
+            "mean": 86.012,
+            "p50": 90.538,
+            "p95": 94.665,
+            "p99": 94.665,
+            "max": 94.665
+          },
+          "errors": []
+        }
+      ],
+      "queues": [
+        {
+          "kind": "identitynotification",
+          "jobs": 10,
+          "drainMs": 43.013,
+          "peakOutstanding": 10,
+          "finalStates": {
+            "completed": 10
+          },
+          "queueWaitMs": {
+            "count": 10,
+            "min": 0,
+            "mean": 0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "providerMs": {
+            "count": 10,
+            "min": 0,
+            "mean": 0.002,
+            "p50": 0.002,
+            "p95": 0.002,
+            "p99": 0.002,
+            "max": 0.002
+          }
+        },
+        {
+          "kind": "identitynotification",
+          "jobs": 10,
+          "drainMs": 23.682,
+          "peakOutstanding": 10,
+          "finalStates": {
+            "completed": 10
+          },
+          "queueWaitMs": {
+            "count": 10,
+            "min": 0,
+            "mean": 0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "providerMs": {
+            "count": 10,
+            "min": 0,
+            "mean": 0.001,
+            "p50": 0,
+            "p95": 0.002,
+            "p99": 0.002,
+            "max": 0.002
+          }
+        },
+        {
+          "kind": "paymentquery",
+          "jobs": 10,
+          "drainMs": 5383.377,
+          "peakOutstanding": 10,
+          "finalStates": {
+            "completed": 10
+          }
+        },
+        {
+          "kind": "paymentrefund",
+          "jobs": 10,
+          "drainMs": 175.005,
+          "peakOutstanding": 10,
+          "finalStates": {
+            "completed": 10
+          }
+        }
+      ],
+      "resources": {
+        "peakDatabaseConnections": 40,
+        "peakRssBytes": 295632896,
+        "maxEventLoopDelayMs": 2.365,
+        "cpuUserMs": 2008.387,
+        "cpuSystemMs": 281.797,
+        "cpuPercentOfOneCore": 24.617
+      },
+      "isolation": {
+        "counts": {
+          "carts": 10,
+          "cart_items": 10,
+          "foreign_cart_items": 0,
+          "orders": 10,
+          "wrong_order_owner": 0,
+          "aftersales": 10,
+          "completed_aftersales": 10,
+          "payments": 10,
+          "refunds": 10,
+          "succeeded_refunds": 10,
+          "sessions": 10
+        },
+        "exactOneCartPerUser": true,
+        "noForeignCartItems": true,
+        "exactOneOrderPerUser": true,
+        "noCrossUserOrderOwner": true,
+        "exactOneAftersalePerUser": true,
+        "exactOnePaymentAndRefundPerUser": true,
+        "exactOneLoginSessionPerUser": true
+      },
+      "usersEvidence": [
+        {
+          "ordinal": 2,
+          "principal": "principal:c991d88d-dd6a-4600-bcb3-8ae7ee47e729",
+          "member": "member:ba571abf-3077-456b-8156-b8ec54eb7297",
+          "membership": "membership:17550c74-9c09-4ff3-a38e-b9d16e63463e",
+          "session": "session:cde7706b-6609-4274-9ab6-f92125677076",
+          "order": "order:7e6f8dfb-5cca-4cba-b101-4e615fdd5b00",
+          "intent": "intent:02355285-65e5-47d0-bccf-4845f3edd01b",
+          "aftersale": "aftersale:9629b583-aa82-44cf-a0e9-310488104fed",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 3,
+          "principal": "principal:5af26fcb-1a43-4b33-8abd-16a42e009430",
+          "member": "member:b87174a1-223d-48ef-afd4-d1eb16e7b502",
+          "membership": "membership:0094a53d-21ba-45ec-abf0-2b9e164ffeaf",
+          "session": "session:398bbb9a-929f-46b6-a01f-53f5130e4600",
+          "order": "order:d29302fc-aaee-4ab9-b0dc-ec12d8f5f05c",
+          "intent": "intent:010d522c-17a8-4c25-8836-79b981fb5560",
+          "aftersale": "aftersale:3dcff774-09ce-4bca-b60d-bd705f35a9fd",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 4,
+          "principal": "principal:84ff307c-3a19-4fab-b7c7-20131041ab27",
+          "member": "member:d54e9573-aa23-4d2c-be4e-773dda9ab93d",
+          "membership": "membership:da9eedb4-9e67-4ed7-af1f-9aa30aa132a4",
+          "session": "session:4a0b8095-c98c-47f9-ba2f-6b518f87be67",
+          "order": "order:d517589b-94a2-428c-9ab4-9495ab135bf6",
+          "intent": "intent:e8711ee3-36b4-428d-a619-7754404044f2",
+          "aftersale": "aftersale:1685a045-bcea-4bce-8930-9877e3f58941",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 5,
+          "principal": "principal:01313904-c927-483b-88fe-76cbe52c72ea",
+          "member": "member:1d5067d8-eede-4439-8dcd-f6b838004427",
+          "membership": "membership:61396ba8-2a45-4897-84c1-6a69f214c178",
+          "session": "session:74643035-99e5-484f-9162-1996b8b49e1d",
+          "order": "order:500a8c09-a57a-481e-b1b2-9d4608bae3ff",
+          "intent": "intent:db9d2e2d-a006-47e4-9456-66d3ea927e20",
+          "aftersale": "aftersale:40895d6c-ffea-4e0d-b2d9-3dd451806602",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 6,
+          "principal": "principal:5515b1df-8ff1-4dcb-98ea-2fe5bc6a795e",
+          "member": "member:1d56f210-c270-4751-9611-0ba16a2583af",
+          "membership": "membership:16f75c20-e662-4261-989d-a6893ac86b10",
+          "session": "session:2429ee10-7ec7-4c8a-97e9-f323d9c4453c",
+          "order": "order:92b640d3-77b1-41e2-95ce-f130eeb35fa0",
+          "intent": "intent:cbc88566-455f-498b-a7ea-5cad3813bf0b",
+          "aftersale": "aftersale:7af7c96f-9b5e-483d-b6ab-a9da5563d9d6",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 7,
+          "principal": "principal:27528456-9174-4f45-9a8c-457914cda04f",
+          "member": "member:dc4cf09c-ab9b-4bf9-a446-4385253549e5",
+          "membership": "membership:2a602e74-6b02-4b7e-b83d-d423007d5267",
+          "session": "session:3e3bb042-83fe-40bc-ab70-b1e5f5eb182e",
+          "order": "order:10151f9f-36ca-4d73-ae7c-0aa330c34cce",
+          "intent": "intent:2b3ab60c-261a-49ad-a458-8e3e0b0739bd",
+          "aftersale": "aftersale:b5eec832-b918-4e4e-bd74-8db3ad2b3001",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 8,
+          "principal": "principal:671d33d2-6a27-4704-a2f5-1120c1c9a8bd",
+          "member": "member:ea18070b-4192-4d6b-a22c-28891ecc4b9f",
+          "membership": "membership:5d41a2dd-67d0-4635-8bc9-8589bc8fea9f",
+          "session": "session:88365b3c-f9a9-4157-a319-c53b87a9ff03",
+          "order": "order:56f90c1b-f5e9-4677-80bb-bfb163c59348",
+          "intent": "intent:d6765dbe-c4e3-4e70-a9a9-e02685d51e2b",
+          "aftersale": "aftersale:bae21182-e828-4dcb-a2b2-69c885cbeb4a",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 9,
+          "principal": "principal:8a7b768e-b36c-4cdd-a3ce-dc1bcdb8eb4b",
+          "member": "member:e88d068e-66d5-441e-a677-6976c382899f",
+          "membership": "membership:4a8da3e3-ee39-47c9-bb96-0d6c46a26c6b",
+          "session": "session:ae430cb0-8f0b-4271-a16a-f50dd2564489",
+          "order": "order:6aa157ab-206b-4fd3-ba49-24fe524a5467",
+          "intent": "intent:80cebd36-8059-46c7-ae15-51a17a8fc896",
+          "aftersale": "aftersale:d88006c4-85f5-4066-bc07-8117b1a8355e",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 10,
+          "principal": "principal:d4168aa7-9b22-4c11-b7a8-21ca25875a2c",
+          "member": "member:9e91c414-883b-40b7-89d3-eb51da437992",
+          "membership": "membership:43632d5a-0405-4fc4-80fe-0b0a830ae34b",
+          "session": "session:e1d7a5fc-9dcc-4180-831a-bf5283601485",
+          "order": "order:48478256-8836-45f2-86e9-e8a261712f05",
+          "intent": "intent:4551917b-5390-4163-96b8-51ba7ce11dfc",
+          "aftersale": "aftersale:6f5f4506-bec0-4156-bf8b-b28fa490babb",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 11,
+          "principal": "principal:7685e8f8-c727-4126-8f23-3b5b5905642f",
+          "member": "member:a7d0f4f3-1931-4426-b343-149c7110d5ec",
+          "membership": "membership:ea5fb0bf-33c5-44d8-9b47-e436fe2317a7",
+          "session": "session:18ae384e-1674-4a22-8d67-07355ddf0cbf",
+          "order": "order:6a33b472-a446-4ee3-ac17-156d5f3ba08d",
+          "intent": "intent:5e8e694a-6a63-4c8b-83ad-2165c6621463",
+          "aftersale": "aftersale:b61fd4f8-37f2-46ec-8346-7dd3deedf7ee",
+          "finalState": "refunded/resolved"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "users": 100,
+      "runId": "l1-hongtai-1788892431729-e29a6e5c-100",
+      "startSpanMs": 4.348,
+      "endToEndMs": {
+        "count": 100,
+        "min": 43400.452,
+        "mean": 43455.118,
+        "p50": 43457.64,
+        "p95": 43490.309,
+        "p99": 43492.042,
+        "max": 43492.131
+      },
+      "passwordHashMs": {
+        "count": 100,
+        "min": 93.75,
+        "mean": 904.324,
+        "p50": 880.437,
+        "p95": 1690.97,
+        "p99": 1757.648,
+        "max": 1771.904
+      },
+      "stages": [
+        {
+          "name": "registration.challenge",
+          "requests": 100,
+          "wallMs": 858.263,
+          "throughputRps": 116.514,
+          "statusCounts": {
+            "202": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 32.821,
+            "mean": 444.721,
+            "p50": 447.776,
+            "p95": 807.79,
+            "p99": 845.324,
+            "max": 853.896
+          },
+          "errors": []
+        },
+        {
+          "name": "registration.create",
+          "requests": 100,
+          "wallMs": 3600.864,
+          "throughputRps": 27.771,
+          "statusCounts": {
+            "201": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 208.57,
+            "mean": 2273.403,
+            "p50": 2388.355,
+            "p95": 3463.974,
+            "p99": 3562.812,
+            "max": 3591.337
+          },
+          "errors": []
+        },
+        {
+          "name": "login.challenge",
+          "requests": 100,
+          "wallMs": 873.447,
+          "throughputRps": 114.489,
+          "statusCounts": {
+            "202": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 21.306,
+            "mean": 429.147,
+            "p50": 418.09,
+            "p95": 819.155,
+            "p99": 855.455,
+            "max": 864.296
+          },
+          "errors": []
+        },
+        {
+          "name": "login.session",
+          "requests": 100,
+          "wallMs": 1222.672,
+          "throughputRps": 81.788,
+          "statusCounts": {
+            "201": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 18.312,
+            "mean": 632.223,
+            "p50": 656.067,
+            "p95": 1159.744,
+            "p99": 1208.652,
+            "max": 1219.917
+          },
+          "errors": []
+        },
+        {
+          "name": "login.ticket-exchange",
+          "requests": 100,
+          "wallMs": 743.048,
+          "throughputRps": 134.581,
+          "statusCounts": {
+            "200": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 14.746,
+            "mean": 368.13,
+            "p50": 356.704,
+            "p95": 702.205,
+            "p99": 730.196,
+            "max": 737.986
+          },
+          "errors": []
+        },
+        {
+          "name": "catalog.read",
+          "requests": 100,
+          "wallMs": 1399.649,
+          "throughputRps": 71.446,
+          "statusCounts": {
+            "200": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 1245.395,
+            "mean": 1335.991,
+            "p50": 1341.279,
+            "p95": 1393.973,
+            "p99": 1394.815,
+            "max": 1395.235
+          },
+          "errors": []
+        },
+        {
+          "name": "cart.add",
+          "requests": 100,
+          "wallMs": 2277.395,
+          "throughputRps": 43.91,
+          "statusCounts": {
+            "200": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 1242.206,
+            "mean": 1832.624,
+            "p50": 1864.156,
+            "p95": 2229.314,
+            "p99": 2265.226,
+            "max": 2274.463
+          },
+          "errors": []
+        },
+        {
+          "name": "cart.update",
+          "requests": 100,
+          "wallMs": 2395.915,
+          "throughputRps": 41.738,
+          "statusCounts": {
+            "200": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 1542.029,
+            "mean": 1995.809,
+            "p50": 2014.353,
+            "p95": 2335.164,
+            "p99": 2350.944,
+            "max": 2388.243
+          },
+          "errors": []
+        },
+        {
+          "name": "cart.read",
+          "requests": 100,
+          "wallMs": 1275.724,
+          "throughputRps": 78.387,
+          "statusCounts": {
+            "200": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 1144.304,
+            "mean": 1219.618,
+            "p50": 1221.536,
+            "p95": 1266.957,
+            "p99": 1268.249,
+            "max": 1270.294
+          },
+          "errors": []
+        },
+        {
+          "name": "checkout.quote",
+          "requests": 100,
+          "wallMs": 3340.051,
+          "throughputRps": 29.94,
+          "statusCounts": {
+            "201": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 1628.657,
+            "mean": 2589.286,
+            "p50": 2629.541,
+            "p95": 3242.926,
+            "p99": 3296.213,
+            "max": 3339.468
+          },
+          "errors": []
+        },
+        {
+          "name": "order.create",
+          "requests": 100,
+          "wallMs": 7106.727,
+          "throughputRps": 14.071,
+          "statusCounts": {
+            "201": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 1229.112,
+            "mean": 3936.39,
+            "p50": 3777.094,
+            "p95": 6741.729,
+            "p99": 7029.014,
+            "max": 7098.377
+          },
+          "errors": []
+        },
+        {
+          "name": "order.replay",
+          "requests": 100,
+          "wallMs": 1559.174,
+          "throughputRps": 64.137,
+          "statusCounts": {
+            "201": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 1078.467,
+            "mean": 1323.082,
+            "p50": 1311.466,
+            "p95": 1529.352,
+            "p99": 1546.683,
+            "max": 1551.086
+          },
+          "errors": []
+        },
+        {
+          "name": "payment.intent",
+          "requests": 100,
+          "wallMs": 1935.866,
+          "throughputRps": 51.656,
+          "statusCounts": {
+            "201": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 1697.513,
+            "mean": 1828.183,
+            "p50": 1815.862,
+            "p95": 1931.003,
+            "p99": 1933.487,
+            "max": 1933.788
+          },
+          "errors": []
+        },
+        {
+          "name": "order.paid-read",
+          "requests": 100,
+          "wallMs": 1409.149,
+          "throughputRps": 70.965,
+          "statusCounts": {
+            "200": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 1328.126,
+            "mean": 1372.583,
+            "p50": 1376.903,
+            "p95": 1402.164,
+            "p99": 1402.623,
+            "max": 1402.942
+          },
+          "errors": []
+        },
+        {
+          "name": "aftersale.apply",
+          "requests": 100,
+          "wallMs": 2237.527,
+          "throughputRps": 44.692,
+          "statusCounts": {
+            "201": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 1543.935,
+            "mean": 1928.94,
+            "p50": 1913.415,
+            "p95": 2180.921,
+            "p99": 2223.635,
+            "max": 2236.907
+          },
+          "errors": []
+        },
+        {
+          "name": "aftersale.replay",
+          "requests": 100,
+          "wallMs": 1056.683,
+          "throughputRps": 94.636,
+          "statusCounts": {
+            "201": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 904.648,
+            "mean": 994.868,
+            "p50": 994.49,
+            "p95": 1049.191,
+            "p99": 1050.988,
+            "max": 1052.018
+          },
+          "errors": []
+        },
+        {
+          "name": "aftersale.approve",
+          "requests": 100,
+          "wallMs": 1974.261,
+          "throughputRps": 50.652,
+          "statusCounts": {
+            "200": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 11.97,
+            "mean": 878.621,
+            "p50": 815.023,
+            "p95": 1842.737,
+            "p99": 1948.061,
+            "max": 1974.062
+          },
+          "errors": []
+        },
+        {
+          "name": "order.final-read",
+          "requests": 100,
+          "wallMs": 1079.024,
+          "throughputRps": 92.676,
+          "statusCounts": {
+            "200": 100
+          },
+          "latencyMs": {
+            "count": 100,
+            "min": 984.263,
+            "mean": 1039.653,
+            "p50": 1042.273,
+            "p95": 1075.376,
+            "p99": 1077.126,
+            "max": 1077.219
+          },
+          "errors": []
+        }
+      ],
+      "queues": [
+        {
+          "kind": "identitynotification",
+          "jobs": 100,
+          "drainMs": 111.287,
+          "peakOutstanding": 100,
+          "finalStates": {
+            "completed": 100
+          },
+          "queueWaitMs": {
+            "count": 100,
+            "min": 0,
+            "mean": 364.1,
+            "p50": 353,
+            "p95": 730,
+            "p99": 745,
+            "max": 763
+          },
+          "providerMs": {
+            "count": 100,
+            "min": 0.001,
+            "mean": 0.001,
+            "p50": 0.001,
+            "p95": 0.002,
+            "p99": 0.004,
+            "max": 0.009
+          }
+        },
+        {
+          "kind": "identitynotification",
+          "jobs": 100,
+          "drainMs": 67.964,
+          "peakOutstanding": 100,
+          "finalStates": {
+            "completed": 100
+          },
+          "queueWaitMs": {
+            "count": 100,
+            "min": 0,
+            "mean": 259.63,
+            "p50": 243,
+            "p95": 601,
+            "p99": 631,
+            "max": 641
+          },
+          "providerMs": {
+            "count": 100,
+            "min": 0.001,
+            "mean": 0.001,
+            "p50": 0.001,
+            "p95": 0.002,
+            "p99": 0.002,
+            "max": 0.023
+          }
+        },
+        {
+          "kind": "paymentquery",
+          "jobs": 100,
+          "drainMs": 5991.968,
+          "peakOutstanding": 100,
+          "finalStates": {
+            "completed": 100
+          }
+        },
+        {
+          "kind": "paymentrefund",
+          "jobs": 100,
+          "drainMs": 942.05,
+          "peakOutstanding": 100,
+          "finalStates": {
+            "completed": 100
+          }
+        }
+      ],
+      "resources": {
+        "peakDatabaseConnections": 94,
+        "peakRssBytes": 298942464,
+        "maxEventLoopDelayMs": 8.763,
+        "cpuUserMs": 12714.449,
+        "cpuSystemMs": 1763.067,
+        "cpuPercentOfOneCore": 33.265
+      },
+      "isolation": {
+        "counts": {
+          "carts": 100,
+          "cart_items": 100,
+          "foreign_cart_items": 0,
+          "orders": 100,
+          "wrong_order_owner": 0,
+          "aftersales": 100,
+          "completed_aftersales": 100,
+          "payments": 100,
+          "refunds": 100,
+          "succeeded_refunds": 100,
+          "sessions": 100
+        },
+        "exactOneCartPerUser": true,
+        "noForeignCartItems": true,
+        "exactOneOrderPerUser": true,
+        "noCrossUserOrderOwner": true,
+        "exactOneAftersalePerUser": true,
+        "exactOnePaymentAndRefundPerUser": true,
+        "exactOneLoginSessionPerUser": true
+      },
+      "usersEvidence": [
+        {
+          "ordinal": 12,
+          "principal": "principal:dd21db2d-b1b1-434a-8f9d-86720b090b24",
+          "member": "member:f54073e1-4eed-46d1-918e-8bc7fa40cac1",
+          "membership": "membership:bfd40ec5-554e-4605-8674-4437bab1fdb7",
+          "session": "session:b25ff707-5d68-4b8f-8824-3d946c5906c9",
+          "order": "order:26633444-e248-4019-ac27-efd2faddc0ba",
+          "intent": "intent:702dd270-08c5-43ec-9270-e9b08f43fb92",
+          "aftersale": "aftersale:f642dd76-f4bf-4064-a482-d0b984f9dcfe",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 13,
+          "principal": "principal:25873b7f-5d5d-4cfe-819f-0b255e5aad40",
+          "member": "member:687d5f0f-8f3a-4074-8900-bc3dcb8bbaab",
+          "membership": "membership:f562ada4-ebdc-4c9f-9566-5250a81b1f22",
+          "session": "session:71ab175d-6ed7-4620-9e7a-7dfbf5e64bcb",
+          "order": "order:7c111f7e-5854-45a7-b6bd-f5a1148b0d7e",
+          "intent": "intent:1ab8fa70-5f8c-42d8-a394-c5aca7cd4e6f",
+          "aftersale": "aftersale:7c83d7f4-4881-4b7d-9aa9-904b65ffaef5",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 14,
+          "principal": "principal:9f9ebe98-c1d3-48d1-9c62-bdffd734822a",
+          "member": "member:fce4edc2-51bd-4cb3-8270-63e680320aa0",
+          "membership": "membership:787c64fa-02bd-412f-9580-3a2605f003f8",
+          "session": "session:991bda35-2dac-48cc-b142-574cb1bdfbce",
+          "order": "order:34c1e1d4-15a0-4809-966a-d809fb1b1626",
+          "intent": "intent:8cc24e8c-a7b5-43d5-a216-8115dec58c23",
+          "aftersale": "aftersale:dd55a39f-5440-4ee1-af29-ed9a78b3b4b0",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 15,
+          "principal": "principal:4d360710-d4a2-4061-98ca-a538b2d35446",
+          "member": "member:709c5b5f-25a3-4de6-a96c-b67978515a5a",
+          "membership": "membership:130113f4-db82-4920-a54d-4cdab3a43659",
+          "session": "session:d6b510c9-29ad-46f1-9168-c603355e7aab",
+          "order": "order:219d0a11-a4b7-41d0-8eb1-fd0c6894360e",
+          "intent": "intent:97381b4a-b329-4e15-99bb-b713b19846dc",
+          "aftersale": "aftersale:ce8ca401-597f-441d-9276-dcdda4e82a0c",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 16,
+          "principal": "principal:facd6bb5-45e9-4134-8d16-5a10da9fb1d9",
+          "member": "member:c7280193-cbf7-4421-8c0b-9bbaeaa290a4",
+          "membership": "membership:0ec96636-595e-4502-b5eb-8686cd6f465c",
+          "session": "session:8138d8e1-93a0-4cfa-8d96-f10565d96171",
+          "order": "order:6655b4b3-3e8e-4292-957a-785a4f53bfa7",
+          "intent": "intent:2249074e-62ef-4a9a-b2e2-2909b12c896f",
+          "aftersale": "aftersale:009ebff8-6d53-40de-bbb6-ffaa5d12361f",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 17,
+          "principal": "principal:74865230-4433-4efe-989d-b58e3c766d79",
+          "member": "member:28dd839c-e3d3-4b5a-ba5b-bda7bb9ad228",
+          "membership": "membership:55154be4-bdba-4c6b-a936-fbbbdb5975d6",
+          "session": "session:26599ffd-71d2-4b20-8003-2a965ea218d4",
+          "order": "order:01f2dfe1-a717-4f1b-b9fe-025afc2cfef5",
+          "intent": "intent:3e9727bc-d672-4211-9008-1f966b17c8d2",
+          "aftersale": "aftersale:6ccd6927-7a32-4f0b-b337-26cb08b54b2d",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 18,
+          "principal": "principal:cd7d04a8-61d5-46d3-8e22-e9987e03a816",
+          "member": "member:d0dc8f5e-2ef4-4795-ae12-0bb32f313ebd",
+          "membership": "membership:12fd9ecb-7509-44a0-b46e-adfedcf92e9f",
+          "session": "session:99585bfb-70a0-4e29-aa58-4cb744883a32",
+          "order": "order:d6d5c97b-f18c-406d-8c40-aa7b89d1238c",
+          "intent": "intent:b81d181f-cf71-492d-b343-0c1ced745638",
+          "aftersale": "aftersale:af6b98ba-e65a-4350-940f-af6a40d19a3e",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 19,
+          "principal": "principal:052b6aaa-4641-497b-9c56-f2603c843aa5",
+          "member": "member:36c9341c-7308-4a0d-b102-543e9cb144f4",
+          "membership": "membership:17f1581d-e1c6-4fcc-8fb8-bf7968d17666",
+          "session": "session:40daf67d-a06b-4fe5-9a5c-92b0181a6641",
+          "order": "order:ecaf044c-eb24-4a64-9583-cfe43fe25056",
+          "intent": "intent:b9d5353c-c42f-415b-8c6f-e99de860fc86",
+          "aftersale": "aftersale:76c1e0bf-6e73-4d09-b165-cd6ca0c31c2f",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 20,
+          "principal": "principal:2fb6e4a5-849e-4277-bc3d-08d356d6fc4c",
+          "member": "member:01663936-cacb-4a32-be26-dfaf9f320d93",
+          "membership": "membership:f0e6b291-00fc-4954-b964-db52290709c1",
+          "session": "session:154ff1bc-01fd-4ea7-b332-047fc91692cf",
+          "order": "order:768992c0-4b86-4b2c-995e-1e5a05294fdb",
+          "intent": "intent:6e92b600-ad00-489d-9f2d-fd41d048734e",
+          "aftersale": "aftersale:7c003be9-3575-42df-b7e0-99289f1b8aae",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 21,
+          "principal": "principal:15669f30-796d-4d92-87c0-f9838712094b",
+          "member": "member:d29c0fd1-bba6-4c5e-bf2f-fccf0201d779",
+          "membership": "membership:0922f0f6-0f0a-443e-93e4-5ee4e8fcc0b8",
+          "session": "session:cdcb50f6-15e0-4633-8120-06d2899e1a33",
+          "order": "order:367d78d7-95b2-487e-9c8f-7796510be97c",
+          "intent": "intent:dcf52e90-d42e-473e-be41-83e16f2d48f1",
+          "aftersale": "aftersale:c387743c-be70-4e50-9a46-30fc96df1fb8",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 22,
+          "principal": "principal:5fe5ab2e-888e-441b-a694-9b6bb3969fcd",
+          "member": "member:192d1d72-5a81-4984-be07-52830a945cb5",
+          "membership": "membership:7db05bca-614c-4fe3-97be-579d7373456d",
+          "session": "session:40ee9fb8-b4ca-4d74-8199-8116fa81405c",
+          "order": "order:004187e9-a890-40b7-9970-ced0d7988bed",
+          "intent": "intent:c006a17c-2ff3-4322-aea0-2ad351c24eb9",
+          "aftersale": "aftersale:f21cd11e-b14b-445d-b8ec-1f6a5de433da",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 23,
+          "principal": "principal:f7a91ffe-0924-4f55-ac5a-ee9aa3845bea",
+          "member": "member:7bab177e-d39e-4ceb-ae1e-37d36a37f135",
+          "membership": "membership:8a0e5e27-443f-44ea-b8bc-a1b71d0c7529",
+          "session": "session:c4dd5516-f6b6-4361-973f-888bca366887",
+          "order": "order:838da9f7-433b-4a73-958f-4c23f71a2f4e",
+          "intent": "intent:e8bf5a89-41f8-4139-a0a7-2a04b76b9895",
+          "aftersale": "aftersale:57a3f0c3-203a-46b9-a874-d46372efa034",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 24,
+          "principal": "principal:78007517-637d-4df9-b27b-1eb2ef0a8e71",
+          "member": "member:dfc52f86-9a7d-43cf-ba96-735fe75fa9cf",
+          "membership": "membership:c3a696dc-009c-47d9-92fa-40e41f254304",
+          "session": "session:236add61-7572-410a-823d-d3394757a011",
+          "order": "order:5c0ef751-5456-4da2-8e1c-7fd7ce71fe94",
+          "intent": "intent:1ab8e667-feff-4969-a598-a2bb20e5414a",
+          "aftersale": "aftersale:e9e4f23f-c65c-4f9e-9d9c-ab8004cf6178",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 25,
+          "principal": "principal:d237d88b-d86c-4aba-a639-7cbc5e883c5a",
+          "member": "member:130e7ca3-a421-4fc1-b7cb-962706953ba5",
+          "membership": "membership:73710801-9858-476b-bd0c-b8ffb9da970f",
+          "session": "session:da47c602-02db-4a76-8f45-eee121944771",
+          "order": "order:3403f0d3-5c15-4846-8b85-102342d82fb4",
+          "intent": "intent:253c949b-f4fc-487e-9352-bba2aef8c306",
+          "aftersale": "aftersale:99306e63-7e73-401c-81b8-a7b917feb1d9",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 26,
+          "principal": "principal:cad25e39-6cb7-48f5-87c4-36bede7478cb",
+          "member": "member:5b66a7e4-7776-4152-b0a8-ae926ad084e7",
+          "membership": "membership:ecd50b3c-b546-4742-b511-9007b65afaff",
+          "session": "session:11d27045-6b32-4ad4-8bfe-e501e0e20919",
+          "order": "order:aa776aa1-eab5-4c96-b415-bfde7cea2a4e",
+          "intent": "intent:392e668f-9498-42db-abe4-d90dbea9eb40",
+          "aftersale": "aftersale:8ee1847d-0a23-4245-82a9-9ddbe5fe0243",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 27,
+          "principal": "principal:75ef6579-9d3c-4ed1-bd05-9a33cc8725cd",
+          "member": "member:7a5bf933-f8b8-4480-9f0c-eb846784126f",
+          "membership": "membership:036d0406-b6d2-465c-bf81-fd4e8037378d",
+          "session": "session:09853079-699d-42b1-8740-523ff4451a6b",
+          "order": "order:a609f29a-2c68-4695-938b-583433f5e230",
+          "intent": "intent:34a0ebc6-c58f-4e0e-922e-cb50d16a940f",
+          "aftersale": "aftersale:2e26b524-fa48-4137-9773-ec8e7e029a23",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 28,
+          "principal": "principal:717bc242-ad56-436c-a919-a70c2dbb6c61",
+          "member": "member:fc3208b8-ccd8-433f-9417-0ca800ff308b",
+          "membership": "membership:a16bc1e2-fe91-4907-b312-d48109843e8d",
+          "session": "session:f2802371-f85d-4913-b574-e90e85957bb3",
+          "order": "order:fad141ee-6a9b-41f1-9777-1ed21395de8c",
+          "intent": "intent:9ce47504-73e7-4c4e-9f35-e71cb3e0baf7",
+          "aftersale": "aftersale:544a6d8f-0295-4904-9e8a-1b36c902d12b",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 29,
+          "principal": "principal:e041a3b8-8491-4d04-9f79-c188b5bfe2dc",
+          "member": "member:80e39802-fe62-4173-b66d-296c7a9ea058",
+          "membership": "membership:b1d59dbd-36db-44f4-b06d-57b2a968e32f",
+          "session": "session:b63176fb-04c9-481e-b70b-5819420b5d09",
+          "order": "order:1855f696-cd69-423f-892c-092e96aa2603",
+          "intent": "intent:61defb1b-8c48-4008-8e9c-a72ea9e28088",
+          "aftersale": "aftersale:8b83b1a6-a7e4-4b29-933a-1a9b69a4aa17",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 30,
+          "principal": "principal:c07aff08-e5f4-4631-b247-d06101091392",
+          "member": "member:18bd633c-4e5d-4993-ad39-a89af93c244d",
+          "membership": "membership:51dd5dfe-3a2f-4678-a885-619fda657217",
+          "session": "session:0e8767d6-b178-407f-8dea-3d94c7965073",
+          "order": "order:ef4f0e76-c43a-456c-89a2-53b41b490168",
+          "intent": "intent:a00cb0d2-2d69-4bcb-8142-75824912b211",
+          "aftersale": "aftersale:8d8bbcee-df70-4bf5-bb6b-bf900eb94ba0",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 31,
+          "principal": "principal:6461836a-8d8a-4339-a3a2-30097e577ae9",
+          "member": "member:92cfce7c-829d-449d-b715-f33f30746d79",
+          "membership": "membership:a2da887a-682b-4b6c-88dc-817830c68d57",
+          "session": "session:0a98bedb-e713-40af-ab15-9e6ae57d1c39",
+          "order": "order:f3fc5989-a0ad-4c1c-b7c1-e972d0f0ab09",
+          "intent": "intent:6036d19c-2718-408e-94ee-deeeab690d58",
+          "aftersale": "aftersale:16798fc8-793b-4efe-8f11-487f5bc678cf",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 32,
+          "principal": "principal:a1eb34bf-45b2-4be9-ab07-0dd2275ac373",
+          "member": "member:feb1ccfc-38d8-4c20-84c8-1b98da05eef9",
+          "membership": "membership:63ea3066-bf19-4b0a-bd15-53dad71b54b3",
+          "session": "session:9114ab63-ff58-4d9d-aa61-f431ea35cd68",
+          "order": "order:cd90112a-cc9c-472a-8f36-42c942aa9695",
+          "intent": "intent:73cd7b22-f6bd-451e-8138-24e4525dc0e4",
+          "aftersale": "aftersale:4e8ff517-56b8-4e80-95b5-c8901363f610",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 33,
+          "principal": "principal:bab61a7f-f7f5-47be-904f-dd1ab9ed25b0",
+          "member": "member:154cde28-4493-49a6-bbaa-ed3d8445a017",
+          "membership": "membership:fa13dfc1-629a-4215-a08e-e5530ae21592",
+          "session": "session:f59edbba-9f67-48db-8cb9-5a3c9060a7f8",
+          "order": "order:c5c7d461-4099-4a46-b736-20540487313d",
+          "intent": "intent:bc28d988-45f2-49a6-b5f6-3ac123ed37ff",
+          "aftersale": "aftersale:4a8ad48f-e972-4540-9af4-1f5fb3772485",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 34,
+          "principal": "principal:a2743ff7-c9a0-4a87-a421-1cc713599de8",
+          "member": "member:12b28b5a-abd9-4991-8ef5-972bc99bbe93",
+          "membership": "membership:f239d685-2ac5-4c45-8655-025591fc5630",
+          "session": "session:63839b70-0f84-420d-a090-f62488bec6ef",
+          "order": "order:ec484a0f-06c6-46db-abdf-d57996ce788a",
+          "intent": "intent:1aaf1594-e97f-4d0d-8bbc-a4c05ece353f",
+          "aftersale": "aftersale:a6e6ffbf-5b32-4061-af51-45c1039d8a06",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 35,
+          "principal": "principal:05798199-8d50-46bf-bc26-f86e0900e278",
+          "member": "member:d5979525-3b20-4188-b897-c50350fb6408",
+          "membership": "membership:6a3d3a8c-870b-4734-8803-c7d58723f5ac",
+          "session": "session:5347b15e-1a1c-488f-a832-0a37ff2d9390",
+          "order": "order:6d64d366-9b31-45ee-9f72-7de7aac27e91",
+          "intent": "intent:48fba6ce-6bb3-41a5-9e49-1f3d77cdd675",
+          "aftersale": "aftersale:8f2e5131-8819-44a7-8735-06929a4b5ccf",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 36,
+          "principal": "principal:e36c5da0-665c-4d7b-8489-1eb5a06e0b08",
+          "member": "member:59fc77af-11bb-471e-bd1d-bf80d35f35ae",
+          "membership": "membership:6cb4cce4-4298-4368-90b4-12876cb1547f",
+          "session": "session:2330c154-c496-4393-8760-6e904a8ac47f",
+          "order": "order:de64296c-d408-495b-8711-ae54a4c24091",
+          "intent": "intent:c68e6289-2ccf-4353-a969-99bbe8a06cee",
+          "aftersale": "aftersale:0007e1b2-6b00-4c1e-b876-cfb42c71c5fe",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 37,
+          "principal": "principal:b95a1b43-55d3-4126-b059-e57e35b7b711",
+          "member": "member:78cc9da8-cb66-45d8-874a-987a0cd84bbb",
+          "membership": "membership:d5a9ee5e-3ebf-47c6-890c-68e0e257834e",
+          "session": "session:e0736930-a3f8-414d-924d-c3fb1431ee4f",
+          "order": "order:c39969d5-ea81-41ca-85ea-41f4c51f6b51",
+          "intent": "intent:b4ba0b2d-ffa8-4404-a6bf-73d64d711f92",
+          "aftersale": "aftersale:99b95683-8789-467f-8992-62b27b2ea0a1",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 38,
+          "principal": "principal:62f5e45b-5ad7-41a9-bc97-9cf8b54f6828",
+          "member": "member:94f65df8-5b31-426a-9467-22ad0a84f900",
+          "membership": "membership:a117ea81-bc00-4b90-83d2-f94ad2d5ae3a",
+          "session": "session:bf7abbe3-58e1-4281-8dfc-0c8fdcc3c464",
+          "order": "order:545840f9-8f69-4f2d-b6ac-18314482a466",
+          "intent": "intent:8ca0a775-644f-40ca-811d-0b0f5ea40eeb",
+          "aftersale": "aftersale:7c9f4ff9-402a-4ae6-b8b2-8d105bf3f48c",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 39,
+          "principal": "principal:8b9cea1e-049e-425d-9240-2ed51d7ad945",
+          "member": "member:24437b3b-ee01-457b-a0db-fa6b77b0bd13",
+          "membership": "membership:e4ac97c8-dc41-43d4-84bb-169394484fbc",
+          "session": "session:3d137d70-b435-4611-b706-6fedcd6ca2a9",
+          "order": "order:ba008db1-b984-45f6-b224-bc7f7fe7b184",
+          "intent": "intent:39040c4d-69df-4b9b-a244-0b4aceecbe8c",
+          "aftersale": "aftersale:8ac4559f-5a11-4cd7-8230-07d7e0378207",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 40,
+          "principal": "principal:40bb7831-9b02-45b7-9281-f5f4279ce702",
+          "member": "member:2f2c35c9-6b7a-40f1-81fe-1563da345393",
+          "membership": "membership:90658f86-9116-4e85-9fe9-dc42a69f84cd",
+          "session": "session:a8c731bb-d583-47bd-ab08-a5f119118215",
+          "order": "order:f1969d83-6a44-4af0-a671-80b4c88d534c",
+          "intent": "intent:30672fbd-1c48-40e4-8408-d394e7223d25",
+          "aftersale": "aftersale:b8a27612-4fbe-450c-a3d2-ad4d6f1f226d",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 41,
+          "principal": "principal:c5bdd23e-5d37-443c-8013-380b7d1d1bc9",
+          "member": "member:c97c2e44-83a0-4dc0-8465-3c8639b56bc7",
+          "membership": "membership:5d99ba29-6bda-45f3-8e7f-d4a672809a79",
+          "session": "session:e979c59f-59a3-4492-a439-f6d90b67d2bc",
+          "order": "order:0d5348e1-d0a7-4e08-96a6-f991042963ad",
+          "intent": "intent:292268b3-a6b8-463d-9a09-cb0272822b59",
+          "aftersale": "aftersale:634dc325-b5db-49d4-bb9c-e5d7bc193e0b",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 42,
+          "principal": "principal:e5f105bf-7cef-4a3a-8a61-a478c99ed22d",
+          "member": "member:2bacc5e2-62b7-45a8-a915-b5481039a020",
+          "membership": "membership:086424f0-8292-460a-84a0-59f72b8c1096",
+          "session": "session:10023cc0-a2f3-4881-8979-5d1b7b2236aa",
+          "order": "order:3b62d2a8-f4ee-47db-bda8-28f83c69b222",
+          "intent": "intent:53a38a35-1a5c-4035-b561-67694ffc3f09",
+          "aftersale": "aftersale:7d26ef37-f518-4a87-b4d0-9086afa76859",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 43,
+          "principal": "principal:f04be046-fb33-47be-b335-d34aeb26896a",
+          "member": "member:4ea30157-6b40-4768-ad6b-483bfa3a1bba",
+          "membership": "membership:bad080c5-c25a-449d-8c28-d999d0dd8a92",
+          "session": "session:4e67c87c-6400-4aad-a448-897ee7cc6dd5",
+          "order": "order:3c41817a-9f3a-4d23-8f94-9b53b49737e9",
+          "intent": "intent:b60c42eb-933b-4e7a-95e7-7a0337cfa937",
+          "aftersale": "aftersale:50bbf370-ae90-4c47-8f52-717926e3e908",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 44,
+          "principal": "principal:a711bc3a-9cfd-40d0-be83-fb4eaca17d9d",
+          "member": "member:ebb16367-5f17-4d57-9daf-d83afa41f6c2",
+          "membership": "membership:12c2453e-ab57-4589-8d41-f53bd921b9dd",
+          "session": "session:96ca99c9-885c-4fec-9852-83c3bb98eeba",
+          "order": "order:5ad202bf-b375-425f-a071-7bfa7bb2342c",
+          "intent": "intent:504de902-1116-4b44-93a5-2c2b417ec6af",
+          "aftersale": "aftersale:0a4a1a44-4317-4bec-85a7-3ea110b90e14",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 45,
+          "principal": "principal:49615c0b-80b0-4238-abb7-3bc40abf2e27",
+          "member": "member:51eced65-8966-4be7-b562-d8102f659a35",
+          "membership": "membership:664f409c-e50c-4a45-9c9c-fe465badc184",
+          "session": "session:6a23b6f7-d129-434c-9ced-5bb977e92f84",
+          "order": "order:c88945cc-0275-4242-a67c-bc53ca91d6ff",
+          "intent": "intent:8ab54d9b-1840-4c8f-9d58-520d5a840dcd",
+          "aftersale": "aftersale:11a6214f-231e-44c6-877c-bca76a210542",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 46,
+          "principal": "principal:5892665f-d2bd-426a-85d0-4636d265ca31",
+          "member": "member:3f74c849-16f6-46a8-9483-5eebb078f59c",
+          "membership": "membership:058cfcef-e0aa-4091-921c-66a4a0408252",
+          "session": "session:9a74ed9c-64fd-4b7c-8c34-7ec4f267184e",
+          "order": "order:b20a9cac-56d0-471a-9215-801b94608f6f",
+          "intent": "intent:3d6466b5-ca95-4c92-b340-3ab59abffc99",
+          "aftersale": "aftersale:7445b885-a58d-40b4-b1f3-f55cb01ca280",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 47,
+          "principal": "principal:449e34e1-acd9-426c-bc7b-069774bc9aad",
+          "member": "member:e03376e3-1d01-45d4-9cb5-b89d17b71612",
+          "membership": "membership:4c6e379f-f773-449a-b3fd-f0d38ca93e13",
+          "session": "session:e1c63505-bb19-481f-bf1b-146472f09249",
+          "order": "order:b25adf68-df82-4266-a0f9-7578a779713f",
+          "intent": "intent:4b60ef6d-1311-4d15-94de-c64c198bccae",
+          "aftersale": "aftersale:67103f01-b9be-46f4-8270-7eee40d039e7",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 48,
+          "principal": "principal:20c8b16f-aa93-403f-bb0d-b3543ac644a4",
+          "member": "member:4f9dec9a-32eb-469c-8527-ec2c6a9c3c64",
+          "membership": "membership:d5889b31-4c13-4fbe-86b4-4141ec16a7c7",
+          "session": "session:136b4bc8-3bc4-45ac-ac1e-9632b55a1a71",
+          "order": "order:0d2fbfdb-5855-48a7-b7fc-6bebeb8d2c9e",
+          "intent": "intent:b321b8b8-7661-4b6d-88ad-d45803b1270e",
+          "aftersale": "aftersale:e0ce1bff-b3d3-4a97-bc4b-8e74f54fecc3",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 49,
+          "principal": "principal:5e93d4a4-7813-447a-8f73-335c341544bb",
+          "member": "member:055d127e-5451-48cc-835b-f38d4c1c290a",
+          "membership": "membership:7b8efeec-83a8-4d6b-b781-703baabfecca",
+          "session": "session:8a752271-4435-435d-bd50-09927d929aee",
+          "order": "order:ba1ec3a3-a09d-4147-a6b0-7ab279a5f569",
+          "intent": "intent:8aaf34f4-511f-4779-ac6d-8ff58debac9e",
+          "aftersale": "aftersale:146d8216-3ff9-443d-9d4c-51e911e160bc",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 50,
+          "principal": "principal:e8ab24cf-f860-4278-9b44-62ae0d28df09",
+          "member": "member:457ff3cd-b0e5-45f4-b5a9-43a14e081949",
+          "membership": "membership:5880ad52-a630-4416-9cc0-de2ff60861f1",
+          "session": "session:cbb82b21-2b7d-4401-a8d6-17322c752758",
+          "order": "order:f3663e3e-af31-470f-aed3-171b91060630",
+          "intent": "intent:96189e67-fccb-4749-8ca0-5d3586ba2e2b",
+          "aftersale": "aftersale:46a4a4be-9f47-44e8-b64c-c62c93e423dd",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 51,
+          "principal": "principal:7c1836e8-2800-4e38-a9df-fe2e5accc476",
+          "member": "member:348bc2a1-8444-42ef-a826-a6e382518b05",
+          "membership": "membership:a9652cf1-4b45-41fd-8dc6-20da8460f20b",
+          "session": "session:e95fef8a-8d4b-471c-af71-31477ba44488",
+          "order": "order:597e9d8e-4e88-4cbb-94b0-7ef960166154",
+          "intent": "intent:ef64307d-ba09-4807-b960-15607b17b4d4",
+          "aftersale": "aftersale:54c58189-f9db-4ed3-b5c4-27a4ce3195ef",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 52,
+          "principal": "principal:2910a364-6683-4de3-ac7a-5aaa567acafa",
+          "member": "member:fff4c11b-2c84-46f8-99df-f77574e488fb",
+          "membership": "membership:b8343df0-a0b6-4f9d-ac16-5870037482d4",
+          "session": "session:9074ca9e-7eb5-4a76-bf22-ad1b62d3140c",
+          "order": "order:c4dac32c-049c-4e24-889e-8d03e20d987c",
+          "intent": "intent:fe6301ba-14cc-462c-8c6c-4d8f3fa5f742",
+          "aftersale": "aftersale:57363812-7d05-4be6-932a-67f49cffa4a8",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 53,
+          "principal": "principal:7456a2ca-4f1e-48c7-96d8-46f0dfdf7e0a",
+          "member": "member:21b9a824-d71a-4dbc-81cd-f7ca00daaded",
+          "membership": "membership:2682955c-93c7-4896-93e4-b738e1a7c56e",
+          "session": "session:2ddc701e-fc4a-435c-89dd-8cae90885017",
+          "order": "order:7d06ce87-1296-4c8c-bf62-cb4715c5121f",
+          "intent": "intent:743a0a8f-9f05-455a-b3ee-df4318645ad9",
+          "aftersale": "aftersale:2f9c5247-fde9-4ff5-8f02-ea9111121787",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 54,
+          "principal": "principal:1705e169-0d79-4ee0-bc1c-3c5ba91b3a89",
+          "member": "member:a5361ad6-5b3e-457c-bf45-d1936348ea1f",
+          "membership": "membership:665b5dc7-d6c4-4bcd-be13-37129c341b7b",
+          "session": "session:d680cf2a-e9c2-46bd-b928-77ab8688ffc2",
+          "order": "order:4228aa73-f111-4c4c-a99d-8af2fc6ed98c",
+          "intent": "intent:80ea2be3-7ef0-41e9-bf8c-30f55391e6f8",
+          "aftersale": "aftersale:2a0cbaa5-2ab5-4aab-9183-0f541a218ad9",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 55,
+          "principal": "principal:e6230bf7-faf4-43ec-9aef-07f4b3b1bd1f",
+          "member": "member:efac3415-748c-47ea-b244-36f0e13b4a3a",
+          "membership": "membership:b40e32b4-2b8a-44a0-90b4-846787cb9a00",
+          "session": "session:09c843e4-5666-439d-988e-e5e613bdd4c3",
+          "order": "order:68c2c54a-81ad-4665-8edd-53a47b5cf31b",
+          "intent": "intent:969bc314-23f1-4b5f-9c9c-ac487d6a8846",
+          "aftersale": "aftersale:d68077b4-7e85-42a8-aea0-56d6048b6b59",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 56,
+          "principal": "principal:c0ae0df3-5b02-4940-bc8f-12d60b71b709",
+          "member": "member:a7d50820-c20b-45a0-b2b1-7e4ca5044354",
+          "membership": "membership:85e483f3-9160-465f-ac7f-bedb8ed346b3",
+          "session": "session:8f24ee53-7cd6-4c07-ab21-56297930f85f",
+          "order": "order:a022b5dc-ff66-46d2-bd44-3c5d7a1fc388",
+          "intent": "intent:5fadea30-1117-49b9-b1db-4d71a2ee64fd",
+          "aftersale": "aftersale:0f9df8e8-8941-43a3-a5c8-2e7b70362caf",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 57,
+          "principal": "principal:13d71516-ce17-4a57-95ef-7550a1035d56",
+          "member": "member:fb70d649-ad5b-4467-b62d-e6baf7f08158",
+          "membership": "membership:0c1e7a8b-329e-451f-a04c-2ade91a7edcc",
+          "session": "session:214e0329-2a87-4bed-ac1c-0772e2dc260b",
+          "order": "order:eb67a486-ad61-4404-8968-08d4b6a37084",
+          "intent": "intent:01a6d85c-d8bc-4031-8032-712a00d1ac1c",
+          "aftersale": "aftersale:a9b185b5-a4a1-401f-8f8c-8af5969cc490",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 58,
+          "principal": "principal:6f986f19-e01d-47a6-aaa8-ab391a2d2334",
+          "member": "member:13909036-b1fd-4929-8a14-c49ad1183534",
+          "membership": "membership:65c244f4-77b0-46c8-accd-f6879bfe1acb",
+          "session": "session:52e62760-9328-497c-8cdf-866194599ec9",
+          "order": "order:4f5a9587-5166-47d9-a774-d481f6f3701a",
+          "intent": "intent:2e57bf51-87bc-423e-a849-c666350aa671",
+          "aftersale": "aftersale:1c73c2cc-a655-4680-9cb8-6baf18b26428",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 59,
+          "principal": "principal:87f75e3f-545c-432f-95a8-41ee58fca5de",
+          "member": "member:1a849089-b5e3-4fb1-ad0b-9d8f7a166abc",
+          "membership": "membership:bfec9579-97fd-4524-954b-068fd259eac3",
+          "session": "session:04290b8b-5ffb-4062-b2c6-fe8f79e8f354",
+          "order": "order:82c7dcb3-d53e-4389-9aaf-30a3bb9037d6",
+          "intent": "intent:f499de32-83ef-4161-906f-ddecf96cb467",
+          "aftersale": "aftersale:d827b7b5-c3fe-441b-8149-a5588c3d0caf",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 60,
+          "principal": "principal:9097eeaf-0e57-4648-b157-7980c91847cb",
+          "member": "member:6ce358fb-4a3c-4885-a396-2098f12c0b5f",
+          "membership": "membership:22adac25-33fc-4d38-8d50-88532ef6880e",
+          "session": "session:c6028e20-daad-4ab7-8d28-2fe00c9be560",
+          "order": "order:95385c18-64b4-4a25-8489-799d5ce76ec1",
+          "intent": "intent:afa12039-2a31-436d-b94f-4d46d08a347c",
+          "aftersale": "aftersale:ae51975c-b89c-4896-ad32-8aa7646bd5f0",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 61,
+          "principal": "principal:618af40f-373a-4222-a2d9-9b03fa35d32d",
+          "member": "member:506e8336-6824-4857-8a14-2fbf222fd81e",
+          "membership": "membership:a926326e-f35c-4be6-8ef8-25d8c59cd481",
+          "session": "session:45af2dd4-116f-4770-8f0e-df641afc31ae",
+          "order": "order:581216b0-6361-4f6a-811f-18747b74cfc8",
+          "intent": "intent:0d770b3d-6c48-4735-a5ba-4185fcdc1e8d",
+          "aftersale": "aftersale:9a775a90-8539-4d70-99d3-096966bf9e39",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 62,
+          "principal": "principal:ae2a7da4-80d8-4ea5-b2fb-4566f1662550",
+          "member": "member:b62fd72b-8b35-4601-bbd6-38e22741ba71",
+          "membership": "membership:284bf679-ba28-44fb-8bdd-9774d262a417",
+          "session": "session:d0e23485-dc94-4a61-9b21-588a9ef61208",
+          "order": "order:e853e09e-ac32-4ed3-a99d-ffc5ddf65a8d",
+          "intent": "intent:b1689921-a074-41f0-a36f-c386507f0663",
+          "aftersale": "aftersale:6d3afdd9-ac84-4016-9ce5-6f5bc069cc15",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 63,
+          "principal": "principal:e97be00c-15b4-43f3-82ce-0dec7cb837ed",
+          "member": "member:b7f79ba4-1b8f-4ae4-ac6f-c79eed9bae36",
+          "membership": "membership:143ae691-d7da-484d-8280-22d353e57605",
+          "session": "session:c3250dd0-52a2-48bb-937f-077016dae5c6",
+          "order": "order:36514f17-0618-44ce-a885-f23d283bb013",
+          "intent": "intent:71ef21cb-fac5-4736-a826-018b34f98167",
+          "aftersale": "aftersale:fd99f0ca-9d9f-461b-8d78-bacf6f59eb7f",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 64,
+          "principal": "principal:5cd5cf91-fb87-4612-a254-9c26f57e4974",
+          "member": "member:3ee4b740-0e0d-44e6-8c16-1bad5df7bfb8",
+          "membership": "membership:7b9fe2cd-b32e-4d9d-b1e6-5bd53ca1f17a",
+          "session": "session:1555579e-c2fe-42ea-912a-5c0047f3e508",
+          "order": "order:d8c95869-a0f3-4c1f-84a8-72b7b80adecd",
+          "intent": "intent:4e1f1d49-98ce-40f7-8a21-b189e1511b08",
+          "aftersale": "aftersale:a4be4c76-05e6-4e31-ab7e-60c465977962",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 65,
+          "principal": "principal:44fcbd12-b757-455e-a1e9-93f64ec5e610",
+          "member": "member:86ba093a-7bba-4d7a-a976-0caddc7df771",
+          "membership": "membership:2f674d89-6a68-4722-8ed5-9d8a6c28d081",
+          "session": "session:99acd56b-d499-42dc-8e84-20f7013bfe06",
+          "order": "order:799facaa-f5a6-4d2a-bb96-bfec390e7e3a",
+          "intent": "intent:9bb3d2b3-2010-46bf-a380-a78e8368bb1e",
+          "aftersale": "aftersale:5350781d-cb0d-4ee1-85f2-9c3f707a7e30",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 66,
+          "principal": "principal:fcfc654a-7b62-4219-9403-4c3b97a63fd7",
+          "member": "member:cd8f61c3-3af6-48ab-ae34-3977724e6537",
+          "membership": "membership:35897f13-6644-45cf-be0d-567ade05443d",
+          "session": "session:71d3ea4d-a86f-41d3-856f-9a46343c0dff",
+          "order": "order:c0506911-f767-475c-a58b-b7676c5c7927",
+          "intent": "intent:9a1fe35c-da88-45d7-b3e6-d7d4bff6c110",
+          "aftersale": "aftersale:14afcb4d-d4fe-4c31-a8c2-1746d45ece32",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 67,
+          "principal": "principal:a69067fe-51b7-47b8-820b-06c4d5f115bc",
+          "member": "member:19450e64-79cc-4407-8b4d-c8433cd501f4",
+          "membership": "membership:158634c0-5bd6-4c4b-9315-87aaf54ee984",
+          "session": "session:db19930a-34d8-4d16-a2f5-5ded5c35ac16",
+          "order": "order:1ae0346a-df00-4e83-94de-60671b64ed0a",
+          "intent": "intent:7cddd6e9-9489-4c7a-883c-359c8f383cfe",
+          "aftersale": "aftersale:5c485ea7-a57f-4eb7-84cb-733a1e6be03b",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 68,
+          "principal": "principal:d288cfae-3be3-47c3-8f02-1ba5d842ec6a",
+          "member": "member:7dc66db6-9d16-41d6-a8e3-121a97cfb637",
+          "membership": "membership:c8553636-5c80-41c7-85a5-a7502c7f9f7e",
+          "session": "session:3d932413-d258-4a0f-9b71-860532d8b7e3",
+          "order": "order:30fac73c-a7e9-4da8-9da3-ca0f72dc58f2",
+          "intent": "intent:6f2ce2df-0df8-487c-8d10-ffbea469b2ad",
+          "aftersale": "aftersale:12421f0e-e5c1-45ca-8ae2-c41660ce4800",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 69,
+          "principal": "principal:7c1d5ce9-688e-4a78-9be5-4a93c976c6b4",
+          "member": "member:9d17845f-18f0-43df-87e4-4f7f6d3c4503",
+          "membership": "membership:1797266f-e1a5-4d40-b45a-458223d072ae",
+          "session": "session:0e031d01-0221-4fa2-a01b-932731369b7e",
+          "order": "order:becd02bd-673d-4344-bab6-f402f25c802a",
+          "intent": "intent:a2a6c820-306f-4aed-a737-cb56f96279c7",
+          "aftersale": "aftersale:2ec6105d-d516-4723-a4ec-9f003aaf95a1",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 70,
+          "principal": "principal:9b69e2b9-8e7d-4237-beac-a13b50494e1b",
+          "member": "member:15b3f087-f2e5-43a5-bc37-ddf32ba3a710",
+          "membership": "membership:d3557771-3135-44fd-bf7a-d3125bb71002",
+          "session": "session:c6717c7c-8c59-4eaf-92e7-7556a1a1569b",
+          "order": "order:5a555b5e-e915-4173-ad67-ad998276717b",
+          "intent": "intent:b8de1c55-fdf8-422d-a310-269731d7d15d",
+          "aftersale": "aftersale:3ae01f04-6115-46e2-8bd1-b89840614e41",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 71,
+          "principal": "principal:05371a31-be0d-4c64-b0c5-05ecdc88af17",
+          "member": "member:3ed433e3-534e-44e2-9941-39b03f600ca3",
+          "membership": "membership:b432cd57-0367-431a-9b5a-be6ae2d04c9c",
+          "session": "session:5bab51c2-6ff7-4651-8bd0-1447be831eb2",
+          "order": "order:87144a47-b775-4adc-b0b3-f07a1bb36738",
+          "intent": "intent:dfaf549b-6aa7-47fd-adc5-3fe795924c13",
+          "aftersale": "aftersale:7aca3565-c9c0-4f5b-abb2-0cdaf6216628",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 72,
+          "principal": "principal:f4129704-5b3f-465a-9b0a-f2dd4784b92a",
+          "member": "member:f1b9216d-6837-44bf-8b32-7551eba975cd",
+          "membership": "membership:2429b6a5-5d17-4c8b-8dac-3103a73dd807",
+          "session": "session:780a9d4e-64ec-4fed-aedf-9c7b2670036c",
+          "order": "order:f1fe0e06-9371-431c-b3dd-195078feeafb",
+          "intent": "intent:5b05301f-c25a-44df-b0b1-d52f14c86ca3",
+          "aftersale": "aftersale:8b9cfd4c-d85a-4d90-a38c-7c1ff8773f47",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 73,
+          "principal": "principal:ce1b1bb3-fd4a-4749-91d6-767627ea5b38",
+          "member": "member:7d80ddf6-225d-4d71-8086-ed5c2729a0b6",
+          "membership": "membership:2579b37c-f31f-4686-9982-4e2b2697b9e8",
+          "session": "session:c027e9cf-a3c4-4ad4-b866-354be7e1995f",
+          "order": "order:4e160616-e721-4710-996b-e2c954c83338",
+          "intent": "intent:d0c9e26b-37e5-4ed0-a200-4d849d6c0e36",
+          "aftersale": "aftersale:11d57e9c-93e6-421a-b26c-c49c1e9277aa",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 74,
+          "principal": "principal:17aaf927-89f9-48be-9e8f-cee31d045240",
+          "member": "member:a8e8dfc7-435b-4aa8-a078-5ef77210f3bb",
+          "membership": "membership:649ef0d4-29db-411b-98de-5b021c7fa431",
+          "session": "session:68b56b48-5201-4332-9af4-8ec055dff0a0",
+          "order": "order:c7c81713-de3a-47dd-9c0a-c80ffc4bc6d1",
+          "intent": "intent:ff3d8f35-ccfe-41bd-85f0-7594b5a37a75",
+          "aftersale": "aftersale:c1679c72-f21b-4959-a2c6-9ddce0df6690",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 75,
+          "principal": "principal:fee1e966-c0b0-4c93-8339-08353b162f60",
+          "member": "member:ca41301e-58c2-46e9-82b1-ee45009e2176",
+          "membership": "membership:49177d91-4e63-4e62-ba1d-211b43cae96b",
+          "session": "session:ce34ded7-be4b-4220-b181-267288befdba",
+          "order": "order:a7aa03a6-0d78-4454-be6c-f602cb20523e",
+          "intent": "intent:bc021c71-d1c5-400d-ae2a-a82ddbf7cf7b",
+          "aftersale": "aftersale:1a793e0a-0c4a-4ec9-a583-df0a539e2057",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 76,
+          "principal": "principal:1f4f9606-edf5-43cf-b6ce-cd0cfda96c4f",
+          "member": "member:7f1da7ff-bf62-47ef-a34b-f926fd4fb994",
+          "membership": "membership:b898ce28-76cb-4378-99de-2cffef770af8",
+          "session": "session:9d0cc3a9-82ec-4a5d-8391-24ce3baedb6b",
+          "order": "order:dcded475-8754-4c38-8dd3-a16aa8d3eba7",
+          "intent": "intent:201f3583-a822-412f-a983-182d600975f8",
+          "aftersale": "aftersale:b5b9ef4a-38a7-4aed-bf85-180f306a8465",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 77,
+          "principal": "principal:ef57a8c7-cb12-4fae-bc7b-e5069919881e",
+          "member": "member:b79f53d9-38ab-4abc-a275-2f4ba5575518",
+          "membership": "membership:4c968a2f-28cc-40d3-9fc1-ebc5f69d8a24",
+          "session": "session:f92899cd-d057-46fe-8351-346261f51c0c",
+          "order": "order:7a1b5109-bfc9-42af-b6c1-37842351c8aa",
+          "intent": "intent:78b37647-6b4b-4005-9475-aaf8bbb2a92f",
+          "aftersale": "aftersale:49b1c6d8-e1f8-4c81-a86f-239094dfa53f",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 78,
+          "principal": "principal:31b05ecb-f869-48a8-9a79-1f8573a6cd84",
+          "member": "member:b7899a42-7a76-4018-98a3-a980c1cd4a1e",
+          "membership": "membership:30da90b6-c13e-4e83-8928-3d48d59fa685",
+          "session": "session:d63febcf-d05c-4270-81bf-a3eaf05d8e52",
+          "order": "order:d6f733e5-6f2d-4ba0-8180-9cf6735158a3",
+          "intent": "intent:f549eef9-2493-4d54-becf-ae8334713ff9",
+          "aftersale": "aftersale:7be5f3a6-7c64-48bb-a133-af53a12303a1",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 79,
+          "principal": "principal:0004c9e7-5904-4dc1-9033-8cb506ae83be",
+          "member": "member:7dfbf9b3-917a-4d3e-9101-df8b69db7bb7",
+          "membership": "membership:813e670a-0e1f-43b8-8572-debfed021cc6",
+          "session": "session:5c68b769-dd86-4c9b-978f-a07786ddf875",
+          "order": "order:2fb3d382-2134-4c10-b8cf-ddaa020383a7",
+          "intent": "intent:51806938-e194-4e44-9bb0-83f075a4b1a4",
+          "aftersale": "aftersale:0d58d503-710e-4e01-841b-bb27d86982fa",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 80,
+          "principal": "principal:59f2a62d-6566-4223-b724-66298fb9de81",
+          "member": "member:dfdd9a9b-9648-49f3-8268-513f4133fc4d",
+          "membership": "membership:09e33d11-1c2c-4f51-9744-0686ad83232d",
+          "session": "session:65f88386-1b85-4723-8873-74804d05e184",
+          "order": "order:c6bba07b-d803-408e-ad5b-1d9ea7268932",
+          "intent": "intent:25e8ffc1-1b7c-433c-96ea-310a92e6d624",
+          "aftersale": "aftersale:2d9dc227-d936-47d0-8220-5448a5448b6a",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 81,
+          "principal": "principal:0dee6551-ca94-4855-aebd-ec9a7648b2be",
+          "member": "member:8d0b174c-585b-459b-86d6-92c57f47b4d2",
+          "membership": "membership:cce89cc6-a4fa-4a65-82c3-6925b4126281",
+          "session": "session:8980ac47-cf6b-4efc-ba93-12ce9a89eb43",
+          "order": "order:4ab72ed9-fa5c-4e6e-baef-4bd8e97c96ee",
+          "intent": "intent:1f7f4cd6-3356-48b9-8a3b-054b55dfb7f7",
+          "aftersale": "aftersale:35cd3ab4-555e-4337-bcec-a047b752b9e7",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 82,
+          "principal": "principal:46a7f701-8c84-4bb7-b651-fe4f70579aae",
+          "member": "member:dbb7d2eb-f457-4a3a-890a-64eb95d11b4a",
+          "membership": "membership:e072f6b7-f66e-457c-8e00-6abacd540bb6",
+          "session": "session:720d34f6-5e69-4fd6-a2f7-2f4f8863acc6",
+          "order": "order:17b22187-d7d9-4f67-b602-369dbf3b32bc",
+          "intent": "intent:5157b91a-3845-4341-8a22-8fc6f5589790",
+          "aftersale": "aftersale:d58d5916-bca1-4272-9c32-0b47ce48460a",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 83,
+          "principal": "principal:45cc2a7f-3118-4b8a-a156-8eacdb82e0a5",
+          "member": "member:adf997a2-41e8-4283-98bd-2447313b2abb",
+          "membership": "membership:5a399765-c5e3-4980-8161-bf785d8a8591",
+          "session": "session:a5226001-fcd6-4fd2-80f5-f6b2aa80cbd0",
+          "order": "order:32fee181-6475-4d09-be8f-f9e1f5f83fe4",
+          "intent": "intent:a6193f33-0602-4aef-9ba9-2f8f546ee9db",
+          "aftersale": "aftersale:9294eac9-6130-4382-9654-6cbaa791b30f",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 84,
+          "principal": "principal:064ee4e2-0728-4e48-a1f9-ce8807e69492",
+          "member": "member:589468d7-ee91-466d-9f04-405db7b9de37",
+          "membership": "membership:a8008bb1-e11d-4e2f-93c8-35b00f3d89eb",
+          "session": "session:cbccd666-ed49-4c48-b7b3-9c677c0bad5d",
+          "order": "order:482e46ea-81a2-460e-bfe4-a52415f9302c",
+          "intent": "intent:846078e9-7c47-474e-a2a2-1739be696fa4",
+          "aftersale": "aftersale:dd3c0b2b-2a53-4f25-8056-17d9883d122c",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 85,
+          "principal": "principal:c997f044-1c82-449b-ba7a-430e4f12720d",
+          "member": "member:3432ff3c-d2c6-4154-9927-0f52423c6575",
+          "membership": "membership:4ae48afa-e179-4934-9919-b38900a298ea",
+          "session": "session:6ebf7fb8-b9c4-4c14-97d3-652416fa1882",
+          "order": "order:0a86d271-e5bb-416f-bdf9-cc9b08fd9211",
+          "intent": "intent:6263a5f6-c308-4040-afdb-1d405094de98",
+          "aftersale": "aftersale:bb31d169-e1be-4cb0-b69a-dc7d16103749",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 86,
+          "principal": "principal:ff76f7e8-31ae-4717-bbe4-0bc378806d5d",
+          "member": "member:be32e494-f89b-4c99-967f-0db3148a05e5",
+          "membership": "membership:5e159fe4-6afa-4184-96ec-2c68173cb08f",
+          "session": "session:d5f2fc12-74bf-4a01-b5c9-675b3c90741a",
+          "order": "order:fa65c674-91b4-444b-a0d9-4fcd8bff4c59",
+          "intent": "intent:2569d4e2-2180-4434-97f7-4886764be75a",
+          "aftersale": "aftersale:4ba27c6f-8706-40b7-bb96-ac3b5b3c3ce1",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 87,
+          "principal": "principal:5f7e1ed1-2cc4-4e0d-bf5e-214483014ed0",
+          "member": "member:7b4aabb8-bb2c-4e82-a5a0-f8bf8a7de4b2",
+          "membership": "membership:24c55e67-5d41-494e-8d6c-2ae562e0c037",
+          "session": "session:d74217a3-ad69-4956-a709-b2061af238aa",
+          "order": "order:058eb9b5-118a-4862-8242-ac2e063e6520",
+          "intent": "intent:e01e6eea-4a95-4a34-bafc-f3ed5893ff72",
+          "aftersale": "aftersale:b173b62f-64ba-4332-a20f-267d4e0540bf",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 88,
+          "principal": "principal:7551514a-2217-4989-8c9d-9d0a69e0b1e7",
+          "member": "member:5635ff4d-8237-4063-bce0-8930eeac6825",
+          "membership": "membership:c78be489-aa4b-4317-b657-ba09d409ea15",
+          "session": "session:45c2f257-56fb-4cc2-855a-094dd402b4a0",
+          "order": "order:9c518768-494b-4874-8159-800bd6d607d6",
+          "intent": "intent:1ca0b393-b98a-4181-a8f4-d1fb2c020a50",
+          "aftersale": "aftersale:52aa40da-c127-4f02-871f-6eaa1618fa8c",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 89,
+          "principal": "principal:62acaf61-fbbe-41db-b091-b09e2305b6ad",
+          "member": "member:4508a42d-adbd-4236-90b9-68418f2bc906",
+          "membership": "membership:d6f8dfe8-bf5d-4d52-990b-ac9cc6956ee1",
+          "session": "session:3bc4bb09-cb5a-424f-b1c9-e1a2fe3b69c6",
+          "order": "order:0d47a867-4458-4216-91e0-17cb9a91b106",
+          "intent": "intent:247e0d71-0445-472f-b292-e0ffd0c0e6b1",
+          "aftersale": "aftersale:fe9157b9-0b87-4ec7-b34d-ba5cc5225f3e",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 90,
+          "principal": "principal:142158c8-1f72-49d6-9c88-9229b75b1d90",
+          "member": "member:b772a37e-0ff9-4797-85b7-2ea7135f6859",
+          "membership": "membership:4036c932-699c-451a-887b-3facb0e57951",
+          "session": "session:b135d19f-a983-41dd-b0d9-b686dd93fabd",
+          "order": "order:bbc76331-56bb-4a1b-a39c-81ba35364600",
+          "intent": "intent:68f42a0c-c560-49e2-b7d0-582dbccfa2e1",
+          "aftersale": "aftersale:1d7a422f-b83f-4fb9-afae-43772b4d431e",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 91,
+          "principal": "principal:40d0e8e0-9eb7-4406-a472-c32dd671d0a4",
+          "member": "member:4194e77a-76b4-45b7-bd07-9088e705aa29",
+          "membership": "membership:caac7418-bde0-4153-b687-5553f704b8f7",
+          "session": "session:30cb3e61-b6bf-418c-b099-1edcda6bf5cf",
+          "order": "order:edcfea00-f828-4f0f-913e-f9984292aa0e",
+          "intent": "intent:9039a86d-7efa-4d52-8d61-8ad812980c32",
+          "aftersale": "aftersale:7cef2028-3f47-484f-9b3b-784a57bbb6ce",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 92,
+          "principal": "principal:a7222d7d-1696-4a72-8fc8-cfa94bd14b05",
+          "member": "member:82f8789a-b7a5-43fc-83c4-b393eeea1463",
+          "membership": "membership:8a5bd745-8925-4d6a-8bdd-779e35d5503d",
+          "session": "session:0b62e0eb-db13-492b-a65e-31fbf3a23a6c",
+          "order": "order:b4facbc0-8678-4411-9258-b397c69d364b",
+          "intent": "intent:12376dce-714a-4a58-9ff8-a05ab9c48ce9",
+          "aftersale": "aftersale:28186a3b-1b86-43b7-b0e3-5a2b8a08020c",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 93,
+          "principal": "principal:933d8bd0-6beb-4d68-9c3b-9195c4c75685",
+          "member": "member:957b53c3-d539-46a0-9e2a-f435d3af13c7",
+          "membership": "membership:cfda0a52-2990-472c-98b5-0d3fe3c90b2f",
+          "session": "session:458941af-c2ff-4b4c-b03c-09998e444802",
+          "order": "order:c42c189e-660c-4c92-b586-fb3c80f39df7",
+          "intent": "intent:c1636082-ee07-4fb4-a61b-171220772298",
+          "aftersale": "aftersale:56921c1c-03ac-4b8b-9b39-b24707156d5a",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 94,
+          "principal": "principal:c4e88179-edd4-4ae8-8667-87c603468241",
+          "member": "member:30b0cd09-8aa0-44e1-a254-684871ea57cd",
+          "membership": "membership:678f83a3-086d-4d88-8111-6c8446b3d342",
+          "session": "session:d0fb5d49-a02a-4f48-a084-c0fb90f2b4ec",
+          "order": "order:74d926ca-862b-4150-b82f-7f3300de4c5e",
+          "intent": "intent:2ff87596-f980-4881-985b-834f399da9a8",
+          "aftersale": "aftersale:49e30d11-bb84-4269-93cd-0852415d477a",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 95,
+          "principal": "principal:2c984b6d-97b0-4f70-b70d-fa2d5654cd78",
+          "member": "member:38d1a0d3-eade-4393-8274-43b54d9c3574",
+          "membership": "membership:8325fcc4-6b89-4999-a43e-7b01c5b11317",
+          "session": "session:9ecb2a01-14f4-4916-bc2f-31b4228fafa4",
+          "order": "order:d14e48f7-5ffc-4a6a-9f9c-d2e6c5a5c275",
+          "intent": "intent:97a69d16-0488-4848-83c6-ad5b0c6cf7b5",
+          "aftersale": "aftersale:a7aab681-0ec3-435b-a3d2-baac764011e6",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 96,
+          "principal": "principal:f445e17e-8771-4cbe-bd84-0f7e1d5ecc93",
+          "member": "member:7d8b0e8b-cbe0-49d9-ae38-156c9e32a54d",
+          "membership": "membership:20e7bd2f-7a7b-48a5-a067-2b4157ddad93",
+          "session": "session:3fb94d46-2a5a-4d72-a46d-2a3c17f2b82a",
+          "order": "order:879a3a28-d722-4f9a-9d9d-43a7af43ec2f",
+          "intent": "intent:7a5916a5-da88-496d-a808-ad120ff32a12",
+          "aftersale": "aftersale:76b48884-42e8-463b-b671-246b3eedc864",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 97,
+          "principal": "principal:d3df1ba6-3017-4616-9368-efb312f5d05c",
+          "member": "member:d5c36cf8-ca44-43de-a1f8-c02d1bb15dda",
+          "membership": "membership:1f75af5a-188d-4e4a-9011-b01ce27a58e3",
+          "session": "session:fdc26614-31a8-45b5-820b-4920e51b50a1",
+          "order": "order:8eb0728d-60ee-4d56-a02b-90d594a872ee",
+          "intent": "intent:17a269d0-9744-40f8-bc78-a23f57277073",
+          "aftersale": "aftersale:817a02ce-40da-4a20-a223-1a430406156a",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 98,
+          "principal": "principal:20d99189-ef53-43e5-8049-d2f5dd55739f",
+          "member": "member:edb2583e-b046-4a91-9d75-16edde361a24",
+          "membership": "membership:f3c598a0-325f-4e56-9086-ceda84746ed9",
+          "session": "session:2cf156f3-0e5c-4e17-9ded-98ccc7e7cf8d",
+          "order": "order:c59fbd77-4156-4bd3-b58e-d24be8b51711",
+          "intent": "intent:ee0d8c45-d5b1-4fa8-b56a-f1b62d7de131",
+          "aftersale": "aftersale:d379a80c-d958-490b-93e6-3c935cbb229b",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 99,
+          "principal": "principal:ac5a81d7-1846-47c4-bcd7-5e61b8e2e51f",
+          "member": "member:1926de19-b03d-4567-87c8-5a1d80f80f0b",
+          "membership": "membership:e816d5d2-e555-4d80-b1c7-56a0e53fb280",
+          "session": "session:fab91de4-e1a2-4667-b44a-5e474f8e6b88",
+          "order": "order:8a1237de-e9de-4312-bf78-de1c4c65bba7",
+          "intent": "intent:c08bc496-d014-4e43-b7c1-6f7713fca339",
+          "aftersale": "aftersale:b0f3ff43-43ff-48b7-b5e5-fbdb290f977d",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 100,
+          "principal": "principal:e570f8f8-948f-4f79-9c0d-74efc21a9038",
+          "member": "member:32d44c17-d408-4779-9625-1d2bf9b7f018",
+          "membership": "membership:a6833ac5-d33b-4ef9-a445-b2818309da50",
+          "session": "session:ec730c38-35b4-4354-82b2-f6f129b002a4",
+          "order": "order:fe348c50-b06e-4209-85af-8606b428edd6",
+          "intent": "intent:37f42d1a-9e14-4654-b2c4-9e344db3f7f9",
+          "aftersale": "aftersale:a220aedb-a8a0-4a6d-8a31-d8ca0602af66",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 101,
+          "principal": "principal:62a56b90-ae2f-40cc-a028-15248f5f25cd",
+          "member": "member:5a125d96-4e4f-4f10-a329-7e6829bbc2bf",
+          "membership": "membership:93007174-72c7-4e30-835e-e9cb01bae6d4",
+          "session": "session:d5acd938-dca2-4c05-9772-b31d8c370ce7",
+          "order": "order:419db06f-7c68-4e37-b7c5-8992c663adb8",
+          "intent": "intent:ba64c6f7-13ba-4806-8804-542cc8b8944f",
+          "aftersale": "aftersale:b1d554de-69d9-4823-aa3d-648a96aa9885",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 102,
+          "principal": "principal:f36bfd60-980e-48f5-8b19-b9bdf6a80711",
+          "member": "member:046dee02-0131-44bd-91dd-1750560eab02",
+          "membership": "membership:b0a649ed-0f91-4a82-a9b6-4f3b006fe0b5",
+          "session": "session:534aa5a7-eac7-4ae6-a495-321278bfa1de",
+          "order": "order:809d8587-97d0-4b6b-b838-f5e511a96a7a",
+          "intent": "intent:52e77590-4fbf-4855-ab21-5d9b594c0ac1",
+          "aftersale": "aftersale:945ad616-49ef-416f-ab51-d74081f6531a",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 103,
+          "principal": "principal:dd6300b5-ac3b-43ef-9813-ee66ad9caad1",
+          "member": "member:cd727f87-0ef1-46aa-bceb-c93cc2403ac9",
+          "membership": "membership:8993b5bc-c00a-449c-9842-fdd8b02f1279",
+          "session": "session:efc89f6a-fd29-4c20-9f29-6ed49430f7b2",
+          "order": "order:96fbbc55-41d5-4342-bb68-abf199c553b1",
+          "intent": "intent:e8a0a31f-6fc0-44e1-8195-76ee992f2a02",
+          "aftersale": "aftersale:c0de3958-933f-43f6-81af-3b47d39d13ca",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 104,
+          "principal": "principal:a5eda1cf-2f86-47c1-8ac5-b93103f5a5b1",
+          "member": "member:899ed364-9b5b-4081-bdd1-3e52f3bcff7a",
+          "membership": "membership:232d6ed8-867c-452d-b232-bd10eb839485",
+          "session": "session:947aa12e-b313-49cc-8f8d-bb931b1fa7fc",
+          "order": "order:9f1649d8-87ec-49f5-812f-fba390da8732",
+          "intent": "intent:d25ff936-e7f5-4840-9d22-fbd110cb7dfe",
+          "aftersale": "aftersale:e82b16b1-c176-45b3-b5f1-cd99fd3a6e6c",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 105,
+          "principal": "principal:9b2301c3-899d-4f3a-a5e1-512c1783ec11",
+          "member": "member:6a78fcb4-e94c-4adb-b70e-d5841a45d2cd",
+          "membership": "membership:88039068-4b1b-4b29-a5a9-dff3ff99830c",
+          "session": "session:57aa2031-66d2-48bf-9bc9-2536b006e26e",
+          "order": "order:a67519f9-5781-4e04-ab6f-982ca5e65f48",
+          "intent": "intent:4c382166-8a1a-4f4c-b668-f3eab4f02845",
+          "aftersale": "aftersale:a684ba62-09c9-414c-80e7-873561167ef4",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 106,
+          "principal": "principal:eb735e8f-d853-455c-b477-24bcf5a8ce76",
+          "member": "member:3970e641-5996-4b53-ab3a-1807d3006d03",
+          "membership": "membership:751eee18-3689-4fd6-8f98-31b087d480bf",
+          "session": "session:3e7b728e-9bd1-4e24-925f-15baead23215",
+          "order": "order:16496884-5e40-4d23-a4a6-19b16c5c63e2",
+          "intent": "intent:93e316a9-390b-41b5-9599-f0a90a73f374",
+          "aftersale": "aftersale:14c55cff-058c-407f-ba9b-afef568c870a",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 107,
+          "principal": "principal:41f96a65-1f0f-497a-a8a6-aeebaf97ea4f",
+          "member": "member:79745a2c-c85a-42df-994b-f387f0535070",
+          "membership": "membership:9abfe711-4d3f-4995-b876-76b545474410",
+          "session": "session:3ba985c2-f8ec-4907-946e-c15c72d4d9c1",
+          "order": "order:9d0e7de1-ad96-4cbe-9693-87206b09e834",
+          "intent": "intent:3a70ccb6-7203-412a-bb12-2215b3c4842a",
+          "aftersale": "aftersale:46b482f6-aaec-4ccc-a578-47cbcc00f25d",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 108,
+          "principal": "principal:675638eb-c5b5-41ed-ab6b-ae59e369ab35",
+          "member": "member:b57429c4-3a9a-484c-bdc2-222a755ae630",
+          "membership": "membership:15ce6144-8ee2-4572-b171-9654bbcb342e",
+          "session": "session:cdf7ee1c-d15e-4a8d-9a07-5ade73b944df",
+          "order": "order:64e16520-a28c-4075-b0ba-ae85801a878b",
+          "intent": "intent:38146b19-9fc8-4099-9c9f-0e2e3e019bbb",
+          "aftersale": "aftersale:6bbacf4a-488e-419a-8ca3-0323fe5dbf5b",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 109,
+          "principal": "principal:9b4b29ec-30c2-4860-b941-d86480b11c69",
+          "member": "member:d10f7846-168f-45c1-a627-065d0461898b",
+          "membership": "membership:31116604-9548-481e-85ea-efd97a95d82f",
+          "session": "session:a44a114b-1cd8-45a5-8952-d5aa64a86820",
+          "order": "order:a58d8522-af63-472f-b891-c0b53ad279b6",
+          "intent": "intent:a5fdbc94-defa-4120-afa8-366e618758bd",
+          "aftersale": "aftersale:4aadbf39-f16f-40e7-9d4f-3c9aeacd8d8f",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 110,
+          "principal": "principal:9ea523f1-9a98-4915-b671-ddf8a97844ca",
+          "member": "member:7b54aec5-4767-4613-871f-1eacbc0cfd64",
+          "membership": "membership:dfcbbe5d-7d0d-4a0f-9a12-c09bfec35bf7",
+          "session": "session:a8a72ebe-9197-4ab6-828f-a66f1231528c",
+          "order": "order:984c04b6-cbd3-4728-92cd-f626574e716b",
+          "intent": "intent:3a41aa34-5d01-4953-8238-00500ade3bf3",
+          "aftersale": "aftersale:07bb9d49-73cf-428b-a8e6-422ebc562720",
+          "finalState": "refunded/resolved"
+        },
+        {
+          "ordinal": 111,
+          "principal": "principal:542a897c-f3bf-490b-9d24-9f5557d46442",
+          "member": "member:1cb394fc-99d5-4bc0-b8b5-8d000311ec02",
+          "membership": "membership:cb239d49-ce1a-4b83-af7e-d774391c4fe8",
+          "session": "session:8d65f0e2-1c70-4183-880c-a646be524cf5",
+          "order": "order:fd8a3882-ede3-4b6b-9dd5-bd39453c1a39",
+          "intent": "intent:2a72dc63-e7f0-4b51-9600-bff313ff935d",
+          "aftersale": "aftersale:518324de-146a-4bf2-8e3f-7335e79503e2",
+          "finalState": "refunded/resolved"
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "verdict": {
+    "passed": true,
+    "reason": "ALL_1_10_100_COHORTS_PASSED"
+  },
+  "database": {
+    "serverVersion": "17.11",
+    "queueStates": [
+      {
+        "kind": "auditarchive",
+        "state": "queued",
+        "count": 1
+      },
+      {
+        "kind": "extensionhealth",
+        "state": "queued",
+        "count": 1
+      },
+      {
+        "kind": "fulfillment",
+        "state": "queued",
+        "count": 111
+      },
+      {
+        "kind": "identitynotification",
+        "state": "completed",
+        "count": 222
+      },
+      {
+        "kind": "orderexpiry",
+        "state": "queued",
+        "count": 111
+      },
+      {
+        "kind": "paymentquery",
+        "state": "completed",
+        "count": 111
+      },
+      {
+        "kind": "paymentrefund",
+        "state": "completed",
+        "count": 111
+      }
+    ],
+    "deadletters": 0,
+    "totals": {
+      "orders": 111,
+      "aftersales": 111,
+      "refunds": 111
+    },
+    "expectedResidualQueue": "fulfillment jobs remain queued because fulfillment dispatch is outside this journey; all SMS/payment/refund jobs must be completed"
+  }
+}
