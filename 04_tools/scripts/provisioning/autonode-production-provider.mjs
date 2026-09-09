@@ -208,6 +208,9 @@ export class ProductionNodeActivationProvider {
   }
 
   async rollbackInterrupted(step, context, interruptedInvocationId, rollbackInvocationId) {
+    if (['RUNTIME_CONFIGURED', 'TLS_BOUND', 'HEALTH_VERIFIED'].includes(step)) {
+      return await this.rollback(step, context, { details: {} }, rollbackInvocationId);
+    }
     if (step !== 'PROCESSES_READY') {
       throw new Error(`AUTONODE_PRODUCTION_INTERRUPTED_ROLLBACK_UNSUPPORTED:${step}`);
     }

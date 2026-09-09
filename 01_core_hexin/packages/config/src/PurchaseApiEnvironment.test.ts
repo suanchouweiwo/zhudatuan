@@ -118,6 +118,8 @@ describe('purchase API environment', () => {
       .toThrow('SECRET_STORE_ENDPOINT_INVALID');
     expect(() => purchaseApiEnvironment({ ...valid(), SECRET_STORE_ENDPOINT: 'https://secrets.attacker.invalid' }))
       .toThrow('PURCHASE_API_SECRET_STORE_ENDPOINT_INVALID');
+    expect(purchaseApiEnvironment({ ...valid(), SECRET_STORE_ENDPOINT: 'https://127.0.0.1:59253' }).SECRET_STORE_ENDPOINT)
+      .toBe('https://127.0.0.1:59253');
     expect(() => purchaseApiEnvironment({ ...valid(), SECRET_STORE_BEARER_TOKEN: 'short' }))
       .toThrow('SECRET_STORE_BEARER_TOKEN_INVALID');
     expect(() => purchaseApiEnvironment({ ...valid(), KMS_ENDPOINT: 'http://127.0.0.1:8544' }))

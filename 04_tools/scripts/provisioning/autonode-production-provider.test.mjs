@@ -52,6 +52,14 @@ test('production provider materializes, activates, rolls back, and restores one 
     .includes('runtime-secret-binding:identity-api:SESSION_KEY_REF'));
   await writeFile(request.target.runtime_profile_ref, validProfile);
   assert.deepEqual(await provider.preflight({ request, plan: planned.plan, candidate: planned.candidate }), []);
+  const interruptedRuntimeRollback = await provider.rollbackInterrupted(
+    'RUNTIME_CONFIGURED',
+    { request, plan: planned.plan, candidate: planned.candidate },
+    'fixture-interrupted-runtime',
+    'fixture-interrupted-runtime:rollback',
+  );
+  assert.equal(interruptedRuntimeRollback.status, 'ROLLED_BACK');
+  assert.equal(interruptedRuntimeRollback.step, 'RUNTIME_CONFIGURED');
   const active = await engine.apply(request, planned.plan.plan_digest);
   assert.equal(active.ledger.status, 'ACTIVE');
   assert.equal(active.ledger.step_receipts.length, 11);
