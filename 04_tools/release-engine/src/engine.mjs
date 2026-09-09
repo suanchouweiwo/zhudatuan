@@ -1,9 +1,11 @@
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { cp, lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 
 import { materializeTarget, packageTarget } from './artifact.mjs';
 import { DeliveryError, invariant } from './errors.mjs';
-import { assertBuildRefIsCheckedOut } from './git.mjs';
+import { assertBuildRefIsCheckedOut, assertWorktreeClean, currentHead } from './git.mjs';
 import { acquireLocks } from './lock.mjs';
 import { createPlan } from './planner.mjs';
 import { runCommand } from './runner.mjs';
@@ -131,13 +133,80 @@ export async function deployCommand(adapter, options) {
     const results = [];
     for (const item of deployments) results.push(await executeDeployment(adapter, item, environment, options));
     const timings = aggregateDeployTimings(results);
+    timings.package = packageSet.timings?.package ?? 0;
     timings.total = elapsed(started);
-    const result = { schema: 'ai.delivery.deploy.v1', project: adapter.project, environment, sourceSha: packageSet.sourceSha, results, timings, completedAt: new Date().toISOString() };
+    const result = { schema: 'ai.delivery.deploy.v1', project: adapter.project, environment, sourceSha: packageSet.sourceSha, results, timings, traffic: aggregateDeployTraffic(results), completedAt: new Date().toISOString() };
     await writeJson(join(dirname(packagePath), `deploy-${environment}.json`), result);
     return result;
   } finally {
     await release();
   }
+}
+
+export async function installCommand(adapter, options) {
+  const started = performance.now();
+  const mode = options.mode ?? 'agent';
+  invariant(['agent', 'runtime-candidate', 'verify'].includes(mode), 'INSTALL_MODE_INVALID', `Unsupported install mode: ${mode}`);
+  await assertWorktreeClean(adapter.projectRoot);
+  const head = await currentHead(adapter.projectRoot);
+  if (options.sourceSha) invariant(options.sourceSha === head, 'INSTALL_SOURCE_SHA_MISMATCH', 'Installation source must be the checked-out commit', { head, requested: options.sourceSha });
+  await assertBuildRefIsCheckedOut(adapter.projectRoot, head);
+  const expected = `${adapter.project}:install:${head}`;
+  invariant(options.approveInstall === expected, 'INSTALL_APPROVAL_REQUIRED', `Install requires --approve-install ${expected}`);
+  const transport = adapter.transport;
+  invariant(transport?.kind === 'ssh', 'INSTALL_REQUIRES_SSH', 'Production installation requires the declared SSH transport');
+  const host = process.env[transport.hostEnv ?? 'AI_DELIVERY_SSH_HOST'] ?? transport.host;
+  invariant(Boolean(host), 'DEPLOY_SSH_HOST_MISSING', 'SSH host missing for production installation');
+  const bundleFiles = [
+    '04_tools/release-engine/remote/agent.mjs',
+    '02_platform_pingtai/infrastructure/release/install-ai-delivery-agent.sh',
+    '02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/ecosystem.config.cjs',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/sfl-storefront@.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/sfl-identity-api@.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/sfl-purchase-api@.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/sfl-web-api@.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/sfl-catalog-api@.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/sfl-catalog-jobs@.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/sfl-payment-webhook-api@.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/sfl-payment-jobs@.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/zhudatuan-api.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/zhudatuan-purchase-api.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/zhudatuan-web-api.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/zhudatuan-catalog-api.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/zhudatuan-catalog-jobs.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/zhudatuan-payment-webhook-api.service',
+    '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/zhudatuan-payment-jobs.service',
+  ];
+  const paths = statePaths(adapter);
+  const bundleDirectory = join(paths.root, 'bootstrap', head);
+  await mkdir(bundleDirectory, { recursive: true });
+  const archive = join(bundleDirectory, `install-${mode}.tar.gz`);
+  const packageStarted = performance.now();
+  await runCommand({ name: `install-package:${mode}`, argv: ['tar', '-czf', archive, '-C', adapter.projectRoot, ...bundleFiles], timeoutMs: 120_000 }, basicContext(adapter));
+  const packageMs = elapsed(packageStarted);
+  const archiveBytes = (await lstat(archive)).size;
+  const archiveSha256 = await hashLocalFile(archive);
+  const remoteArchive = `/tmp/ai-delivery-install-${head}-${archiveSha256}.tar.gz`;
+  const remoteRoot = `/opt/ai-delivery/bootstrap/${head}-${archiveSha256}`;
+  const upload = await runCommand({ name: `install-upload:${mode}`, argv: ['scp', archive, `${host}:${remoteArchive}`], timeoutMs: transport.uploadTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
+  const remoteHash = await runCommand({ name: `install-hash:${mode}`, argv: ['ssh', host, 'sha256sum', remoteArchive], timeoutMs: 30_000 }, basicContext(adapter));
+  invariant(remoteHash.output.trim().split(/\s+/)[0] === archiveSha256, 'INSTALL_ARCHIVE_HASH_MISMATCH', 'Remote installation archive hash differs');
+  await runCommand({ name: `install-directory:${mode}`, argv: ['ssh', host, 'mkdir', '-p', remoteRoot], timeoutMs: 30_000 }, basicContext(adapter));
+  await runCommand({ name: `install-extract:${mode}`, argv: ['ssh', host, 'tar', '-xzf', remoteArchive, '-C', remoteRoot], timeoutMs: 120_000 }, basicContext(adapter));
+  const installed = await runCommand({ name: `install-apply:${mode}`, argv: ['ssh', host, 'flock', '-n', '/run/lock/ai-delivery-bootstrap.lock', 'bash', `${remoteRoot}/02_platform_pingtai/infrastructure/release/install-ai-delivery-agent.sh`, mode, remoteRoot], timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
+  await runCommand({ name: `install-cleanup:${mode}`, argv: ['ssh', host, 'rm', '-f', remoteArchive], timeoutMs: 30_000 }, basicContext(adapter));
+  return {
+    schema: 'ai.delivery.install.v1',
+    project: adapter.project,
+    mode,
+    sourceSha: head,
+    archive: { path: archive, bytes: archiveBytes, sha256: `sha256:${archiveSha256}` },
+    remoteRoot,
+    timings: { package: packageMs, upload: upload.durationMs, install: installed.durationMs, total: elapsed(started) },
+    traffic: { artifactBytes: archiveBytes, uploadedBytes: archiveBytes, reusedBytes: 0 },
+    installedAt: new Date().toISOString(),
+  };
 }
 
 export async function verifyCommand(adapter, options) {
@@ -210,15 +279,38 @@ async function executeDeployment(adapter, item, environment, options) {
   const incomingName = `${adapter.project}--${item.nodeKey}--${item.artifact.target}--${item.artifact.archive.sha256.slice(7)}`;
   const incoming = `${transport.incomingRoot ?? '/opt/ai-delivery/incoming'}/${incomingName}.tar.gz`;
   const incomingManifest = `${transport.incomingRoot ?? '/opt/ai-delivery/incoming'}/${incomingName}.artifact.json`;
-  const uploadArchive = await runCommand({ name: `upload-archive:${item.nodeKey}:${item.artifact.target}`, argv: ['scp', item.artifact.archive.path, `${host}:${incoming}`], timeoutMs: transport.uploadTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
-  const uploadManifest = await runCommand({ name: `upload-manifest:${item.nodeKey}:${item.artifact.target}`, argv: ['scp', item.artifact.manifestPath, `${host}:${incomingManifest}`], timeoutMs: transport.uploadTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
-  const stageArgv = ['ssh', host, remoteAgent, 'stage', '--project', adapter.project, '--node', item.nodeKey, '--target', item.artifact.target, '--archive', incoming, '--manifest', incomingManifest, '--sha256', item.artifact.archive.sha256.slice(7), '--tree-digest', item.artifact.treeDigest];
-  const staged = await runCommand({ name: `stage:${item.nodeKey}:${item.artifact.target}`, argv: stageArgv, timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
+  const identityArgs = [
+    '--project', adapter.project,
+    '--node', item.nodeKey,
+    '--target', item.artifact.target,
+    '--source-sha', item.artifact.sourceSha,
+    '--sha256', item.artifact.archive.sha256.slice(7),
+    '--tree-digest', item.artifact.treeDigest,
+    '--manifest-digest', item.artifact.manifestDigest,
+  ];
+  const manifestBytes = (await lstat(item.artifact.manifestPath)).size;
+  const artifactBytes = item.artifact.archive.bytes + manifestBytes;
+  const lookup = await runCommand({ name: `artifact-lookup:${item.nodeKey}:${item.artifact.target}`, argv: ['ssh', host, remoteAgent, 'lookup', ...identityArgs], timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
+  const lookupRemote = parseCommandJson(lookup);
+  const lookupResult = lookupRemote?.result ?? {};
+  let uploadDurationMs = 0;
+  let uploadedBytes = 0;
+  let staged;
+  if (lookupResult.exists) {
+    staged = await runCommand({ name: `reuse:${item.nodeKey}:${item.artifact.target}`, argv: ['ssh', host, remoteAgent, 'reuse', ...identityArgs], timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
+  } else {
+    const uploadArchive = await runCommand({ name: `upload-archive:${item.nodeKey}:${item.artifact.target}`, argv: ['scp', item.artifact.archive.path, `${host}:${incoming}`], timeoutMs: transport.uploadTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
+    const uploadManifest = await runCommand({ name: `upload-manifest:${item.nodeKey}:${item.artifact.target}`, argv: ['scp', item.artifact.manifestPath, `${host}:${incomingManifest}`], timeoutMs: transport.uploadTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
+    uploadDurationMs = uploadArchive.durationMs + uploadManifest.durationMs;
+    uploadedBytes = artifactBytes;
+    const stageArgv = ['ssh', host, remoteAgent, 'stage', '--project', adapter.project, '--node', item.nodeKey, '--target', item.artifact.target, '--archive', incoming, '--manifest', incomingManifest, '--sha256', item.artifact.archive.sha256.slice(7), '--tree-digest', item.artifact.treeDigest];
+    staged = await runCommand({ name: `stage:${item.nodeKey}:${item.artifact.target}`, argv: stageArgv, timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
+  }
   const stagedRemote = parseCommandJson(staged);
   let result = staged;
   let activated = null;
   if (environment === 'production') {
-    activated = await runCommand({ name: `activate:${item.nodeKey}:${item.artifact.target}`, argv: ['ssh', host, remoteAgent, 'activate', '--project', adapter.project, '--node', item.nodeKey, '--target', item.artifact.target, '--approval', `${adapter.project}:${item.artifact.sourceSha}`], timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
+    activated = await runCommand({ name: `activate:${item.nodeKey}:${item.artifact.target}`, argv: ['ssh', host, remoteAgent, 'activate', '--project', adapter.project, '--node', item.nodeKey, '--target', item.artifact.target, '--approval', `${adapter.project}:${item.artifact.sourceSha}`, '--expected-current', lookupResult.current ?? 'none'], timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
     result = activated;
   }
   const activatedRemote = activated ? parseCommandJson(activated) : null;
@@ -227,9 +319,15 @@ async function executeDeployment(adapter, item, environment, options) {
     node: item.nodeKey,
     target: item.artifact.target,
     environment,
-    durationMs: uploadArchive.durationMs + uploadManifest.durationMs + staged.durationMs + (activated?.durationMs ?? 0),
+    durationMs: lookup.durationMs + uploadDurationMs + staged.durationMs + (activated?.durationMs ?? 0),
+    cacheStatus: lookupResult.status ?? 'miss',
+    artifactBytes,
+    uploadedBytes,
+    reusedBytes: artifactBytes - uploadedBytes,
+    uploadRateBytesPerSecond: uploadDurationMs > 0 ? Math.round(uploadedBytes / (uploadDurationMs / 1000)) : 0,
     timings: {
-      upload: uploadArchive.durationMs + uploadManifest.durationMs,
+      artifactLookup: lookup.durationMs,
+      upload: uploadDurationMs,
       candidate: staged.durationMs,
       cutover: activationTimings.cutover ?? 0,
       restart: activationTimings.restart ?? 0,
@@ -237,17 +335,27 @@ async function executeDeployment(adapter, item, environment, options) {
       isolation: activationTimings.isolation ?? 0,
       remoteTotal: activated?.durationMs ?? 0,
     },
-    remote: { stage: stagedRemote, activate: activatedRemote, final: parseCommandJson(result) },
+    remote: { lookup: lookupRemote, stage: stagedRemote, activate: activatedRemote, final: parseCommandJson(result) },
     pointerRoot: item.deployment.pointerRoot,
     service: item.deployment.service,
   };
 }
 
 function aggregateDeployTimings(results) {
-  const totals = { upload: 0, candidate: 0, cutover: 0, restart: 0, health: 0, isolation: 0 };
+  const totals = { artifactLookup: 0, upload: 0, candidate: 0, cutover: 0, restart: 0, health: 0, isolation: 0 };
   for (const result of results) {
     for (const key of Object.keys(totals)) totals[key] += result.timings?.[key] ?? 0;
   }
+  return totals;
+}
+
+function aggregateDeployTraffic(results) {
+  const totals = { artifactBytes: 0, uploadedBytes: 0, reusedBytes: 0, uploadRateBytesPerSecond: 0 };
+  for (const result of results) {
+    for (const key of ['artifactBytes', 'uploadedBytes', 'reusedBytes']) totals[key] += result[key] ?? 0;
+  }
+  const uploadMs = results.reduce((total, result) => total + (result.timings?.upload ?? 0), 0);
+  totals.uploadRateBytesPerSecond = uploadMs > 0 ? Math.round(totals.uploadedBytes / (uploadMs / 1000)) : 0;
   return totals;
 }
 
@@ -314,6 +422,12 @@ function requiredPath(value, code) {
 function required(value, code) {
   if (!value) throw new DeliveryError(code, code.replaceAll('_', ' ').toLowerCase());
   return value;
+}
+
+async function hashLocalFile(path) {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(path)) hash.update(chunk);
+  return hash.digest('hex');
 }
 
 function elapsed(started) {

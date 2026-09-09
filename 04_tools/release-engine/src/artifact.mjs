@@ -7,6 +7,13 @@ import { invariant } from './errors.mjs';
 import { digest, prettyStableJson } from './stable.mjs';
 import { runCommand } from './runner.mjs';
 
+const MAX_ARTIFACT_BYTES = 150_000_000;
+const FORBIDDEN_DIRECTORIES = new Set([
+  '.git', '.npm', '.nyc_output', '.turbo', '_cacache',
+  'coverage', 'logs', 'node_modules', 'playwright-report',
+  'releases', 'test-results', 'tmp', 'temp',
+]);
+
 export async function materializeTarget(adapter, targetId, runDirectory, changes = []) {
   const target = adapter.targets[targetId];
   const destination = join(runDirectory, 'build', targetId);
@@ -46,12 +53,13 @@ export async function packageTarget(adapter, plan, buildEvidence, runDirectory, 
   const targetId = buildEvidence.target;
   const target = adapter.targets[targetId];
   const content = await treeEvidence(buildEvidence.directory, target.criticalFiles ?? []);
+  assertArtifactSize(plan.lane, targetId, content.totalBytes, content.entries);
   const artifactId = `${adapter.project}-${targetId}-${content.treeDigest.slice(7, 19)}`;
-  const directory = join(artifactRoot, targetId, content.treeDigest.slice(7), plan.to.sha, plan.planDigest.slice(7));
+  const directory = join(artifactRoot, targetId, content.treeDigest.slice(7), plan.to.sha, plan.planDigest.slice(7), 'v2');
   const archive = join(directory, `${targetId}.tar.gz`);
   const manifestPath = join(directory, `${targetId}.artifact.json`);
   const existing = await existingArtifact(manifestPath, archive, { adapter, plan, targetId, content });
-  if (existing) return existing;
+  if (existing) return { ...existing, packageCache: 'hit_local' };
 
   const temporary = `${directory}.candidate-${process.pid}-${Date.now()}`;
   await mkdir(temporary, { recursive: true });
@@ -63,10 +71,12 @@ export async function packageTarget(adapter, plan, buildEvidence, runDirectory, 
     logPath: join(runDirectory, 'logs', `package-${targetId}.log`),
   });
   const archiveSha256 = await hashFile(temporaryArchive);
+  const archiveBytes = (await lstat(temporaryArchive)).size;
+  assertArtifactSize(plan.lane, targetId, archiveBytes, content.entries, 'archive');
   const dependencyLayer = await dependencyLayerEvidence(adapter, target.dependencyLayer);
   const manifest = {
     schema: 'ai.delivery.artifact.v1',
-    engineVersion: 1,
+    engineVersion: 2,
     artifactId,
     project: adapter.project,
     target: targetId,
@@ -76,11 +86,13 @@ export async function packageTarget(adapter, plan, buildEvidence, runDirectory, 
     planDigest: plan.planDigest,
     treeDigest: content.treeDigest,
     fileCount: content.fileCount,
+    entryCount: content.entryCount,
     totalBytes: content.totalBytes,
+    entries: content.entries,
     criticalFiles: content.criticalFiles,
     deletions: buildEvidence.deletions ?? [],
     dependencyLayer,
-    archive: { sha256: `sha256:${archiveSha256}`, bytes: (await lstat(temporaryArchive)).size },
+    archive: { sha256: `sha256:${archiveSha256}`, bytes: archiveBytes },
     packagedAt: new Date().toISOString(),
     packageDurationMs: command.durationMs,
   };
@@ -97,7 +109,7 @@ export async function packageTarget(adapter, plan, buildEvidence, runDirectory, 
   }
   const committed = await existingArtifact(manifestPath, archive, { adapter, plan, targetId, content });
   invariant(Boolean(committed), 'ARTIFACT_IMMUTABLE_COMMIT_FAILED', `Artifact was not committed: ${targetId}`);
-  return committed;
+  return { ...committed, packageCache: 'miss' };
 }
 
 async function existingArtifact(manifestPath, archivePath, expected) {
@@ -107,6 +119,7 @@ async function existingArtifact(manifestPath, archivePath, expected) {
     invariant(manifest.target === expected.targetId, 'ARTIFACT_EXISTING_TARGET_MISMATCH', 'Existing artifact belongs to another target');
     invariant(manifest.sourceSha === expected.plan.to.sha && manifest.planDigest === expected.plan.planDigest, 'ARTIFACT_EXISTING_PROVENANCE_MISMATCH', 'Existing artifact provenance differs');
     invariant(manifest.treeDigest === expected.content.treeDigest, 'ARTIFACT_EXISTING_TREE_MISMATCH', 'Existing artifact tree differs');
+    invariant(Array.isArray(manifest.entries) && digest(manifest.entries) === manifest.treeDigest, 'ARTIFACT_EXISTING_ENTRIES_INVALID', 'Existing artifact file list differs');
     const stats = await lstat(archivePath);
     invariant(stats.isFile() && stats.size === manifest.archive.bytes, 'ARTIFACT_EXISTING_ARCHIVE_INVALID', 'Existing artifact archive size differs');
     invariant(`sha256:${await hashFile(archivePath)}` === manifest.archive.sha256, 'ARTIFACT_EXISTING_ARCHIVE_INVALID', 'Existing artifact archive hash differs');
@@ -152,7 +165,14 @@ export async function treeEvidence(root, criticalFiles = []) {
     invariant(stats.isFile(), 'CRITICAL_FILE_MISSING', `Critical file missing: ${path}`);
     critical.push({ path, sha256: `sha256:${await hashFile(absolute)}`, bytes: stats.size });
   }
-  return { treeDigest, fileCount: entries.length, totalBytes, criticalFiles: critical };
+  return {
+    treeDigest,
+    fileCount: entries.filter((entry) => entry.type === 'file').length,
+    entryCount: entries.length,
+    totalBytes,
+    entries,
+    criticalFiles: critical,
+  };
 }
 
 async function walk(root, path, entries, onBytes) {
@@ -161,6 +181,7 @@ async function walk(root, path, entries, onBytes) {
   names.sort();
   for (const name of names) {
     const childPath = path ? `${path}/${name}` : name;
+    assertArtifactPath(childPath);
     const absolute = join(root, childPath);
     const stats = await lstat(absolute);
     if (stats.isDirectory()) {
@@ -176,6 +197,31 @@ async function walk(root, path, entries, onBytes) {
       entries.push({ path: childPath, type: 'file', bytes: stats.size, mode: stats.mode & 0o777, sha256: await hashFile(absolute) });
     }
   }
+}
+
+function assertArtifactPath(path) {
+  const normalized = path.replace(/\/+$/, '');
+  const segments = normalized.split('/').filter(Boolean);
+  const forbiddenDirectory = segments.find((segment) => FORBIDDEN_DIRECTORIES.has(segment));
+  invariant(!forbiddenDirectory, 'ARTIFACT_FORBIDDEN_PATH', `Forbidden artifact path: ${path}`, { path, forbiddenDirectory });
+  invariant(!segments.some((segment, index) => segment === '.next' && segments[index + 1] === 'cache'), 'ARTIFACT_FORBIDDEN_PATH', `Forbidden artifact path: ${path}`, { path, forbiddenDirectory: '.next/cache' });
+  const leaf = segments.at(-1) ?? '';
+  invariant(!/\.(?:log|tmp|swp)$/i.test(leaf), 'ARTIFACT_FORBIDDEN_PATH', `Forbidden artifact file: ${path}`, { path });
+}
+
+function assertArtifactSize(lane, target, bytes, entries, kind = 'uncompressed') {
+  invariant(bytes <= MAX_ARTIFACT_BYTES, 'ARTIFACT_SIZE_LIMIT_EXCEEDED', `${lane} artifact exceeds 150 MiB: ${target}`, {
+    lane,
+    target,
+    kind,
+    bytes,
+    limitBytes: MAX_ARTIFACT_BYTES,
+    largestFiles: entries
+      .filter((entry) => entry.type === 'file')
+      .sort((left, right) => right.bytes - left.bytes)
+      .slice(0, 20)
+      .map(({ path, bytes: fileBytes }) => ({ path, bytes: fileBytes })),
+  });
 }
 
 async function hashFile(path) {

@@ -3,12 +3,13 @@ import { resolve } from 'node:path';
 
 import { loadAdapter } from './src/adapter.mjs';
 import { asDeliveryError } from './src/errors.mjs';
-import { buildCommand, deployCommand, packageCommand, planCommand, rollbackCommand, seedCommand, statusCommand, verifyCommand } from './src/engine.mjs';
+import { buildCommand, deployCommand, installCommand, packageCommand, planCommand, rollbackCommand, seedCommand, statusCommand, verifyCommand } from './src/engine.mjs';
 import { layerCommand } from './src/layer.mjs';
 
 const DEFAULT_ADAPTER = '02_platform_pingtai/infrastructure/release/zdt-next.release.json';
 const commands = Object.freeze({
   plan: planCommand,
+  install: installCommand,
   build: buildCommand,
   package: packageCommand,
   deploy: deployCommand,
@@ -78,9 +79,10 @@ function printResult(result, format) {
   if (result.buildPath) lines.push(`构建证据：${resolve(result.buildPath)}`);
   if (result.packagePath) lines.push(`制品清单：${resolve(result.packagePath)}`);
   if (result.timings) lines.push(`计时：${Object.entries(result.timings).map(([name, milliseconds]) => `${name}=${milliseconds}ms`).join(', ')}`);
+  if (result.traffic) lines.push(`流量：${Object.entries(result.traffic).map(([name, bytes]) => `${name}=${bytes}`).join(', ')}`);
   process.stdout.write(`${lines.join('\n')}\n`);
 }
 
 function printHelp() {
-  process.stdout.write(`统一 AI 发布引擎\n\n用法：\n  node 04_tools/release-engine/cli.mjs <plan|build|package|deploy|verify|rollback|status|seed|layer> [选项]\n\n关键选项：\n  --adapter <path>             项目适配器\n  --from <git-ref>             差异起点\n  --to <git-ref>               差异终点\n  --node <node-key>            目标节点，可重复\n  --plan <plan.json>           构建所用计划\n  --build <build.json>         打包所用构建证据\n  --package <package.json>     部署所用制品集合\n  --environment <candidate|production>\n  --approve-production <project:sha>\n  --target <target-id>         状态、回滚、初始登记或依赖层目标\n  --source-sha <sha>           初始登记所对应的现网提交\n  --approve-seed <project:seed-layout:sha>\n  --source-node-modules <path> 依赖层来源（只在 A3 初始化使用）\n  --destination <path>         依赖层安装根目录\n  --dry-run                    只展示部署意图\n  --format <human|json>\n`);
+  process.stdout.write(`统一 AI 发布引擎\n\n用法：\n  node 04_tools/release-engine/cli.mjs <plan|install|build|package|deploy|verify|rollback|status|seed|layer> [选项]\n\n关键选项：\n  --adapter <path>             项目适配器\n  --from <git-ref>             差异起点\n  --to <git-ref>               差异终点\n  --node <node-key>            目标节点，可重复\n  --plan <plan.json>           构建所用计划\n  --build <build.json>         打包所用构建证据\n  --package <package.json>     部署所用制品集合\n  --environment <candidate|production>\n  --approve-production <project:sha>\n  --mode <agent|runtime-candidate|verify>\n  --approve-install <project:install:sha>\n  --target <target-id>         状态、回滚、初始登记或依赖层目标\n  --source-sha <sha>           安装或初始登记所对应的提交\n  --approve-seed <project:seed-layout:sha>\n  --source-node-modules <path> 依赖层来源（只在 A3 初始化使用）\n  --destination <path>         依赖层安装根目录\n  --dry-run                    只展示部署意图\n  --format <human|json>\n`);
 }

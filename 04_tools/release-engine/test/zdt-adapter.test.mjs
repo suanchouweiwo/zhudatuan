@@ -101,6 +101,7 @@ test('storefront seed dependency identity matches the build adapter', () => {
     assert.deepEqual(seeded.keyFiles, expected.keyFiles);
     assert.equal(seeded.productionRoot, expected.productionRoot);
   }
+  assert.equal(policy.nodes['hbbtzn-l1'].deployments.storefront.restart.jobMode, 'ignore-dependencies');
 });
 
 test('runtime installer cannot restart or cut over a service', async () => {

@@ -6,6 +6,7 @@
 
 ```bash
 npm run release -- plan --from <base> --to <commit> [--node <node>]
+npm run release -- install --mode <agent|runtime-candidate|verify> --source-sha <commit> --approve-install zdt-next:install:<commit>
 npm run release -- build --plan <plan.json>
 npm run release -- package --build <build.json>
 npm run release -- deploy --package <package.json> --node <node> --environment candidate
@@ -29,13 +30,15 @@ npm run release -- rollback --node <node> --target <target>
 
 1. 制品只在构建端生成一次；生产机不运行 `npm ci`，也不从源码构建。
 2. 每个制品都有内容哈希、清单哈希和关键文件哈希；远端复验后才能成为候选。
-3. 节点、服务和生产切流使用真实互斥锁。锁冲突立即报告持有者，不静默排队。
-4. 每个节点、每个服务拥有独立 `candidate/current/previous`；L0 与 L1 不共享指针、锁或回滚点。
-5. 候选失败不切流；切流后健康失败自动恢复旧指针并重启原服务。
-6. 生产切流必须同时满足两次明确授权：用户回复“开始部署”，命令携带与制品提交一致的 `--approve-production zdt-next:<完整 SHA>`。
-7. 每次发布输出 `plan/tests/typecheck/build/package/upload/candidate/cutover/health/total` 的真实耗时。没有计时证据，不得宣称速度达标。
-8. `93195ddf` 的版本保留、磁盘阈值与自动回收规则是本引擎的 retention 模块，不得移除。
-9. 禁止临时 SSH 命令、手工移动 `current`、整仓复制、服务器现场构建，或由另一任务绕过本入口重启服务。
+3. 上传前必须按来源提交、归档摘要、清单摘要和内容树摘要查询；完全相同的不可变制品直接复用，实际上传严格为 0 字节。
+4. 节点、服务和生产切流使用真实互斥锁。锁冲突立即报告持有者，不静默排队。
+5. 每个节点、每个服务拥有独立 `candidate/current/previous`；L0 与 L1 不共享指针、锁或回滚点。
+6. 生产切流使用查询时的 `current` 做比较并交换；指针中途改变立即停止。同一制品已在生产时只验收，不重启、不移动指针。
+7. 候选失败不切流；切流后健康失败自动恢复旧指针并重启原服务。
+8. 生产切流必须同时满足两次明确授权：用户回复“开始部署”，命令携带与制品提交一致的 `--approve-production zdt-next:<完整 SHA>`。
+9. 每次发布输出 `plan/tests/typecheck/build/package/artifactLookup/upload/candidate/cutover/health/total` 的真实耗时，以及制品、上传和复用字节数。没有计时证据，不得宣称速度达标。
+10. `93195ddf` 的版本保留、磁盘阈值与自动回收规则是本引擎的 retention 模块，不得移除。
+11. 禁止临时 SSH 命令、手工移动 `current`、整仓复制、服务器现场构建，或由另一任务绕过本入口重启服务。
 
 ## 隔离工作区准备
 
@@ -52,9 +55,9 @@ node 04_tools/release-engine/adapters/zdt-next/assert-workspace-isolation.mjs
 
 首次启用独立服务指针属于 A3，必须分开执行：
 
-1. `agent`：只安装远端代理、允许清单和目录，不改进程与流量；
+1. 通过统一入口执行 `install --mode agent`：只安装远端代理、允许清单和目录，不改进程与流量；安装包只允许包含清单内的代理、策略和服务定义，且工作区必须已提交并保持干净；
 2. 对每个可重启目标执行带精确 SHA 授权的 `seed`，从现网建立不可变 `current`、回滚基线及 Storefront 依赖层；
-3. `runtime-candidate`：只有所有必需指针存在时才安装候选服务定义，只执行配置重载，不启动或重启服务；
+3. 通过统一入口执行 `install --mode runtime-candidate`：只有所有必需指针存在时才安装候选服务定义，只执行配置重载，不启动或重启服务；
 4. 候选验收后另行取得 Ethan 的“开始部署”，再执行首次生产切换。
 
 安装器会读取阿里云实例元数据，只接受 `i-2zeewhay0farxq8lucrd`；目标不符立即拒绝。

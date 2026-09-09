@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, readlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
@@ -38,6 +38,77 @@ test('stages, activates, rolls back and reports status with immutable releases',
   assert.equal(verified.result.checks.length, 1);
 });
 
+test('looks up and reuses an immutable artifact without uploading it again', async () => {
+  const fixture = await createFixture();
+  const artifact = await createArtifact(fixture, 'deduplicated', '0'.repeat(40));
+  const miss = await invoke(fixture, 'lookup', artifact);
+  assert.equal(miss.result.status, 'miss');
+  assert.equal(miss.result.exists, false);
+
+  await invoke(fixture, 'stage', artifact);
+  const hit = await invoke(fixture, 'lookup', artifact);
+  assert.equal(hit.result.status, 'hit_candidate');
+  assert.equal(hit.result.uploadedBytes, 0);
+  assert.equal(hit.result.reusedBytes, artifact.archive.bytes);
+
+  const reused = await invoke(fixture, 'reuse', artifact);
+  assert.equal(reused.result.cacheStatus, 'hit_candidate');
+  assert.equal(reused.result.uploadedBytes, 0);
+});
+
+test('stops safely when current changes after artifact lookup', async () => {
+  const fixture = await createFixture();
+  const artifact = await createArtifact(fixture, 'compare-and-swap', 'a'.repeat(40));
+  await invoke(fixture, 'stage', artifact);
+  await assert.rejects(() => invoke(fixture, 'activate', artifact, null, 'local', '/unexpected/current'), (error) => {
+    assert.match(error.stderr, /CURRENT_POINTER_CHANGED/);
+    return true;
+  });
+  await assert.rejects(() => readlink(join(fixture.pointerRoot, 'current')), { code: 'ENOENT' });
+});
+
+test('an exact current artifact switches to verify-only without restart or pointer movement', async () => {
+  const fixture = await createFixture();
+  const artifact = await createArtifact(fixture, 'already-current', 'b'.repeat(40));
+  await invoke(fixture, 'stage', artifact);
+  await invoke(fixture, 'activate', artifact);
+  const before = await readlink(join(fixture.pointerRoot, 'current'));
+  const verified = await invoke(fixture, 'activate', artifact);
+  assert.equal(verified.result.mode, 'verify-only');
+  assert.equal(verified.result.alreadyCurrent, true);
+  assert.equal(await readlink(join(fixture.pointerRoot, 'current')), before);
+});
+
+test('systemd dependency-isolated mode is used for activation and rollback', async () => {
+  const fixture = await createFixture();
+  const bin = join(fixture.root, 'bin');
+  const pidFile = join(fixture.root, 'systemd.pid');
+  const logFile = join(fixture.root, 'systemd.log');
+  await mkdir(bin);
+  await writeFile(pidFile, '100\n');
+  const systemctl = join(bin, 'systemctl');
+  await writeFile(systemctl, `#!/bin/sh
+if [ "$1" = "show" ]; then cat "$AI_TEST_PID_FILE"; exit 0; fi
+printf '%s\\n' "$*" >> "$AI_TEST_LOG_FILE"
+value=$(cat "$AI_TEST_PID_FILE")
+expr "$value" + 1 > "$AI_TEST_PID_FILE"
+`);
+  await chmod(systemctl, 0o755);
+  fixture.environment = { PATH: `${bin}:${process.env.PATH}`, AI_TEST_PID_FILE: pidFile, AI_TEST_LOG_FILE: logFile };
+  fixture.policy.nodes.local.deployments.app.restart = { kind: 'systemd', name: 'fixture.service', jobMode: 'ignore-dependencies' };
+  await writePolicy(fixture);
+
+  const first = await createArtifact(fixture, 'systemd-first', 'c'.repeat(40));
+  await invoke(fixture, 'stage', first);
+  await invoke(fixture, 'activate', first);
+  const second = await createArtifact(fixture, 'systemd-second', 'd'.repeat(40));
+  await invoke(fixture, 'stage', second);
+  await invoke(fixture, 'activate', second);
+  await invoke(fixture, 'rollback', second);
+  const commands = await readFile(logFile, 'utf8');
+  assert.equal(commands.match(/--job-mode=ignore-dependencies restart fixture\.service/g)?.length, 3);
+});
+
 test('health failure rolls current back within the activation transaction', async () => {
   const fixture = await createFixture();
   const first = await createArtifact(fixture, 'healthy', 'c'.repeat(40));
@@ -62,6 +133,24 @@ test('rejects a tampered archive before creating a candidate', async () => {
   await writeFile(artifact.archive.path, 'tampered');
   await assert.rejects(() => invoke(fixture, 'stage', artifact), (error) => {
     assert.match(error.stderr, /ARTIFACT_ARCHIVE_HASH_MISMATCH/);
+    return true;
+  });
+});
+
+test('rejects a manifest that names a forbidden dependency directory', async () => {
+  const fixture = await createFixture();
+  const artifact = await createArtifact(fixture, 'forbidden-manifest', 'e'.repeat(40));
+  const manifest = JSON.parse(await readFile(artifact.manifestPath, 'utf8'));
+  manifest.entries.push({ path: 'node_modules/', type: 'directory', mode: 0o755 });
+  manifest.fileCount = manifest.entries.length;
+  manifest.treeDigest = digest(manifest.entries);
+  delete manifest.manifestDigest;
+  manifest.manifestDigest = digest(manifest);
+  await writeFile(artifact.manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  artifact.treeDigest = manifest.treeDigest;
+  artifact.manifestDigest = manifest.manifestDigest;
+  await assert.rejects(() => invoke(fixture, 'stage', artifact), (error) => {
+    assert.match(error.stderr, /ARTIFACT_FORBIDDEN_PATH/);
     return true;
   });
 });
@@ -272,17 +361,24 @@ async function createArtifact(fixture, contents, sourceSha, dependencyLayer = nu
   return packageTarget(adapter, plan, evidence, join(fixture.root, 'runs', sourceSha), join(fixture.root, 'artifacts'));
 }
 
-async function invoke(fixture, action, artifact, approval = null, node = 'local') {
+async function invoke(fixture, action, artifact, approval = null, node = 'local', expectedCurrent = undefined) {
   const args = [agent, action, '--project', 'fixture', '--node', node, '--target', 'app'];
   if (action === 'stage') {
     args.push('--archive', artifact.archive.path, '--manifest', artifact.manifestPath, '--sha256', artifact.archive.sha256.slice(7), '--tree-digest', artifact.treeDigest);
+  } else if (action === 'lookup' || action === 'reuse') {
+    args.push('--source-sha', artifact.sourceSha, '--sha256', artifact.archive.sha256.slice(7), '--tree-digest', artifact.treeDigest, '--manifest-digest', artifact.manifestDigest);
   } else if (action === 'activate') {
-    args.push('--approval', approval ?? `fixture:${artifact.sourceSha}`);
+    let current = expectedCurrent;
+    if (current === undefined) {
+      try { current = await readlink(join(node === 'local' ? fixture.pointerRoot : fixture.peerPointerRoot, 'current')); }
+      catch (error) { if (error?.code === 'ENOENT') current = 'none'; else throw error; }
+    }
+    args.push('--approval', approval ?? `fixture:${artifact.sourceSha}`, '--expected-current', current);
   } else if (action === 'seed') {
     args.push('--source-sha', artifact.sourceSha, '--approval', approval ?? `fixture:seed-layout:${artifact.sourceSha}`);
   }
   const result = await execFileAsync(process.execPath, args, {
-    env: { ...process.env, AI_DELIVERY_POLICY_ROOT: fixture.policyRoot },
+    env: { ...process.env, ...(fixture.environment ?? {}), AI_DELIVERY_POLICY_ROOT: fixture.policyRoot },
     maxBuffer: 1024 * 1024,
   });
   return JSON.parse(result.stdout);

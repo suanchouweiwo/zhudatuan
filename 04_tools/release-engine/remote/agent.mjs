@@ -10,6 +10,13 @@ let actionName = 'unknown';
 let loadedPolicy = null;
 let loadedContext = null;
 
+const FORBIDDEN_DIRECTORIES = new Set([
+  '.git', '.npm', '.nyc_output', '.turbo', '_cacache',
+  'coverage', 'logs', 'node_modules', 'playwright-report',
+  'releases', 'test-results', 'tmp', 'temp',
+]);
+const MAX_ARTIFACT_BYTES = 150_000_000;
+
 try {
   const [action, ...tokens] = process.argv.slice(2);
   actionName = action ?? 'unknown';
@@ -28,7 +35,9 @@ try {
   loadedContext = context;
 
   let result;
-  if (action === 'stage') result = await withLocks(context, false, () => stage(context, options), { version: options.treeDigest });
+  if (action === 'lookup') result = await lookup(context, options);
+  else if (action === 'reuse') result = await withLocks(context, false, () => reuse(context, options), { version: options.treeDigest, operation: 'reuse-artifact' });
+  else if (action === 'stage') result = await withLocks(context, false, () => stage(context, options), { version: options.treeDigest });
   else if (action === 'seed') result = await withLocks(context, true, () => seed(context, options), { version: options.sourceSha, operation: 'seed-layout' });
   else if (action === 'activate') result = await withLocks(context, true, () => activate(context, options), { version: options.approval?.split(':').at(-1) });
   else if (action === 'rollback') result = await withLocks(context, true, () => rollback(context), { operation: 'rollback' });
@@ -180,17 +189,23 @@ async function stage(context, options) {
   const manifestPath = required(options.manifest, 'MANIFEST_REQUIRED');
   assertIncomingPath(context.policy, archive);
   assertIncomingPath(context.policy, manifestPath);
+  const archiveStats = await lstat(archive);
+  assert(archiveStats.isFile() && archiveStats.size <= MAX_ARTIFACT_BYTES, 'ARTIFACT_ARCHIVE_SIZE_INVALID', { bytes: archiveStats.size, limitBytes: MAX_ARTIFACT_BYTES });
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   assert(manifest.schema === 'ai.delivery.artifact.v1', 'ARTIFACT_MANIFEST_SCHEMA_INVALID');
+  assert(manifest.engineVersion === 2, 'ARTIFACT_ENGINE_VERSION_INVALID');
   assert(manifest.project === context.project && manifest.target === context.target, 'ARTIFACT_SCOPE_MISMATCH');
   assert(/^[a-f0-9]{40}$/.test(manifest.sourceSha), 'ARTIFACT_SOURCE_SHA_INVALID');
   assert(/^sha256:[a-f0-9]{64}$/.test(manifest.treeDigest), 'ARTIFACT_TREE_DIGEST_INVALID');
   assert(/^sha256:[a-f0-9]{64}$/.test(manifest.manifestDigest), 'ARTIFACT_MANIFEST_DIGEST_INVALID');
   assert(/^sha256:[a-f0-9]{64}$/.test(manifest.archive?.sha256), 'ARTIFACT_ARCHIVE_DIGEST_INVALID');
+  assert(manifest.totalBytes <= MAX_ARTIFACT_BYTES, 'ARTIFACT_SIZE_INVALID', { archiveBytes: archiveStats.size, totalBytes: manifest.totalBytes, limitBytes: MAX_ARTIFACT_BYTES });
   assert(/^[a-f0-9]{64}$/.test(options.sha256), 'ARTIFACT_DECLARED_HASH_INVALID');
   assert(manifest.archive?.sha256 === `sha256:${await hashFile(archive)}`, 'ARTIFACT_ARCHIVE_HASH_MISMATCH');
+  assert(manifest.archive?.bytes === archiveStats.size, 'ARTIFACT_ARCHIVE_BYTES_MISMATCH', { expected: manifest.archive?.bytes, actual: archiveStats.size });
   assert(options.sha256 === manifest.archive.sha256.slice(7), 'ARTIFACT_DECLARED_HASH_MISMATCH');
   assert(options.treeDigest === manifest.treeDigest, 'ARTIFACT_DECLARED_TREE_MISMATCH');
+  assertManifestEntries(manifest);
   const claimedDigest = manifest.manifestDigest;
   const unsigned = { ...manifest };
   delete unsigned.manifestDigest;
@@ -215,6 +230,7 @@ async function stage(context, options) {
       await command(['tar', '-xzf', archive, '-C', temporary], { timeoutMs: 600_000 });
       const evidence = await treeEvidence(temporary);
       assert(evidence.treeDigest === manifest.treeDigest, 'ARTIFACT_TREE_HASH_MISMATCH', evidence);
+      assertTreeMatchesManifest(evidence, manifest);
       await verifyCriticalFiles(temporary, manifest.criticalFiles ?? []);
       await writeFile(join(temporary, 'AI_DELIVERY_ARTIFACT.json'), `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o444 });
       await rename(temporary, release);
@@ -224,6 +240,7 @@ async function stage(context, options) {
   } else {
     const evidence = await treeEvidence(release, new Set(['AI_DELIVERY_ARTIFACT.json']));
     assert(evidence.treeDigest === manifest.treeDigest, 'EXISTING_RELEASE_TREE_MISMATCH', evidence);
+    assertTreeMatchesManifest(evidence, manifest);
   }
   timings.materialize = Date.now() - materializeStarted;
   const checksStarted = Date.now();
@@ -236,7 +253,18 @@ async function stage(context, options) {
   await Promise.all([rm(archive, { force: true }), rm(manifestPath, { force: true })]);
   timings.cleanup = Date.now() - cleanupStarted;
   timings.total = Date.now() - started;
-  return { release, candidate: release, sourceSha: manifest.sourceSha, treeDigest: manifest.treeDigest, dependencyLayer, timings };
+  return {
+    release,
+    candidate: release,
+    sourceSha: manifest.sourceSha,
+    treeDigest: manifest.treeDigest,
+    dependencyLayer,
+    cacheStatus: 'miss',
+    artifactBytes: manifest.archive.bytes,
+    uploadedBytes: manifest.archive.bytes,
+    reusedBytes: 0,
+    timings,
+  };
 }
 
 async function verifyArchiveEntries(archive) {
@@ -244,7 +272,57 @@ async function verifyArchiveEntries(archive) {
   for (const entry of listing.stdout.split('\n').filter(Boolean)) {
     const normalized = entry.replace(/^\.\//, '');
     assert(!normalized.startsWith('/') && !normalized.split('/').includes('..'), 'ARTIFACT_ARCHIVE_PATH_UNSAFE', { entry });
+    if (normalized) assertArtifactPath(normalized);
   }
+}
+
+async function lookup(context, options) {
+  const started = Date.now();
+  const identity = artifactIdentity(context, options);
+  const release = releasePath(context, identity);
+  const candidate = await pointer(context.deployment.pointerRoot, 'candidate');
+  const current = await pointer(context.deployment.pointerRoot, 'current');
+  if (!(await exists(release))) {
+    return { status: 'miss', exists: false, release, candidate, current, artifactLookupMs: Date.now() - started };
+  }
+  const manifest = await verifyStoredRelease(context, release, identity);
+  const status = candidate === release ? 'hit_candidate' : current === release ? 'hit_current' : 'hit_release';
+  return {
+    status,
+    exists: true,
+    release,
+    candidate,
+    current,
+    sourceSha: manifest.sourceSha,
+    treeDigest: manifest.treeDigest,
+    artifactBytes: manifest.archive.bytes,
+    uploadedBytes: 0,
+    reusedBytes: manifest.archive.bytes,
+    artifactLookupMs: Date.now() - started,
+  };
+}
+
+async function reuse(context, options) {
+  const started = Date.now();
+  const found = await lookup(context, options);
+  assert(found.exists, 'ARTIFACT_REUSE_MISSING', found);
+  const checksStarted = Date.now();
+  await runChecks(context.deployment.candidateChecks ?? [], {
+    candidateDir: found.release,
+    currentDir: found.current ?? '',
+    ...contextSummary(context),
+  });
+  const candidateChecks = Date.now() - checksStarted;
+  const pointerStarted = Date.now();
+  if (found.candidate !== found.release) await atomicPointer(join(context.deployment.pointerRoot, 'candidate'), found.release);
+  const pointerMs = Date.now() - pointerStarted;
+  return {
+    ...found,
+    status: found.candidate === found.release ? 'hit_candidate' : 'hit_release',
+    candidate: found.release,
+    cacheStatus: found.status,
+    timings: { artifactLookup: found.artifactLookupMs, candidateChecks, pointer: pointerMs, total: Date.now() - started },
+  };
 }
 
 async function activate(context, options) {
@@ -266,10 +344,33 @@ async function activate(context, options) {
   const snapshotStarted = Date.now();
   const protectedBefore = await protectedProcessSnapshot(context);
   const previousCurrent = await pointer(root, 'current');
+  const expectedCurrent = options.expectedCurrent === 'none' ? null : required(options.expectedCurrent, 'EXPECTED_CURRENT_REQUIRED');
+  assert(previousCurrent === expectedCurrent, 'CURRENT_POINTER_CHANGED', { expected: expectedCurrent, actual: previousCurrent });
   assert(previousCurrent || context.deployment.allowFirstActivation === true, 'CURRENT_POINTER_REQUIRED_FOR_ROLLBACK', { root });
+  const targetProcessBefore = await processId(context.deployment.restart);
   const previousRuntime = await pointer(root, 'runtime');
   const candidateRuntime = await dependencyLayerPath(context, manifest.dependencyLayer);
   timings.snapshot = Date.now() - snapshotStarted;
+  if (previousCurrent === candidate) {
+    const healthStarted = Date.now();
+    await runChecks(context.deployment.healthChecks ?? [], { candidateDir: candidate, currentDir: candidate, ...contextSummary(context) });
+    timings.health = Date.now() - healthStarted;
+    const isolationStarted = Date.now();
+    await assertProtectedUnchanged(context, protectedBefore);
+    timings.isolation = Date.now() - isolationStarted;
+    timings.total = Date.now() - started;
+    return {
+      mode: 'verify-only',
+      alreadyCurrent: true,
+      current: candidate,
+      previous: await pointer(root, 'previous'),
+      service: context.deployment.restart,
+      targetProcess: { before: targetProcessBefore, after: await processId(context.deployment.restart) },
+      cutoverMs: timings.health + timings.isolation,
+      timings,
+      protectedProcesses: protectedBefore,
+    };
+  }
   try {
     const cutoverStarted = Date.now();
     if (previousCurrent) await atomicPointer(join(root, 'previous'), previousCurrent);
@@ -283,6 +384,10 @@ async function activate(context, options) {
     const healthStarted = Date.now();
     await runChecks(context.deployment.healthChecks ?? [], { candidateDir: candidate, currentDir: candidate, ...contextSummary(context) });
     timings.health = Date.now() - healthStarted;
+    const targetProcessAfter = await processId(context.deployment.restart);
+    if (context.deployment.restart?.kind !== 'none') {
+      assert(targetProcessAfter !== '0' && targetProcessAfter !== targetProcessBefore, 'TARGET_PROCESS_NOT_RESTARTED', { before: targetProcessBefore, after: targetProcessAfter });
+    }
     const isolationStarted = Date.now();
     await assertProtectedUnchanged(context, protectedBefore);
     timings.isolation = Date.now() - isolationStarted;
@@ -299,11 +404,14 @@ async function activate(context, options) {
   }
   timings.total = Date.now() - started;
   return {
+    mode: 'activated',
+    alreadyCurrent: false,
     current: candidate,
     previous: previousCurrent,
     service: context.deployment.restart,
     cutoverMs: timings.cutover + timings.restart + timings.health + timings.isolation,
     timings,
+    targetProcess: { before: targetProcessBefore, after: await processId(context.deployment.restart) },
     protectedProcesses: protectedBefore,
   };
 }
@@ -332,6 +440,7 @@ async function rollback(context) {
 
 async function status(context) {
   const root = context.deployment.pointerRoot;
+  const lockRoot = context.policy.lockRoot ?? '/run/lock/ai-delivery';
   return {
     pointerRoot: root,
     candidate: await pointer(root, 'candidate'),
@@ -340,6 +449,11 @@ async function status(context) {
     runtime: await pointer(root, 'runtime'),
     previousRuntime: await pointer(root, 'previous-runtime'),
     restart: context.deployment.restart,
+    locks: {
+      production: await readLock(join(lockRoot, 'production.lock')),
+      node: await readLock(join(lockRoot, 'nodes', `${safeName(context.node)}.lock`)),
+      target: await readLock(join(lockRoot, 'targets', `${safeName(context.node)}--${safeName(context.target)}.lock`)),
+    },
   };
 }
 
@@ -458,7 +572,10 @@ async function processId(processDefinition) {
 
 async function restart(definition = { kind: 'none', name: 'none' }) {
   if (!definition || definition.kind === 'none') return;
-  if (definition.kind === 'systemd') await command(['systemctl', 'restart', definition.name], { timeoutMs: 45_000 });
+  if (definition.kind === 'systemd') {
+    const jobMode = definition.jobMode ?? 'replace';
+    await command(['systemctl', `--job-mode=${jobMode}`, 'restart', definition.name], { timeoutMs: 45_000 });
+  }
   else if (definition.kind === 'pm2') await command(['pm2', 'restart', definition.name, '--update-env'], { timeoutMs: 45_000 });
   else throw failure('RESTART_KIND_INVALID', definition);
 }
@@ -494,7 +611,13 @@ async function command(argv, options = {}) {
 async function treeEvidence(root, ignored = new Set()) {
   const entries = [];
   await walk(root, '', entries, ignored);
-  return { treeDigest: digest(entries), fileCount: entries.length };
+  return {
+    treeDigest: digest(entries),
+    fileCount: entries.filter((entry) => entry.type === 'file').length,
+    entryCount: entries.length,
+    totalBytes: entries.filter((entry) => entry.type === 'file').reduce((total, entry) => total + entry.bytes, 0),
+    entries,
+  };
 }
 
 async function walk(root, path, entries, ignored) {
@@ -503,6 +626,7 @@ async function walk(root, path, entries, ignored) {
   for (const name of names) {
     const child = path ? `${path}/${name}` : name;
     if (ignored.has(child)) continue;
+    assertArtifactPath(child);
     const absolute = join(root, child);
     const stats = await lstat(absolute);
     if (stats.isDirectory()) {
@@ -517,6 +641,68 @@ async function walk(root, path, entries, ignored) {
       entries.push({ path: child, type: 'file', bytes: stats.size, mode: stats.mode & 0o777, sha256: await hashFile(absolute) });
     }
   }
+}
+
+function artifactIdentity(context, options) {
+  const sourceSha = required(options.sourceSha, 'LOOKUP_SOURCE_SHA_REQUIRED');
+  const treeDigest = required(options.treeDigest, 'LOOKUP_TREE_DIGEST_REQUIRED');
+  const manifestDigest = required(options.manifestDigest, 'LOOKUP_MANIFEST_DIGEST_REQUIRED');
+  const archiveSha256 = required(options.sha256, 'LOOKUP_ARCHIVE_DIGEST_REQUIRED');
+  assert(/^[a-f0-9]{40}$/.test(sourceSha), 'LOOKUP_SOURCE_SHA_INVALID');
+  assert(/^sha256:[a-f0-9]{64}$/.test(treeDigest), 'LOOKUP_TREE_DIGEST_INVALID');
+  assert(/^sha256:[a-f0-9]{64}$/.test(manifestDigest), 'LOOKUP_MANIFEST_DIGEST_INVALID');
+  assert(/^[a-f0-9]{64}$/.test(archiveSha256), 'LOOKUP_ARCHIVE_DIGEST_INVALID');
+  return { project: context.project, target: context.target, sourceSha, treeDigest, manifestDigest, archiveSha256 };
+}
+
+function releasePath(context, identity) {
+  return join(context.deployment.pointerRoot, 'releases', `${identity.sourceSha}-${identity.treeDigest.slice(7)}-${identity.manifestDigest.slice(7)}`);
+}
+
+async function verifyStoredRelease(context, release, identity) {
+  const manifest = await readJson(join(release, 'AI_DELIVERY_ARTIFACT.json'));
+  assert(manifest?.schema === 'ai.delivery.artifact.v1' && manifest.engineVersion === 2, 'EXISTING_RELEASE_MANIFEST_INVALID', { release });
+  assert(manifest.project === identity.project && manifest.target === identity.target, 'EXISTING_RELEASE_SCOPE_MISMATCH', { release });
+  assert(manifest.sourceSha === identity.sourceSha && manifest.treeDigest === identity.treeDigest && manifest.manifestDigest === identity.manifestDigest, 'EXISTING_RELEASE_IDENTITY_MISMATCH', { release });
+  assert(manifest.archive?.sha256 === `sha256:${identity.archiveSha256}`, 'EXISTING_RELEASE_ARCHIVE_MISMATCH', { release });
+  const claimedDigest = manifest.manifestDigest;
+  const unsigned = { ...manifest };
+  delete unsigned.manifestDigest;
+  assert(claimedDigest === digest(unsigned), 'EXISTING_RELEASE_MANIFEST_DIGEST_MISMATCH', { release });
+  assertManifestEntries(manifest);
+  const evidence = await treeEvidence(release, new Set(['AI_DELIVERY_ARTIFACT.json']));
+  assertTreeMatchesManifest(evidence, manifest);
+  await verifyCriticalFiles(release, manifest.criticalFiles ?? []);
+  return manifest;
+}
+
+function assertManifestEntries(manifest) {
+  assert(Array.isArray(manifest.entries), 'ARTIFACT_FILE_LIST_REQUIRED');
+  for (const entry of manifest.entries) {
+    assert(entry && typeof entry.path === 'string' && ['directory', 'file', 'symlink'].includes(entry.type), 'ARTIFACT_FILE_LIST_INVALID', { entry });
+    assertArtifactPath(entry.path);
+  }
+  assert(digest(manifest.entries) === manifest.treeDigest, 'ARTIFACT_FILE_LIST_DIGEST_MISMATCH');
+  assert(manifest.entryCount === manifest.entries.length, 'ARTIFACT_ENTRY_COUNT_MISMATCH');
+  assert(manifest.fileCount === manifest.entries.filter((entry) => entry.type === 'file').length, 'ARTIFACT_FILE_COUNT_MISMATCH');
+  const totalBytes = manifest.entries.filter((entry) => entry.type === 'file').reduce((total, entry) => total + entry.bytes, 0);
+  assert(manifest.totalBytes === totalBytes, 'ARTIFACT_TOTAL_BYTES_MISMATCH', { expected: manifest.totalBytes, actual: totalBytes });
+}
+
+function assertTreeMatchesManifest(evidence, manifest) {
+  assert(evidence.treeDigest === manifest.treeDigest, 'ARTIFACT_TREE_HASH_MISMATCH', evidence);
+  assert(evidence.fileCount === manifest.fileCount && evidence.entryCount === manifest.entryCount && evidence.totalBytes === manifest.totalBytes, 'ARTIFACT_TREE_SIZE_MISMATCH', evidence);
+  assert(stableJson(evidence.entries) === stableJson(manifest.entries), 'ARTIFACT_FILE_LIST_MISMATCH');
+}
+
+function assertArtifactPath(path) {
+  const normalized = path.replace(/\/+$/, '');
+  const segments = normalized.split('/').filter(Boolean);
+  const forbiddenDirectory = segments.find((segment) => FORBIDDEN_DIRECTORIES.has(segment));
+  assert(!forbiddenDirectory, 'ARTIFACT_FORBIDDEN_PATH', { path, forbiddenDirectory });
+  assert(!segments.some((segment, index) => segment === '.next' && segments[index + 1] === 'cache'), 'ARTIFACT_FORBIDDEN_PATH', { path, forbiddenDirectory: '.next/cache' });
+  const leaf = segments.at(-1) ?? '';
+  assert(!/\.(?:log|tmp|swp)$/i.test(leaf), 'ARTIFACT_FORBIDDEN_PATH', { path });
 }
 
 async function verifyCriticalFiles(root, criticalFiles) {
@@ -592,6 +778,11 @@ function validatePolicy(policy, project) {
       pointerRoots.add(deployment.pointerRoot);
       assert(['none', 'systemd', 'pm2'].includes(deployment.restart?.kind), 'POLICY_RESTART_INVALID', { node, target });
       assert(typeof deployment.restart?.name === 'string', 'POLICY_RESTART_NAME_REQUIRED', { node, target });
+      if (deployment.restart?.kind === 'systemd') {
+        assert(['replace', 'ignore-dependencies'].includes(deployment.restart.jobMode ?? 'replace'), 'POLICY_RESTART_JOB_MODE_INVALID', { node, target });
+      } else {
+        assert(deployment.restart?.jobMode === undefined, 'POLICY_RESTART_JOB_MODE_UNSUPPORTED', { node, target });
+      }
       if (deployment.productionEnabled === false) assert(typeof deployment.productionDisabledReason === 'string' && deployment.productionDisabledReason.length > 0, 'POLICY_PRODUCTION_REASON_REQUIRED', { node, target });
       for (const input of deployment.seedInputs ?? []) {
         assert(safeRelative(input.source) && safeRelative(input.destination), 'POLICY_SEED_PATH_INVALID', { node, target, input });
@@ -647,6 +838,11 @@ async function audit(policy, record) {
 
 async function readJson(path) {
   try { return JSON.parse(await readFile(path, 'utf8')); } catch { return null; }
+}
+
+async function readLock(path) {
+  if (!(await exists(path))) return null;
+  return { path, owner: await readJson(join(path, 'owner.json')) };
 }
 
 async function exists(path) {
