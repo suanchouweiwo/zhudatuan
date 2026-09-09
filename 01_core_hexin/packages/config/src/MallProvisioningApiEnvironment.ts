@@ -7,8 +7,13 @@ import {
   type EnvironmentSource,
 } from './Environment';
 import { apiAllowedOrigins } from './ApiEnvironment';
+import { nodeOriginForBinding } from './SflNodeRegistry';
 
 export const MALL_PROVISIONING_API_PROFILE = 'mall-provisioning-only' as const;
+const PLATFORM_CONSOLE_ORIGIN = nodeOriginForBinding(
+  'node:zhudatuan:l0',
+  'domain:zhudatuan:l0:console',
+);
 
 export const MALL_PROVISIONING_API_ENVIRONMENT_KEYS = Object.freeze([
   'MALL_PROVISIONING_API_PROFILE',
@@ -61,7 +66,7 @@ export function validateMallProvisioningApiEnvironment(source: EnvironmentSource
   }
   bearerToken(source.SECRET_STORE_BEARER_TOKEN, 'SECRET_STORE_BEARER_TOKEN_INVALID');
   const origins = apiAllowedOrigins(source);
-  if (app === 'production' && origins.join(',') !== 'https://console.zhudatuan.com') {
+  if (app === 'production' && origins.join(',') !== PLATFORM_CONSOLE_ORIGIN) {
     throw new Error('MALL_PROVISIONING_API_ORIGINS_INVALID');
   }
   if (mallProvisioningApiPort(source) !== 4325) throw new Error('MALL_PROVISIONING_API_PORT_INVALID');

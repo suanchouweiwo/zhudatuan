@@ -17,6 +17,6 @@
     "AUTH_MODE": "membership"
   },
   "routes": [
-    { "pattern": "h5.zhudatuan.com", "custom_domain": true }
+    { "pattern": "h5.fufu.wang", "custom_domain": true }
   ]
 }

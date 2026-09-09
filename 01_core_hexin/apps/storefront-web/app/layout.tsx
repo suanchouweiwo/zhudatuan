@@ -1,7 +1,13 @@
 import type { Metadata, Viewport } from 'next';
+import { PRODUCTION_IDENTITY_NODE_REGISTRY } from '@shop/sdk/identity-node';
 import './globals.css';
 
 export const dynamic = 'force-dynamic';
+
+const platformStorefrontOrigin = PRODUCTION_IDENTITY_NODE_REGISTRY.nodes.find(
+  (node) => node.nodeId === 'node:zhudatuan:l0',
+)?.storefrontOrigin;
+if (!platformStorefrontOrigin) throw new Error('PLATFORM_STOREFRONT_ORIGIN_MISSING');
 
 const firstPaintGuardCss = `
   html {
@@ -126,7 +132,7 @@ const publicCatalogBootstrapScript = `
 `;
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://zhudatuan.com'),
+  metadataBase: new URL(platformStorefrontOrigin),
   title: '智慧翼企业福利商城｜企业员工福利平台',
   description: '面向企业员工的福利商品、卡券、生活服务和订单管理平台，由雍彻科技提供技术服务。',
   applicationName: '智慧翼企业福利商城',
