@@ -49,6 +49,20 @@ const SERVICE_CONSTANTS = Object.freeze({
   'payment-webhook-api': { PAYMENT_WEBHOOK_API_PROFILE: 'payment-webhook-only' },
 });
 
+const SERVICE_SECRET_REFERENCES = Object.freeze({
+  'catalog-api': ['DATABASE_API_CONNECTION_REF'],
+  'web-api': ['DATABASE_API_CONNECTION_REF'],
+  'identity-api': [
+    'DATABASE_API_CONNECTION_REF',
+    'SESSION_KEY_REF',
+    'IDENTITY_KEY_REF',
+    'WECHAT_APPLICATION_CONFIG_REF',
+    'WECHAT_IDENTITY_CONFIG_REF',
+  ],
+  'purchase-api': ['DATABASE_API_CONNECTION_REF', 'QUOTE_KEY_REF'],
+  'catalog-jobs': ['DATABASE_JOB_CONNECTION_REF'],
+});
+
 const PROCESS_ORDER = Object.freeze([
   'object-store',
   'catalog-api',
@@ -112,9 +126,23 @@ export class ProductionNodeActivationProvider {
       if (!await exists(binary)) waiting.push(`command:${binary}`);
     }
     const systemd = await readJson(join(context.candidate.nodeDirectory, 'runtime', 'systemd-instances.json'));
+    const interpolation = interpolationValues(context, context.candidate.manifest);
+    const secretBinding = context.candidate.manifest.secret_binding_set_ref.ref;
+    const secretPrefix = secretBinding.endsWith('/secrets')
+      ? secretBinding.slice(0, -'secrets'.length)
+      : `${secretBinding}/`;
     for (const { service, environment_file: environmentFile } of systemd.instances) {
       if (environmentFile !== null && !Object.hasOwn(parsed.services, service)) {
         waiting.push(`runtime-service:${service}`);
+      }
+      const serviceEnvironment = Object.hasOwn(parsed.services, service)
+        ? interpolateRecord(parsed.services[service], interpolation)
+        : {};
+      for (const key of SERVICE_SECRET_REFERENCES[service] ?? []) {
+        const reference = serviceEnvironment[key];
+        if (typeof reference !== 'string' || !reference.startsWith(secretPrefix)) {
+          waiting.push(`runtime-secret-binding:${service}:${key}`);
+        }
       }
       const template = unitTemplateName(systemd.instances.find((entry) => entry.service === service).unit);
       const source = join(request.target.release_directory,
@@ -168,6 +196,26 @@ export class ProductionNodeActivationProvider {
     });
     await writeJsonAtomic(this.#receiptFile(invocationId), receipt, 0o600);
     return receipt;
+  }
+
+  async rollbackInterrupted(step, context, interruptedInvocationId, rollbackInvocationId) {
+    if (step !== 'PROCESSES_READY') {
+      throw new Error(`AUTONODE_PRODUCTION_INTERRUPTED_ROLLBACK_UNSUPPORTED:${step}`);
+    }
+    const systemd = await readRequiredJson(join(
+      context.plan.node_directory,
+      'runtime',
+      'systemd-instances.json',
+    ));
+    const journal = await readJson(this.#journalFile(interruptedInvocationId)) ?? { initial_active: {} };
+    return await this.rollback(step, context, {
+      details: {
+        units: systemd.instances.map(({ unit }) => ({
+          unit,
+          active_before: journal.initial_active[unit] === true,
+        })),
+      },
+    }, rollbackInvocationId);
   }
 
   async #applyStep(step, context, profile, invocationId) {
@@ -226,6 +274,9 @@ export class ProductionNodeActivationProvider {
     };
     await writeJsonAtomic(join(staging, '.autonode-owner.json'), value, 0o600);
     await rename(staging, target);
+    await chmod(target, 0o750);
+    await chmod(join(target, 'runtime'), 0o750);
+    await chmod(join(target, 'receipts'), 0o750);
     return { node_directory: target, created: true, owner_digest: digestJson(value) };
   }
 
@@ -284,7 +335,7 @@ export class ProductionNodeActivationProvider {
         NODE_RUNTIME_INSTANCE_ID: activeManifest.runtime_instance_id,
         NODE_RUNTIME_CONFIG_REF: activeManifest.runtime_config_ref.ref,
         NODE_RESOURCE_BINDING_VERSION: activeManifest.resource_binding_set_ref.version,
-        NODE_RELEASE_POINTER_REF: join(nodeDirectory, 'current'),
+        NODE_RELEASE_POINTER_REF: activeManifest.release_pointer_ref.ref,
       };
       SERVICE_ENVIRONMENT_VALIDATORS[service]?.(environment);
       await writeEnvironment(environmentFile, environment);
@@ -330,6 +381,7 @@ export class ProductionNodeActivationProvider {
   async #bindTls(context, profile) {
     const target = join(context.plan.node_directory, 'runtime', 'tls');
     await mkdir(target, { recursive: true });
+    await chmod(target, 0o750);
     const bindings = [
       [profile.tls.certificate_file, join(target, 'origin.crt'), 0o640],
       [profile.tls.private_key_file, join(target, 'origin.key'), 0o640],
@@ -390,6 +442,7 @@ export class ProductionNodeActivationProvider {
     await writeJsonAtomic(journalFile, journal, 0o600);
     const credentialsFile = join(context.plan.node_directory, 'tunnel', 'credentials.json');
     await mkdir(dirname(credentialsFile), { recursive: true });
+    await chmod(dirname(credentialsFile), 0o750);
     await writeJsonAtomic(credentialsFile, {
       AccountTag: profile.cloudflare.account_id,
       TunnelSecret: journal.tunnel_secret,

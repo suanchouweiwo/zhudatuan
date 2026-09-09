@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readFile, readlink, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readlink, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
@@ -44,6 +44,13 @@ test('production provider materializes, activates, rolls back, and restores one 
   const engine = new NodeActivationEngine(join(root, 'activation-state'), provider);
 
   const planned = await engine.plan(request);
+  const validProfile = await readFile(request.target.runtime_profile_ref, 'utf8');
+  const invalidProfile = JSON.parse(validProfile);
+  invalidProfile.services['identity-api'].SESSION_KEY_REF = 'another-node/nodes/l1/identity/session';
+  await writeFile(request.target.runtime_profile_ref, `${JSON.stringify(invalidProfile, null, 2)}\n`);
+  assert((await provider.preflight({ request, plan: planned.plan, candidate: planned.candidate }))
+    .includes('runtime-secret-binding:identity-api:SESSION_KEY_REF'));
+  await writeFile(request.target.runtime_profile_ref, validProfile);
   assert.deepEqual(await provider.preflight({ request, plan: planned.plan, candidate: planned.candidate }), []);
   const active = await engine.apply(request, planned.plan.plan_digest);
   assert.equal(active.ledger.status, 'ACTIVE');
@@ -57,6 +64,15 @@ test('production provider materializes, activates, rolls back, and restores one 
   assert.equal(fixture.cloudflare.records.size, 4);
   assert.equal(fixture.identityFacts.get(request.activation_request_id).status, 'active');
   assert(fixture.activeUnits.size > 0);
+  for (const directory of [
+    active.plan.node_directory,
+    join(active.plan.node_directory, 'runtime'),
+    join(active.plan.node_directory, 'runtime', 'tls'),
+    join(active.plan.node_directory, 'tunnel'),
+  ]) assert.equal((await stat(directory)).mode & 0o777, 0o750);
+  const identityEnvironment = await readFile(join(active.plan.node_directory, 'runtime', 'identity-api.env'), 'utf8');
+  assert.match(identityEnvironment, new RegExp(`^NODE_RELEASE_POINTER_REF="${manifest.release_pointer_ref.ref}"$`, 'm'));
+  assert.match(identityEnvironment, new RegExp(`^SESSION_KEY_REF="${request.provisioning_request.node_slug}/nodes/l1/identity/session"$`, 'm'));
   const cloudflared = await readFile(join(active.plan.node_directory, 'runtime', 'cloudflared.yml'), 'utf8');
   assert(!cloudflared.includes(planned.candidate.nodeDirectory));
   assert(cloudflared.includes(`${active.plan.node_directory}/tunnel/credentials.json`));
@@ -105,7 +121,7 @@ async function prepareFixture(root) {
     services: {
       storefront: {},
       'catalog-api': {
-        DATABASE_API_CONNECTION_REF: 'secret-binding-set:{node_id}/database/catalog-api',
+        DATABASE_API_CONNECTION_REF: '{node_token}/database/catalog-api',
         DATABASE_API_ROLE: 'zhudatuanidentityapi',
         OBJECT_STORE_ENDPOINT: 'https://127.0.0.1:8655',
         OBJECT_STORE_BEARER_TOKEN: token('O'),
@@ -114,7 +130,7 @@ async function prepareFixture(root) {
       },
       'web-api': {
         PUBLIC_MALL_SLUG: '{public_slug}',
-        DATABASE_API_CONNECTION_REF: 'secret-binding-set:{node_id}/database/web-api',
+        DATABASE_API_CONNECTION_REF: '{node_token}/database/web-api',
         DATABASE_API_ROLE: 'zhudatuanwebapi',
         KMS_ENDPOINT: 'https://127.0.0.1:8544',
         KMS_BEARER_TOKEN: token('W'),
@@ -122,12 +138,12 @@ async function prepareFixture(root) {
         SECRET_STORE_BEARER_TOKEN: token('E'),
       },
       'identity-api': {
-        DATABASE_API_CONNECTION_REF: 'secret-binding-set:{node_id}/database/identity-api',
+        DATABASE_API_CONNECTION_REF: '{node_token}/database/identity-api',
         DATABASE_API_ROLE: 'zhudatuanidentityapi',
-        SESSION_KEY_REF: 'secret-binding-set:{node_id}/identity/session',
-        IDENTITY_KEY_REF: 'secret-binding-set:{node_id}/identity/index',
-        WECHAT_APPLICATION_CONFIG_REF: 'secret-binding-set:{node_id}/identity/wechat-applications',
-        WECHAT_IDENTITY_CONFIG_REF: 'secret-binding-set:{node_id}/identity/wechat',
+        SESSION_KEY_REF: '{node_token}/identity/session',
+        IDENTITY_KEY_REF: '{node_token}/identity/index',
+        WECHAT_APPLICATION_CONFIG_REF: '{node_token}/identity/wechat-applications',
+        WECHAT_IDENTITY_CONFIG_REF: '{node_token}/identity/wechat',
         KMS_ENDPOINT: 'https://127.0.0.1:8544',
         KMS_BEARER_TOKEN: token('K'),
         OBJECT_STORE_ENDPOINT: 'https://127.0.0.1:8655',
@@ -136,14 +152,14 @@ async function prepareFixture(root) {
         SECRET_STORE_BEARER_TOKEN: token('S'),
       },
       'purchase-api': {
-        DATABASE_API_CONNECTION_REF: 'secret-binding-set:{node_id}/database/purchase-api',
+        DATABASE_API_CONNECTION_REF: '{node_token}/database/purchase-api',
         DATABASE_API_ROLE: 'zhudatuanpurchaseapi',
-        QUOTE_KEY_REF: 'secret-binding-set:{node_id}/purchase/checkout/quote',
+        QUOTE_KEY_REF: '{node_token}/purchase/checkout/quote',
         SECRET_STORE_ENDPOINT: 'https://127.0.0.1:8543',
         SECRET_STORE_BEARER_TOKEN: token('P'),
       },
       'catalog-jobs': {
-        DATABASE_JOB_CONNECTION_REF: 'secret-binding-set:{node_id}/database/catalog-jobs',
+        DATABASE_JOB_CONNECTION_REF: '{node_token}/database/catalog-jobs',
         DATABASE_JOB_ROLE: 'shopjob',
         JOB_WORKER_ID: '{node_slug}-catalog-1',
         OBJECT_STORE_ENDPOINT: 'https://127.0.0.1:8655',

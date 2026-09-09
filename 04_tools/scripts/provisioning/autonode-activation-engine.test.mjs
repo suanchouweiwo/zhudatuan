@@ -104,6 +104,25 @@ test('apply requires the exact approved immutable plan', async (context) => {
   await assert.rejects(engine.apply(request, `sha256:${'0'.repeat(64)}`), /AUTONODE_ACTIVATION_PLAN_NOT_APPROVED/);
 });
 
+test('rollback compensates a provider step interrupted before its receipt', async (context) => {
+  const root = await activationRoot();
+  context.after(() => rm(root, { recursive: true, force: true }));
+  const provider = new InterruptedProcessProvider();
+  const request = activationRequest(root, 92, sharedArtifact());
+  const engine = new NodeActivationEngine(root, provider);
+  const planned = await engine.plan(request);
+
+  await assert.rejects(
+    engine.apply(request, planned.plan.plan_digest),
+    /SIMULATED_PROCESS_START_INTERRUPTION/,
+  );
+  const rolledBack = await engine.rollback(request, 'interrupted process rollback proof');
+
+  assert.equal(rolledBack.ledger.status, 'ROLLED_BACK');
+  assert.equal(provider.snapshot(rolledBack.ledger.node_id), emptySnapshot());
+  assert.equal(rolledBack.ledger.rollback_receipts.length, 1);
+});
+
 class MemoryProvider {
   constructor(waiting = []) {
     this.waiting = waiting;
@@ -174,6 +193,25 @@ class MemoryProvider {
 
   totalCreations() {
     return this.invocations.size;
+  }
+}
+
+class InterruptedProcessProvider extends MemoryProvider {
+  interrupted = false;
+
+  async apply(step, context, invocationId) {
+    const receipt = await super.apply(step, context, invocationId);
+    if (step === 'PROCESSES_READY' && !this.interrupted) {
+      this.interrupted = true;
+      throw new Error('SIMULATED_PROCESS_START_INTERRUPTION');
+    }
+    return receipt;
+  }
+
+  async rollbackInterrupted(step, context, interruptedInvocationId, rollbackInvocationId) {
+    const receipt = this.invocations.get(interruptedInvocationId);
+    if (!receipt) throw new Error('SIMULATED_INTERRUPTED_RECEIPT_MISSING');
+    return await this.rollback(step, context, receipt, rollbackInvocationId);
   }
 }
 

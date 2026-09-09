@@ -36,6 +36,8 @@ test('one shared artifact provisions three durable and independently rollbackabl
   assert(results.every((result) => result.receipt.external_status === 'WAITING_EXTERNAL'));
   assert(results.every((result) => result.manifest.enabled_features.some(({ ref }) => ref === 'feature:catalog')));
   assert(results.every((result) => result.manifest.enabled_features.some(({ ref }) => ref === 'feature:checkout')));
+  assert(results.every((result, index) => result.manifest.secret_binding_set_ref.ref
+    === `${requests[index].provisioning_request?.node_slug ?? requests[index].node_slug}/nodes/l1/secrets`));
 
   const resourcePlans = await Promise.all(results.map((result) => readJson(join(result.nodeDirectory, 'runtime', 'resource-plan.json'))));
   const allPorts = resourcePlans.flatMap((plan) => Object.values(plan.ports));
@@ -64,6 +66,9 @@ test('one shared artifact provisions three durable and independently rollbackabl
   assert.equal(identityRuntime.identity_node_registry.nodes[0].nodeId, results[0].manifest.node_id);
   const storefrontEnvironment = await readFile(join(results[0].nodeDirectory, 'runtime', 'storefront.env'), 'utf8');
   assert.match(storefrontEnvironment, /^NEXT_PUBLIC_IDENTITY_NODE_REGISTRY="\{\\"version\\":2,/m);
+  assert.match(storefrontEnvironment, new RegExp(`^NODE_RELEASE_POINTER_REF="${results[0].manifest.release_pointer_ref.ref}"$`, 'm'));
+  const objectStoreEnvironment = await readFile(join(results[0].nodeDirectory, 'runtime', 'object-store.env'), 'utf8');
+  assert.match(objectStoreEnvironment, new RegExp(`^LOCAL_OBJECTS_DIRECTORY="/var/lib/sfl-${requests[0].provisioning_request?.node_slug ?? requests[0].node_slug}-l1-objects"$`, 'm'));
 
   const replayed = await Promise.all(Array.from(
     { length: 5 },

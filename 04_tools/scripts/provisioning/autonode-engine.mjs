@@ -8,7 +8,7 @@ import {
   stat,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import {
   canonicalJson,
@@ -671,7 +671,7 @@ function manifestSpec(request, identity, business) {
     realm_ref: reference(`realm:${request.node_slug}-${request.signed_level.toLowerCase()}`),
     data_scope_ref: reference(mallId ?? `scope:${identity.nodeToken}`),
     resource_binding_set_ref: reference(`resource-binding-set:${identity.nodeToken}`),
-    secret_binding_set_ref: reference(`secret-binding-set:${identity.nodeToken}`),
+    secret_binding_set_ref: reference(`${nodeSecretPrefix(identity)}/secrets`),
     payment_binding_refs: request.resources.payment ? [reference(`payment-binding:${identity.nodeToken}`)] : [],
     callback_binding_refs: request.resources.callbacks ? [reference(`callback-binding:${identity.nodeToken}`)] : [],
     runtime_instance_id: `runtime:${identity.nodeToken}:commerce`,
@@ -697,7 +697,7 @@ function externalBindingPlan(request, identity) {
   const referenceByKind = {
     tunnel: `tunnel-binding:${identity.nodeToken}`,
     tls: `tls-binding:${identity.nodeToken}`,
-    secrets: `secret-binding-set:${identity.nodeToken}`,
+    secrets: `${nodeSecretPrefix(identity)}/secrets`,
     payment: `payment-binding:${identity.nodeToken}`,
     callbacks: `callback-binding:${identity.nodeToken}`,
   };
@@ -744,7 +744,7 @@ function runtimeEnvironment(request, manifest, identityRegistry, nodeDirectory, 
     NODE_RUNTIME_INSTANCE_ID: manifest.runtime_instance_id,
     NODE_RUNTIME_CONFIG_REF: manifest.runtime_config_ref.ref,
     NODE_RESOURCE_BINDING_VERSION: manifest.resource_binding_set_ref.version,
-    NODE_RELEASE_POINTER_REF: join(nodeDirectory, 'release-pointer.json'),
+    NODE_RELEASE_POINTER_REF: manifest.release_pointer_ref.ref,
   };
   const withPort = (port) => ({ ...shared, API_BIND_HOST: '127.0.0.1', API_PORT: String(port) });
   const hosts = (surface) => manifest.domain_bindings
@@ -782,7 +782,7 @@ function runtimeEnvironment(request, manifest, identityRegistry, nodeDirectory, 
     'object-store': {
       ...shared,
       LOCAL_OBJECTS_PORT: String(ports.object_store),
-      LOCAL_OBJECTS_DIRECTORY: join(nodeDirectory, 'data', 'objects'),
+      LOCAL_OBJECTS_DIRECTORY: `/var/lib/sfl-${basename(nodeDirectory)}-objects`,
     },
   };
   if (!request.resources.payment) {
@@ -790,6 +790,10 @@ function runtimeEnvironment(request, manifest, identityRegistry, nodeDirectory, 
     delete environment['payment-jobs'];
   }
   return environment;
+}
+
+function nodeSecretPrefix(identity) {
+  return identity.nodeToken.replace(':', '/nodes/');
 }
 
 function identityNodeRegistry(request, manifest) {

@@ -163,17 +163,27 @@ export class NodeActivationEngine {
       assertReplayMatches(ledger, request, identity);
       if (ledger.status === 'ROLLED_BACK') return await this.#result(ledger, planned.candidate);
       const context = Object.freeze({ request, plan: planned.plan, candidate: planned.candidate });
+      const compensations = [];
       if (ledger.in_flight !== null
         && !ledger.step_receipts.some(({ invocation_id: invocationId }) => invocationId === ledger.in_flight.invocation_id)) {
-        const recovered = normalizeProviderReceipt(
-          await this.provider.apply(ledger.in_flight.step, context, ledger.in_flight.invocation_id),
+        if (typeof this.provider.rollbackInterrupted !== 'function') {
+          throw new Error(`AUTONODE_PROVIDER_INTERRUPTED_ROLLBACK_UNSUPPORTED:${ledger.in_flight.step}`);
+        }
+        const invocationId = `${ledger.in_flight.invocation_id}:rollback`;
+        const recovered = normalizeRollbackReceipt(
+          await this.provider.rollbackInterrupted(
+            ledger.in_flight.step,
+            context,
+            ledger.in_flight.invocation_id,
+            invocationId,
+          ),
           ledger.in_flight.step,
-          ledger.in_flight.invocation_id,
+          invocationId,
         );
-        ledger = completeStep(ledger, ledger.in_flight.step, recovered);
+        compensations.push(recovered);
+        ledger = { ...ledger, in_flight: null, updated_at: new Date().toISOString() };
         await writeJsonAtomic(ledgerFile, ledger);
       }
-      const compensations = [];
       for (const applied of [...ledger.step_receipts].reverse()) {
         const invocationId = `${applied.invocation_id}:rollback`;
         const receipt = normalizeRollbackReceipt(
