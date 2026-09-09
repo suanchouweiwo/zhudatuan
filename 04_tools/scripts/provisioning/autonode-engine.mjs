@@ -20,7 +20,8 @@ import { parseIdentityNodeRegistry } from '../../../01_core_hexin/packages/sdk/s
 import { CreateMall } from '../../../01_core_hexin/services/commerce/src/modules/provisioning/03_application_yingyong/CreateMall.ts';
 import { gatewayConfiguration } from '../release/generate-sfl-node-gateway.mjs';
 
-export const AUTONODE_REQUEST_SCHEMA_VERSION = 'sfl.autonode-request.v1';
+export const AUTONODE_REQUEST_SCHEMA_VERSION = 'sfl.autonode-request.v2';
+export const AUTONODE_LEGACY_REQUEST_SCHEMA_VERSION = 'sfl.autonode-request.v1';
 export const AUTONODE_LEDGER_SCHEMA_VERSION = 'sfl.autonode-ledger.v1';
 export const AUTONODE_RESOURCE_REGISTRY_SCHEMA_VERSION = 'sfl.autonode-resource-registry.v1';
 export const AUTONODE_PROVISIONING_STEPS = Object.freeze([
@@ -324,6 +325,7 @@ export class FileNodeProvisioningEngine {
     }
 
     const externalBindings = externalBindingPlan(request, identity);
+    const bindingSources = requestBindingSources(request);
     const plan = Object.freeze({
       schema_version: 'sfl.autonode-resource-plan.v1',
       provisioning_request_id: request.provisioning_request_id,
@@ -333,6 +335,7 @@ export class FileNodeProvisioningEngine {
       external_status: externalBindings.length === 0 ? 'NOT_REQUIRED' : 'WAITING_EXTERNAL',
       hosts: requestedHosts,
       ports: allocation.ports,
+      binding_sources: bindingSources,
       external_bindings: externalBindings,
     });
     const file = join(this.#nodeDirectory(request), 'runtime', 'resource-plan.json');
@@ -449,6 +452,7 @@ export class FileNodeProvisioningEngine {
       secret_binding_set_ref: manifest.secret_binding_set_ref,
       payment_binding_refs: manifest.payment_binding_refs,
       callback_binding_refs: manifest.callback_binding_refs,
+      binding_sources: resources.binding_sources,
       runtime_instance_id: manifest.runtime_instance_id,
       release_pointer_ref: manifest.release_pointer_ref,
       source_sha: request.artifact.source_sha,
@@ -479,7 +483,9 @@ export class FileNodeProvisioningEngine {
 
 function normalizeRequest(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('AUTONODE_REQUEST_INVALID');
-  if (value.schema_version !== AUTONODE_REQUEST_SCHEMA_VERSION) throw new Error('AUTONODE_REQUEST_SCHEMA_INVALID');
+  const schemaVersion = value.schema_version;
+  if (schemaVersion !== AUTONODE_REQUEST_SCHEMA_VERSION
+    && schemaVersion !== AUTONODE_LEGACY_REQUEST_SCHEMA_VERSION) throw new Error('AUTONODE_REQUEST_SCHEMA_INVALID');
   const signedLevel = requiredText(value.signed_level, 'signed_level');
   if (!/^L(?:[1-9]|1[01])$/.test(signedLevel)) throw new Error('AUTONODE_SIGNED_LEVEL_INVALID');
   const nodeSlug = requiredText(value.node_slug, 'node_slug').toLowerCase();
@@ -496,6 +502,16 @@ function normalizeRequest(value) {
   const createdBy = requiredRecord(value.created_by, 'created_by');
   const artifact = requiredRecord(value.artifact, 'artifact');
   const resources = requiredRecord(value.resources, 'resources');
+  const normalizedResources = Object.freeze({
+    tunnel: requiredBoolean(resources.tunnel, 'resources.tunnel'),
+    tls: requiredBoolean(resources.tls, 'resources.tls'),
+    secrets: requiredBoolean(resources.secrets, 'resources.secrets'),
+    payment: requiredBoolean(resources.payment, 'resources.payment'),
+    callbacks: requiredBoolean(resources.callbacks, 'resources.callbacks'),
+    ...(schemaVersion === AUTONODE_REQUEST_SCHEMA_VERSION
+      ? { wechat_identity: requiredBoolean(resources.wechat_identity, 'resources.wechat_identity') }
+      : {}),
+  });
   const sourceSha = requiredText(artifact.source_sha, 'artifact.source_sha').toLowerCase();
   const artifactDigest = requiredText(artifact.immutable_artifact_digest, 'artifact.immutable_artifact_digest').toLowerCase();
   if (!/^[0-9a-f]{40}$/.test(sourceSha)) throw new Error('AUTONODE_SOURCE_SHA_INVALID');
@@ -506,8 +522,8 @@ function normalizeRequest(value) {
   const publicSlug = requiredText(business.public_slug, 'business.public_slug');
   if (!/^[A-Z][A-Z0-9_]{2,31}$/.test(code)) throw new Error('AUTONODE_BUSINESS_CODE_INVALID');
   if (!/^[a-z0-9][a-z0-9-]{2,47}$/.test(publicSlug)) throw new Error('AUTONODE_PUBLIC_SLUG_INVALID');
-  return Object.freeze({
-    schema_version: AUTONODE_REQUEST_SCHEMA_VERSION,
+  const normalized = {
+    schema_version: schemaVersion,
     provisioning_request_id: requiredText(value.provisioning_request_id, 'provisioning_request_id'),
     idempotency_key: requiredText(value.idempotency_key, 'idempotency_key'),
     created_at: createdAt.toISOString(),
@@ -537,12 +553,108 @@ function normalizeRequest(value) {
       source_tree: artifact.source_tree,
       client_version: requiredText(artifact.client_version, 'artifact.client_version'),
     }),
-    resources: Object.freeze({
-      tunnel: requiredBoolean(resources.tunnel, 'resources.tunnel'),
-      tls: requiredBoolean(resources.tls, 'resources.tls'),
-      secrets: requiredBoolean(resources.secrets, 'resources.secrets'),
-      payment: requiredBoolean(resources.payment, 'resources.payment'),
-      callbacks: requiredBoolean(resources.callbacks, 'resources.callbacks'),
+    resources: normalizedResources,
+  };
+  if (schemaVersion === AUTONODE_REQUEST_SCHEMA_VERSION) {
+    normalized.binding_sources = normalizeBindingSources(
+      value.binding_sources,
+      normalized.parent_node_id,
+      normalizedDomains,
+      normalizedResources,
+    );
+  }
+  return Object.freeze(normalized);
+}
+
+function normalizeBindingSources(value, parentNodeId, domains, resources) {
+  const sources = requiredRecord(value, 'binding_sources');
+  const domain = requiredRecord(sources.domains, 'binding_sources.domains');
+  const domainMode = bindingMode(domain.mode, 'binding_sources.domains.mode', false);
+  const baseDomain = domainName(domain.base_domain, 'binding_sources.domains.base_domain');
+  if (Object.values(domains).some((host) => host !== baseDomain && !host.endsWith(`.${baseDomain}`))) {
+    throw new Error('AUTONODE_DOMAIN_SOURCE_MISMATCH');
+  }
+  const domainSourceNodeId = sourceNodeId(domain, domainMode, parentNodeId, 'binding_sources.domains');
+  return Object.freeze({
+    domains: Object.freeze({
+      mode: domainMode,
+      base_domain: baseDomain,
+      source_node_id: domainSourceNodeId,
+      source_binding_ref: requiredText(domain.source_binding_ref, 'binding_sources.domains.source_binding_ref'),
+    }),
+    wechat_identity: normalizeOptionalBindingSource(
+      sources.wechat_identity,
+      'binding_sources.wechat_identity',
+      resources.wechat_identity,
+      parentNodeId,
+    ),
+    payment: normalizeOptionalBindingSource(
+      sources.payment,
+      'binding_sources.payment',
+      resources.payment,
+      parentNodeId,
+    ),
+  });
+}
+
+function normalizeOptionalBindingSource(value, name, enabled, parentNodeId) {
+  const source = requiredRecord(value, name);
+  const mode = bindingMode(source.mode, `${name}.mode`, true);
+  if (mode === 'DISABLED' && enabled) throw new Error(`AUTONODE_BINDING_RESOURCE_MISMATCH:${name}`);
+  if (mode === 'DISABLED') {
+    if ((source.source_node_id !== undefined && source.source_node_id !== null)
+      || (source.source_binding_ref !== undefined && source.source_binding_ref !== null)) {
+      throw new Error(`AUTONODE_DISABLED_BINDING_SOURCE_FORBIDDEN:${name}`);
+    }
+    return Object.freeze({ mode, effective_status: 'DISABLED', source_node_id: null, source_binding_ref: null });
+  }
+  return Object.freeze({
+    mode,
+    effective_status: enabled ? 'ENABLED' : 'DISABLED',
+    source_node_id: sourceNodeId(source, mode, parentNodeId, name),
+    source_binding_ref: requiredText(source.source_binding_ref, `${name}.source_binding_ref`),
+  });
+}
+
+function bindingMode(value, name, allowDisabled) {
+  const mode = requiredText(value, name);
+  const allowed = allowDisabled ? ['DISABLED', 'INHERIT_PARENT', 'OWN'] : ['INHERIT_PARENT', 'OWN'];
+  if (!allowed.includes(mode)) throw new Error(`AUTONODE_BINDING_MODE_INVALID:${name}`);
+  return mode;
+}
+
+function sourceNodeId(source, mode, parentNodeId, name) {
+  if (mode === 'INHERIT_PARENT') {
+    const sourceNode = requiredText(source.source_node_id, `${name}.source_node_id`);
+    if (sourceNode !== parentNodeId) throw new Error(`AUTONODE_PARENT_BINDING_SOURCE_MISMATCH:${name}`);
+    return sourceNode;
+  }
+  if (source.source_node_id !== undefined && source.source_node_id !== null) {
+    throw new Error(`AUTONODE_OWN_BINDING_SOURCE_NODE_FORBIDDEN:${name}`);
+  }
+  return null;
+}
+
+function requestBindingSources(request) {
+  if (request.binding_sources !== undefined) return request.binding_sources;
+  return Object.freeze({
+    domains: Object.freeze({
+      mode: 'LEGACY_DIRECT',
+      base_domain: null,
+      source_node_id: null,
+      source_binding_ref: null,
+    }),
+    wechat_identity: Object.freeze({
+      mode: 'LEGACY_DIRECT',
+      effective_status: 'ENABLED',
+      source_node_id: null,
+      source_binding_ref: null,
+    }),
+    payment: Object.freeze({
+      mode: request.resources.payment ? 'LEGACY_DIRECT' : 'DISABLED',
+      effective_status: request.resources.payment ? 'ENABLED' : 'DISABLED',
+      source_node_id: null,
+      source_binding_ref: null,
     }),
   });
 }
@@ -635,6 +747,7 @@ function stepIndex(state) {
 
 function manifestSpec(request, identity, business) {
   const profile = classifySignedLevel(request.signed_level);
+  const bindingSources = requestBindingSources(request);
   const mallId = profile === 'operating_mall' ? business.plan.mall : null;
   const domainBindings = Object.entries(request.domains).map(([surface, host]) => ({
     host,
@@ -665,6 +778,7 @@ function manifestSpec(request, identity, business) {
       'console',
       'identity',
       'storefront',
+      ...(request.resources.wechat_identity ? ['wechat-identity'] : []),
       ...(request.resources.payment ? ['payment'] : []),
     ].map((feature) => reference(`feature:${feature}`)),
     api_contract_refs: [{ ref: 'contract:commerce-api', version: '1.0.0' }],
@@ -688,24 +802,37 @@ function manifestSpec(request, identity, business) {
 }
 
 function externalBindingPlan(request, identity) {
+  const bindingSources = requestBindingSources(request);
   const bindings = Object.entries(request.domains).map(([surface, host]) => ({
     kind: 'domain',
     ref: `domain:${identity.nodeToken}:${surface}`,
     host,
+    source_mode: bindingSources.domains.mode,
+    source_node_id: bindingSources.domains.source_node_id,
+    source_binding_ref: bindingSources.domains.source_binding_ref,
     status: 'WAITING_EXTERNAL',
   }));
   const referenceByKind = {
     tunnel: `tunnel-binding:${identity.nodeToken}`,
     tls: `tls-binding:${identity.nodeToken}`,
     secrets: `${nodeSecretPrefix(identity)}/secrets`,
+    wechat_identity: `wechat-identity-binding:${identity.nodeToken}`,
     payment: `payment-binding:${identity.nodeToken}`,
     callbacks: `callback-binding:${identity.nodeToken}`,
   };
   for (const [kind, requested] of Object.entries(request.resources)) {
     if (!requested) continue;
+    const source = kind === 'wechat_identity' || kind === 'payment'
+      ? bindingSources[kind]
+      : null;
     bindings.push({
       kind,
       ref: referenceByKind[kind],
+      ...(source === null ? {} : {
+        source_mode: source.mode,
+        source_node_id: source.source_node_id,
+        source_binding_ref: source.source_binding_ref,
+      }),
       status: 'WAITING_EXTERNAL',
     });
   }
@@ -1005,6 +1132,14 @@ function hostName(value, surface) {
     throw new Error(`AUTONODE_DOMAIN_INVALID:${surface}`);
   }
   return host;
+}
+
+function domainName(value, name) {
+  const domain = requiredText(value, name).toLowerCase();
+  if (!/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(domain)) {
+    throw new Error(`AUTONODE_DOMAIN_SOURCE_INVALID:${name}`);
+  }
+  return domain;
 }
 
 function sha256(value) {

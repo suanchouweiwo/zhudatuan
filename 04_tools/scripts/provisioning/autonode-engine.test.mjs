@@ -6,9 +6,11 @@ import { tmpdir } from 'node:os';
 import test from 'node:test';
 
 import {
+  AUTONODE_LEGACY_REQUEST_SCHEMA_VERSION,
   AUTONODE_PROVISIONING_STEPS,
   AUTONODE_REQUEST_SCHEMA_VERSION,
   FileNodeProvisioningEngine,
+  parseNodeProvisioningRequest,
 } from './autonode-engine.mjs';
 
 test('one shared artifact provisions three durable and independently rollbackable L1 candidates', async (context) => {
@@ -45,6 +47,12 @@ test('one shared artifact provisions three durable and independently rollbackabl
   assert(resourcePlans.every((plan) => plan.external_bindings.every((binding) => binding.status === 'WAITING_EXTERNAL')));
   const allHosts = resourcePlans.flatMap((plan) => plan.hosts);
   assert.equal(new Set(allHosts).size, allHosts.length);
+  assert(resourcePlans.every((plan) => plan.binding_sources.domains.mode === 'OWN'));
+  assert(resourcePlans.every((plan) => plan.binding_sources.payment.mode === 'INHERIT_PARENT'));
+  assert(resourcePlans.every((plan) => plan.external_bindings
+    .filter(({ kind }) => kind === 'payment')
+    .every((binding) => binding.source_binding_ref === 'payment-binding:zhudatuan:l0')));
+  assert.equal(new Set(results.map((result) => result.manifest.payment_binding_refs[0].ref)).size, 3);
 
   const gateway = await readFile(join(results[0].nodeDirectory, 'runtime', 'api-gateway.Caddyfile'), 'utf8');
   assert(gateway.indexOf('path /console-runtime.json') < gateway.indexOf('@console host'));
@@ -86,6 +94,68 @@ test('one shared artifact provisions three durable and independently rollbackabl
   assert.equal(await directoryDigest(results[0].nodeDirectory), firstBefore);
   assert.equal(await directoryDigest(results[2].nodeDirectory), thirdBefore);
   assert.deepEqual(await engine.rollback(requests[1], 'retry ignored'), rollback);
+});
+
+test('new requests make inherited, owned, and disabled bindings explicit while preserving legacy parsing', async () => {
+  const root = await candidateRoot();
+  try {
+    const artifact = await sharedArtifact(root);
+    const request = candidateRequest(8, artifact);
+    const disabled = {
+      ...request,
+      resources: { ...request.resources, wechat_identity: false, payment: false, callbacks: false },
+      binding_sources: {
+        ...request.binding_sources,
+        domains: {
+          mode: 'INHERIT_PARENT',
+          base_domain: 'candidate.invalid',
+          source_node_id: request.parent_node_id,
+          source_binding_ref: 'dns-zone:candidate.invalid',
+        },
+        wechat_identity: {
+          mode: 'INHERIT_PARENT',
+          source_node_id: request.parent_node_id,
+          source_binding_ref: 'configuration-set:node:zhudatuan:l0',
+        },
+        payment: {
+          mode: 'INHERIT_PARENT',
+          source_node_id: request.parent_node_id,
+          source_binding_ref: 'configuration-set:node:zhudatuan:l0',
+        },
+      },
+    };
+    const result = await new FileNodeProvisioningEngine(root).provision(disabled);
+    assert.equal(result.receipt.binding_sources.domains.mode, 'INHERIT_PARENT');
+    assert.equal(result.receipt.binding_sources.wechat_identity.mode, 'INHERIT_PARENT');
+    assert.equal(result.receipt.binding_sources.wechat_identity.effective_status, 'DISABLED');
+    assert.equal(result.manifest.payment_binding_refs.length, 0);
+    assert(!result.manifest.enabled_features.some(({ ref }) => ref === 'feature:wechat-identity'));
+
+    assert.throws(() => parseNodeProvisioningRequest({
+      ...disabled,
+      binding_sources: {
+        ...disabled.binding_sources,
+        domains: { ...disabled.binding_sources.domains, source_node_id: 'node:wrong:l0' },
+      },
+    }), /AUTONODE_PARENT_BINDING_SOURCE_MISMATCH/);
+    assert.throws(() => parseNodeProvisioningRequest({
+      ...disabled,
+      binding_sources: {
+        ...disabled.binding_sources,
+        payment: { mode: 'DISABLED', source_binding_ref: 'payment:forbidden' },
+      },
+    }), /AUTONODE_DISABLED_BINDING_SOURCE_FORBIDDEN/);
+
+    const { binding_sources: _bindingSources, ...legacyRequest } = request;
+    const { wechat_identity: _wechatIdentity, ...legacyResources } = legacyRequest.resources;
+    assert.equal(parseNodeProvisioningRequest({
+      ...legacyRequest,
+      schema_version: AUTONODE_LEGACY_REQUEST_SCHEMA_VERSION,
+      resources: legacyResources,
+    }).schema_version, AUTONODE_LEGACY_REQUEST_SCHEMA_VERSION);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test('every durable step resumes after an injected post-commit interruption without duplicate work', async (context) => {
@@ -192,8 +262,25 @@ function candidateRequest(index, artifact) {
       tunnel: true,
       tls: true,
       secrets: true,
+      wechat_identity: true,
       payment: true,
       callbacks: true,
+    },
+    binding_sources: {
+      domains: {
+        mode: 'OWN',
+        base_domain: 'candidate.invalid',
+        source_binding_ref: 'dns-zone:candidate.invalid',
+      },
+      wechat_identity: {
+        mode: 'OWN',
+        source_binding_ref: `wechat-identity-config:${slug}`,
+      },
+      payment: {
+        mode: 'INHERIT_PARENT',
+        source_node_id: 'node:zhudatuan:l0',
+        source_binding_ref: 'payment-binding:zhudatuan:l0',
+      },
     },
   });
 }

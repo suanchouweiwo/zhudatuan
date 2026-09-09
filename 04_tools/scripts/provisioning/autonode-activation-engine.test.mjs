@@ -270,7 +270,23 @@ function activationRequest(root, index, artifact) {
         authorized_operation: 'provisioning.nodes.create',
       },
       artifact,
-      resources: { tunnel: true, tls: true, secrets: true, payment: false, callbacks: false },
+      resources: {
+        tunnel: true,
+        tls: true,
+        secrets: true,
+        wechat_identity: false,
+        payment: false,
+        callbacks: false,
+      },
+      binding_sources: {
+        domains: {
+          mode: 'OWN',
+          base_domain: 'example.invalid',
+          source_binding_ref: 'dns-zone:example.invalid',
+        },
+        wechat_identity: { mode: 'DISABLED' },
+        payment: { mode: 'DISABLED' },
+      },
     },
     target: {
       environment: 'staging',

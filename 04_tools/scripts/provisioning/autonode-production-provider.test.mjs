@@ -142,8 +142,6 @@ async function prepareFixture(root) {
         DATABASE_API_ROLE: 'zhudatuanidentityapi',
         SESSION_KEY_REF: '{node_token}/identity/session',
         IDENTITY_KEY_REF: '{node_token}/identity/index',
-        WECHAT_APPLICATION_CONFIG_REF: '{node_token}/identity/wechat-applications',
-        WECHAT_IDENTITY_CONFIG_REF: '{node_token}/identity/wechat',
         KMS_ENDPOINT: 'https://127.0.0.1:8544',
         KMS_BEARER_TOKEN: token('K'),
         OBJECT_STORE_ENDPOINT: 'https://127.0.0.1:8655',
@@ -275,7 +273,23 @@ function activationRequest(root) {
         source_tree: 'clean',
         client_version: '1.8.0-c1',
       },
-      resources: { tunnel: true, tls: true, secrets: true, payment: false, callbacks: false },
+      resources: {
+        tunnel: true,
+        tls: true,
+        secrets: true,
+        wechat_identity: false,
+        payment: false,
+        callbacks: false,
+      },
+      binding_sources: {
+        domains: {
+          mode: 'OWN',
+          base_domain: 'generated-provider.invalid',
+          source_binding_ref: 'dns-zone:generated-provider.invalid',
+        },
+        wechat_identity: { mode: 'DISABLED' },
+        payment: { mode: 'DISABLED' },
+      },
     },
     target: {
       environment: 'staging',

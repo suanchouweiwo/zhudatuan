@@ -171,7 +171,29 @@ function requestFor(index, artifact) {
       authorized_operation: 'provisioning.nodes.create',
     },
     artifact,
-    resources: { tunnel: true, tls: true, secrets: true, payment: true, callbacks: true },
+    resources: {
+      tunnel: true,
+      tls: true,
+      secrets: true,
+      wechat_identity: true,
+      payment: true,
+      callbacks: true,
+    },
+    binding_sources: {
+      domains: {
+        mode: 'OWN',
+        base_domain: 'candidate.invalid',
+        source_binding_ref: 'dns-zone:candidate.invalid',
+      },
+      wechat_identity: {
+        mode: 'OWN',
+        source_binding_ref: `wechat-identity-config:${slug}`,
+      },
+      payment: {
+        mode: 'OWN',
+        source_binding_ref: `payment-config:${slug}`,
+      },
+    },
   });
 }
 

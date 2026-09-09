@@ -56,8 +56,6 @@ const SERVICE_SECRET_REFERENCES = Object.freeze({
     'DATABASE_API_CONNECTION_REF',
     'SESSION_KEY_REF',
     'IDENTITY_KEY_REF',
-    'WECHAT_APPLICATION_CONFIG_REF',
-    'WECHAT_IDENTITY_CONFIG_REF',
   ],
   'purchase-api': ['DATABASE_API_CONNECTION_REF', 'QUOTE_KEY_REF'],
   'catalog-jobs': ['DATABASE_JOB_CONNECTION_REF'],
@@ -142,6 +140,17 @@ export class ProductionNodeActivationProvider {
         const reference = serviceEnvironment[key];
         if (typeof reference !== 'string' || !reference.startsWith(secretPrefix)) {
           waiting.push(`runtime-secret-binding:${service}:${key}`);
+        }
+      }
+      if (service === 'identity-api') {
+        const enabled = request.provisioning_request.resources.wechat_identity ?? true;
+        for (const key of ['WECHAT_APPLICATION_CONFIG_REF', 'WECHAT_IDENTITY_CONFIG_REF']) {
+          const reference = serviceEnvironment[key];
+          if (!enabled) {
+            if (reference !== undefined) waiting.push(`runtime-wechat-disabled:${key}`);
+          } else if (typeof reference !== 'string' || !reference.startsWith(secretPrefix)) {
+            waiting.push(`runtime-secret-binding:${service}:${key}`);
+          }
         }
       }
       const template = unitTemplateName(systemd.instances.find((entry) => entry.service === service).unit);
