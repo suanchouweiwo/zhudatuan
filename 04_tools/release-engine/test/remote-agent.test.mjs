@@ -31,8 +31,10 @@ test('stages, activates, rolls back and reports status with immutable releases',
   await invoke(fixture, 'rollback', second);
   assert.equal(await readlink(join(fixture.pointerRoot, 'current')), firstCurrent);
 
+  await mkdir(join(fixture.pointerRoot, 'runtime'));
   const status = await invoke(fixture, 'status', second);
   assert.equal(status.result.current, firstCurrent);
+  assert.equal(status.result.runtime, null);
   const verified = await invoke(fixture, 'verify', second);
   assert.equal(verified.result.current, firstCurrent);
   assert.equal(verified.result.checks.length, 1);

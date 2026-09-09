@@ -443,11 +443,11 @@ async function status(context) {
   const lockRoot = context.policy.lockRoot ?? '/run/lock/ai-delivery';
   return {
     pointerRoot: root,
-    candidate: await pointer(root, 'candidate'),
-    current: await pointer(root, 'current'),
-    previous: await pointer(root, 'previous'),
-    runtime: await pointer(root, 'runtime'),
-    previousRuntime: await pointer(root, 'previous-runtime'),
+    candidate: await statusPointer(root, 'candidate'),
+    current: await statusPointer(root, 'current'),
+    previous: await statusPointer(root, 'previous'),
+    runtime: await statusPointer(root, 'runtime'),
+    previousRuntime: await statusPointer(root, 'previous-runtime'),
     restart: context.deployment.restart,
     locks: {
       production: await readLock(join(lockRoot, 'production.lock')),
@@ -746,6 +746,17 @@ async function atomicPointer(link, target) {
 async function pointer(root, name) {
   try {
     return await readlink(join(root, name));
+  } catch (error) {
+    if (error?.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+async function statusPointer(root, name) {
+  const path = join(root, name);
+  try {
+    if (!(await lstat(path)).isSymbolicLink()) return null;
+    return await readlink(path);
   } catch (error) {
     if (error?.code === 'ENOENT') return null;
     throw error;
