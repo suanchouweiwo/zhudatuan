@@ -31,6 +31,8 @@ describe('mall provisioning API environment', () => {
     expect(mallProvisioningApiAllowedOrigins(environment)).toEqual(['https://console.fufu.wang']);
     expect(new Set(MALL_PROVISIONING_API_ENVIRONMENT_KEYS).size)
       .toBe(MALL_PROVISIONING_API_ENVIRONMENT_KEYS.length);
+    expect(mallProvisioningApiEnvironment({ ...valid(), SECRET_STORE_ENDPOINT: 'https://127.0.0.1:8553' })
+      .SECRET_STORE_ENDPOINT).toBe('https://127.0.0.1:8553');
   });
 
   it('rejects full-runtime dependencies, public binds, and storefront origins', () => {
