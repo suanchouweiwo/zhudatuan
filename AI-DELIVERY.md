@@ -1,0 +1,78 @@
+# 全项目统一 AI 发布入口
+
+本文件是本仓库所有人和所有 AI 的发布权威入口。业务开发工具可以不同，生产发布不得各自拼装命令。
+
+## 唯一入口
+
+```bash
+npm run release -- plan --from <base> --to <commit> [--node <node>]
+npm run release -- build --plan <plan.json>
+npm run release -- package --build <build.json>
+npm run release -- deploy --package <package.json> --node <node> --environment candidate
+npm run release -- verify --node <node> --target <target>
+npm run release -- status [--node <node> --target <target>]
+npm run release -- rollback --node <node> --target <target>
+```
+
+任何 AI 在发布前必须先运行 `plan`，并以计划输出的等级、目标、测试、产物、指针和重启范围为准。无法分类的改动关闭式升级为 A3。
+
+## 四条通道
+
+| 等级 | 适用范围 | 目标时间 | 禁止事项 |
+| --- | --- | ---: | --- |
+| A0 | 商品图、运营媒体 | 10–60 秒 | 不构建、不重启应用 |
+| A1 | 单一 Web 客户端 | 2–8 分钟 | 不上传整仓、不移动节点总指针 |
+| A2 | 依赖图确认只影响一个服务 | 8–15 分钟 | 不重启非目标服务 |
+| A3 | 数据库、网络、环境、节点内核或多服务改动 | 30–60 分钟 | 不削减完整门禁与回滚流程 |
+
+## 不可绕过的发布秩序
+
+1. 制品只在构建端生成一次；生产机不运行 `npm ci`，也不从源码构建。
+2. 每个制品都有内容哈希、清单哈希和关键文件哈希；远端复验后才能成为候选。
+3. 节点、服务和生产切流使用真实互斥锁。锁冲突立即报告持有者，不静默排队。
+4. 每个节点、每个服务拥有独立 `candidate/current/previous`；L0 与 L1 不共享指针、锁或回滚点。
+5. 候选失败不切流；切流后健康失败自动恢复旧指针并重启原服务。
+6. 生产切流必须同时满足两次明确授权：用户回复“开始部署”，命令携带与制品提交一致的 `--approve-production zdt-next:<完整 SHA>`。
+7. 每次发布输出 `plan/tests/typecheck/build/package/upload/candidate/cutover/health/total` 的真实耗时。没有计时证据，不得宣称速度达标。
+8. `93195ddf` 的版本保留、磁盘阈值与自动回收规则是本引擎的 retention 模块，不得移除。
+9. 禁止临时 SSH 命令、手工移动 `current`、整仓复制、服务器现场构建，或由另一任务绕过本入口重启服务。
+
+## 隔离工作区准备
+
+发布构建不得借用另一个工作区的 `node_modules` 符号链接，否则可能读取对方尚未提交的契约或生成物。新 worktree 第一次构建前执行：
+
+```bash
+bash 04_tools/release-engine/adapters/zdt-next/prepare-isolated-dependencies.sh <可信依赖工作区>
+node 04_tools/release-engine/adapters/zdt-next/assert-workspace-isolation.mjs
+```
+
+准备脚本通过硬链接复用同一磁盘上的依赖文件，不把依赖复制进发布制品，也不污染 Git。
+
+## 一次性生产接线
+
+首次启用独立服务指针属于 A3，必须分开执行：
+
+1. `agent`：只安装远端代理、允许清单和目录，不改进程与流量；
+2. 对每个可重启目标执行带精确 SHA 授权的 `seed`，从现网建立不可变 `current`、回滚基线及 Storefront 依赖层；
+3. `runtime-candidate`：只有所有必需指针存在时才安装候选服务定义，只执行配置重载，不启动或重启服务；
+4. 候选验收后另行取得 Ethan 的“开始部署”，再执行首次生产切换。
+
+安装器会读取阿里云实例元数据，只接受 `i-2zeewhay0farxq8lucrd`；目标不符立即拒绝。
+
+## 项目适配边界
+
+通用内核位于 `04_tools/release-engine/`，不包含任何业务域名、节点名或服务名。项目差异只写入：
+
+- 构建端适配器：`02_platform_pingtai/infrastructure/release/zdt-next.release.json`
+- 服务器允许清单：`02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json`
+
+其他项目接入时新增自己的适配器和远端策略，不复制或修改通用内核。生产服务器只接受远端策略明确列出的项目、节点、目标、指针和进程。
+
+## 当前部署停止点
+
+仓库实现、测试和候选验收可以继续；安装远端代理、迁移独立指针、修改服务定义或切换生产流量，必须停下并向 Ethan 提交精确语义差异，等待“开始部署”。
+
+当前 `catalog-media`、`auth-web`、`console` 尚未证明现网读取独立指针，`core` 仍应走现有完整 A3 迁移流程，因此生产激活被双端策略明确禁用。它们可以生成计划和候选，但不能被本引擎误切生产。
+
+当前候选的真实计时、十项场景和生产停止点记录在
+`05_docs_ziliao/docs_wendang/architecture/evidence/AI-release-engine-candidate-2026-09-09.md`。

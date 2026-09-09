@@ -1,0 +1,680 @@
+#!/usr/bin/env node
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { appendFile, copyFile, cp, link, lstat, mkdir, readFile, readlink, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { hostname } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { spawn } from 'node:child_process';
+
+let actionName = 'unknown';
+let loadedPolicy = null;
+let loadedContext = null;
+
+try {
+  const [action, ...tokens] = process.argv.slice(2);
+  actionName = action ?? 'unknown';
+  const options = parseOptions(tokens);
+  const policyRoot = process.env.AI_DELIVERY_POLICY_ROOT ?? '/etc/ai-delivery/projects';
+  const project = safeName(required(options.project, 'PROJECT_REQUIRED'));
+  const policy = JSON.parse(await readFile(join(policyRoot, `${project}.json`), 'utf8'));
+  loadedPolicy = policy;
+  validatePolicy(policy, project);
+  const nodeKey = safeName(required(options.node, 'NODE_REQUIRED'));
+  const targetId = safeName(required(options.target, 'TARGET_REQUIRED'));
+  const nodePolicy = policy.nodes?.[nodeKey];
+  const deployment = nodePolicy?.deployments?.[targetId];
+  assert(deployment, 'DEPLOYMENT_NOT_ALLOWED');
+  const context = { project, node: nodeKey, target: targetId, deployment, nodePolicy, policy };
+  loadedContext = context;
+
+  let result;
+  if (action === 'stage') result = await withLocks(context, false, () => stage(context, options), { version: options.treeDigest });
+  else if (action === 'seed') result = await withLocks(context, true, () => seed(context, options), { version: options.sourceSha, operation: 'seed-layout' });
+  else if (action === 'activate') result = await withLocks(context, true, () => activate(context, options), { version: options.approval?.split(':').at(-1) });
+  else if (action === 'rollback') result = await withLocks(context, true, () => rollback(context), { operation: 'rollback' });
+  else if (action === 'verify') result = await withLocks(context, false, () => verifyCurrent(context), { operation: 'verify' });
+  else if (action === 'status') result = await status(context);
+  else throw failure('ACTION_UNKNOWN', { action });
+
+  await audit(policy, { action, ...contextSummary(context), result, completedAt: new Date().toISOString() });
+  process.stdout.write(`${JSON.stringify({ ok: true, action, result }, null, 2)}\n`);
+} catch (error) {
+  if (loadedPolicy && loadedContext) {
+    try {
+      await audit(loadedPolicy, {
+        action: actionName,
+        ...contextSummary(loadedContext),
+        error: { code: error.code ?? 'REMOTE_AGENT_FAILED', message: error.message, details: error.details ?? {} },
+        failedAt: new Date().toISOString(),
+      });
+    } catch {}
+  }
+  process.stderr.write(`${JSON.stringify({ ok: false, error: { code: error.code ?? 'REMOTE_AGENT_FAILED', message: error.message, details: error.details ?? {} } }, null, 2)}\n`);
+  process.exitCode = 1;
+}
+
+async function seed(context, options) {
+  const sourceSha = required(options.sourceSha, 'SEED_SOURCE_SHA_REQUIRED');
+  assert(/^[a-f0-9]{40}$/.test(sourceSha), 'SEED_SOURCE_SHA_INVALID');
+  assert(options.approval === `${context.project}:seed-layout:${sourceSha}`, 'SEED_APPROVAL_INVALID');
+  const inputs = context.deployment.seedInputs;
+  assert(Array.isArray(inputs) && inputs.length > 0, 'SEED_INPUTS_NOT_CONFIGURED');
+  const legacyRoot = required(context.nodePolicy.legacyRoot, 'SEED_LEGACY_ROOT_NOT_CONFIGURED');
+  assertAllowedRoot(context.policy, legacyRoot);
+  const root = context.deployment.pointerRoot;
+  assertAllowedRoot(context.policy, root);
+  assert(!(await pointer(root, 'current')), 'CURRENT_POINTER_ALREADY_EXISTS', { root });
+  const protectedBefore = await protectedProcessSnapshot(context);
+  const temporary = join(root, 'candidates', `.seed-${process.pid}-${Date.now()}`);
+  await mkdir(temporary, { recursive: true, mode: 0o700 });
+  try {
+    for (const input of inputs) {
+      const source = resolve(legacyRoot, input.source);
+      const destination = resolve(temporary, input.destination);
+      assert(source.startsWith(`${resolve(legacyRoot)}/`), 'SEED_SOURCE_UNSAFE', { source });
+      assert(destination.startsWith(`${resolve(temporary)}/`), 'SEED_DESTINATION_UNSAFE', { destination });
+      await mkdir(dirname(destination), { recursive: true });
+      await cp(source, destination, { recursive: true, dereference: false, errorOnExist: true });
+    }
+    const evidence = await treeEvidence(temporary);
+    await runChecks(context.deployment.candidateChecks ?? [], { candidateDir: temporary, currentDir: '', ...contextSummary(context) });
+    const dependencyLayer = await seedDependencyLayer(context);
+    const manifest = {
+      schema: 'ai.delivery.artifact.v1',
+      engineVersion: 1,
+      artifactId: `${context.project}-${context.target}-seed-${evidence.treeDigest.slice(7, 19)}`,
+      project: context.project,
+      target: context.target,
+      targetKind: 'seed',
+      lane: 'A3',
+      sourceSha,
+      treeDigest: evidence.treeDigest,
+      fileCount: evidence.fileCount,
+      criticalFiles: [],
+      dependencyLayer,
+      seededAt: new Date().toISOString(),
+    };
+    manifest.manifestDigest = digest(manifest);
+    await writeFile(join(temporary, 'AI_DELIVERY_ARTIFACT.json'), `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o444 });
+    const release = join(root, 'releases', `seed-${evidence.treeDigest.slice(7)}`);
+    await mkdir(dirname(release), { recursive: true });
+    if (!(await exists(release))) await rename(temporary, release);
+    await atomicPointer(join(root, 'current'), release);
+    if (dependencyLayer) await atomicPointer(join(root, 'runtime'), dependencyLayer.path);
+    await assertProtectedUnchanged(context, protectedBefore);
+    return { seeded: true, current: release, runtime: dependencyLayer?.path ?? null, sourceSha, treeDigest: evidence.treeDigest };
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+}
+
+async function seedDependencyLayer(context) {
+  const definition = context.deployment.seedDependencyLayer;
+  if (!definition) return null;
+  const productionRoot = required(definition.productionRoot, 'SEED_LAYER_ROOT_REQUIRED');
+  assert((context.policy.allowedDependencyRoots ?? []).includes(productionRoot), 'DEPENDENCY_LAYER_ROOT_NOT_ALLOWED', { productionRoot });
+  const legacyRoot = resolve(context.nodePolicy.legacyRoot);
+  const keyFiles = [];
+  for (const relative of definition.keyFiles ?? []) {
+    assert(safeRelative(relative), 'SEED_LAYER_KEY_UNSAFE', { relative });
+    const absolute = resolve(legacyRoot, relative);
+    assert(absolute.startsWith(`${legacyRoot}/`), 'SEED_LAYER_KEY_UNSAFE', { relative });
+    const stats = await lstat(absolute);
+    assert(stats.isFile(), 'SEED_LAYER_KEY_INVALID', { relative });
+    keyFiles.push({ path: relative, bytes: stats.size, sha256: `sha256:${await hashFile(absolute)}` });
+  }
+  const layerDigest = digest({ runtime: definition.runtime, keyFiles });
+  const destination = join(productionRoot, layerDigest.slice(7));
+  if (!(await exists(destination))) {
+    const source = resolve(legacyRoot, required(definition.source, 'SEED_LAYER_SOURCE_REQUIRED'));
+    assert(source.startsWith(`${legacyRoot}/`), 'SEED_LAYER_SOURCE_UNSAFE', { source });
+    const temporary = join(productionRoot, `.seed-${layerDigest.slice(7)}-${process.pid}`);
+    await mkdir(temporary, { recursive: true, mode: 0o755 });
+    try {
+      await cloneTree(source, join(temporary, 'node_modules'));
+      await writeFile(join(temporary, 'AI_DELIVERY_LAYER.json'), `${JSON.stringify({
+        schema: 'ai.delivery.dependency-layer.v1',
+        project: context.project,
+        digest: layerDigest,
+        runtime: definition.runtime,
+        keyFiles,
+        seededFrom: source,
+        createdAt: new Date().toISOString(),
+      }, null, 2)}\n`, { mode: 0o444 });
+      await mkdir(productionRoot, { recursive: true });
+      await rename(temporary, destination);
+    } finally {
+      await rm(temporary, { recursive: true, force: true });
+    }
+  }
+  const manifest = JSON.parse(await readFile(join(destination, 'AI_DELIVERY_LAYER.json'), 'utf8'));
+  assert(manifest.digest === layerDigest && manifest.runtime === definition.runtime, 'SEED_LAYER_EXISTING_MISMATCH', { destination });
+  return { strategy: 'shared-content-addressed', runtime: definition.runtime, digest: layerDigest, keyFiles, productionRoot, path: destination };
+}
+
+async function cloneTree(source, destination) {
+  const stats = await lstat(source);
+  if (stats.isDirectory()) {
+    await mkdir(destination, { recursive: true, mode: stats.mode & 0o777 });
+    for (const name of await readdir(source)) await cloneTree(join(source, name), join(destination, name));
+    return;
+  }
+  if (stats.isSymbolicLink()) {
+    await symlink(await readlink(source), destination);
+    return;
+  }
+  assert(stats.isFile(), 'SEED_LAYER_ENTRY_INVALID', { source });
+  try {
+    await link(source, destination);
+  } catch (error) {
+    if (error?.code !== 'EXDEV') throw error;
+    await copyFile(source, destination);
+  }
+}
+
+async function stage(context, options) {
+  const started = Date.now();
+  const timings = { validation: 0, materialize: 0, candidateChecks: 0, pointer: 0, cleanup: 0 };
+  const validationStarted = Date.now();
+  const archive = required(options.archive, 'ARCHIVE_REQUIRED');
+  const manifestPath = required(options.manifest, 'MANIFEST_REQUIRED');
+  assertIncomingPath(context.policy, archive);
+  assertIncomingPath(context.policy, manifestPath);
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  assert(manifest.schema === 'ai.delivery.artifact.v1', 'ARTIFACT_MANIFEST_SCHEMA_INVALID');
+  assert(manifest.project === context.project && manifest.target === context.target, 'ARTIFACT_SCOPE_MISMATCH');
+  assert(/^[a-f0-9]{40}$/.test(manifest.sourceSha), 'ARTIFACT_SOURCE_SHA_INVALID');
+  assert(/^sha256:[a-f0-9]{64}$/.test(manifest.treeDigest), 'ARTIFACT_TREE_DIGEST_INVALID');
+  assert(/^sha256:[a-f0-9]{64}$/.test(manifest.manifestDigest), 'ARTIFACT_MANIFEST_DIGEST_INVALID');
+  assert(/^sha256:[a-f0-9]{64}$/.test(manifest.archive?.sha256), 'ARTIFACT_ARCHIVE_DIGEST_INVALID');
+  assert(/^[a-f0-9]{64}$/.test(options.sha256), 'ARTIFACT_DECLARED_HASH_INVALID');
+  assert(manifest.archive?.sha256 === `sha256:${await hashFile(archive)}`, 'ARTIFACT_ARCHIVE_HASH_MISMATCH');
+  assert(options.sha256 === manifest.archive.sha256.slice(7), 'ARTIFACT_DECLARED_HASH_MISMATCH');
+  assert(options.treeDigest === manifest.treeDigest, 'ARTIFACT_DECLARED_TREE_MISMATCH');
+  const claimedDigest = manifest.manifestDigest;
+  const unsigned = { ...manifest };
+  delete unsigned.manifestDigest;
+  delete unsigned.manifestPath;
+  assert(claimedDigest === digest(unsigned), 'ARTIFACT_MANIFEST_DIGEST_MISMATCH');
+  const dependencyLayer = await verifyDependencyLayer(context, manifest.dependencyLayer);
+  timings.validation = Date.now() - validationStarted;
+
+  const root = context.deployment.pointerRoot;
+  assertAllowedRoot(context.policy, root);
+  const releases = join(root, 'releases');
+  const candidates = join(root, 'candidates');
+  const release = join(releases, `${manifest.sourceSha}-${manifest.treeDigest.slice(7)}-${claimedDigest.slice(7)}`);
+  await mkdir(releases, { recursive: true, mode: 0o755 });
+  await mkdir(candidates, { recursive: true, mode: 0o700 });
+  const materializeStarted = Date.now();
+  if (!(await exists(release))) {
+    const temporary = join(candidates, `.extract-${process.pid}-${Date.now()}`);
+    await mkdir(temporary, { recursive: true, mode: 0o700 });
+    try {
+      await verifyArchiveEntries(archive);
+      await command(['tar', '-xzf', archive, '-C', temporary], { timeoutMs: 600_000 });
+      const evidence = await treeEvidence(temporary);
+      assert(evidence.treeDigest === manifest.treeDigest, 'ARTIFACT_TREE_HASH_MISMATCH', evidence);
+      await verifyCriticalFiles(temporary, manifest.criticalFiles ?? []);
+      await writeFile(join(temporary, 'AI_DELIVERY_ARTIFACT.json'), `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o444 });
+      await rename(temporary, release);
+    } finally {
+      await rm(temporary, { recursive: true, force: true });
+    }
+  } else {
+    const evidence = await treeEvidence(release, new Set(['AI_DELIVERY_ARTIFACT.json']));
+    assert(evidence.treeDigest === manifest.treeDigest, 'EXISTING_RELEASE_TREE_MISMATCH', evidence);
+  }
+  timings.materialize = Date.now() - materializeStarted;
+  const checksStarted = Date.now();
+  await runChecks(context.deployment.candidateChecks ?? [], { candidateDir: release, currentDir: await pointer(context.deployment.pointerRoot, 'current') ?? '', ...contextSummary(context) });
+  timings.candidateChecks = Date.now() - checksStarted;
+  const pointerStarted = Date.now();
+  await atomicPointer(join(root, 'candidate'), release);
+  timings.pointer = Date.now() - pointerStarted;
+  const cleanupStarted = Date.now();
+  await Promise.all([rm(archive, { force: true }), rm(manifestPath, { force: true })]);
+  timings.cleanup = Date.now() - cleanupStarted;
+  timings.total = Date.now() - started;
+  return { release, candidate: release, sourceSha: manifest.sourceSha, treeDigest: manifest.treeDigest, dependencyLayer, timings };
+}
+
+async function verifyArchiveEntries(archive) {
+  const listing = await command(['tar', '-tzf', archive], { timeoutMs: 60_000 });
+  for (const entry of listing.stdout.split('\n').filter(Boolean)) {
+    const normalized = entry.replace(/^\.\//, '');
+    assert(!normalized.startsWith('/') && !normalized.split('/').includes('..'), 'ARTIFACT_ARCHIVE_PATH_UNSAFE', { entry });
+  }
+}
+
+async function activate(context, options) {
+  const started = Date.now();
+  const timings = { candidate: 0, snapshot: 0, cutover: 0, restart: 0, health: 0, isolation: 0 };
+  assert(context.deployment.productionEnabled !== false, 'PRODUCTION_ACTIVATION_DISABLED', {
+    reason: context.deployment.productionDisabledReason ?? 'target requires an external A3 procedure',
+  });
+  const root = context.deployment.pointerRoot;
+  assertAllowedRoot(context.policy, root);
+  const candidate = await pointer(root, 'candidate');
+  assert(candidate, 'CANDIDATE_MISSING');
+  const manifest = JSON.parse(await readFile(join(candidate, 'AI_DELIVERY_ARTIFACT.json'), 'utf8'));
+  const expectedApproval = `${context.project}:${manifest.sourceSha}`;
+  assert(options.approval === expectedApproval, 'PRODUCTION_APPROVAL_INVALID', { expectedApproval });
+  const candidateStarted = Date.now();
+  await runChecks(context.deployment.candidateChecks ?? [], { candidateDir: candidate, currentDir: await pointer(root, 'current') ?? '', ...contextSummary(context) });
+  timings.candidate = Date.now() - candidateStarted;
+  const snapshotStarted = Date.now();
+  const protectedBefore = await protectedProcessSnapshot(context);
+  const previousCurrent = await pointer(root, 'current');
+  assert(previousCurrent || context.deployment.allowFirstActivation === true, 'CURRENT_POINTER_REQUIRED_FOR_ROLLBACK', { root });
+  const previousRuntime = await pointer(root, 'runtime');
+  const candidateRuntime = await dependencyLayerPath(context, manifest.dependencyLayer);
+  timings.snapshot = Date.now() - snapshotStarted;
+  try {
+    const cutoverStarted = Date.now();
+    if (previousCurrent) await atomicPointer(join(root, 'previous'), previousCurrent);
+    if (previousRuntime) await atomicPointer(join(root, 'previous-runtime'), previousRuntime);
+    if (candidateRuntime) await atomicPointer(join(root, 'runtime'), candidateRuntime);
+    await atomicPointer(join(root, 'current'), candidate);
+    timings.cutover = Date.now() - cutoverStarted;
+    const restartStarted = Date.now();
+    await restart(context.deployment.restart);
+    timings.restart = Date.now() - restartStarted;
+    const healthStarted = Date.now();
+    await runChecks(context.deployment.healthChecks ?? [], { candidateDir: candidate, currentDir: candidate, ...contextSummary(context) });
+    timings.health = Date.now() - healthStarted;
+    const isolationStarted = Date.now();
+    await assertProtectedUnchanged(context, protectedBefore);
+    timings.isolation = Date.now() - isolationStarted;
+  } catch (error) {
+    const rollbackStarted = Date.now();
+    if (previousCurrent) {
+      await atomicPointer(join(root, 'current'), previousCurrent);
+      if (previousRuntime) await atomicPointer(join(root, 'runtime'), previousRuntime);
+      await restart(context.deployment.restart);
+    }
+    timings.rollback = Date.now() - rollbackStarted;
+    timings.total = Date.now() - started;
+    throw failure('CUTOVER_FAILED_AND_ROLLED_BACK', { reason: error.message, previousCurrent, timings });
+  }
+  timings.total = Date.now() - started;
+  return {
+    current: candidate,
+    previous: previousCurrent,
+    service: context.deployment.restart,
+    cutoverMs: timings.cutover + timings.restart + timings.health + timings.isolation,
+    timings,
+    protectedProcesses: protectedBefore,
+  };
+}
+
+async function rollback(context) {
+  const root = context.deployment.pointerRoot;
+  assertAllowedRoot(context.policy, root);
+  const [current, previous, currentRuntime, previousRuntime] = await Promise.all([
+    pointer(root, 'current'),
+    pointer(root, 'previous'),
+    pointer(root, 'runtime'),
+    pointer(root, 'previous-runtime'),
+  ]);
+  assert(previous, 'ROLLBACK_POINTER_MISSING');
+  const protectedBefore = await protectedProcessSnapshot(context);
+  const started = Date.now();
+  await atomicPointer(join(root, 'current'), previous);
+  if (current) await atomicPointer(join(root, 'previous'), current);
+  if (previousRuntime) await atomicPointer(join(root, 'runtime'), previousRuntime);
+  if (currentRuntime) await atomicPointer(join(root, 'previous-runtime'), currentRuntime);
+  await restart(context.deployment.restart);
+  await runChecks(context.deployment.healthChecks ?? [], { candidateDir: previous, currentDir: previous, ...contextSummary(context) });
+  await assertProtectedUnchanged(context, protectedBefore);
+  return { current: previous, previous: current, runtime: previousRuntime, rollbackMs: Date.now() - started };
+}
+
+async function status(context) {
+  const root = context.deployment.pointerRoot;
+  return {
+    pointerRoot: root,
+    candidate: await pointer(root, 'candidate'),
+    current: await pointer(root, 'current'),
+    previous: await pointer(root, 'previous'),
+    runtime: await pointer(root, 'runtime'),
+    previousRuntime: await pointer(root, 'previous-runtime'),
+    restart: context.deployment.restart,
+  };
+}
+
+async function verifyCurrent(context) {
+  const root = context.deployment.pointerRoot;
+  const current = await pointer(root, 'current');
+  assert(current, 'CURRENT_POINTER_MISSING', { root });
+  const checks = [];
+  for (const check of context.deployment.healthChecks ?? []) {
+    const argv = check.argv.map((entry) => expand(entry, { candidateDir: '', currentDir: current, ...contextSummary(context) }));
+    const result = await command(argv, { timeoutMs: check.timeoutMs ?? 30_000 });
+    checks.push({ argv, durationMs: result.durationMs });
+  }
+  const protectedProcesses = {};
+  for (const definition of context.policy.protectedProcesses ?? []) {
+    protectedProcesses[`${definition.kind}:${definition.name}`] = await processId(definition);
+  }
+  return {
+    current,
+    currentArtifact: await readJson(join(current, 'AI_DELIVERY_ARTIFACT.json')),
+    targetProcess: await processId(context.deployment.restart),
+    checks,
+    protectedProcesses,
+  };
+}
+
+async function verifyDependencyLayer(context, layer) {
+  const path = await dependencyLayerPath(context, layer);
+  if (!path) return null;
+  const ready = JSON.parse(await readFile(join(path, 'AI_DELIVERY_LAYER.json'), 'utf8'));
+  assert(ready.schema === 'ai.delivery.dependency-layer.v1', 'DEPENDENCY_LAYER_MANIFEST_INVALID');
+  assert(ready.digest === layer.digest && ready.runtime === layer.runtime, 'DEPENDENCY_LAYER_IDENTITY_MISMATCH');
+  return path;
+}
+
+async function dependencyLayerPath(context, layer) {
+  if (!layer) return null;
+  const root = required(layer.productionRoot, 'DEPENDENCY_LAYER_ROOT_REQUIRED');
+  assert((context.policy.allowedDependencyRoots ?? []).includes(root), 'DEPENDENCY_LAYER_ROOT_NOT_ALLOWED', { root });
+  assert(/^sha256:[a-f0-9]{64}$/.test(layer.digest), 'DEPENDENCY_LAYER_DIGEST_INVALID');
+  const path = join(root, layer.digest.slice(7));
+  assert(await exists(path), 'DEPENDENCY_LAYER_MISSING', { path, digest: layer.digest });
+  return path;
+}
+
+async function withLocks(context, production, work, details = {}) {
+  const lockRoot = context.policy.lockRoot ?? '/run/lock/ai-delivery';
+  const paths = [
+    ...(production ? [join(lockRoot, 'production.lock')] : []),
+    join(lockRoot, 'nodes', `${safeName(context.node)}.lock`),
+    join(lockRoot, 'targets', `${safeName(context.node)}--${safeName(context.target)}.lock`),
+  ];
+  const releases = [];
+  try {
+    for (const path of paths) releases.push(await acquireDirectoryLock(path, context, context.policy.staleLockSeconds ?? 3600, details));
+    return await work();
+  } finally {
+    for (const release of releases.reverse()) await release();
+  }
+}
+
+async function acquireDirectoryLock(path, context, staleSeconds, details) {
+  await mkdir(dirname(path), { recursive: true });
+  try {
+    await mkdir(path);
+  } catch (error) {
+    if (error?.code !== 'EEXIST') throw error;
+    const owner = await readJson(join(path, 'owner.json'));
+    const age = owner?.startedAt ? (Date.now() - Date.parse(owner.startedAt)) / 1000 : 0;
+    if (owner?.host === hostname() && age > staleSeconds && !isAlive(owner.pid)) {
+      await rm(path, { recursive: true, force: true });
+      await mkdir(path);
+    } else {
+      throw failure('DELIVERY_LOCKED', { path, owner });
+    }
+  }
+  await writeFile(join(path, 'owner.json'), `${JSON.stringify({
+    schema: 'ai.delivery.lock.v1',
+    pid: process.pid,
+    host: hostname(),
+    publisher: process.env.AI_DELIVERY_ACTOR ?? process.env.SUDO_USER ?? process.env.USER ?? 'unknown',
+    startedAt: new Date().toISOString(),
+    service: context.deployment.restart?.name ?? 'none',
+    ...contextSummary(context),
+    ...details,
+  }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+  return () => rm(path, { recursive: true, force: true });
+}
+
+async function protectedProcessSnapshot(context) {
+  const own = context.deployment.restart;
+  const protectedProcesses = (context.policy.protectedProcesses ?? []).filter((item) => !(own && item.kind === own.kind && item.name === own.name));
+  return Object.fromEntries(await Promise.all(protectedProcesses.map(async (item) => [`${item.kind}:${item.name}`, await processId(item)])));
+}
+
+async function assertProtectedUnchanged(context, before) {
+  for (const [key, oldPid] of Object.entries(before)) {
+    const [kind, ...name] = key.split(':');
+    const newPid = await processId({ kind, name: name.join(':') });
+    assert(newPid === oldPid, 'PROTECTED_PROCESS_CHANGED', { process: key, before: oldPid, after: newPid });
+  }
+}
+
+async function processId(processDefinition) {
+  if (processDefinition.kind === 'systemd') {
+    const result = await command(['systemctl', 'show', '--property=MainPID', '--value', processDefinition.name], { acceptExitCodes: [0, 3] });
+    return result.stdout.trim() || '0';
+  }
+  if (processDefinition.kind === 'pm2') {
+    const result = await command(['pm2', 'pid', processDefinition.name], { acceptExitCodes: [0, 1] });
+    return result.stdout.trim() || '0';
+  }
+  if (processDefinition.kind === 'none') return 'none';
+  throw failure('PROCESS_KIND_INVALID', processDefinition);
+}
+
+async function restart(definition = { kind: 'none', name: 'none' }) {
+  if (!definition || definition.kind === 'none') return;
+  if (definition.kind === 'systemd') await command(['systemctl', 'restart', definition.name], { timeoutMs: 45_000 });
+  else if (definition.kind === 'pm2') await command(['pm2', 'restart', definition.name, '--update-env'], { timeoutMs: 45_000 });
+  else throw failure('RESTART_KIND_INVALID', definition);
+}
+
+async function runChecks(checks, values) {
+  for (const check of checks) {
+    assert(Array.isArray(check.argv) && check.argv.length > 0, 'CHECK_COMMAND_INVALID', check);
+    const argv = check.argv.map((entry) => expand(entry, values));
+    await command(argv, { timeoutMs: check.timeoutMs ?? 30_000 });
+  }
+}
+
+async function command(argv, options = {}) {
+  const started = Date.now();
+  const chunks = [];
+  const result = await new Promise((resolvePromise, reject) => {
+    const child = spawn(argv[0], argv.slice(1), { shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+    child.stdout.on('data', (chunk) => chunks.push(chunk));
+    child.stderr.on('data', (chunk) => chunks.push(chunk));
+    child.on('error', reject);
+    const timer = setTimeout(() => child.kill('SIGKILL'), options.timeoutMs ?? 30_000);
+    child.on('close', (code, signal) => {
+      clearTimeout(timer);
+      resolvePromise({ code, signal });
+    });
+  });
+  const stdout = Buffer.concat(chunks).toString('utf8');
+  const accepted = options.acceptExitCodes ?? [0];
+  assert(accepted.includes(result.code), 'REMOTE_COMMAND_FAILED', { argv, code: result.code, signal: result.signal, outputTail: stdout.slice(-3000) });
+  return { stdout, durationMs: Date.now() - started };
+}
+
+async function treeEvidence(root, ignored = new Set()) {
+  const entries = [];
+  await walk(root, '', entries, ignored);
+  return { treeDigest: digest(entries), fileCount: entries.length };
+}
+
+async function walk(root, path, entries, ignored) {
+  const names = await readdir(join(root, path));
+  names.sort();
+  for (const name of names) {
+    const child = path ? `${path}/${name}` : name;
+    if (ignored.has(child)) continue;
+    const absolute = join(root, child);
+    const stats = await lstat(absolute);
+    if (stats.isDirectory()) {
+      entries.push({ path: `${child}/`, type: 'directory', mode: stats.mode & 0o777 });
+      await walk(root, child, entries, ignored);
+    } else if (stats.isSymbolicLink()) {
+      const target = await readlink(absolute);
+      const resolvedTarget = resolve(dirname(absolute), target);
+      assert(resolvedTarget === resolve(root) || resolvedTarget.startsWith(`${resolve(root)}/`), 'ARTIFACT_SYMLINK_UNSAFE', { child, target });
+      entries.push({ path: child, type: 'symlink', target });
+    } else if (stats.isFile()) {
+      entries.push({ path: child, type: 'file', bytes: stats.size, mode: stats.mode & 0o777, sha256: await hashFile(absolute) });
+    }
+  }
+}
+
+async function verifyCriticalFiles(root, criticalFiles) {
+  for (const expected of criticalFiles) {
+    const path = resolve(root, expected.path);
+    assert(path.startsWith(`${resolve(root)}/`), 'CRITICAL_FILE_PATH_UNSAFE', expected);
+    const stats = await lstat(path);
+    assert(stats.isFile() && stats.size === expected.bytes && `sha256:${await hashFile(path)}` === expected.sha256, 'CRITICAL_FILE_INVALID', expected);
+  }
+}
+
+async function hashFile(path) {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(path)) hash.update(chunk);
+  return hash.digest('hex');
+}
+
+function digest(value) {
+  return `sha256:${createHash('sha256').update(stableJson(value)).digest('hex')}`;
+}
+
+function stableJson(value) {
+  return JSON.stringify(sortValue(value));
+}
+
+function sortValue(value) {
+  if (Array.isArray(value)) return value.map(sortValue);
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, sortValue(value[key])]));
+  }
+  return value;
+}
+
+async function atomicPointer(link, target) {
+  const temporary = join(dirname(link), `.${basename(link)}.${process.pid}.${Date.now()}`);
+  await mkdir(dirname(link), { recursive: true });
+  await symlink(target, temporary);
+  await rename(temporary, link);
+}
+
+async function pointer(root, name) {
+  try {
+    return await readlink(join(root, name));
+  } catch (error) {
+    if (error?.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+function assertAllowedRoot(policy, path) {
+  assert(path.startsWith('/') && path !== '/', 'POINTER_ROOT_UNSAFE', { path });
+  assert((policy.allowedRoots ?? []).some((root) => path === root || path.startsWith(`${root}/`)), 'POINTER_ROOT_NOT_ALLOWED', { path });
+}
+
+function assertIncomingPath(policy, path) {
+  const root = required(policy.incomingRoot, 'INCOMING_ROOT_REQUIRED');
+  assert(path.startsWith(`${root}/`) && !path.includes('/../'), 'INCOMING_PATH_NOT_ALLOWED', { path, root });
+}
+
+function validatePolicy(policy, project) {
+  assert(policy?.schema === 'ai.delivery.remote-policy.v1' && policy.project === project, 'POLICY_INVALID');
+  assert(Array.isArray(policy.allowedRoots) && policy.allowedRoots.length > 0, 'POLICY_ALLOWED_ROOTS_REQUIRED');
+  for (const root of policy.allowedRoots) assert(typeof root === 'string' && root.startsWith('/') && root !== '/', 'POLICY_ALLOWED_ROOT_INVALID', { root });
+  assert(typeof policy.incomingRoot === 'string' && policy.incomingRoot.startsWith('/'), 'POLICY_INCOMING_ROOT_INVALID');
+  assert(policy.nodes && typeof policy.nodes === 'object', 'POLICY_NODES_REQUIRED');
+  const pointerRoots = new Set();
+  for (const [node, nodePolicy] of Object.entries(policy.nodes)) {
+    assert(nodePolicy?.deployments && typeof nodePolicy.deployments === 'object', 'POLICY_DEPLOYMENTS_REQUIRED', { node });
+    for (const [target, deployment] of Object.entries(nodePolicy.deployments)) {
+      assert(typeof deployment.pointerRoot === 'string', 'POLICY_POINTER_ROOT_REQUIRED', { node, target });
+      assertAllowedRoot(policy, deployment.pointerRoot);
+      assert(!pointerRoots.has(deployment.pointerRoot), 'POLICY_POINTER_ROOT_DUPLICATE', { node, target, pointerRoot: deployment.pointerRoot });
+      pointerRoots.add(deployment.pointerRoot);
+      assert(['none', 'systemd', 'pm2'].includes(deployment.restart?.kind), 'POLICY_RESTART_INVALID', { node, target });
+      assert(typeof deployment.restart?.name === 'string', 'POLICY_RESTART_NAME_REQUIRED', { node, target });
+      if (deployment.productionEnabled === false) assert(typeof deployment.productionDisabledReason === 'string' && deployment.productionDisabledReason.length > 0, 'POLICY_PRODUCTION_REASON_REQUIRED', { node, target });
+      for (const input of deployment.seedInputs ?? []) {
+        assert(safeRelative(input.source) && safeRelative(input.destination), 'POLICY_SEED_PATH_INVALID', { node, target, input });
+      }
+      if (deployment.seedDependencyLayer) {
+        const layer = deployment.seedDependencyLayer;
+        assert(safeRelative(layer.source) && typeof layer.runtime === 'string' && layer.runtime.length > 0, 'POLICY_SEED_LAYER_INVALID', { node, target });
+        assert(Array.isArray(layer.keyFiles) && layer.keyFiles.length > 0 && layer.keyFiles.every(safeRelative), 'POLICY_SEED_LAYER_KEYS_INVALID', { node, target });
+        assert((policy.allowedDependencyRoots ?? []).includes(layer.productionRoot), 'POLICY_SEED_LAYER_ROOT_INVALID', { node, target });
+      }
+      if ((deployment.seedInputs ?? []).length > 0) {
+        assert(typeof nodePolicy.legacyRoot === 'string', 'POLICY_LEGACY_ROOT_REQUIRED', { node, target });
+        assertAllowedRoot(policy, nodePolicy.legacyRoot);
+      }
+      for (const check of [...(deployment.candidateChecks ?? []), ...(deployment.healthChecks ?? [])]) {
+        assert(Array.isArray(check.argv) && check.argv.length > 0 && check.argv.every((value) => typeof value === 'string' && value.length > 0), 'POLICY_CHECK_INVALID', { node, target });
+      }
+    }
+  }
+}
+
+function safeRelative(value) {
+  return typeof value === 'string' && value.length > 0 && !value.startsWith('/') && !value.split('/').includes('..');
+}
+
+function parseOptions(tokens) {
+  const result = {};
+  for (let index = 0; index < tokens.length; index += 2) {
+    const token = tokens[index];
+    const value = tokens[index + 1];
+    assert(token?.startsWith('--') && value !== undefined, 'OPTION_INVALID', { token });
+    result[token.slice(2).replace(/-([a-z])/g, (_, character) => character.toUpperCase())] = value;
+  }
+  return result;
+}
+
+function contextSummary(context) {
+  return { project: context.project, node: context.node, target: context.target };
+}
+
+function expand(value, values) {
+  return String(value).replace(/\{\{([A-Za-z][A-Za-z0-9]*)\}\}/g, (_, key) => {
+    assert(key in values, 'CHECK_TEMPLATE_UNKNOWN', { key });
+    return String(values[key]);
+  });
+}
+
+async function audit(policy, record) {
+  const auditRoot = policy.auditRoot ?? '/var/log/ai-delivery';
+  await mkdir(auditRoot, { recursive: true });
+  await appendFile(join(auditRoot, `${safeName(policy.project)}.jsonl`), `${JSON.stringify(record)}\n`, { mode: 0o600 });
+}
+
+async function readJson(path) {
+  try { return JSON.parse(await readFile(path, 'utf8')); } catch { return null; }
+}
+
+async function exists(path) {
+  try { await lstat(path); return true; } catch (error) { if (error?.code === 'ENOENT') return false; throw error; }
+}
+
+function isAlive(pid) {
+  if (!Number.isInteger(pid)) return false;
+  try { process.kill(pid, 0); return true; } catch { return false; }
+}
+
+function safeName(value) {
+  assert(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(value), 'IDENTIFIER_UNSAFE', { value });
+  return value;
+}
+
+function required(value, code) {
+  if (!value) throw failure(code);
+  return value;
+}
+
+function assert(condition, code, details = {}) {
+  if (!condition) throw failure(code, details);
+}
+
+function failure(code, details = {}) {
+  const error = new Error(code);
+  error.code = code;
+  error.details = details;
+  return error;
+}

@@ -1,0 +1,289 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, readlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
+import test from 'node:test';
+
+import { packageTarget, treeEvidence } from '../src/artifact.mjs';
+import { digest } from '../src/stable.mjs';
+
+const execFileAsync = promisify(execFile);
+const agent = new URL('../remote/agent.mjs', import.meta.url).pathname;
+
+test('stages, activates, rolls back and reports status with immutable releases', async () => {
+  const fixture = await createFixture();
+  const first = await createArtifact(fixture, 'first', 'a'.repeat(40));
+  const staged = await invoke(fixture, 'stage', first);
+  assert.ok(staged.result.timings.total >= 0);
+  const activated = await invoke(fixture, 'activate', first);
+  assert.ok(activated.result.timings.health >= 0);
+  assert.ok(activated.result.timings.total >= activated.result.timings.cutover);
+  const firstCurrent = await readlink(join(fixture.pointerRoot, 'current'));
+  assert.match(firstCurrent, new RegExp(first.treeDigest.slice(7)));
+
+  const second = await createArtifact(fixture, 'second', 'b'.repeat(40));
+  await invoke(fixture, 'stage', second);
+  await invoke(fixture, 'activate', second);
+  assert.match(await readlink(join(fixture.pointerRoot, 'current')), new RegExp(second.treeDigest.slice(7)));
+
+  await invoke(fixture, 'rollback', second);
+  assert.equal(await readlink(join(fixture.pointerRoot, 'current')), firstCurrent);
+
+  const status = await invoke(fixture, 'status', second);
+  assert.equal(status.result.current, firstCurrent);
+  const verified = await invoke(fixture, 'verify', second);
+  assert.equal(verified.result.current, firstCurrent);
+  assert.equal(verified.result.checks.length, 1);
+});
+
+test('health failure rolls current back within the activation transaction', async () => {
+  const fixture = await createFixture();
+  const first = await createArtifact(fixture, 'healthy', 'c'.repeat(40));
+  await invoke(fixture, 'stage', first);
+  await invoke(fixture, 'activate', first);
+  const before = await readlink(join(fixture.pointerRoot, 'current'));
+
+  const second = await createArtifact(fixture, 'unhealthy', 'd'.repeat(40));
+  await invoke(fixture, 'stage', second);
+  fixture.policy.nodes.local.deployments.app.healthChecks = [{ argv: [process.execPath, '-e', 'process.exit(7)'] }];
+  await writePolicy(fixture);
+  await assert.rejects(() => invoke(fixture, 'activate', second), (error) => {
+    assert.match(error.stderr, /CUTOVER_FAILED_AND_ROLLED_BACK/);
+    return true;
+  });
+  assert.equal(await readlink(join(fixture.pointerRoot, 'current')), before);
+});
+
+test('rejects a tampered archive before creating a candidate', async () => {
+  const fixture = await createFixture();
+  const artifact = await createArtifact(fixture, 'original', 'e'.repeat(40));
+  await writeFile(artifact.archive.path, 'tampered');
+  await assert.rejects(() => invoke(fixture, 'stage', artifact), (error) => {
+    assert.match(error.stderr, /ARTIFACT_ARCHIVE_HASH_MISMATCH/);
+    return true;
+  });
+});
+
+test('rejects an unsafe digest before deriving a release path', async () => {
+  const fixture = await createFixture();
+  const artifact = await createArtifact(fixture, 'unsafe-digest', '9'.repeat(40));
+  const manifest = JSON.parse(await readFile(artifact.manifestPath, 'utf8'));
+  manifest.treeDigest = 'sha256:../../outside';
+  delete manifest.manifestDigest;
+  manifest.manifestDigest = digest(manifest);
+  await writeFile(artifact.manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  artifact.treeDigest = manifest.treeDigest;
+  await assert.rejects(() => invoke(fixture, 'stage', artifact), (error) => {
+    assert.match(error.stderr, /ARTIFACT_TREE_DIGEST_INVALID/);
+    return true;
+  });
+});
+
+test('candidate failure never moves the candidate or current pointer', async () => {
+  const fixture = await createFixture();
+  const artifact = await createArtifact(fixture, 'candidate-failure', 'f'.repeat(40));
+  fixture.policy.nodes.local.deployments.app.candidateChecks = [{ argv: [process.execPath, '-e', 'process.exit(9)'] }];
+  await writePolicy(fixture);
+  await assert.rejects(() => invoke(fixture, 'stage', artifact), (error) => {
+    assert.match(error.stderr, /REMOTE_COMMAND_FAILED/);
+    return true;
+  });
+  const audit = (await readFile(join(fixture.root, 'audit', 'fixture.jsonl'), 'utf8'))
+    .trim().split('\n').map((line) => JSON.parse(line));
+  assert.ok(audit.some((record) => record.action === 'stage' && record.error?.code === 'REMOTE_COMMAND_FAILED'));
+  await assert.rejects(() => readlink(join(fixture.pointerRoot, 'candidate')), { code: 'ENOENT' });
+  await assert.rejects(() => readlink(join(fixture.pointerRoot, 'current')), { code: 'ENOENT' });
+});
+
+test('production activation requires the exact source approval', async () => {
+  const fixture = await createFixture();
+  const artifact = await createArtifact(fixture, 'approval', '1'.repeat(40));
+  await invoke(fixture, 'stage', artifact);
+  await assert.rejects(() => invoke(fixture, 'activate', artifact, 'fixture:wrong'), (error) => {
+    assert.match(error.stderr, /PRODUCTION_APPROVAL_INVALID/);
+    return true;
+  });
+  await assert.rejects(() => readlink(join(fixture.pointerRoot, 'current')), { code: 'ENOENT' });
+});
+
+test('requires and binds a declared dependency layer', async () => {
+  const fixture = await createFixture();
+  await writeFile(join(fixture.root, 'package-lock.json'), '{"lockfileVersion":3}\n');
+  const layerConfig = {
+    strategy: 'shared-content-addressed',
+    runtime: 'node22-linux-x64-test',
+    keyFiles: ['package-lock.json'],
+    productionRoot: join(fixture.root, 'layers'),
+  };
+  const artifact = await createArtifact(fixture, 'layered', '2'.repeat(40), layerConfig);
+  await assert.rejects(() => invoke(fixture, 'stage', artifact), (error) => {
+    assert.match(error.stderr, /DEPENDENCY_LAYER_MISSING/);
+    return true;
+  });
+  const layer = join(layerConfig.productionRoot, artifact.dependencyLayer.digest.slice(7));
+  await mkdir(layer, { recursive: true });
+  await writeFile(join(layer, 'AI_DELIVERY_LAYER.json'), `${JSON.stringify({
+    schema: 'ai.delivery.dependency-layer.v1',
+    digest: artifact.dependencyLayer.digest,
+    runtime: layerConfig.runtime,
+  })}\n`);
+  await invoke(fixture, 'stage', artifact);
+  await invoke(fixture, 'activate', artifact);
+  assert.equal(await readlink(join(fixture.pointerRoot, 'runtime')), layer);
+});
+
+test('keeps source provenance distinct when two commits produce the same tree', async () => {
+  const fixture = await createFixture();
+  const first = await createArtifact(fixture, 'same-output', '7'.repeat(40));
+  await invoke(fixture, 'stage', first);
+  await invoke(fixture, 'activate', first);
+  const firstCurrent = await readlink(join(fixture.pointerRoot, 'current'));
+
+  const second = await createArtifact(fixture, 'same-output', '8'.repeat(40));
+  assert.equal(second.treeDigest, first.treeDigest);
+  await invoke(fixture, 'stage', second);
+  await invoke(fixture, 'activate', second);
+  const secondCurrent = await readlink(join(fixture.pointerRoot, 'current'));
+  assert.notEqual(secondCurrent, firstCurrent);
+  assert.match(secondCurrent, /8{40}-/);
+  assert.equal(await readlink(join(fixture.pointerRoot, 'previous')), firstCurrent);
+});
+
+test('seeds the immutable rollback baseline once without activating a candidate', async () => {
+  const fixture = await createFixture();
+  const sourceSha = '3'.repeat(40);
+  fixture.policy.nodes.local.deployments.app.allowFirstActivation = false;
+  fixture.policy.nodes.local.deployments.app.seedDependencyLayer = {
+    source: 'node_modules',
+    runtime: 'node22-linux-x64-test',
+    keyFiles: ['package-lock.json'],
+    productionRoot: join(fixture.root, 'layers'),
+  };
+  await writeFile(join(fixture.policy.nodes.local.legacyRoot, 'package-lock.json'), '{"lockfileVersion":3}\n');
+  await mkdir(join(fixture.policy.nodes.local.legacyRoot, 'node_modules', 'fixture'), { recursive: true });
+  await writeFile(join(fixture.policy.nodes.local.legacyRoot, 'node_modules', 'fixture', 'index.js'), 'export {};\n');
+  await writePolicy(fixture);
+  const seeded = await invoke(fixture, 'seed', { sourceSha }, `fixture:seed-layout:${sourceSha}`);
+  assert.equal(seeded.result.seeded, true);
+  assert.match(await readlink(join(fixture.pointerRoot, 'current')), /seed-/);
+  assert.match(await readlink(join(fixture.pointerRoot, 'runtime')), /\/layers\/[a-f0-9]{64}$/);
+  await assert.rejects(() => invoke(fixture, 'seed', { sourceSha }, `fixture:seed-layout:${sourceSha}`), (error) => {
+    assert.match(error.stderr, /CURRENT_POINTER_ALREADY_EXISTS/);
+    return true;
+  });
+});
+
+test('remote policy can block production while still accepting a candidate', async () => {
+  const fixture = await createFixture();
+  const artifact = await createArtifact(fixture, 'candidate-only', '4'.repeat(40));
+  fixture.policy.nodes.local.deployments.app.productionEnabled = false;
+  fixture.policy.nodes.local.deployments.app.productionDisabledReason = 'external A3 required';
+  await writePolicy(fixture);
+  await invoke(fixture, 'stage', artifact);
+  await assert.rejects(() => invoke(fixture, 'activate', artifact), (error) => {
+    assert.match(error.stderr, /PRODUCTION_ACTIVATION_DISABLED/);
+    return true;
+  });
+});
+
+test('L0 and L1 target pointers remain independent in both directions', async () => {
+  const fixture = await createFixture();
+  const l0 = await createArtifact(fixture, 'l0', '5'.repeat(40));
+  await invoke(fixture, 'stage', l0, null, 'local');
+  await invoke(fixture, 'activate', l0, null, 'local');
+  const l0Current = await readlink(join(fixture.pointerRoot, 'current'));
+  await assert.rejects(() => readlink(join(fixture.peerPointerRoot, 'current')), { code: 'ENOENT' });
+
+  const l1 = await createArtifact(fixture, 'l1', '6'.repeat(40));
+  await invoke(fixture, 'stage', l1, null, 'peer');
+  await invoke(fixture, 'activate', l1, null, 'peer');
+  assert.equal(await readlink(join(fixture.pointerRoot, 'current')), l0Current);
+  assert.match(await readlink(join(fixture.peerPointerRoot, 'current')), new RegExp(l1.treeDigest.slice(7)));
+});
+
+async function createFixture() {
+  const root = await mkdtemp(join(tmpdir(), 'ai-delivery-remote-'));
+  const policyRoot = join(root, 'policy');
+  const pointerRoot = join(root, 'deployments', 'app');
+  const peerPointerRoot = join(root, 'deployments', 'peer');
+  const legacyRoot = join(root, 'legacy');
+  await mkdir(legacyRoot, { recursive: true });
+  await writeFile(join(legacyRoot, 'app.txt'), 'legacy');
+  const fixture = {
+    root,
+    policyRoot,
+    pointerRoot,
+    peerPointerRoot,
+    policy: {
+      schema: 'ai.delivery.remote-policy.v1',
+      project: 'fixture',
+      allowedRoots: [root],
+      incomingRoot: root,
+      lockRoot: join(root, 'locks'),
+      auditRoot: join(root, 'audit'),
+      allowedDependencyRoots: [join(root, 'layers')],
+      protectedProcesses: [],
+      nodes: {
+        local: {
+          legacyRoot,
+          deployments: {
+            app: {
+              pointerRoot,
+              allowFirstActivation: true,
+              seedInputs: [{ source: 'app.txt', destination: 'app.txt' }],
+              restart: { kind: 'none', name: 'none' },
+              candidateChecks: [{ argv: ['test', '-f', '{{candidateDir}}/app.txt'] }],
+              healthChecks: [{ argv: [process.execPath, '-e', 'process.exit(0)'] }],
+            },
+          },
+        },
+        peer: {
+          deployments: {
+            app: {
+              pointerRoot: peerPointerRoot,
+              allowFirstActivation: true,
+              restart: { kind: 'none', name: 'none' },
+              candidateChecks: [{ argv: ['test', '-f', '{{candidateDir}}/app.txt'] }],
+              healthChecks: [{ argv: [process.execPath, '-e', 'process.exit(0)'] }],
+            },
+          },
+        },
+      },
+    },
+  };
+  await writePolicy(fixture);
+  return fixture;
+}
+
+async function writePolicy(fixture) {
+  await mkdir(fixture.policyRoot, { recursive: true });
+  await writeFile(join(fixture.policyRoot, 'fixture.json'), `${JSON.stringify(fixture.policy, null, 2)}\n`);
+}
+
+async function createArtifact(fixture, contents, sourceSha, dependencyLayer = null) {
+  const directory = join(fixture.root, 'sources', sourceSha);
+  await mkdir(directory, { recursive: true });
+  await writeFile(join(directory, 'app.txt'), contents);
+  const evidence = { target: 'app', directory, deletions: [], ...(await treeEvidence(directory, ['app.txt'])) };
+  const adapter = { project: 'fixture', projectRoot: fixture.root, targets: { app: { kind: 'frontend', criticalFiles: ['app.txt'], dependencyLayer } } };
+  const plan = { lane: 'A1', to: { sha: sourceSha }, planDigest: digest({ sourceSha }) };
+  return packageTarget(adapter, plan, evidence, join(fixture.root, 'runs', sourceSha), join(fixture.root, 'artifacts'));
+}
+
+async function invoke(fixture, action, artifact, approval = null, node = 'local') {
+  const args = [agent, action, '--project', 'fixture', '--node', node, '--target', 'app'];
+  if (action === 'stage') {
+    args.push('--archive', artifact.archive.path, '--manifest', artifact.manifestPath, '--sha256', artifact.archive.sha256.slice(7), '--tree-digest', artifact.treeDigest);
+  } else if (action === 'activate') {
+    args.push('--approval', approval ?? `fixture:${artifact.sourceSha}`);
+  } else if (action === 'seed') {
+    args.push('--source-sha', artifact.sourceSha, '--approval', approval ?? `fixture:seed-layout:${artifact.sourceSha}`);
+  }
+  const result = await execFileAsync(process.execPath, args, {
+    env: { ...process.env, AI_DELIVERY_POLICY_ROOT: fixture.policyRoot },
+    maxBuffer: 1024 * 1024,
+  });
+  return JSON.parse(result.stdout);
+}
