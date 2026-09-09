@@ -589,15 +589,13 @@ export class ProductionNodeActivationProvider {
     ];
     const external = [];
     for (const [name, url] of publicTargets) {
-      const result = await this.runner(profile.commands.curl, [
-        '--silent', '--show-error', '--noproxy', '*', '--max-time', String(Math.ceil(profile.health.timeout_ms / 1_000)),
-        '--output', '/dev/null', '--write-out', '%{http_code}', url,
-      ], { allowFailure: true });
-      const status = Number.parseInt(result.stdout.trim(), 10);
-      if (result.code !== 0 || !Number.isSafeInteger(status) || status < 200 || status >= 400) {
-        throw new Error(`AUTONODE_PUBLIC_HEALTH_FAILED:${name}:${result.code}:${result.stdout.trim()}`);
-      }
-      external.push({ name, url, status });
+      external.push({ name, url, ...await publicHealth(
+        this.runner,
+        profile.commands.curl,
+        name,
+        url,
+        profile.health.timeout_ms,
+      ) });
     }
     const unknownHost = `autonode-unknown-${digestText(context.plan.node_id).slice(0, 12)}.invalid`;
     const negative = await this.runner(profile.commands.curl, [
@@ -861,6 +859,24 @@ function cloudflareClient(profile, environment, fetcher) {
     apiToken: requiredEnvironmentValue(environment, profile.cloudflare.api_token_env),
     fetcher,
   });
+}
+
+async function publicHealth(runner, curl, name, url, timeoutMs) {
+  const attempts = 6;
+  const commandTimeout = Math.max(2, Math.ceil(timeoutMs / attempts / 1_000));
+  let last = { code: -1, stdout: '' };
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    last = await runner(curl, [
+      '--silent', '--show-error', '--noproxy', '*', '--max-time', String(commandTimeout),
+      '--output', '/dev/null', '--write-out', '%{http_code}', url,
+    ], { allowFailure: true });
+    const status = Number.parseInt(last.stdout.trim(), 10);
+    if (last.code === 0 && Number.isSafeInteger(status) && status >= 200 && status < 400) {
+      return { status, attempts: attempt };
+    }
+    if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  throw new Error(`AUTONODE_PUBLIC_HEALTH_FAILED:${name}:${last.code}:${last.stdout.trim()}`);
 }
 
 function interpolationValues(context, manifest) {
