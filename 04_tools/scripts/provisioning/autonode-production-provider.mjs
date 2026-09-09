@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { Resolver } from 'node:dns/promises';
 import {
   chmod,
   cp,
@@ -80,6 +81,7 @@ export class ProductionNodeActivationProvider {
     this.root = providerStatePath(providerStateRoot);
     this.fetcher = options.fetcher ?? fetch;
     this.runner = options.runner ?? runCommand;
+    this.publicDnsLookup = options.publicDnsLookup ?? resolvePublicIpv4;
     this.environment = options.environment ?? process.env;
     this.identityRegistry = options.identityRegistry ?? new PgNodeIdentityRegistry(this.environment);
   }
@@ -595,6 +597,7 @@ export class ProductionNodeActivationProvider {
         name,
         url,
         profile.health.timeout_ms,
+        this.publicDnsLookup,
       ) });
     }
     const unknownHost = `autonode-unknown-${digestText(context.plan.node_id).slice(0, 12)}.invalid`;
@@ -861,22 +864,42 @@ function cloudflareClient(profile, environment, fetcher) {
   });
 }
 
-async function publicHealth(runner, curl, name, url, timeoutMs) {
+async function publicHealth(runner, curl, name, url, timeoutMs, publicDnsLookup) {
   const attempts = 6;
   const commandTimeout = Math.max(2, Math.ceil(timeoutMs / attempts / 1_000));
+  const target = new URL(url);
+  const targetPort = target.port || '443';
+  let publicAddress = null;
   let last = { code: -1, stdout: '' };
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    last = await runner(curl, [
+    const args = [
       '--silent', '--show-error', '--noproxy', '*', '--max-time', String(commandTimeout),
-      '--output', '/dev/null', '--write-out', '%{http_code}', url,
-    ], { allowFailure: true });
+      '--output', '/dev/null', '--write-out', '%{http_code}',
+    ];
+    if (publicAddress !== null) args.push('--resolve', `${target.hostname}:${targetPort}:${publicAddress}`);
+    args.push(url);
+    last = await runner(curl, args, { allowFailure: true });
     const status = Number.parseInt(last.stdout.trim(), 10);
     if (last.code === 0 && Number.isSafeInteger(status) && status >= 200 && status < 400) {
-      return { status, attempts: attempt };
+      return {
+        status,
+        attempts: attempt,
+        resolution: publicAddress === null ? 'SYSTEM' : 'PUBLIC_DNS_FALLBACK',
+      };
+    }
+    if (last.code === 6 && publicAddress === null) {
+      const addresses = await publicDnsLookup(target.hostname).catch(() => []);
+      publicAddress = addresses.find((address) => typeof address === 'string' && address.length > 0) ?? null;
     }
     if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
   throw new Error(`AUTONODE_PUBLIC_HEALTH_FAILED:${name}:${last.code}:${last.stdout.trim()}`);
+}
+
+async function resolvePublicIpv4(hostname) {
+  const resolver = new Resolver();
+  resolver.setServers(['1.1.1.1', '1.0.0.1']);
+  return await resolver.resolve4(hostname);
 }
 
 function interpolationValues(context, manifest) {

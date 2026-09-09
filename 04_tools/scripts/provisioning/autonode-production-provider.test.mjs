@@ -34,6 +34,7 @@ test('production provider materializes, activates, rolls back, and restores one 
   const provider = new ProductionNodeActivationProvider(join(root, 'provider-state'), {
     fetcher: fixture.fetcher,
     runner: fixture.runner,
+    publicDnsLookup: fixture.publicDnsLookup,
     environment: {
       TEST_CLOUDFLARE_TOKEN: 'test-cloudflare-token',
       TEST_IDENTITY_DATABASE_URL: 'postgresql://fixture.invalid/autonode',
@@ -72,6 +73,7 @@ test('production provider materializes, activates, rolls back, and restores one 
   assert.equal(fixture.cloudflare.records.size, 4);
   assert.equal(fixture.identityFacts.get(request.activation_request_id).status, 'active');
   assert(fixture.activeUnits.size > 0);
+  assert.deepEqual(fixture.publicDnsLookups, ['api.generated-provider.invalid']);
   assert.equal((await stat(active.plan.node_directory)).mode & 0o777, 0o755);
   for (const directory of [
     join(active.plan.node_directory, 'runtime'),
@@ -210,6 +212,8 @@ async function prepareFixture(root) {
 
   const enabledUnits = new Set();
   const activeUnits = new Set();
+  const publicDnsLookups = [];
+  let pendingSystemDnsFailure = true;
   const runner = async (_command, args) => {
     const [action, unit] = args;
     if (action === 'is-enabled') return { code: enabledUnits.has(unit) ? 0 : 1, stdout: '', stderr: '' };
@@ -218,8 +222,22 @@ async function prepareFixture(root) {
     if (action === 'is-active') return { code: activeUnits.has(unit) ? 0 : 3, stdout: '', stderr: '' };
     if (action === 'start') activeUnits.add(unit);
     if (action === 'stop') activeUnits.delete(unit);
-    if (args.includes('--write-out')) return { code: 0, stdout: args.includes('--resolve') ? '421' : '200', stderr: '' };
+    if (args.includes('--write-out')) {
+      const url = args.at(-1);
+      if (url.includes('.invalid:') && url.includes('autonode-unknown-')) {
+        return { code: 0, stdout: '421', stderr: '' };
+      }
+      if (pendingSystemDnsFailure && !args.includes('--resolve')) {
+        pendingSystemDnsFailure = false;
+        return { code: 6, stdout: '000', stderr: 'Could not resolve host' };
+      }
+      return { code: 0, stdout: '200', stderr: '' };
+    }
     return { code: 0, stdout: '', stderr: '' };
+  };
+  const publicDnsLookup = async (hostname) => {
+    publicDnsLookups.push(hostname);
+    return ['203.0.113.10'];
   };
   const cloudflare = cloudflareFixture();
   const identityFacts = new Map();
@@ -240,7 +258,16 @@ async function prepareFixture(root) {
   const fetcher = async (url, init = {}) => String(url).startsWith('https://api.cloudflare.com/')
     ? await cloudflare.fetch(url, init)
     : new Response(JSON.stringify({ status: 'ready' }), { status: 200, headers: { 'content-type': 'application/json' } });
-  return { runner, fetcher, cloudflare, activeUnits, identityFacts, identityRegistry };
+  return {
+    runner,
+    fetcher,
+    publicDnsLookup,
+    publicDnsLookups,
+    cloudflare,
+    activeUnits,
+    identityFacts,
+    identityRegistry,
+  };
 }
 
 function activationRequest(root) {
