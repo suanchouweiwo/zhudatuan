@@ -361,7 +361,7 @@ export class ProductionNodeActivationProvider {
     ), { mode: 0o640 });
     for (const directory of ['caddy-data', 'caddy-config']) {
       await mkdir(join(runtimeDirectory, directory), { recursive: true });
-      await chmod(join(runtimeDirectory, directory), 0o750);
+      await chmod(join(runtimeDirectory, directory), 0o770);
     }
     const cloudflaredFile = join(runtimeDirectory, 'cloudflared.yml');
     await writeFile(cloudflaredFile,
@@ -589,11 +589,15 @@ export class ProductionNodeActivationProvider {
     ];
     const external = [];
     for (const [name, url] of publicTargets) {
-      const response = await this.fetcher(url, { redirect: 'manual', signal: AbortSignal.timeout(profile.health.timeout_ms) });
-      if (response.status < 200 || response.status >= 400) {
-        throw new Error(`AUTONODE_PUBLIC_HEALTH_FAILED:${name}:${response.status}`);
+      const result = await this.runner(profile.commands.curl, [
+        '--silent', '--show-error', '--noproxy', '*', '--max-time', String(Math.ceil(profile.health.timeout_ms / 1_000)),
+        '--output', '/dev/null', '--write-out', '%{http_code}', url,
+      ], { allowFailure: true });
+      const status = Number.parseInt(result.stdout.trim(), 10);
+      if (result.code !== 0 || !Number.isSafeInteger(status) || status < 200 || status >= 400) {
+        throw new Error(`AUTONODE_PUBLIC_HEALTH_FAILED:${name}:${result.code}:${result.stdout.trim()}`);
       }
-      external.push({ name, url, status: response.status });
+      external.push({ name, url, status });
     }
     const unknownHost = `autonode-unknown-${digestText(context.plan.node_id).slice(0, 12)}.invalid`;
     const negative = await this.runner(profile.commands.curl, [

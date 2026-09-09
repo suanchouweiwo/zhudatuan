@@ -75,11 +75,12 @@ test('production provider materializes, activates, rolls back, and restores one 
   assert.equal((await stat(active.plan.node_directory)).mode & 0o777, 0o755);
   for (const directory of [
     join(active.plan.node_directory, 'runtime'),
-    join(active.plan.node_directory, 'runtime', 'caddy-data'),
-    join(active.plan.node_directory, 'runtime', 'caddy-config'),
     join(active.plan.node_directory, 'runtime', 'tls'),
     join(active.plan.node_directory, 'tunnel'),
   ]) assert.equal((await stat(directory)).mode & 0o777, 0o750);
+  for (const directory of ['caddy-data', 'caddy-config']) {
+    assert.equal((await stat(join(active.plan.node_directory, 'runtime', directory))).mode & 0o777, 0o770);
+  }
   assert.equal((await stat(join(active.plan.node_directory, 'manifest.json'))).mode & 0o777, 0o644);
   const identityEnvironment = await readFile(join(active.plan.node_directory, 'runtime', 'identity-api.env'), 'utf8');
   assert.match(identityEnvironment, new RegExp(`^NODE_RELEASE_POINTER_REF="${manifest.release_pointer_ref.ref}"$`, 'm'));
@@ -217,7 +218,7 @@ async function prepareFixture(root) {
     if (action === 'is-active') return { code: activeUnits.has(unit) ? 0 : 3, stdout: '', stderr: '' };
     if (action === 'start') activeUnits.add(unit);
     if (action === 'stop') activeUnits.delete(unit);
-    if (args.includes('--write-out')) return { code: 0, stdout: '421', stderr: '' };
+    if (args.includes('--write-out')) return { code: 0, stdout: args.includes('--resolve') ? '421' : '200', stderr: '' };
     return { code: 0, stdout: '', stderr: '' };
   };
   const cloudflare = cloudflareFixture();
