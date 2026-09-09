@@ -6,7 +6,8 @@
 
 ```bash
 npm run release -- plan --from <base> --to <commit> [--node <node>]
-npm run release -- install --mode <agent|runtime-candidate|verify> --source-sha <commit> --approve-install zdt-next:install:<commit>
+npm run release -- install --mode <agent|verify> --source-sha <commit> --approve-install zdt-next:install:<commit>
+npm run release -- install --mode runtime-candidate --node <node> --source-sha <commit> --approve-install zdt-next:install:<commit>
 npm run release -- build --plan <plan.json>
 npm run release -- package --build <build.json>
 npm run release -- deploy --package <package.json> --node <node> --environment candidate
@@ -57,7 +58,7 @@ node 04_tools/release-engine/adapters/zdt-next/assert-workspace-isolation.mjs
 
 1. 通过统一入口执行 `install --mode agent`：只安装远端代理、允许清单和目录，不改进程与流量；安装包只允许包含清单内的代理、策略和服务定义，且工作区必须已提交并保持干净；
 2. 对每个可重启目标执行带精确 SHA 授权的 `seed`，从现网建立不可变 `current`、回滚基线及 Storefront 依赖层；
-3. 通过统一入口执行 `install --mode runtime-candidate`：只有所有必需指针存在时才安装候选服务定义，只执行配置重载，不启动或重启服务；
+3. 按节点执行 `install --mode runtime-candidate --node <node>`：只有该节点全部必需指针存在时才安装该节点的候选服务定义，只执行配置重载，不启动或重启服务；一个节点未就绪不得阻塞另一个节点；
 4. 候选验收后另行取得 Ethan 的“开始部署”，再执行首次生产切换。
 
 安装器会读取阿里云实例元数据，只接受 `i-2zeewhay0farxq8lucrd`；目标不符立即拒绝。

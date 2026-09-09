@@ -111,4 +111,6 @@ test('runtime installer cannot restart or cut over a service', async () => {
   assert.match(source, /systemctl daemon-reload/);
   assert.match(source, /i-2zeewhay0farxq8lucrd/);
   assert.match(source, /latest\/meta-data\/instance-id/);
+  assert.match(source, /node_scope.*hbbtzn-l1/);
+  assert.match(source, /node_scope.*zhudatuan-l0/);
 });

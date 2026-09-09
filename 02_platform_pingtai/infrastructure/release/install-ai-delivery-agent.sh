@@ -3,6 +3,7 @@ set -euo pipefail
 
 mode="${1:-agent}"
 repo_root="${2:-$(pwd)}"
+node_scope="${3:-all}"
 if [[ "$mode" == /* ]]; then
   repo_root="$mode"
   mode=agent
@@ -10,6 +11,10 @@ fi
 case "$mode" in
   agent|runtime-candidate|verify) ;;
   *) printf 'usage: %s [agent|runtime-candidate|verify] [repo-root]\n' "$0" >&2; exit 64 ;;
+esac
+case "$node_scope" in
+  all|zhudatuan-l0|hbbtzn-l1) ;;
+  *) printf 'unsupported node scope: %s\n' "$node_scope" >&2; exit 64 ;;
 esac
 [[ "${EUID:-$(id -u)}" -eq 0 ]] || { printf 'AI delivery install requires root\n' >&2; exit 1; }
 
@@ -49,49 +54,63 @@ if [[ "$mode" == agent ]]; then
   exit 0
 fi
 
-required_pointers=(
-  /opt/zhudatuan/targets/storefront/current
-  /opt/zhudatuan/targets/storefront/runtime
-  /opt/zhudatuan/targets/identity-api/current
-  /opt/zhudatuan/targets/purchase-api/current
-  /opt/zhudatuan/targets/web-api/current
-  /opt/zhudatuan/targets/catalog-api/current
-  /opt/zhudatuan/targets/catalog-jobs/current
-  /opt/zhudatuan/targets/payment-webhook-api/current
-  /opt/zhudatuan/targets/payment-jobs/current
-  /opt/sfl/nodes/hbbtzn-l1/targets/storefront/current
-  /opt/sfl/nodes/hbbtzn-l1/targets/storefront/runtime
-  /opt/sfl/nodes/hbbtzn-l1/targets/identity-api/current
-  /opt/sfl/nodes/hbbtzn-l1/targets/purchase-api/current
-  /opt/sfl/nodes/hbbtzn-l1/targets/web-api/current
-  /opt/sfl/nodes/hbbtzn-l1/targets/catalog-api/current
-  /opt/sfl/nodes/hbbtzn-l1/targets/catalog-jobs/current
-  /opt/sfl/nodes/hbbtzn-l1/targets/payment-webhook-api/current
-  /opt/sfl/nodes/hbbtzn-l1/targets/payment-jobs/current
-)
+required_pointers=()
+units=()
+if [[ "$node_scope" == all || "$node_scope" == zhudatuan-l0 ]]; then
+  required_pointers+=(
+    /opt/zhudatuan/targets/storefront/current
+    /opt/zhudatuan/targets/storefront/runtime
+    /opt/zhudatuan/targets/identity-api/current
+    /opt/zhudatuan/targets/purchase-api/current
+    /opt/zhudatuan/targets/web-api/current
+    /opt/zhudatuan/targets/catalog-api/current
+    /opt/zhudatuan/targets/catalog-jobs/current
+    /opt/zhudatuan/targets/payment-webhook-api/current
+    /opt/zhudatuan/targets/payment-jobs/current
+  )
+  units+=(
+    zhudatuan-api.service
+    zhudatuan-purchase-api.service
+    zhudatuan-web-api.service
+    zhudatuan-catalog-api.service
+    zhudatuan-catalog-jobs.service
+    zhudatuan-payment-webhook-api.service
+    zhudatuan-payment-jobs.service
+  )
+fi
+if [[ "$node_scope" == all || "$node_scope" == hbbtzn-l1 ]]; then
+  required_pointers+=(
+    /opt/sfl/nodes/hbbtzn-l1/targets/storefront/current
+    /opt/sfl/nodes/hbbtzn-l1/targets/storefront/runtime
+    /opt/sfl/nodes/hbbtzn-l1/targets/identity-api/current
+    /opt/sfl/nodes/hbbtzn-l1/targets/purchase-api/current
+    /opt/sfl/nodes/hbbtzn-l1/targets/web-api/current
+    /opt/sfl/nodes/hbbtzn-l1/targets/catalog-api/current
+    /opt/sfl/nodes/hbbtzn-l1/targets/catalog-jobs/current
+    /opt/sfl/nodes/hbbtzn-l1/targets/payment-webhook-api/current
+    /opt/sfl/nodes/hbbtzn-l1/targets/payment-jobs/current
+  )
+  units+=(
+    sfl-storefront@.service
+    sfl-identity-api@.service
+    sfl-purchase-api@.service
+    sfl-web-api@.service
+    sfl-catalog-api@.service
+    sfl-catalog-jobs@.service
+    sfl-payment-webhook-api@.service
+    sfl-payment-jobs@.service
+  )
+fi
 for pointer in "${required_pointers[@]}"; do
   [[ -L "$pointer" && -e "$pointer" ]] || { printf 'runtime layout refused: seed and verify %s first\n' "$pointer" >&2; exit 1; }
 done
 
-units=(
-  sfl-storefront@.service
-  sfl-identity-api@.service
-  sfl-purchase-api@.service
-  sfl-web-api@.service
-  sfl-catalog-api@.service
-  sfl-catalog-jobs@.service
-  sfl-payment-webhook-api@.service
-  sfl-payment-jobs@.service
-  zhudatuan-api.service
-  zhudatuan-purchase-api.service
-  zhudatuan-web-api.service
-  zhudatuan-catalog-api.service
-  zhudatuan-catalog-jobs.service
-  zhudatuan-payment-webhook-api.service
-  zhudatuan-payment-jobs.service
-)
 for unit in "${units[@]}"; do install -m 0644 "$unit_source/$unit" "/etc/systemd/system/$unit"; done
-install -m 0644 "$repo_root/02_platform_pingtai/infrastructure/zhudatuan/aliyun/ecosystem.config.cjs" /etc/ai-delivery/candidates/zdt-next.ecosystem.config.cjs
+if [[ "$node_scope" == all || "$node_scope" == zhudatuan-l0 ]]; then
+  install -m 0644 "$repo_root/02_platform_pingtai/infrastructure/zhudatuan/aliyun/ecosystem.config.cjs" /etc/ai-delivery/candidates/zdt-next.ecosystem.config.cjs
+fi
 systemctl daemon-reload
-printf 'Runtime definitions installed only after seed verification; no service was restarted and no traffic was switched.\n'
-printf 'The PM2 storefront candidate remains inactive at /etc/ai-delivery/candidates/zdt-next.ecosystem.config.cjs.\n'
+printf 'Runtime definitions installed for %s only after seed verification; no service was restarted and no traffic was switched.\n' "$node_scope"
+if [[ "$node_scope" == all || "$node_scope" == zhudatuan-l0 ]]; then
+  printf 'The PM2 storefront candidate remains inactive at /etc/ai-delivery/candidates/zdt-next.ecosystem.config.cjs.\n'
+fi
