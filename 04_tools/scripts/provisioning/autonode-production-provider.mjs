@@ -286,7 +286,7 @@ export class ProductionNodeActivationProvider {
     };
     await writeJsonAtomic(join(staging, '.autonode-owner.json'), value, 0o600);
     await rename(staging, target);
-    await chmod(target, 0o750);
+    await chmod(target, 0o755);
     await chmod(join(target, 'runtime'), 0o750);
     await chmod(join(target, 'receipts'), 0o750);
     return { node_directory: target, created: true, owner_digest: digestJson(value) };
@@ -323,7 +323,7 @@ export class ProductionNodeActivationProvider {
       context.candidate.manifest,
       context.request.provisioning_request.created_at,
     );
-    await writeJsonAtomic(join(nodeDirectory, 'manifest.json'), activeManifest, 0o640);
+    await writeJsonAtomic(join(nodeDirectory, 'manifest.json'), activeManifest, 0o644);
 
     const generatedSystemd = await readRequiredJson(join(runtimeDirectory, 'systemd-instances.json'));
     const systemd = replaceDeep(generatedSystemd, candidateDirectory, nodeDirectory);

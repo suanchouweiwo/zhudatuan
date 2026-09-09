@@ -72,14 +72,15 @@ test('production provider materializes, activates, rolls back, and restores one 
   assert.equal(fixture.cloudflare.records.size, 4);
   assert.equal(fixture.identityFacts.get(request.activation_request_id).status, 'active');
   assert(fixture.activeUnits.size > 0);
+  assert.equal((await stat(active.plan.node_directory)).mode & 0o777, 0o755);
   for (const directory of [
-    active.plan.node_directory,
     join(active.plan.node_directory, 'runtime'),
     join(active.plan.node_directory, 'runtime', 'caddy-data'),
     join(active.plan.node_directory, 'runtime', 'caddy-config'),
     join(active.plan.node_directory, 'runtime', 'tls'),
     join(active.plan.node_directory, 'tunnel'),
   ]) assert.equal((await stat(directory)).mode & 0o777, 0o750);
+  assert.equal((await stat(join(active.plan.node_directory, 'manifest.json'))).mode & 0o777, 0o644);
   const identityEnvironment = await readFile(join(active.plan.node_directory, 'runtime', 'identity-api.env'), 'utf8');
   assert.match(identityEnvironment, new RegExp(`^NODE_RELEASE_POINTER_REF="${manifest.release_pointer_ref.ref}"$`, 'm'));
   assert.match(identityEnvironment, new RegExp(`^SESSION_KEY_REF="${request.provisioning_request.node_slug}/nodes/l1/identity/session"$`, 'm'));
