@@ -4,7 +4,5 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-09-03",
   "workers_dev": false,
-  "routes": [
-    { "pattern": "hbbtzn.com/__sfl_edge_route_retired__/*", "zone_name": "hbbtzn.com" }
-  ]
+  "routes": []
 }
