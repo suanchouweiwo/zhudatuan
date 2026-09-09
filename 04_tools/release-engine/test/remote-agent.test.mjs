@@ -41,6 +41,32 @@ test('stages, activates, rolls back and reports status with immutable releases',
   assert.equal(verified.result.checks.length, 1);
 });
 
+test('repairs DynamicUser traversal modes for stage, activation and rollback without widening artifact files', async () => {
+  const fixture = await createFixture();
+  await mkdir(fixture.pointerRoot, { recursive: true });
+  await chmod(dirname(fixture.pointerRoot), 0o700);
+  await chmod(fixture.pointerRoot, 0o700);
+
+  const first = await createArtifact(fixture, 'traversable-first', '9'.repeat(40));
+  const staged = await invoke(fixture, 'stage', first);
+  await assertTraversable(fixture);
+  assert.equal((await lstat(join(staged.result.release, 'app.txt'))).mode & 0o022, 0);
+  assert.equal((await lstat(join(staged.result.release, 'AI_DELIVERY_ARTIFACT.json'))).mode & 0o777, 0o444);
+
+  await chmod(dirname(fixture.pointerRoot), 0o700);
+  await chmod(fixture.pointerRoot, 0o700);
+  await invoke(fixture, 'activate', first);
+  await assertTraversable(fixture);
+
+  const second = await createArtifact(fixture, 'traversable-second', '8'.repeat(40));
+  await invoke(fixture, 'stage', second);
+  await invoke(fixture, 'activate', second);
+  await chmod(dirname(fixture.pointerRoot), 0o700);
+  await chmod(fixture.pointerRoot, 0o700);
+  await invoke(fixture, 'rollback', second);
+  await assertTraversable(fixture);
+});
+
 test('looks up and reuses an immutable artifact without uploading it again', async () => {
   const fixture = await createFixture();
   const artifact = await createArtifact(fixture, 'deduplicated', '0'.repeat(40));
@@ -347,6 +373,11 @@ async function createFixture() {
   };
   await writePolicy(fixture);
   return fixture;
+}
+
+async function assertTraversable(fixture) {
+  assert.equal((await lstat(dirname(fixture.pointerRoot))).mode & 0o777, 0o755);
+  assert.equal((await lstat(fixture.pointerRoot)).mode & 0o777, 0o755);
 }
 
 async function writePolicy(fixture) {

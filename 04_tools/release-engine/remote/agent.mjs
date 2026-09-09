@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { appendFile, chmod, copyFile, cp, link, lstat, mkdir, readFile, readlink, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { hostname } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 
 let actionName = 'unknown';
@@ -73,6 +73,7 @@ async function seed(context, options) {
   const root = context.deployment.pointerRoot;
   assertAllowedRoot(context.policy, root);
   assert(!(await pointer(root, 'current')), 'CURRENT_POINTER_ALREADY_EXISTS', { root });
+  await ensureTraversablePointerRoot(context);
   const protectedBefore = await protectedProcessSnapshot(context);
   const temporary = join(root, 'candidates', `.seed-${process.pid}-${Date.now()}`);
   await mkdir(temporary, { recursive: true, mode: 0o755 });
@@ -217,6 +218,7 @@ async function stage(context, options) {
 
   const root = context.deployment.pointerRoot;
   assertAllowedRoot(context.policy, root);
+  await ensureTraversablePointerRoot(context);
   const releases = join(root, 'releases');
   const candidates = join(root, 'candidates');
   const release = join(releases, `${manifest.sourceSha}-${manifest.treeDigest.slice(7)}-${claimedDigest.slice(7)}`);
@@ -314,6 +316,7 @@ async function reuse(context, options) {
     ...contextSummary(context),
   });
   const candidateChecks = Date.now() - checksStarted;
+  await ensureTraversablePointerRoot(context);
   const pointerStarted = Date.now();
   if (found.candidate !== found.release) await atomicPointer(join(context.deployment.pointerRoot, 'candidate'), found.release);
   const pointerMs = Date.now() - pointerStarted;
@@ -352,6 +355,7 @@ async function activate(context, options) {
   const targetProcessBefore = await processId(context.deployment.restart);
   const previousRuntime = await pointer(root, 'runtime');
   const candidateRuntime = await dependencyLayerPath(context, manifest.dependencyLayer);
+  await ensureTraversablePointerRoot(context);
   timings.snapshot = Date.now() - snapshotStarted;
   if (previousCurrent === candidate) {
     const healthStarted = Date.now();
@@ -429,6 +433,7 @@ async function rollback(context) {
     pointer(root, 'previous-runtime'),
   ]);
   assert(previous, 'ROLLBACK_POINTER_MISSING');
+  await ensureTraversablePointerRoot(context);
   const protectedBefore = await protectedProcessSnapshot(context);
   const started = Date.now();
   await chmod(previous, 0o755);
@@ -745,6 +750,25 @@ async function atomicPointer(link, target) {
   await mkdir(dirname(link), { recursive: true });
   await symlink(target, temporary);
   await rename(temporary, link);
+}
+
+async function ensureTraversablePointerRoot(context) {
+  const root = resolve(context.deployment.pointerRoot);
+  const anchor = [...(context.policy.allowedRoots ?? [])]
+    .map((entry) => resolve(entry))
+    .filter((entry) => root === entry || root.startsWith(`${entry}/`))
+    .sort((left, right) => right.length - left.length)[0];
+  assert(anchor, 'POINTER_ROOT_NOT_ALLOWED', { root });
+  const suffix = relative(anchor, root);
+  assert(suffix !== '..' && !suffix.startsWith('../') && !suffix.startsWith('..\\'), 'POINTER_ROOT_NOT_ALLOWED', { root });
+  let directory = anchor;
+  for (const segment of suffix.split(/[\\/]/).filter(Boolean)) {
+    directory = join(directory, segment);
+    await mkdir(directory, { recursive: true, mode: 0o755 });
+    const stats = await lstat(directory);
+    assert(stats.isDirectory(), 'POINTER_DIRECTORY_INVALID', { directory });
+    await chmod(directory, 0o755);
+  }
 }
 
 async function pointer(root, name) {

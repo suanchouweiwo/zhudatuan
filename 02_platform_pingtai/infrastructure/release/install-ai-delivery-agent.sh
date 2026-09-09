@@ -103,6 +103,9 @@ if [[ "$node_scope" == all || "$node_scope" == hbbtzn-l1 ]]; then
 fi
 for pointer in "${required_pointers[@]}"; do
   [[ -L "$pointer" && -e "$pointer" ]] || { printf 'runtime layout refused: seed and verify %s first\n' "$pointer" >&2; exit 1; }
+  target_root="${pointer%/*}"
+  target_parent="${target_root%/*}"
+  chmod 0755 "$target_parent" "$target_root"
 done
 
 for unit in "${units[@]}"; do install -m 0644 "$unit_source/$unit" "/etc/systemd/system/$unit"; done

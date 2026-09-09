@@ -62,6 +62,7 @@ node 04_tools/release-engine/adapters/zdt-next/assert-workspace-isolation.mjs
 4. 候选验收后另行取得 Ethan 的“开始部署”，再执行首次生产切换。
 
 安装器会读取阿里云实例元数据，只接受 `i-2zeewhay0farxq8lucrd`；目标不符立即拒绝。
+安装、候选复用、激活和回滚都会把允许清单内的目标指针根及其受管父目录统一为 `0755`，保证 systemd `DynamicUser` 只能穿越并读取不可变制品；制品文件本身的只读边界不变。
 
 ## 项目适配边界
 
