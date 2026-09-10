@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { OperationDatabase } from '../../../../foundation/application/ModuleOperations';
+import { pgTransactionAccess } from '../../../../foundation/infrastructure/PgTransactionAccess';
+import type { WriteTx } from '../../../../foundation/persistence/TransactionContext';
 
 export interface OrderReceivedEventInput {
   readonly order: string;
@@ -11,6 +13,14 @@ export interface OrderReceivedEventInput {
 }
 
 export async function publishOrderReceived(database: OperationDatabase, input: OrderReceivedEventInput): Promise<void> {
+  await insertOrderReceived(database, input);
+}
+
+export async function publishOrderReceivedInWriteTransaction(transaction: WriteTx, input: OrderReceivedEventInput): Promise<void> {
+  await insertOrderReceived(pgTransactionAccess.database(transaction), input);
+}
+
+async function insertOrderReceived(database: OperationDatabase, input: OrderReceivedEventInput): Promise<void> {
   await database.query(
     `insert into runtime.outbox(id,event_type,event_version,aggregate_type,aggregate_id,scope_id,payload,correlation_id,occurred_at,created_at)
     values($1,'order.received',1,'order',$2,$3,

@@ -1,0 +1,86 @@
+{
+  "evidence_id": "order-writes-branded-transaction-context-2026-09-10",
+  "delivery": "order_dingdan 5 个剩余写操作品牌化事务上下文",
+  "classification": {
+    "A": "共享内核强制写路径延展",
+    "D": "沿用 order-create-domain-port-shim，affected 与路由范围均不变"
+  },
+  "predecessor_evidence": "order-create-branded-transaction-context-2026-09-10.json",
+  "branded_operations": [
+    {
+      "operation_id": "order.orders.receive",
+      "operation_hash": "b8fa5d7cf89b97b44500ebdc54217b1ab079c58bd7eda0f9fde1218c07ac631a",
+      "contract_refs": ["CommerceOperations.ts:115", "CommerceSchemas.ts:105"],
+      "write_tables": ["ordering.orderrecord", "runtime.outbox"]
+    },
+    {
+      "operation_id": "order.reminders.create",
+      "operation_hash": "b3ec82dfc4d7400eca43e2d888785a25f4438ff1f917e10040ed77eeb789dfe1",
+      "contract_refs": ["CommerceOperations.ts:116", "CommerceSchemas.ts:106"],
+      "write_tables": ["ordering.reminder", "runtime.job"]
+    },
+    {
+      "operation_id": "order.aftersales.apply",
+      "operation_hash": "2f1bf438b9fc3e71c7f61194a70c1c811c094cbad195333eaf4436d6eb0bd31d",
+      "contract_refs": ["CommerceOperations.ts:119", "CommerceSchemas.ts:109"],
+      "write_tables": ["ordering.aftersale", "ordering.orderrecord"]
+    },
+    {
+      "operation_id": "order.aftersales.approve",
+      "operation_hash": "7a8cc9f148819e48ff49c4e49dcf5680b18b9ca738e0d4026ff53a29ac58923d",
+      "contract_refs": ["CommerceOperations.ts:120", "CommerceSchemas.ts:110"],
+      "write_tables": ["ordering.aftersale", "ordering.reviewaction", "ordering.orderrecord", "runtime.job"]
+    },
+    {
+      "operation_id": "order.aftersales.reject",
+      "operation_hash": "a4afdb9c306b6b62788978f7f0a40dd70f277df8d78f4048fa73af15dae3174c",
+      "contract_refs": ["CommerceOperations.ts:121", "CommerceSchemas.ts:111"],
+      "write_tables": ["ordering.aftersale", "ordering.reviewaction", "ordering.orderrecord"]
+    }
+  ],
+  "operation_hash_policy": {
+    "algorithm": "sha256",
+    "canonicalization": "UTF-8 JSON.stringify(OperationCatalog.get(operation_id))"
+  },
+  "deferred_operations": [
+    {
+      "operation_id": "order.orders.export",
+      "reason": "同步路径写 reporting.export；延后到 reporting 域波次或独立导出批次，且不在 SFL 2.0 §9.2 强制清单。"
+    }
+  ],
+  "compatibility": {
+    "compatibility_id": "order-create-domain-port-shim",
+    "affected": ["inventory", "payment_zhifu", "marketing", "cart", "benefit", "voucher"],
+    "affected_routes": ["order.orders.create"],
+    "exit_condition": "各域在自身波次品牌化后拆除",
+    "status": "active",
+    "change_in_this_delivery": "none"
+  },
+  "sfl_35": {
+    "status": "PARTIAL",
+    "reason": "order.orders.create 与本批 5 个 §9.2 范围写操作已接入品牌化强制写路径；order.orders.export 明确延后，其他模块仍待各自波次。"
+  },
+  "sfl_d05": {
+    "status": "PARTIAL",
+    "operation_hashes_ref": "branded_operations[*].operation_hash",
+    "request_schema_refs": ["CommerceSchemas.ts:105#input", "CommerceSchemas.ts:106#input", "CommerceSchemas.ts:109#input", "CommerceSchemas.ts:110#input", "CommerceSchemas.ts:111#input"],
+    "response_schema_refs": ["CommerceSchemas.ts:105#output", "CommerceSchemas.ts:106#output", "CommerceSchemas.ts:109#output", "CommerceSchemas.ts:110#output", "CommerceSchemas.ts:111#output"],
+    "enforced_write_path_trace": ["ModuleOperations.write", "PgUnitOfWork.execute", "PgTransactionAccess.withActiveContext", "OrderOperations branded dispatch"],
+    "idempotency_key_policy": "required; runtime.idempotency INSERT then SELECT FOR UPDATE before branded callback; completion update remains in the same transaction",
+    "transaction_policy": "SERIALIZABLE; advisory lock and current 40001/40P01 retry policy inherited unchanged from PgUnitOfWork",
+    "scope_resolver_ref": "PARTIAL: access.scope.id; TODO(SFL-33) replace fixed single-node nodeId/realmRef after scopeKinds relativization"
+  },
+  "machine_evidence": {
+    "tests": {
+      "baseline": 24,
+      "added": 5,
+      "total": 29,
+      "file": "src/modules/order_dingdan/06_tests_ceshi/OrderWritePaths.test.ts"
+    },
+    "static_checks": [
+      "five branded operation paths contain no PoolClient parameter",
+      "order.orders.export dispatch is unchanged",
+      "PgUnitOfWork.ts, PgContext.ts and DatabaseContext.ts have no delivery diff"
+    ]
+  }
+}

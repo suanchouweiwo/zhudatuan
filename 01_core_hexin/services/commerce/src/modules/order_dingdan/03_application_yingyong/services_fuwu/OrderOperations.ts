@@ -3,7 +3,7 @@ import type { ModuleContext } from '../../../../bootstrap/ModuleRegistry';
 import { AUDIT_SINK } from '../../../../foundation/application/AuditSink';
 import { ModuleOperations, requireAccess, rowResult, writeTransactionOperation } from '../../../../foundation/application/ModuleOperations';
 import { bodyRecord, keysetResult, queryPage, textField } from '../../../../foundation/interface/Validation';
-import type { OperationDatabase } from '../../../../foundation/application/ModuleOperations';
+import { pgTransactionAccess } from '../../../../foundation/infrastructure/PgTransactionAccess';
 import { DATABASE_POOL } from '../../../../foundation/persistence/Pool';
 import { SECURITY_KEYS } from '../../../../foundation/infrastructure/SecretStore';
 import { fullCheckoutPort } from '../../../checkout_jiesuan/04_adapters_shixian/providers_waibu/FullCheckoutPort';
@@ -45,7 +45,8 @@ export function orderOperations(context: ModuleContext): ModuleOperations {
       return keysetResult(result, page, 'created_at');
     },
     ...confirmOrderReceiptOperations(),
-    'order.reminders.create': async (request, database) => {
+    'order.reminders.create': writeTransactionOperation(async (request, transaction) => {
+      const database = pgTransactionAccess.database(transaction);
       const access = requireAccess(request);
       const result = await database.query(`insert into ordering.reminder(id,order_id,member_id,kind,state,created_at)
         select $1,orders.id,orders.member_id,'fulfillment','queued',clock_timestamp() from ordering.orderrecord orders
@@ -58,7 +59,7 @@ export function orderOperations(context: ModuleContext): ModuleOperations {
         values($1,'notification','order',$2,jsonb_build_object('reminder',$3,'order',$4),'queued',20,clock_timestamp(),clock_timestamp(),clock_timestamp())`,
       [`job:${reminder.id}`, access.scope.id, reminder.id, request.input.path.orderid!]);
       return rowResult(result, 202);
-    },
+    }),
     'order.orders.export': async (request, database) => {
       const body = bodyRecord(request);
       return { status: 202, body: await createReportingExport(request, database, 'orders', body) };
@@ -74,7 +75,8 @@ export function orderOperations(context: ModuleContext): ModuleOperations {
         order by aftersale.created_at desc,aftersale.id desc limit $4`, [access.scope.id, page.sort, page.id, page.fetch]);
       return keysetResult(result, page, 'created_at');
     },
-    'order.aftersales.apply': async (request, database) => {
+    'order.aftersales.apply': writeTransactionOperation(async (request, transaction) => {
+      const database = pgTransactionAccess.database(transaction);
       const access = requireAccess(request);
       const body = bodyRecord(request);
       const loaded = await database.query<OrderRow>(`select id,lifecycle_state,payment_state,fulfillment_state,aftersale_state from ordering.orderrecord
@@ -87,7 +89,7 @@ export function orderOperations(context: ModuleContext): ModuleOperations {
         body.line ?? null, body.kind ?? 'refund', body.quantity ?? null, body.amountMinor ?? null, textField(body, 'reason', 1000), access.actor.id, access.membership.id]);
       await database.query("update ordering.orderrecord set aftersale_state='requested',version=version+1,updated_at=clock_timestamp() where id=$1", [row.id]);
       return rowResult(result, 201);
-    },
+    }),
     'order.aftersales.approve': review('approved'),
     'order.aftersales.reject': review('rejected'),
   });
@@ -98,7 +100,8 @@ function queryValue(value: string | readonly string[] | undefined): string {
 }
 
 function review(next: 'approved' | 'rejected') {
-  return async (request: Parameters<ModuleOperations['invoke']>[0], database: OperationDatabase) => {
+  return writeTransactionOperation(async (request, transaction) => {
+    const database = pgTransactionAccess.database(transaction);
     const access = requireAccess(request);
     const body = bodyRecord(request);
     const result = await database.query<{ id: string; order_id: string; requested_by: string | null }>(`update ordering.aftersale set state=$2,version=version+1,updated_at=clock_timestamp()
@@ -114,5 +117,5 @@ function review(next: 'approved' | 'rejected') {
       select $1,'paymentrefund','payment',orders.scope_id,jsonb_build_object('aftersale',$2::text),'queued',10,clock_timestamp(),clock_timestamp(),clock_timestamp()
       from ordering.orderrecord orders where orders.id=$3`, [`job:refund:${aftersale.id}`, aftersale.id, aftersale.order_id]);
     return rowResult(result);
-  };
+  });
 }

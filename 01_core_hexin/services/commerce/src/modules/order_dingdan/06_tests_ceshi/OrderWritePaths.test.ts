@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { PoolClient, QueryResult } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 import { Container } from '../../../bootstrap/Container';
@@ -192,6 +193,128 @@ describe('PgUnitOfWork command transaction invariants', () => {
     }
   });
 });
+
+describe('order.orders.receive branded write context', () => {
+  it('uses one active WriteTx across retries without exposing PoolClient', async () => {
+    await expectBrandedOrderWrite('order.orders.receive', 'select id,mall_id,member_id', 'commands_xieru/ConfirmOrderReceipt.ts');
+  });
+});
+
+describe('order.reminders.create branded write context', () => {
+  it('uses one active WriteTx across retries without exposing PoolClient', async () => {
+    await expectBrandedOrderWrite('order.reminders.create', 'insert into ordering.reminder', 'services_fuwu/OrderOperations.ts');
+  });
+});
+
+describe('order.aftersales.apply branded write context', () => {
+  it('uses one active WriteTx across retries without exposing PoolClient', async () => {
+    await expectBrandedOrderWrite('order.aftersales.apply', 'select id,lifecycle_state,payment_state', 'services_fuwu/OrderOperations.ts');
+  });
+});
+
+describe('order.aftersales.approve branded write context', () => {
+  it('uses one active WriteTx across retries without exposing PoolClient', async () => {
+    await expectBrandedOrderWrite('order.aftersales.approve', 'update ordering.aftersale set state=', 'services_fuwu/OrderOperations.ts');
+  });
+});
+
+describe('order.aftersales.reject branded write context', () => {
+  it('uses one active WriteTx across retries without exposing PoolClient', async () => {
+    await expectBrandedOrderWrite('order.aftersales.reject', 'update ordering.aftersale set state=', 'services_fuwu/OrderOperations.ts');
+  });
+});
+
+type BrandedOrderWrite = 'order.orders.receive' | 'order.reminders.create' | 'order.aftersales.apply'
+  | 'order.aftersales.approve' | 'order.aftersales.reject';
+
+async function expectBrandedOrderWrite(operation: BrandedOrderWrite, retrySql: string, source: string): Promise<void> {
+  const contexts: WriteTx[] = [];
+  const originalDatabase = pgTransactionAccess.database.bind(pgTransactionAccess);
+  const databaseSpy = vi.spyOn(pgTransactionAccess, 'database').mockImplementation((context) => {
+    contexts.push(context as WriteTx);
+    return originalDatabase(context);
+  });
+  let requestHash = '';
+  let retried = false;
+  const client = {
+    query: async (text: string, values: readonly unknown[] = []) => {
+      if (text.includes('insert into runtime.idempotency')) requestHash = String(values[3]);
+      if (text.startsWith('select request_hash,state,response')) return result([{ request_hash: requestHash, state: 'started', response: null }]);
+      if (text.includes(retrySql) && !retried) {
+        retried = true;
+        throw Object.assign(new Error('retry branded order write'), { code: '40001' });
+      }
+      return brandedWriteResult(operation, text);
+    },
+    release: vi.fn(),
+  } as unknown as PoolClient;
+  const pool = { connect: async () => client, workload: () => pool } as unknown as DatabasePool;
+  const container = new Container();
+  container.bind(DATABASE_POOL, pool);
+  container.bind(AUDIT_SINK, { record: async () => undefined, access: async () => undefined });
+  container.bind(SECURITY_KEYS, { identity: 'identity-key', quote: 'quote-signing-key-at-least-32-bytes', session: 'session-key' });
+
+  try {
+    await expect(orderOperations({ container } as unknown as ModuleContext).invoke(orderWriteRequest(operation))).resolves.toMatchObject({ status: expect.any(Number) });
+  } finally {
+    databaseSpy.mockRestore();
+  }
+
+  expect(retried).toBe(true);
+  expect(contexts.length).toBeGreaterThanOrEqual(2);
+  expect(contexts.every((context) => context === contexts[0])).toBe(true);
+  expect(() => pgTransactionAccess.database(contexts[0]!)).toThrow('TRANSACTION_CONTEXT_INACTIVE');
+  expect(readFileSync(new URL(`../03_application_yingyong/${source}`, import.meta.url), 'utf8')).not.toContain('PoolClient');
+  await expectReadContextWriteRejected();
+}
+
+function brandedWriteResult(operation: BrandedOrderWrite, text: string): QueryResult<Record<string, unknown>> {
+  if (operation === 'order.orders.receive') {
+    if (text.includes('select id,mall_id,member_id')) return result([activeOrderRow()]);
+    if (text.includes('count(*) filter')) return result([{ total: '1', shipped: '1' }]);
+    if (text.startsWith('update ordering.orderrecord')) return result([{ ...activeOrderRow(), lifecycle_state: 'completed', fulfillment_state: 'delivered', version: 4 }]);
+  }
+  if (operation === 'order.reminders.create' && text.includes('insert into ordering.reminder')) return result([{ id: 'reminder:one' }]);
+  if (operation === 'order.aftersales.apply') {
+    if (text.includes('select id,lifecycle_state,payment_state')) return result([{ id: 'order:one', lifecycle_state: 'active', payment_state: 'paid', fulfillment_state: 'shipped', aftersale_state: 'none' }]);
+    if (text.includes('insert into ordering.aftersale')) return result([{ id: 'aftersale:one', state: 'requested' }]);
+  }
+  if ((operation === 'order.aftersales.approve' || operation === 'order.aftersales.reject')
+    && text.includes('update ordering.aftersale set state=')) return result([{ id: 'aftersale:one', order_id: 'order:one', requested_by: 'member:other' }]);
+  return result([]);
+}
+
+async function expectReadContextWriteRejected(): Promise<void> {
+  const access = new PgTransactionAccess();
+  const context = createTransactionContext(transactionValues('read'));
+  const query = vi.fn(async () => result([]));
+  await access.withActiveContext(context, { query } as Transaction, async () => {
+    expect(() => access.database(context).query('update ordering.orderrecord set version=version+1'))
+      .toThrow('READ_TRANSACTION_WRITE_FORBIDDEN');
+  });
+}
+
+function orderWriteRequest(type: BrandedOrderWrite): OperationRequest {
+  const review = type === 'order.aftersales.approve' || type === 'order.aftersales.reject';
+  const path = review ? { aftersaleid: 'aftersale:one' } : { orderid: 'order:one' };
+  return {
+    type,
+    access: {
+      actor: { id: 'member:one', session: 'session:one', membership: 'membership:one', credentialVersion: 1,
+        accessVersion: 1, target: review ? 'console' : 'storefront', assurance: { level: 2 } },
+      membership: { id: 'membership:one', active: true, accessVersion: 1, denies: [], grants: [] },
+      scope: { kind: review ? 'mall' : 'owner', id: review ? 'mall:one' : 'member:one', tenant: 'tenant:one', path: [] },
+      accessVersion: 1, capabilities: [], assurance: { level: 2 }, trace: `trace:${type}`,
+    },
+    input: { path, query: {}, headers: {}, body: { reason: 'verified' }, rawBody: '{"reason":"verified"}',
+      deadline: Date.now() + 5_000, signal: new AbortController().signal, expectedVersion: review || type === 'order.orders.receive' ? 3 : undefined,
+      idempotency: `idempotency:${type}` },
+  } as OperationRequest;
+}
+
+function activeOrderRow() {
+  return { id: 'order:one', mall_id: 'mall:one', member_id: 'member:one', lifecycle_state: 'active', fulfillment_state: 'shipped', version: 3 };
+}
 
 function aftersaleRequest(): OperationRequest {
   return {

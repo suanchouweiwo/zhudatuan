@@ -1,7 +1,9 @@
 import type { OperationRequest } from '../../../../foundation/application/OperationHandler';
-import type { OperationAction, OperationActions, OperationDatabase } from '../../../../foundation/application/ModuleOperations';
-import { requireAccess } from '../../../../foundation/application/ModuleOperations';
-import { publishOrderReceived } from '../services_fuwu/OrderReceivedEvent';
+import type { OperationActions } from '../../../../foundation/application/ModuleOperations';
+import { requireAccess, writeTransactionOperation } from '../../../../foundation/application/ModuleOperations';
+import { pgTransactionAccess } from '../../../../foundation/infrastructure/PgTransactionAccess';
+import type { ReadTx, WriteTx } from '../../../../foundation/persistence/TransactionContext';
+import { publishOrderReceivedInWriteTransaction } from '../services_fuwu/OrderReceivedEvent';
 
 interface OrderReceiptRow {
   readonly id: string;
@@ -18,10 +20,11 @@ interface FulfillmentReadinessRow {
 }
 
 export function confirmOrderReceiptOperations(): OperationActions {
-  return { 'order.orders.receive': receive };
+  return { 'order.orders.receive': writeTransactionOperation(receive) };
 }
 
-const receive: OperationAction = async (request, database) => {
+const receive = async (request: OperationRequest, transaction: WriteTx) => {
+  const database = pgTransactionAccess.database(transaction);
   const access = requireAccess(request);
   const orderId = request.input.path.orderid;
   if (!orderId) throw new Error('ORDER_ID_REQUIRED');
@@ -35,7 +38,7 @@ const receive: OperationAction = async (request, database) => {
   if (!order) throw new Error('ORDER_NOT_FOUND');
   if (order.lifecycle_state === 'completed' && order.fulfillment_state === 'delivered') return response(order, false);
 
-  await requireEveryFulfillmentShipped(database, order.id, order.mall_id);
+  await requireEveryFulfillmentShipped(transaction, order.id, order.mall_id);
   const changed = await database.query<OrderReceiptRow>(
     `update ordering.orderrecord set fulfillment_state='delivered',lifecycle_state='completed',
     version=version+1,updated_at=clock_timestamp() where id=$1 and member_id=$2 and version=$3
@@ -44,7 +47,7 @@ const receive: OperationAction = async (request, database) => {
   );
   const received = changed.rows[0];
   if (!received) throw new Error('VERSION_CONFLICT');
-  await publishOrderReceived(database, {
+  await publishOrderReceivedInWriteTransaction(transaction, {
     order: received.id,
     mall: received.mall_id,
     member: received.member_id,
@@ -55,7 +58,8 @@ const receive: OperationAction = async (request, database) => {
   return response(received, true);
 };
 
-async function requireEveryFulfillmentShipped(database: OperationDatabase, order: string, mall: string): Promise<void> {
+async function requireEveryFulfillmentShipped(transaction: ReadTx, order: string, mall: string): Promise<void> {
+  const database = pgTransactionAccess.database(transaction);
   const result = await database.query<FulfillmentReadinessRow>(
     `select count(*) total,count(*) filter(where fulfillment.state='completed' or exists(
       select 1 from fulfillment.milestone milestone where milestone.mall_id=fulfillment.mall_id

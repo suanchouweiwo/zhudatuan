@@ -1,7 +1,10 @@
 import type { QueryResult } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 import type { OperationRequest } from '../../../../foundation/application/OperationHandler';
-import type { OperationAction, OperationDatabase } from '../../../../foundation/application/ModuleOperations';
+import type { WriteTransactionOperation } from '../../../../foundation/application/ModuleOperations';
+import type { Transaction } from '../../../../foundation/application/UnitOfWork';
+import { pgTransactionAccess } from '../../../../foundation/infrastructure/PgTransactionAccess';
+import { createTransactionContext } from '../../../../foundation/persistence/TransactionContext';
 import { confirmOrderReceiptOperations } from '../../03_application_yingyong/commands_xieru/ConfirmOrderReceipt';
 
 describe('order receipt confirmation', () => {
@@ -13,7 +16,7 @@ describe('order receipt confirmation', () => {
       return result([]);
     });
 
-    const response = await action()(request(), { query } as unknown as OperationDatabase);
+    const response = await execute(request(), query);
 
     expect(response).toEqual({ status: 200, body: { id: 'order:one', lifecycleState: 'completed', fulfillmentState: 'delivered', version: 4, changed: true } });
     expect(String(query.mock.calls[1]?.[0])).toContain("lower(milestone.state) in");
@@ -26,14 +29,14 @@ describe('order receipt confirmation', () => {
     const query = vi.fn(async (sql: string) => sql.includes('select id,mall_id,member_id')
       ? result([activeOrder()]) : result([{ total: '2', shipped: '1' }]));
 
-    await expect(action()(request(), { query } as unknown as OperationDatabase)).rejects.toThrow('ORDER_RECEIPT_STATE_INVALID');
+    await expect(execute(request(), query)).rejects.toThrow('ORDER_RECEIPT_STATE_INVALID');
     expect(query).toHaveBeenCalledTimes(2);
   });
 
   it('returns the completed order without publishing a duplicate event', async () => {
     const query = vi.fn(async () => result([{ ...activeOrder(), lifecycle_state: 'completed', fulfillment_state: 'delivered', version: 4 }]));
 
-    const response = await action()(request(), { query } as unknown as OperationDatabase);
+    const response = await execute(request(), query);
 
     expect(response).toEqual({ status: 200, body: { id: 'order:one', lifecycleState: 'completed', fulfillmentState: 'delivered', version: 4, changed: false } });
     expect(query).toHaveBeenCalledTimes(1);
@@ -46,13 +49,24 @@ describe('order receipt confirmation', () => {
       return result([]);
     });
 
-    await expect(action()(request(), { query } as unknown as OperationDatabase)).rejects.toThrow('VERSION_CONFLICT');
+    await expect(execute(request(), query)).rejects.toThrow('VERSION_CONFLICT');
     expect(query).toHaveBeenCalledTimes(3);
   });
 });
 
-function action(): OperationAction {
-  return confirmOrderReceiptOperations()['order.orders.receive'] as OperationAction;
+function action(): WriteTransactionOperation['transactionExecute'] {
+  return (confirmOrderReceiptOperations()['order.orders.receive'] as WriteTransactionOperation).transactionExecute;
+}
+
+function execute(request: OperationRequest, query: (text: string, values?: readonly unknown[]) => Promise<QueryResult<Record<string, unknown>>>) {
+  const context = createTransactionContext({
+    id: 'transaction:receive', mode: 'write', lineId: 'self', nodeId: 'self', sovereigntyTier: 'sovereign',
+    hostSovereignNodeId: 'self', realmRef: 'self', scope: request.access!.scope.id,
+    membershipId: 'membership:one', actorId: request.access!.actor.id, accessVersion: 1,
+    lineageDigest: 'pending:SFL-34', manifestDigest: 'manifest:test', runtimeInstanceId: 'runtime:test',
+    operation: request.type, trace: request.access!.trace, deadline: request.input.deadline, signal: request.input.signal,
+  });
+  return pgTransactionAccess.withActiveContext(context, { query: query as Transaction['query'] } as Transaction, (active) => action()(request, active));
 }
 
 function activeOrder() {
