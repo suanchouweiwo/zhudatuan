@@ -1,6 +1,6 @@
 import { CONTRACT_VERSION } from '@shop/contract/version';
 import { transportInteger } from '@shop/contract/client';
-import { PASSWORD_POLICY_MESSAGE } from '@shop/contract/password-policy';
+import { PASSWORD_POLICY_MESSAGE, passwordMeetsPolicy } from '@shop/contract/password-policy';
 import { createSecureId } from '@shop/sdk/context';
 import { z } from 'zod';
 import { beginCanonicalAuthorization, canonicalStorefrontAuthTarget, exchangeCanonicalStorefrontSession } from './canonicalIdentity';
@@ -348,7 +348,7 @@ function requiredApplicationSlug(value: string): string {
 }
 
 function requiredPassword(value: string): string {
-  if (value.length === 0 || value.length > 128) throw new Error('请输入有效密码');
+  if (!passwordMeetsPolicy(value)) throw new Error(PASSWORD_POLICY_MESSAGE);
   return value;
 }
 

@@ -135,13 +135,13 @@ describe('canonical registration', () => {
     expectCanonicalHeaders(init?.headers);
   });
 
-  it('creates a storefront member with exact terms evidence and preserves password whitespace', async () => {
+  it('creates a storefront member with exact terms evidence and preserves the accepted password', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse(membership(), 201));
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await createCanonicalMember({
       subject: '  +8613800138000  ',
-      password: '  SecurePassword1!  ',
+      password: '654321',
       displayName: '  Ethan  ',
       inviteCode: '  invitation-secret  ',
       challengeId: '  challenge:registration-one  ',
@@ -164,7 +164,7 @@ describe('canonical registration', () => {
     expect(String(url)).toBe('http://127.0.0.1:3001/api/v1/identity/members');
     expect(JSON.parse(String(init?.body))).toEqual({
       subject: '+8613800138000',
-      password: '  SecurePassword1!  ',
+      password: '654321',
       displayName: 'Ethan',
       invite: 'invitation-secret',
       challenge: 'challenge:registration-one',
@@ -192,6 +192,26 @@ describe('canonical registration', () => {
       termsHash: TERMS_HASH,
     })).rejects.toThrow('注册服务版本不一致，请刷新页面后重试');
   });
+
+  it.each(['12345', '123456', 'abc 123', 'abc\t123'])(
+    'rejects a password outside the shared policy before registration: %s',
+    async (password) => {
+      const fetchMock = vi.fn<typeof fetch>();
+      vi.stubGlobal('fetch', fetchMock);
+
+      await expect(createCanonicalMember({
+        subject: '13800138000',
+        password,
+        displayName: 'Ethan',
+        inviteCode: 'invitation-secret',
+        challengeId: 'challenge:registration-one',
+        code: '483921',
+        termsAccepted: true,
+        termsHash: TERMS_HASH,
+      })).rejects.toThrow('密码至少 6 位，不得包含空格，且不能使用 123456');
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  );
 
   it('uses the registration OTP to establish and exchange the new storefront session immediately', async () => {
     setWindowHostname('accounts.hbbtzn.com');
