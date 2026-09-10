@@ -223,7 +223,9 @@ describe('custom identity and permission directory', () => {
       max_uses: 1, use_count: 0, starts_at: '2026-08-31T12:00:00.000Z', expires_at: '2026-09-07T12:00:00.000Z',
       accepted_at: null, status: 'revoked', created_at: '2026-08-31T12:00:00.000Z', version: '1',
     }];
-    renderWorkspace(context, '/scopes/tenant/tenant%3Aone/settings/access?section=invitations');
+    const administrator = { ...context, session: { ...context.session,
+      governance: { level: 'administrator' as const, exactOwner: false, organization: 'tenant:one' } } };
+    renderWorkspace(administrator, '/scopes/tenant/tenant%3Aone/settings/access?section=invitations');
     expect(screen.getByRole('heading', { name: '邀请记录' })).toBeTruthy();
     const table = await screen.findByRole('table', { name: '邀请记录，共 3 条' });
     expect(within(table).getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual([
