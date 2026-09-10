@@ -4,7 +4,9 @@ import { OperationCatalog, type OperationId } from '@shop/contract';
 import { Redactor } from '@shop/telemetry';
 import type { QueryResult, QueryResultRow } from 'pg';
 import type { DatabasePool } from '../persistence/Pool';
+import { createTransactionContext, type WriteTx } from '../persistence/TransactionContext';
 import { PgUnitOfWork } from '../infrastructure/PgUnitOfWork';
+import { pgTransactionAccess } from '../infrastructure/PgTransactionAccess';
 import type { OperationRequest, OperationResult, OperationUsecase } from './OperationHandler';
 import { TransactionRunner } from './TransactionRunner';
 import type { AuditSink } from './AuditSink';
@@ -14,6 +16,10 @@ export interface OperationDatabase {
 }
 
 export type OperationAction = (request: OperationRequest, database: OperationDatabase) => Promise<OperationResult>;
+export interface WriteTransactionOperation extends OperationLifecycle {
+  readonly kind: 'write-transaction-context';
+  transactionExecute(request: OperationRequest, context: WriteTx): Promise<OperationResult>;
+}
 export interface OperationLifecycle<T = unknown> {
   prepare?(request: OperationRequest): Promise<T>;
   shortCircuit?(request: OperationRequest, preparation: T): OperationResult | undefined;
@@ -23,6 +29,14 @@ export interface OperationLifecycle<T = unknown> {
 }
 type OperationEntry = OperationAction | OperationLifecycle;
 export type OperationActions = Readonly<Partial<Record<OperationId, OperationEntry>>>;
+
+export function writeTransactionOperation(transactionExecute: WriteTransactionOperation['transactionExecute']): WriteTransactionOperation {
+  return Object.freeze({
+    kind: 'write-transaction-context',
+    transactionExecute,
+    execute: async () => { throw new Error('WRITE_TRANSACTION_CONTEXT_REQUIRED'); },
+  });
+}
 
 const IDENTITY_AUDIT_INPUT_ALLOWLIST: Readonly<Partial<Record<OperationId, readonly string[]>>> = Object.freeze({
   'identity.sessions.create': Object.freeze(['provider', 'target', 'membership']),
@@ -90,20 +104,21 @@ export class ModuleOperations implements OperationUsecase {
     if (operation.module !== this.module) throw new Error(`MODULE_OPERATION_OWNER_MISMATCH:${request.type}`);
     const action = this.actions.get(request.type);
     if (!action) throw new Error(`OPERATION_ACTION_MISSING:${request.type}`);
-    const lifecycle = typeof action === 'function' ? undefined : action;
+    const brandedWrite = isWriteTransactionOperation(action) ? action : undefined;
+    const lifecycle: OperationLifecycle | undefined = typeof action === 'function' || brandedWrite ? undefined : action;
     const preparation = lifecycle?.prepare ? await lifecycle.prepare(request) : undefined;
     const immediate = lifecycle?.shortCircuit?.(request, preparation);
     if (immediate) {
       if (operation.method !== 'GET') throw new Error('WRITE_SHORT_CIRCUIT_FORBIDDEN');
       return immediate;
     }
-    const execute: OperationAction = typeof action === 'function'
+    const execute: OperationAction | undefined = typeof action === 'function'
       ? action
-      : (preparedRequest, database) => action.execute(preparedRequest, database, preparation);
+      : lifecycle ? (preparedRequest, database) => lifecycle.execute(preparedRequest, database, preparation) : undefined;
     try {
       const result = operation.method === 'GET'
-        ? await this.read(request, execute)
-        : await this.write(request, execute);
+        ? await this.read(request, requiredDatabaseAction(execute))
+        : await this.write(request, execute, brandedWrite);
       return lifecycle?.finalize ? lifecycle.finalize(request, result, preparation) : result;
     } catch (cause) {
       await lifecycle?.discard?.(request, preparation, cause);
@@ -125,9 +140,10 @@ export class ModuleOperations implements OperationUsecase {
     });
   }
 
-  private write(request: OperationRequest, action: OperationAction): Promise<OperationResult> {
+  private write(request: OperationRequest, action: OperationAction | undefined, brandedWrite: WriteTransactionOperation | undefined): Promise<OperationResult> {
     const key = request.input.idempotency;
     if (!key) throw new Error('IDEMPOTENCY_KEY_REQUIRED');
+    let context: WriteTx | undefined;
     return this.command.run(transactionContext(request, this.module, 'command'), async (client) => {
       const hash = operationRequestHash(request);
       const actor = request.access?.actor.id ?? `public:${request.type}`;
@@ -144,7 +160,12 @@ export class ModuleOperations implements OperationUsecase {
       }
       let result: OperationResult;
       try {
-        result = await action(request, client);
+        if (brandedWrite) {
+          context ??= writeContext(request);
+          result = await pgTransactionAccess.withActiveContext(context, client, (active) => brandedWrite.transactionExecute(request, active));
+        } else {
+          result = await requiredDatabaseAction(action)(request, client);
+        }
       } catch (cause) {
         if (!(cause instanceof OperationRejection)) throw cause;
         result = cause.result;
@@ -230,6 +251,41 @@ function transactionContext(request: OperationRequest, module: string, workload:
   return { tenant: access?.scope.tenant ?? '', membership: access?.membership.id ?? '', scope: access?.scope.id ?? `public:${module}`,
     actor: access?.actor.id ?? 'public', trace: access?.trace ?? `public:${request.type}`, workload,
     ...(serializationKeys === undefined ? {} : { serializationKeys }) } as const;
+}
+
+function writeContext(request: OperationRequest): WriteTx {
+  const access = requireAccess(request);
+  return createTransactionContext({
+    id: `transaction:${randomUUID()}`,
+    mode: 'write',
+    lineId: 'self',
+    // TODO(SFL-33): nodeId/realmRef 待 scopeKinds 相对化
+    nodeId: 'self',
+    sovereigntyTier: 'sovereign',
+    hostSovereignNodeId: 'self',
+    realmRef: 'self',
+    scope: access.scope.id,
+    membershipId: access.membership.id,
+    actorId: access.actor.id,
+    accessVersion: access.accessVersion,
+    // TODO(SFL-34): lineageDigest 待血缘摘要
+    lineageDigest: 'pending:SFL-34',
+    manifestDigest: 'runtime:manifest-unresolved',
+    runtimeInstanceId: 'runtime:self',
+    operation: request.type,
+    trace: access.trace,
+    deadline: request.input.deadline,
+    signal: request.input.signal,
+  });
+}
+
+function isWriteTransactionOperation(entry: OperationEntry): entry is WriteTransactionOperation {
+  return typeof entry === 'object' && entry !== null && 'kind' in entry && entry.kind === 'write-transaction-context';
+}
+
+function requiredDatabaseAction(action: OperationAction | undefined): OperationAction {
+  if (!action) throw new Error('DATABASE_OPERATION_ACTION_MISSING');
+  return action;
 }
 
 export function operationRequestHash(request: OperationRequest): string {

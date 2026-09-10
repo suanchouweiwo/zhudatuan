@@ -1,9 +1,11 @@
 import type { QueryResultRow } from 'pg';
 import type { Transaction } from '../application/UnitOfWork';
+import { isTransactionContext, type WriteTx } from '../persistence/TransactionContext';
 import type { DatabasePool } from '../persistence/Pool';
 import { retryDelay } from '../performance/Retry';
 import type { DomainEvent } from '../domain/DomainEvent';
 import { DeadletterStore } from './DeadletterStore';
+import { pgTransactionAccess } from './PgTransactionAccess';
 import { PgUnitOfWork } from './PgUnitOfWork';
 
 export interface OutboxEvent extends QueryResultRow {
@@ -66,7 +68,8 @@ export class OutboxStore {
   }
 }
 
-export async function appendOutbox(transaction: Transaction, event: DomainEvent): Promise<void> {
+export async function appendOutbox(context: WriteTx | Transaction, event: DomainEvent): Promise<void> {
+  const transaction = isTransactionContext(context) ? pgTransactionAccess.database(context) : context;
   await transaction.query(`insert into runtime.outbox(id,event_type,event_version,aggregate_type,aggregate_id,scope_id,payload,trace_id,occurred_at,available_at)
     values($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,clock_timestamp())`, [event.event, event.type, event.version, event.aggregate.type,
     event.aggregate.id, event.tenant, JSON.stringify(event.payload), event.trace, event.occurred]);

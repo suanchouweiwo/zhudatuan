@@ -15,6 +15,6 @@ export interface StoredQuote {
   readonly signature: string;
 }
 
-export interface OrderQuoteStore {
-  load(database: OperationDatabase, quote: string, membership: string): Promise<StoredQuote>;
+export interface OrderQuoteStore<TContext = OperationDatabase> {
+  load(context: TContext, quote: string, membership: string): Promise<StoredQuote>;
 }

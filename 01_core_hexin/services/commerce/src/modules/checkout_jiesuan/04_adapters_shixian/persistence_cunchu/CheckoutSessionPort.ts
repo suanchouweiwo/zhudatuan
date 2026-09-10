@@ -1,7 +1,10 @@
 import type { OperationDatabase } from '../../../../foundation/application/ModuleOperations';
+import { pgTransactionAccess } from '../../../../foundation/infrastructure/PgTransactionAccess';
+import { isTransactionContext, type WriteTx } from '../../../../foundation/persistence/TransactionContext';
 
 export class CheckoutSessionPort {
-  async confirm(database: OperationDatabase, checkout: string): Promise<void> {
+  async confirm(context: WriteTx | OperationDatabase, checkout: string): Promise<void> {
+    const database = isTransactionContext(context) ? pgTransactionAccess.database(context) : context;
     const changed = await database.query(`update checkout.session set state='confirmed',version=version+1
       where id=$1 and state='quoted' returning id`, [checkout]);
     if (!changed.rows[0]) throw new Error('CHECKOUT_CONFIRMATION_CONFLICT');

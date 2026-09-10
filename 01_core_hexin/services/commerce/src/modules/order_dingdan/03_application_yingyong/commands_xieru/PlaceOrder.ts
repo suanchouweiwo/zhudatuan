@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { OperationRequest, OperationResult } from '../../../../foundation/application/OperationHandler';
 import type { OperationDatabase } from '../../../../foundation/application/ModuleOperations';
+import { pgTransactionAccess } from '../../../../foundation/infrastructure/PgTransactionAccess';
+import { isTransactionContext, type ReadTx, type WriteTx } from '../../../../foundation/persistence/TransactionContext';
 import { bodyRecord } from '../../../../foundation/interface/Validation';
 import { domainEvent } from '../../../../foundation/domain/DomainEvent';
 import { appendOutbox } from '../../../../foundation/infrastructure/OutboxStore';
@@ -18,8 +20,9 @@ export interface OrderVoucherGateway {
     tenders: readonly Readonly<{ reference: string; amountMinor: number }>[]): Promise<void>;
 }
 
-export class DirectOrderQuoteStore implements OrderQuoteStore {
-  async load(database: OperationDatabase, quote: string, membership: string): Promise<StoredQuote> {
+export class DirectOrderQuoteStore implements OrderQuoteStore<ReadTx> {
+  async load(context: ReadTx, quote: string, membership: string): Promise<StoredQuote> {
+    const database = pgTransactionAccess.database(context);
     const result = await database.query<StoredQuote>(`select session.id checkout,session.cart_id,session.member_id,session.mall_id,session.application_id,
       session.quote_id,session.quote_hash,session.input,session.version::float8 version,quote.signed_payload,quote.signature
       from checkout.session session join pricing.quote quote on quote.id=session.quote_id
@@ -34,32 +37,34 @@ export class DirectOrderQuoteStore implements OrderQuoteStore {
   }
 }
 
-export class PlaceOrder {
+export class PlaceOrder<TContext extends WriteTx | OperationDatabase = WriteTx> {
   constructor(
-    private readonly checkout: CheckoutPort,
+    private readonly checkout: CheckoutPort<ReadTx | OperationDatabase>,
     private readonly benefit: BenefitGateway,
     private readonly voucher: OrderVoucherGateway,
-    private readonly quotes: OrderQuoteStore = new DirectOrderQuoteStore(),
+    private readonly quotes: OrderQuoteStore<TContext> = new DirectOrderQuoteStore() as unknown as OrderQuoteStore<TContext>,
     private readonly inventory = new InventoryPort(),
     private readonly payment = new PaymentPort(),
   ) {}
 
-  async execute(request: OperationRequest, database: OperationDatabase): Promise<OperationResult> {
+  async execute(request: OperationRequest, context: TContext): Promise<OperationResult> {
+    const database = databaseFor(context);
+    const legacyClient = legacyClientFor(context);
     const access = request.access;
     if (!access) throw new Error('AUTHENTICATION_REQUIRED');
     if (access.assurance.level < 2) throw new Error('MOBILE_ASSURANCE_REQUIRED');
     const quoteid = text(bodyRecord(request).quote, 'quote');
-    const stored = await this.quotes.load(database, quoteid, access.membership.id);
+    const stored = await this.quotes.load(context, quoteid, access.membership.id);
     if (!this.checkout.verify(stored.signed_payload, stored.signature) || stored.signature !== stored.quote_hash) throw new Error('QUOTE_SIGNATURE_INVALID');
     const selection = this.checkout.selection(stored.input);
-    const current = await this.checkout.read(database, access.membership.id, selection);
+    const current = await this.checkout.read(context, access.membership.id, selection);
     if (current.cart.id !== stored.cart_id || this.checkout.sign(current) !== stored.signature) throw new Error('PRICE_QUOTE_EXPIRED');
     if (current.rejections.length > 0) throw new Error(`CHECKOUT_REJECTED:${current.rejections.map(({ listing, reasons }) => `${listing}:${reasons.join(',')}`).join(';')}`);
     const order = `order:${randomUUID()}`;
-    await this.inventory.reserve(database, order, current.cart.mall, current.lines);
-    await this.reserveVouchers(database, order, current);
-    await this.reserveBenefits(database, order, current);
-    await this.reserveMarketing(database, order, current);
+    await this.inventory.reserve(legacyClient, order, current.cart.mall, current.lines);
+    await this.reserveVouchers(legacyClient, order, current);
+    await this.reserveBenefits(legacyClient, order, current);
+    await this.reserveMarketing(legacyClient, order, current);
     const number = await orderNumber(database);
     const snapshots = await this.snapshots(database, current);
     const saved = await database.query(`insert into ordering.orderrecord(id,order_number,scope_id,member_id,mall_id,checkout_id,currency,total_minor,
@@ -71,13 +76,13 @@ export class PlaceOrder {
       JSON.stringify(current.selection.delivery), experienceVersion(current)]);
     await this.saveLines(database, order, current);
     await this.saveSuborders(database, order);
-    const intent = await this.paymentPlan(database, request, order, number, current);
-    await checkoutSessionPort.confirm(database, stored.checkout);
-    await cartPort.convert(database, stored.cart_id);
+    const intent = await this.paymentPlan(legacyClient, request, order, number, current);
+    await checkoutSessionPort.confirm(context, stored.checkout);
+    await cartPort.convert(legacyClient, stored.cart_id);
     await database.query(`insert into runtime.job(id,kind,owner,scope_id,payload,state,priority,available_at,created_at,updated_at)
       values($1,'orderexpiry','order',$2,jsonb_build_object('order',$3::text),'queued',10,clock_timestamp()+interval '30 minutes',clock_timestamp(),clock_timestamp())`,
     [`job:expiry:${order}`, current.cart.mall, order]);
-    await this.events(database, request, stored, current, order, number, intent);
+    await this.events(context, database, request, stored, current, order, number, intent);
     return { status: 201, body: { ...saved.rows[0], payment: { intent, personalMinor: current.personalMinor,
       action: 'payment.intents.create' } }, headers: { etag: '"0"' } };
   }
@@ -135,16 +140,16 @@ export class PlaceOrder {
       amountMinor: quote.payableMinor, idempotency: request.input.idempotency!, tenders: quote.tenders });
   }
 
-  private async events(database: OperationDatabase, request: OperationRequest, stored: StoredQuote, quote: CheckoutQuote, order: string, number: string, intent: string): Promise<void> {
+  private async events(context: TContext, database: OperationDatabase, request: OperationRequest, stored: StoredQuote, quote: CheckoutQuote, order: string, number: string, intent: string): Promise<void> {
     const access = request.access!;
     const scopes = await database.query<{ ids: readonly string[] }>('select jsonb_agg(ancestor_id order by depth) ids from organization.unitclosure where descendant_id=$1', [quote.cart.mall]);
     const timezone = await database.query<{ timezone: string }>('select timezone from organization.organization where id=$1', [quote.cart.mall]);
     const base = { tenant: quote.cart.mall, occurred: new Date().toISOString(), trace: access.trace } as const;
-    await appendOutbox(database, domainEvent({ event: `event:${randomUUID()}`, type: 'checkout.quote.confirmed', version: 1,
+    await appendOutbox(context, domainEvent({ event: `event:${randomUUID()}`, type: 'checkout.quote.confirmed', version: 1,
       aggregate: { type: 'checkout', id: stored.checkout }, ...base, payload: { checkout: stored.checkout, quote: stored.quote_id, order, intent } }));
-    await appendOutbox(database, domainEvent({ event: `event:${randomUUID()}`, type: 'inventory.stock.reserved', version: 1,
+    await appendOutbox(context, domainEvent({ event: `event:${randomUUID()}`, type: 'inventory.stock.reserved', version: 1,
       aggregate: { type: 'order', id: order }, ...base, payload: { order, lines: quote.lines.map(({ sku, stockitem, quantity }) => ({ sku, stockitem, quantity })) } }));
-    await appendOutbox(database, domainEvent({ event: `event:${randomUUID()}`, type: 'order.placed', version: 1,
+    await appendOutbox(context, domainEvent({ event: `event:${randomUUID()}`, type: 'order.placed', version: 1,
       aggregate: { type: 'order', id: order }, ...base, payload: { order, number, mall: quote.cart.mall, application: quote.cart.application,
         scopes: scopes.rows[0]?.ids, timezone: timezone.rows[0]?.timezone, totalMinor: quote.payableMinor, currency: quote.currency,
         evidenceHash: this.checkout.digest(quote.evidence), tenders: quote.tenders,
@@ -165,4 +170,12 @@ async function orderNumber(database: OperationDatabase): Promise<string> {
   const row = (await database.query<{ number: string }>(`select 'SW'||to_char(clock_timestamp(),'YYYYMMDD')||lpad(nextval('ordering.order_number_seq')::text,12,'0') number`)).rows[0];
   if (!row) throw new Error('ORDER_NUMBER_GENERATION_FAILED');
   return row.number;
+}
+
+function databaseFor(context: ReadTx | OperationDatabase): OperationDatabase {
+  return isTransactionContext(context) ? pgTransactionAccess.database(context) : context;
+}
+
+function legacyClientFor(context: WriteTx | OperationDatabase): OperationDatabase {
+  return isTransactionContext(context) ? pgTransactionAccess.legacyClient(context) : context;
 }

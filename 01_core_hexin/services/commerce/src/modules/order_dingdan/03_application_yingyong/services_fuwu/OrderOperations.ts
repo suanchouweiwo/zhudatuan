@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { ModuleContext } from '../../../../bootstrap/ModuleRegistry';
 import { AUDIT_SINK } from '../../../../foundation/application/AuditSink';
-import { ModuleOperations, requireAccess, rowResult } from '../../../../foundation/application/ModuleOperations';
+import { ModuleOperations, requireAccess, rowResult, writeTransactionOperation } from '../../../../foundation/application/ModuleOperations';
 import { bodyRecord, keysetResult, queryPage, textField } from '../../../../foundation/interface/Validation';
 import type { OperationDatabase } from '../../../../foundation/application/ModuleOperations';
 import { DATABASE_POOL } from '../../../../foundation/persistence/Pool';
@@ -25,7 +25,7 @@ export function orderOperations(context: ModuleContext): ModuleOperations {
     new VoucherPort(new FinancePort()),
   );
   return new ModuleOperations('order', pool, context.container.get(AUDIT_SINK), {
-    'order.orders.create': (request, database) => place.execute(request, database),
+    'order.orders.create': writeTransactionOperation((request, transaction) => place.execute(request, transaction)),
     'order.orders.read': async (request, database) => {
       const access = requireAccess(request);
       const owner = access.scope.kind === 'owner';
