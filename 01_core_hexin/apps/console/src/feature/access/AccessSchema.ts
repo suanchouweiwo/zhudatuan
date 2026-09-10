@@ -6,10 +6,14 @@ import { pageEnvelope } from '../../shared/schema/PageEnvelope';
 export const AccessRoleAssignmentSchema = z.object({
   role: z.string().min(1),
   name: z.string().min(1),
-  scope: ScopeSchema,
-  scope_source: z.enum(['direct', 'inherited']),
+  scope: ScopeSchema.nullable(),
+  scope_source: z.string().min(1),
   effective_at: z.string().min(1),
   expires: z.string().nullable(),
+});
+const AccessScopedRoleAssignmentSchema = AccessRoleAssignmentSchema.extend({
+  scope: ScopeSchema,
+  scope_source: z.enum(['direct', 'inherited']),
 });
 export const AccessMembershipSchema = z.object({
   id: z.string().min(1), status: z.string().min(1), access_version: DatabaseIntegerSchema,
@@ -20,7 +24,7 @@ export const AccessMembershipSchema = z.object({
   denies: z.array(z.string().min(1)),
   effective_permissions: z.array(z.string().min(1)),
 }).passthrough();
-export const AccessRoleMemberSchema = AccessRoleAssignmentSchema.omit({ role: true, name: true }).extend({
+export const AccessRoleMemberSchema = AccessScopedRoleAssignmentSchema.omit({ role: true, name: true }).extend({
   membership: z.string().min(1), member_id: z.string().min(1), display_name: z.string().min(1),
   employee_no: z.string().nullable(), access_version: DatabaseIntegerSchema,
 });

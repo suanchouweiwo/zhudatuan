@@ -105,14 +105,14 @@ export function verifyAccessRoleAssignment(draft: AccessRoleAssignmentDraft, rec
 }>, before: AccessMembership, roles: readonly AccessRole[], members: readonly AccessMembership[]): AccessMembership {
   const member = members.find(({ id }) => id === draft.membership);
   const role = roles.find(({ id }) => id === draft.role);
-  const assignment = member?.roles.find((candidate) => candidate.role === draft.role && candidate.scope.id === draft.scope.id);
+  const assignment = member?.roles.find((candidate) => candidate.role === draft.role && candidate.scope?.id === draft.scope.id);
   const roleMember = role?.members.find((candidate) => candidate.membership === draft.membership && candidate.scope.id === draft.scope.id);
   const assignmentMatches = draft.action === 'assign'
     ? assignment?.scope_source === draft.scopeSource && roleMember?.scope_source === draft.scopeSource
     : assignment === undefined && roleMember === undefined;
   const preserved = assignmentKeys(before.roles)
     .filter((key) => key !== assignmentKey(draft.role, draft.scope.id))
-    .every((key) => member?.roles.some((candidate) => assignmentKey(candidate.role, candidate.scope.id) === key));
+    .every((key) => member?.roles.some((candidate) => assignmentKey(candidate.role, candidate.scope?.id) === key));
   if (!receipt.changed || member === undefined || role === undefined || receipt.access_version <= before.access_version
     || member.access_version !== receipt.access_version || receipt.scope_source !== draft.scopeSource
     || !assignmentMatches || !preserved || !effectivePermissionsMatch(member, roles)) {
@@ -158,9 +158,9 @@ function scopesMatch(before: AccessMembership, member: AccessMembership): boolea
 }
 
 function assignmentKeys(assignments: AccessMembership['roles']): string[] {
-  return assignments.map((assignment) => assignmentKey(assignment.role, assignment.scope.id));
+  return assignments.map((assignment) => assignmentKey(assignment.role, assignment.scope?.id));
 }
 
-function assignmentKey(role: string, scope: string): string {
-  return `${role}\u0000${scope}`;
+function assignmentKey(role: string, scope: string | undefined): string {
+  return `${role}\u0000${scope ?? ''}`;
 }
