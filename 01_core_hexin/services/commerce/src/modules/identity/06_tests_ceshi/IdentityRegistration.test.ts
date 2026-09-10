@@ -612,6 +612,10 @@ describe('canonical member registration security boundary', () => {
         authentication: { target: 'storefront' },
       },
     });
+    expect(Object.keys(response.body as Record<string, unknown>).sort()).toEqual([
+      'access_version', 'authentication', 'client', 'employee_no', 'governance_parent_membership_id',
+      'id', 'joined_at', 'left_at', 'member_id', 'organization_id', 'status',
+    ]);
     expect(harness.queries.some(({ text }) => text.includes('update member.invite set use_count'))).toBe(false);
     const registrationMall = harness.queries.find(({ text }) => text.includes("set_config('app.registration_mall_id'"));
     expect(registrationMall?.values).toEqual(['mall:l1-hongtai']);
@@ -1176,7 +1180,7 @@ function registrationHarness(input: Readonly<{ challengeAccepted: boolean; subje
         return result(input.existingMembership ? [{
           id: 'membership:existing-storefront', member_id: 'member:existing-phone', organization_id: 'mall-zhudatuan',
           client: 'storefront', employee_no: null, status: 'active', access_version: 3,
-          joined_at: '2026-09-03T00:00:00.000Z', left_at: null,
+          joined_at: '2026-09-03T00:00:00.000Z', left_at: null, governance_parent_membership_id: null,
         }] : []);
       }
       if (text.includes('insert into access.membership(') && text.includes('returning *')) {
@@ -1185,7 +1189,7 @@ function registrationHarness(input: Readonly<{ challengeAccepted: boolean; subje
           client: text.includes("'operator'") ? 'operator' : 'storefront', employee_no: values[3] ?? null,
           realm_id: String(values[4]), account_id: String(values[5]), node_profile: 'operating_mall',
           status: 'active', access_version: 1,
-          joined_at: '2026-09-03T00:00:00.000Z', left_at: null,
+          joined_at: '2026-09-03T00:00:00.000Z', left_at: null, governance_parent_membership_id: null,
         }]);
       }
       if (text.includes('from access.membership membership join identity.realm realm')

@@ -194,7 +194,7 @@ export async function createCanonicalMember(input: CanonicalMemberRegistrationIn
         challenge: requiredText(input.challengeId, '请先获取验证码'),
         code: requiredText(input.code, '请输入验证码'),
       };
-  const output = MembershipSchema.parse(
+  const output = parseMembershipResponse(
     await identityRequest(
       '/api/v1/identity/members',
       {
@@ -232,6 +232,13 @@ export async function createCanonicalMember(input: CanonicalMemberRegistrationIn
     joinedAt: output.joined_at,
     ...(redirectUrl === undefined ? {} : { redirectUrl }),
   });
+}
+
+function parseMembershipResponse(value: unknown): z.infer<typeof MembershipSchema> {
+  const parsed = MembershipSchema.safeParse(value);
+  if (parsed.success) return parsed.data;
+  console.error('[identity.members.create] response contract mismatch', parsed.error.issues.map(({ code, path }) => ({ code, path })));
+  throw new Error('注册服务版本不一致，请刷新页面后重试');
 }
 
 async function identityRequest(

@@ -302,10 +302,19 @@ export function registrationOperations(runtime: RealmOperationContext): Operatio
             ...(registrationTarget.target_client === 'operator' ? { operatorMembership } : {}),
             ...(registrationTarget.governance_level === null ? {} : { governanceLevel: registrationTarget.governance_level }),
           });
-          const responseBody = {
-            ...result,
-            ...(registrationTarget.governance_level === null ? {} : { governanceLevel: registrationTarget.governance_level }),
-          };
+        const responseBody = {
+          id: result.id,
+          member_id: result.member_id,
+          organization_id: result.organization_id,
+          client: result.client,
+          employee_no: result.employee_no,
+          status: result.status,
+          access_version: result.access_version,
+          joined_at: result.joined_at,
+          left_at: result.left_at,
+          governance_parent_membership_id: result.governance_parent_membership_id ?? null,
+          ...(registrationTarget.governance_level === null ? {} : { governanceLevel: registrationTarget.governance_level }),
+        };
           if (authorization === null) return { status: 201, body: responseBody };
           const session = `session:${randomUUID()}`;
           const token = randomBytes(48).toString('base64url');

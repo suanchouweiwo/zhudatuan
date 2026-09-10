@@ -175,6 +175,24 @@ describe('canonical registration', () => {
     expectCanonicalHeaders(init?.headers);
   });
 
+  it('shows a stable message when the registration response exposes internal fields', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      jsonResponse({ ...membership(), realm_id: 'realm:l1', account_id: 'account:l1', node_profile: 'operating_mall' }, 201)
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(createCanonicalMember({
+      subject: '13800138000',
+      password: 'SecurePassword1!',
+      displayName: 'Ethan',
+      inviteCode: 'invitation-secret',
+      challengeId: 'challenge:registration-one',
+      code: '483921',
+      termsAccepted: true,
+      termsHash: TERMS_HASH,
+    })).rejects.toThrow('注册服务版本不一致，请刷新页面后重试');
+  });
+
   it('uses the registration OTP to establish and exchange the new storefront session immediately', async () => {
     setWindowHostname('accounts.hbbtzn.com');
     const loginIntent = 'r'.repeat(64);
