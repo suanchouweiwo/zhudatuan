@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { OperationDatabase } from '../../../../foundation/application/ModuleOperations';
+import { pgTransactionAccess } from '../../../../foundation/infrastructure/PgTransactionAccess';
+import { isTransactionContext, type ReadTx } from '../../../../foundation/persistence/TransactionContext';
 import type { CheckoutQuote, CheckoutSelection, QuoteLine } from '../../02_domain_yewu/models_moxing/CheckoutQuote';
 import { CheckoutPolicy, type CampaignRule } from '../../02_domain_yewu/policies_guize/CheckoutPolicy';
 import type { BenefitChoice, BenefitGateway } from '../../../benefit';
@@ -35,18 +37,21 @@ interface PurchaseHistoryQuery { readonly mall_id: string; readonly member_id: s
 interface CampaignRow { readonly id: string; readonly version: number; readonly rule: Record<string, unknown>; readonly remaining_budget: number }
 interface PriceRuleRow { readonly id: string; readonly version: number; readonly priority: number; readonly kind: string; readonly condition: unknown; readonly effect: unknown }
 
-export class QuoteReader {
+export class QuoteReader<TContext extends ReadTx | OperationDatabase = ReadTx | OperationDatabase> {
   constructor(
     private readonly benefit: BenefitGateway,
     private readonly voucher: QuoteVoucherGateway,
     private readonly policy = new CheckoutPolicy(),
-    private readonly context: QuoteContextReader | null = null,
+    private readonly context: QuoteContextReader<TContext> | null = null,
   ) {}
 
-  async read(database: OperationDatabase, membership: string, selection: CheckoutSelection): Promise<CheckoutQuote> {
+  async read(context: TContext, membership: string, selection: CheckoutSelection): Promise<CheckoutQuote> {
+    const database: OperationDatabase = isTransactionContext(context)
+      ? pgTransactionAccess.database(context)
+      : context as OperationDatabase;
     const cart = this.context === null
       ? await this.cart(database, membership, selection)
-      : await this.context.read(database, membership, selection);
+      : await this.context.read(context, membership, selection);
     const [lines, policies, purchases, tags, campaigns, priceRules, vouchers, benefits] = await Promise.all([
       this.lines(database, cart), this.policies(database, cart.mall_id),
       this.purchases(database, { mall_id: cart.mall_id, member_id: cart.member_id }), this.tags(database, cart.member_id),

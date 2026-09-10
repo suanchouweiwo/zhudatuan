@@ -19,6 +19,6 @@ export interface QuoteCartContext {
   readonly experience_hash: string | null;
 }
 
-export interface QuoteContextReader {
-  read(database: OperationDatabase, membership: string, selection: CheckoutSelection): Promise<QuoteCartContext>;
+export interface QuoteContextReader<TContext = OperationDatabase> {
+  read(context: TContext, membership: string, selection: CheckoutSelection): Promise<QuoteCartContext>;
 }

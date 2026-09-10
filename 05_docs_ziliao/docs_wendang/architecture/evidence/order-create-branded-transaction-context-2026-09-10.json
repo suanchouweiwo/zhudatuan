@@ -1,0 +1,64 @@
+{
+  "evidence_id": "order-create-branded-transaction-context-2026-09-10",
+  "delivery": "order.orders.create 品牌化事务上下文样板（Option B）",
+  "classification": {
+    "A": "共享内核事务底座",
+    "D": "order-create-domain-port-shim"
+  },
+  "sfl_35": {
+    "status": "PARTIAL",
+    "reason": "order.orders.create 已接入品牌化强制写路径；其余关键写操作尚未按各自波次接入。"
+  },
+  "compatibility": [
+    {
+      "compatibility_id": "order-create-domain-port-shim",
+      "owner": "order",
+      "reason": "下单事务内的既有域端口仍接收 query executor，需由 PgTransactionAccess 临时解包活动写事务。",
+      "affected_nodes": ["current-single-sovereign-node"],
+      "affected_routes": ["order.orders.create"],
+      "affected": ["inventory", "payment_zhifu", "marketing", "cart", "benefit", "voucher"],
+      "introduced_at": "2026-09-10",
+      "exit_deadline": null,
+      "replacement_source_of_truth": "各域公开端口直接接收 WriteTx/ReadTx",
+      "exit_condition": "各域在自身波次品牌化后拆除",
+      "machine_evidence": [
+        "01_core_hexin/services/commerce/src/foundation/infrastructure/PgTransactionAccess.ts#legacyClient",
+        "01_core_hexin/services/commerce/src/modules/order_dingdan/03_application_yingyong/commands_xieru/PlaceOrder.ts#legacyClientFor"
+      ],
+      "status": "active"
+    }
+  ],
+  "sfl_d05": {
+    "status": "PARTIAL",
+    "operation_hash": {
+      "algorithm": "sha256",
+      "value": "9edccf0ba7ddd73f713f474fb2590b3d009b7175224213754a2758fd6c34e29c",
+      "inputs": [
+        "01_core_hexin/packages/contract/src/operations/CommerceOperations.ts:111",
+        "01_core_hexin/packages/contract/src/operations/CommerceSchemas.ts:101"
+      ]
+    },
+    "request_schema_ref": "01_core_hexin/packages/contract/src/operations/CommerceSchemas.ts:101#input",
+    "response_schema_ref": "01_core_hexin/packages/contract/src/operations/CommerceSchemas.ts:101#output",
+    "enforced_write_path_trace": [
+      "ModuleOperations.write",
+      "PgUnitOfWork.execute",
+      "PgTransactionAccess.withActiveContext",
+      "OrderOperations.order.orders.create",
+      "PlaceOrder.execute"
+    ],
+    "idempotency_key_policy": "required; runtime.idempotency INSERT then SELECT FOR UPDATE before branded callback; completion update remains in the same transaction",
+    "outbox_same_tx_evidence": "PlaceOrder.events -> appendOutbox(WriteTx) -> PgTransactionAccess.database(active context); commit remains owned by the surrounding PgUnitOfWork",
+    "scope_resolver_ref": "PARTIAL: access.scope.id; TODO(SFL-33) replace fixed single-node nodeId/realmRef after scopeKinds relativization"
+  },
+  "machine_evidence": {
+    "tests": [
+      "src/modules/order_dingdan/06_tests_ceshi/OrderWritePaths.test.ts",
+      "src/modules/order_dingdan/06_tests_ceshi/commands_xieru/ConfirmOrderReceipt.test.ts"
+    ],
+    "static_checks": [
+      "order/checkout branded path contains no PoolClient parameter",
+      "PgUnitOfWork.ts and PgContext.ts have no delivery diff"
+    ]
+  }
+}
