@@ -214,6 +214,60 @@ expr "$value" + 1 > "$AI_TEST_PID_FILE"
   assert.equal(commands.match(/--job-mode=ignore-dependencies restart fixture\.service/g)?.length, 3);
 });
 
+test('masked systemd target is rejected before the current pointer can move', async () => {
+  const fixture = await createFixture();
+  const bin = join(fixture.root, 'masked-systemd-bin');
+  await mkdir(bin);
+  const systemctl = join(bin, 'systemctl');
+  await writeFile(systemctl, `#!/bin/sh
+if [ "$1" = "show" ]; then
+  case " $* " in
+    *" --value "*) printf '0\n' ;;
+    *) printf 'LoadState=masked\nUnitFileState=masked\nActiveState=inactive\nSubState=dead\nResult=success\nMainPID=0\n' ;;
+  esac
+  exit 0
+fi
+exit 0
+`);
+  await chmod(systemctl, 0o755);
+  fixture.environment = { PATH: `${bin}:${process.env.PATH}` };
+  fixture.policy.nodes.local.deployments.app.restart = { kind: 'systemd', name: 'fixture.service', jobMode: 'ignore-dependencies' };
+  await writePolicy(fixture);
+
+  const artifact = await createArtifact(fixture, 'masked-target', '7'.repeat(40));
+  await invoke(fixture, 'stage', artifact);
+  const failed = await captureAgentFailure(() => invoke(fixture, 'preflight', artifact));
+  assert.equal(failed.code, 'TARGET_SERVICE_MASKED');
+  await assert.rejects(() => readlink(join(fixture.pointerRoot, 'current')), { code: 'ENOENT' });
+});
+
+test('inactive systemd target is rejected before the current pointer can move', async () => {
+  const fixture = await createFixture();
+  const bin = join(fixture.root, 'inactive-systemd-bin');
+  await mkdir(bin);
+  const systemctl = join(bin, 'systemctl');
+  await writeFile(systemctl, `#!/bin/sh
+if [ "$1" = "show" ]; then
+  case " $* " in
+    *" --value "*) printf '0\n' ;;
+    *) printf 'LoadState=loaded\nUnitFileState=enabled\nActiveState=inactive\nSubState=dead\nResult=success\nMainPID=0\n' ;;
+  esac
+  exit 0
+fi
+exit 0
+`);
+  await chmod(systemctl, 0o755);
+  fixture.environment = { PATH: `${bin}:${process.env.PATH}` };
+  fixture.policy.nodes.local.deployments.app.restart = { kind: 'systemd', name: 'fixture.service', jobMode: 'ignore-dependencies' };
+  await writePolicy(fixture);
+
+  const artifact = await createArtifact(fixture, 'inactive-target', '6'.repeat(40));
+  await invoke(fixture, 'stage', artifact);
+  const failed = await captureAgentFailure(() => invoke(fixture, 'preflight', artifact));
+  assert.equal(failed.code, 'TARGET_SERVICE_NOT_ACTIVE_BEFORE_CUTOVER');
+  await assert.rejects(() => readlink(join(fixture.pointerRoot, 'current')), { code: 'ENOENT' });
+});
+
 test('a systemd hard failure starts pointer recovery within three seconds', async () => {
   const fixture = await createFixture();
   const bin = join(fixture.root, 'hard-failure-bin');
@@ -271,7 +325,8 @@ expr "$value" + 1 > "$AI_TEST_RESTART_FILE"
   const commands = await readFile(commandLog, 'utf8');
   const resetIndex = commands.indexOf('reset-failed fixture.service');
   assert.ok(resetIndex >= 0, commands);
-  assert.ok(commands.lastIndexOf('--job-mode=ignore-dependencies restart fixture.service') < resetIndex, commands);
+  assert.ok(commands.indexOf('--job-mode=ignore-dependencies restart fixture.service') < resetIndex, commands);
+  assert.ok(resetIndex < commands.lastIndexOf('--job-mode=ignore-dependencies restart fixture.service'), commands);
   assert.deepEqual(failed.details.protectedProcesses.after, failed.details.protectedProcesses.before);
 });
 

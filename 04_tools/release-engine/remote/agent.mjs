@@ -402,7 +402,8 @@ async function activate(context, options) {
   const expectedCurrent = options.expectedCurrent === 'none' ? null : required(options.expectedCurrent, 'EXPECTED_CURRENT_REQUIRED');
   assert(previousCurrent === expectedCurrent, 'CURRENT_POINTER_CHANGED', { expected: expectedCurrent, actual: previousCurrent });
   assert(previousCurrent || context.deployment.allowFirstActivation === true, 'CURRENT_POINTER_REQUIRED_FOR_ROLLBACK', { root });
-  const targetProcessBefore = await processId(context.deployment.restart);
+  const targetProcessStateBefore = await assertTargetProcessReady(context.deployment.restart);
+  const targetProcessBefore = targetProcessStateBefore.pid;
   const previousRuntime = await pointer(root, 'runtime');
   const candidateRuntime = await dependencyLayerPath(context, manifest.dependencyLayer);
   const caddyBefore = await caddySemanticEvidence(context.policy);
@@ -550,12 +551,12 @@ async function activate(context, options) {
       await atomicPointer(join(root, 'current'), previousCurrent);
       await restoreOptionalPointer(join(root, 'runtime'), previousRuntime);
       rollback.pointerRestoreMs = elapsedMs(pointerStarted);
-      const restartStarted = performance.now();
-      rollback.restart = await restart(context.deployment.restart);
-      rollback.restartMs = elapsedMs(restartStarted);
       const failureResetStarted = performance.now();
       await resetFailureState(context.deployment.restart);
       rollback.failureResetMs = elapsedMs(failureResetStarted);
+      const restartStarted = performance.now();
+      rollback.restart = await restart(context.deployment.restart);
+      rollback.restartMs = elapsedMs(restartStarted);
       const rollbackReadiness = await waitForReadiness(context, { candidateDir: previousCurrent, currentDir: previousCurrent, ...contextSummary(context) });
       rollback.readiness = rollbackReadiness;
       rollback.readinessMs = rollbackReadiness.durationMs;
@@ -632,11 +633,12 @@ async function preflight(context) {
   const manifest = JSON.parse(await readFile(join(candidate, 'AI_DELIVERY_ARTIFACT.json'), 'utf8'));
   const started = performance.now();
   await runChecks(context.deployment.candidateChecks ?? [], { candidateDir: candidate, currentDir: await pointer(root, 'current') ?? '', ...contextSummary(context) });
+  const targetProcessState = await assertTargetProcessReady(context.deployment.restart);
   return {
     candidate,
     artifact: artifactSummary(manifest),
     capacity: await capacityEvidence(context, manifest.archive?.bytes ?? manifest.totalBytes ?? 0),
-    rollbackPoint: { pointers: await pointerSnapshot(root), targetProcess: await processId(context.deployment.restart), protectedProcesses: await protectedProcessSnapshot(context) },
+    rollbackPoint: { pointers: await pointerSnapshot(root), targetProcess: targetProcessState.pid, targetProcessState, protectedProcesses: await protectedProcessSnapshot(context) },
     caddySemantic: await caddySemanticEvidence(context.policy),
     durationMs: elapsedMs(started),
   };
@@ -785,6 +787,7 @@ async function rollback(context) {
   await restoreOptionalPointer(join(root, 'runtime'), previousRuntime);
   await restoreOptionalPointer(join(root, 'previous-runtime'), currentRuntime);
   timings.pointer = elapsedMs(pointerStarted);
+  await resetFailureState(context.deployment.restart);
   const restartStarted = performance.now();
   const restartOperation = await restart(context.deployment.restart);
   timings.restart = elapsedMs(restartStarted);
@@ -1202,6 +1205,8 @@ async function processState(definition = { kind: 'none', name: 'none' }) {
   if (definition.kind === 'systemd') {
     const result = await command([
       'systemctl', 'show',
+      '--property=LoadState',
+      '--property=UnitFileState',
       '--property=ActiveState',
       '--property=SubState',
       '--property=Result',
@@ -1213,12 +1218,28 @@ async function processState(definition = { kind: 'none', name: 'none' }) {
       kind: 'systemd',
       name: definition.name,
       pid: properties.MainPID || '0',
+      loadState: properties.LoadState || 'unknown',
+      unitFileState: properties.UnitFileState || 'unknown',
       activeState: properties.ActiveState || 'unknown',
       subState: properties.SubState || 'unknown',
       result: properties.Result || 'unknown',
     };
   }
   throw failure('PROCESS_KIND_INVALID', definition);
+}
+
+async function assertTargetProcessReady(definition = { kind: 'none', name: 'none' }) {
+  const state = await processState(definition);
+  if (!definition || definition.kind === 'none') return state;
+  if (definition.kind === 'systemd') {
+    assert(state.loadState !== 'masked' && state.unitFileState !== 'masked',
+      'TARGET_SERVICE_MASKED', { service: definition.name, state });
+    assert(state.loadState !== 'not-found',
+      'TARGET_SERVICE_NOT_FOUND', { service: definition.name, state });
+  }
+  assert(state.activeState === 'active',
+    'TARGET_SERVICE_NOT_ACTIVE_BEFORE_CUTOVER', { service: definition.name, state });
+  return state;
 }
 
 function readinessSettings(context) {

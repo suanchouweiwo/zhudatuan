@@ -30,8 +30,17 @@ test('Console production cutover verifies the node-specific public entry by defa
     url: 'https://console.fufu.wang/', allowedStatuses: [200], timeoutMs: 12000,
   });
   assert.deepEqual(adapter.nodes['hbbtzn-l1'].deployments.console.publicAcceptance, {
-    url: 'https://console.hbbtzn.com/', allowedStatuses: [200], timeoutMs: 12000,
+    name: 'console-entry', url: 'https://console.hbbtzn.com/', allowedStatuses: [200], timeoutMs: 12000,
   });
+  assert.deepEqual(adapter.nodes['hbbtzn-l1'].deployments.console.requiredPublicAcceptances.map((item) => ({
+    name: item.name,
+    url: item.url,
+    allowedStatuses: item.allowedStatuses,
+  })), [
+    { name: 'gateway-ready', url: 'https://api.hbbtzn.com/health/gateway', allowedStatuses: [200] },
+    { name: 'identity-session-route', url: 'https://api.hbbtzn.com/api/v1/identity/session', allowedStatuses: [401] },
+    { name: 'cockpit-dashboard-route', url: 'https://api.hbbtzn.com/api/v1/reports/dashboard?period=30days&limit=100', allowedStatuses: [401] },
+  ]);
   assert.match(deployWorkflow, /external_baseline:[\s\S]*?default: true/);
   assert.match(deployWorkflow, /inputs\.external_baseline && '--external-baseline'/);
 });

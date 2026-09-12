@@ -99,6 +99,22 @@ export async function deployCommand(adapter, options) {
   const packagePath = requiredPath(options.package, 'DEPLOY_PACKAGE_REQUIRED');
   const packageSet = await resolvePackageArtifactPaths(packagePath, await readJson(packagePath));
   invariant(packageSet.project === adapter.project, 'DEPLOY_PROJECT_MISMATCH', 'Package belongs to another project');
+  const environment = options.environment ?? 'candidate';
+  invariant(['candidate', 'production'].includes(environment), 'DEPLOY_ENVIRONMENT_INVALID', 'Environment must be candidate or production');
+  const nodes = options.nodes ?? [];
+  invariant(nodes.length > 0, 'DEPLOY_NODE_REQUIRED', 'Deploy requires at least one explicit --node');
+  if (environment === 'production') {
+    invariant(typeof options.target === 'string' && options.target.length > 0,
+      'PRODUCTION_TARGET_REQUIRED', 'Production deploy requires one explicit --target');
+    invariant(nodes.length === 1,
+      'PRODUCTION_SINGLE_NODE_REQUIRED', 'Production deploy requires exactly one explicit --node');
+    const packagedTargets = packageSet.requestedTargets ?? [];
+    invariant(packagedTargets.length === 1 && packagedTargets[0] === options.target,
+      'PRODUCTION_PACKAGE_TARGET_MISMATCH', 'Production package target must exactly match --target', {
+        requested: options.target,
+        packagedTargets,
+      });
+  }
   const requestedTargets = options.target === undefined ? [] : deploymentTargetClosure(adapter, options.target);
   if (options.target !== undefined) {
     invariant(Boolean(adapter.targets[options.target]), 'DEPLOY_TARGET_UNKNOWN', `Unknown target ${options.target}`);
@@ -107,10 +123,6 @@ export async function deployCommand(adapter, options) {
   const artifacts = requestedTargets.length > 0
     ? packageSet.artifacts.filter((artifact) => requestedTargets.includes(artifact.target))
     : packageSet.artifacts;
-  const nodes = options.nodes ?? [];
-  invariant(nodes.length > 0, 'DEPLOY_NODE_REQUIRED', 'Deploy requires at least one explicit --node');
-  const environment = options.environment ?? 'candidate';
-  invariant(['candidate', 'production'].includes(environment), 'DEPLOY_ENVIRONMENT_INVALID', 'Environment must be candidate or production');
   if (environment === 'production') {
     const expected = `${adapter.project}:${packageSet.sourceSha}`;
     invariant(options.approveProduction === expected, 'PRODUCTION_APPROVAL_REQUIRED', `Production requires --approve-production ${expected}`);
@@ -135,6 +147,7 @@ export async function deployCommand(adapter, options) {
   const paths = statePaths(adapter);
   const results = [];
   const failedMigrations = new Set();
+  let productionFailure = null;
   for (const item of deployments.values()) {
     const blockers = environment === 'production'
       ? (adapter.targets[item.artifact.target]?.after ?? []).filter((target) => failedMigrations.has(target))
@@ -147,6 +160,21 @@ export async function deployCommand(adapter, options) {
         target: item.artifact.target,
         environment,
         error: { code: 'DATABASE_MIGRATION_DEPENDENCY_FAILED', message: 'Consumer activation blocked by failed database migration', details: { blockers } },
+      });
+      continue;
+    }
+    if (environment === 'production' && productionFailure !== null) {
+      results.push({
+        ok: false,
+        skipped: true,
+        node: item.nodeKey,
+        target: item.artifact.target,
+        environment,
+        error: {
+          code: 'PRODUCTION_DEPLOYMENT_ABORTED',
+          message: 'Production deployment stopped after the first failed target',
+          details: { failedTarget: productionFailure },
+        },
       });
       continue;
     }
@@ -165,6 +193,7 @@ export async function deployCommand(adapter, options) {
       results.push({ ok: true, ...(await executeDeployment(adapter, item, environment, options)) });
     } catch (error) {
       results.push({ ok: false, node: item.nodeKey, target: item.artifact.target, environment, error: { code: error.code ?? 'DEPLOYMENT_FAILED', message: error.message, details: error.details ?? {} } });
+      if (environment === 'production') productionFailure = item.artifact.target;
       if (environment === 'production' && adapter.targets[item.artifact.target]?.kind === 'migration') failedMigrations.add(item.artifact.target);
     } finally {
       await release();
@@ -416,19 +445,19 @@ async function executeDeployment(adapter, item, environment, options) {
       });
     }
     result = activated;
-    if (options.externalBaseline === true) {
+    if (options.externalBaseline === true || item.deployment.publicAcceptance) {
       [externalAfter, targetExternal] = await Promise.all([
-        externalDomainSnapshot(adapter),
+        options.externalBaseline === true ? externalDomainSnapshot(adapter) : Promise.resolve(null),
         externalTargetSnapshot(item.deployment),
       ]);
-      const domainDifferences = compareDomainSnapshots(externalBefore, externalAfter);
+      const domainDifferences = externalBefore && externalAfter ? compareDomainSnapshots(externalBefore, externalAfter) : [];
       if (domainDifferences.length > 0 || targetExternal?.passed === false) {
         const rolledBack = await runCommand({ name: `external-acceptance-rollback:${item.nodeKey}:${item.artifact.target}`, argv: ['ssh', host, remoteAgent, 'rollback', '--project', adapter.project, '--node', item.nodeKey, '--target', item.artifact.target], timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
         const [afterRollback, targetAfterRollback] = await Promise.all([
-          externalDomainSnapshot(adapter),
+          options.externalBaseline === true ? externalDomainSnapshot(adapter) : Promise.resolve(null),
           externalTargetSnapshot(item.deployment),
         ]);
-        const rollbackDifferences = compareDomainSnapshots(externalBefore, afterRollback);
+        const rollbackDifferences = externalBefore && afterRollback ? compareDomainSnapshots(externalBefore, afterRollback) : [];
         const targetFailed = targetExternal?.passed === false;
         throw new DeliveryError(targetFailed ? 'TARGET_EXTERNAL_ACCEPTANCE_FAILED' : 'EXTERNAL_ACCEPTANCE_CHANGED', targetFailed ? 'Target public acceptance failed; target was rolled back' : 'External domain baseline changed; target was rolled back', { domainDifferences, rollbackDifferences, before: externalBefore, after: externalAfter, afterRollback, target: targetExternal, targetAfterRollback, rollback: parseCommandJson(rolledBack), activation: parseCommandJson(activated) });
       }
@@ -459,8 +488,8 @@ async function executeDeployment(adapter, item, environment, options) {
     },
     receipt: activatedRemote?.result?.receipt ? {
       ...activatedRemote.result.receipt,
-      externalAcceptance: options.externalBaseline === true
-        ? { status: 'passed', count: externalAfter.length, before: externalBefore, after: externalAfter, differences: [], target: targetExternal }
+      externalAcceptance: externalAfter || targetExternal
+        ? { status: 'passed', count: externalAfter?.length ?? 0, before: externalBefore, after: externalAfter, differences: [], target: targetExternal }
         : { status: 'not-requested' },
     } : null,
     remote: { lookup: lookupRemote, stage: stagedRemote, preflight, activate: activatedRemote, final: parseCommandJson(result) },
@@ -533,15 +562,28 @@ async function externalDomainSnapshot(adapter) {
 export async function externalTargetSnapshot(deployment) {
   const acceptance = deployment.publicAcceptance;
   if (!acceptance) return null;
+  const checks = [acceptance, ...(deployment.requiredPublicAcceptances ?? [])];
+  const observations = await Promise.all(checks.map((check) => publicAcceptanceSnapshot(check)));
+  if (observations.length === 1) return observations[0];
+  return {
+    ...observations[0],
+    passed: observations.every((item) => item.passed),
+    checks: observations,
+  };
+}
+
+async function publicAcceptanceSnapshot(acceptance) {
   const allowedStatuses = acceptance.allowedStatuses ?? [200];
   try {
     const response = await fetch(acceptance.url, {
       method: acceptance.method ?? 'GET',
+      headers: acceptance.headers,
       redirect: 'manual',
       signal: AbortSignal.timeout(acceptance.timeoutMs ?? 12_000),
     });
     await response.body?.cancel();
     return {
+      name: acceptance.name ?? null,
       url: acceptance.url,
       status: response.status,
       statusText: response.statusText || '',
@@ -550,6 +592,7 @@ export async function externalTargetSnapshot(deployment) {
     };
   } catch (error) {
     return {
+      name: acceptance.name ?? null,
       url: acceptance.url,
       status: null,
       statusText: 'NO_HTTP_STATUS',

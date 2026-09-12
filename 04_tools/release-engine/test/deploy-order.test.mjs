@@ -22,11 +22,65 @@ test('target public acceptance records the actual status against its declared al
   assert.equal((await externalTargetSnapshot({ publicAcceptance: { ...deployment.publicAcceptance, allowedStatuses: [200] } })).passed, false);
 });
 
-test('failed production database migration blocks consumer activation without affecting candidate staging semantics', async () => {
+test('target public acceptance requires every declared runtime route', async (t) => {
+  const seenHeaders = [];
+  const server = createServer((request, response) => {
+    seenHeaders.push(request.headers['x-contract-version'] ?? null);
+    const status = request.url === '/console' ? 200 : request.url === '/identity' ? 401 : 502;
+    response.writeHead(status);
+    response.end();
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
+  const { port } = server.address();
+  const result = await externalTargetSnapshot({
+    publicAcceptance: { name: 'console', url: `http://127.0.0.1:${port}/console`, allowedStatuses: [200] },
+    requiredPublicAcceptances: [
+      { name: 'identity', url: `http://127.0.0.1:${port}/identity`, headers: { 'x-contract-version': '1.0.0' }, allowedStatuses: [401] },
+      { name: 'dashboard', url: `http://127.0.0.1:${port}/dashboard`, headers: { 'x-contract-version': '1.0.0' }, allowedStatuses: [401] },
+    ],
+  });
+  assert.equal(result.passed, false);
+  assert.deepEqual(result.checks.map((item) => [item.name, item.status, item.passed]), [
+    ['console', 200, true],
+    ['identity', 401, true],
+    ['dashboard', 502, false],
+  ]);
+  assert.deepEqual(seenHeaders, [null, '1.0.0', '1.0.0']);
+});
+
+test('production deploy refuses an implicit target before touching any artifact', async () => {
   const production = await fixture();
   await assert.rejects(() => deployCommand(production.adapter, {
     package: production.packagePath,
     nodes: ['local'],
+    environment: 'production',
+    approveProduction: `fixture:${production.sourceSha}`,
+  }), (error) => error.code === 'PRODUCTION_TARGET_REQUIRED');
+  await assert.rejects(() => readFile(join(production.localRoot, 'local', 'consumer', 'current.txt')), { code: 'ENOENT' });
+});
+
+test('production deploy refuses a package prepared for another target', async () => {
+  const production = await fixture();
+  const packageSet = JSON.parse(await readFile(production.packagePath, 'utf8'));
+  packageSet.requestedTargets = ['database-migration'];
+  await writeFile(production.packagePath, JSON.stringify(packageSet));
+  await assert.rejects(() => deployCommand(production.adapter, {
+    package: production.packagePath,
+    nodes: ['local'],
+    target: 'consumer',
+    environment: 'production',
+    approveProduction: `fixture:${production.sourceSha}`,
+  }), (error) => error.code === 'PRODUCTION_PACKAGE_TARGET_MISMATCH');
+});
+
+test('failed production database migration blocks consumer activation without affecting candidate staging semantics', async () => {
+  const production = await fixture();
+  production.adapter.targets.consumer.requires = ['database-migration'];
+  await assert.rejects(() => deployCommand(production.adapter, {
+    package: production.packagePath,
+    nodes: ['local'],
+    target: 'consumer',
     environment: 'production',
     approveProduction: `fixture:${production.sourceSha}`,
   }), (error) => {
@@ -71,6 +125,31 @@ test('explicit deployment target ignores unrelated packaged migration artifacts'
   assert.match(await readFile(join(scoped.localRoot, 'local', 'consumer', 'current.txt'), 'utf8'), /releases/);
 });
 
+test('hosted target resolves to one physical service without expanding packaged neighbors', async () => {
+  const scoped = await fixture();
+  scoped.adapter.nodes.tenant = {
+    key: 'tenant',
+    nodeId: 'tenant',
+    deployments: {
+      consumer: {
+        pointerRoot: '/unused/consumer',
+        service: 'consumer.service',
+        hostedBy: 'local',
+      },
+    },
+  };
+  const result = await deployCommand(scoped.adapter, {
+    package: scoped.packagePath,
+    nodes: ['tenant'],
+    target: 'consumer',
+    environment: 'production',
+    approveProduction: `fixture:${scoped.sourceSha}`,
+  });
+  assert.deepEqual(result.results.map((item) => [item.node, item.target]), [['local', 'consumer']]);
+  await assert.rejects(() => readFile(join(scoped.localRoot, 'local', 'database-migration', 'current.txt')),
+    (error) => ['ENOENT', 'ENOTDIR'].includes(error.code));
+});
+
 async function fixture() {
   const root = await mkdtemp(join(tmpdir(), 'ai-delivery-deploy-order-'));
   const localRoot = join(root, 'remote');
@@ -90,6 +169,7 @@ async function fixture() {
     schema: 'ai.delivery.package-set.v1',
     project: 'fixture',
     sourceSha,
+    requestedTargets: ['consumer'],
     deploymentOrder: ['database-migration', 'consumer'],
     artifacts: [
       artifact('database-migration', '1', archive, manifest),
