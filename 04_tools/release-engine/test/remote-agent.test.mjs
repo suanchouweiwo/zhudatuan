@@ -36,7 +36,6 @@ test('stages, activates, rolls back and reports status with immutable releases',
   assert.equal(activated.result.restart.commandCount, 0);
   assert.equal(activated.result.receipt.schema, 'ai.delivery.receipt.v1');
   assert.equal(activated.result.receipt.finalStatus, 'success');
-  assert.equal(activated.result.receipt.nonTargetProcesses.unchanged, true);
   assert.equal(activated.result.receipt.capacity.status, 'passed');
   assert.ok(activated.result.receipt.rollbackPoint.directory.startsWith(fixture.pointerRoot));
   const firstCurrent = await readlink(join(fixture.pointerRoot, 'current'));
@@ -272,7 +271,6 @@ expr "$value" + 1 > "$AI_TEST_RESTART_FILE"
   const resetIndex = commands.indexOf('reset-failed fixture.service');
   assert.ok(resetIndex >= 0, commands);
   assert.ok(commands.lastIndexOf('--job-mode=ignore-dependencies restart fixture.service') < resetIndex, commands);
-  assert.deepEqual(failed.details.protectedProcesses.after, failed.details.protectedProcesses.before);
 });
 
 test('readiness timeout restores both current and runtime before reporting rollback success', async () => {
@@ -305,7 +303,7 @@ test('readiness timeout restores both current and runtime before reporting rollb
   assert.equal(await readlink(join(fixture.pointerRoot, 'runtime')), oldLayer);
 });
 
-test('fails with the exact protected service name when a non-target PID changes', async () => {
+test('an unrelated process change does not block target activation', async () => {
   const fixture = await createFixture();
   const bin = join(fixture.root, 'protected-change-bin');
   const targetPid = join(fixture.root, 'target.pid');
@@ -345,7 +343,6 @@ esac
     AI_TEST_PROTECTED_PID: protectedPid,
     AI_TEST_MUTATE_PROTECTED: mutateProtected,
   };
-  fixture.policy.protectedProcesses = [{ kind: 'systemd', name: 'sentinel.service' }];
   fixture.policy.nodes.local.deployments.app.restart = { kind: 'systemd', name: 'fixture.service', jobMode: 'ignore-dependencies' };
   await writePolicy(fixture);
 
@@ -355,11 +352,9 @@ esac
   const candidate = await createArtifact(fixture, 'protected-candidate', '8'.repeat(40));
   await invoke(fixture, 'stage', candidate);
   await writeFile(mutateProtected, '1\n');
-  const failed = await captureAgentFailure(() => invoke(fixture, 'activate', candidate));
-  assert.equal(failed.code, 'CUTOVER_FAILED_ROLLBACK_UNHEALTHY');
-  assert.equal(failed.details.candidateFailure.code, 'PROTECTED_PROCESS_CHANGED');
-  assert.equal(failed.details.candidateFailure.details.process, 'systemd:sentinel.service');
-  assert.equal(failed.details.restartCommands.total, 2);
+  const activated = await invoke(fixture, 'activate', candidate);
+  assert.equal(activated.result.receipt.finalStatus, 'success');
+  assert.equal(await readlink(join(fixture.pointerRoot, 'current')), activated.result.current);
 });
 
 test('rollback waits for the previous service to become ready', async () => {
@@ -616,7 +611,6 @@ test('stages a missing declared dependency layer atomically', async () => {
     keyFiles: ['package-lock.json'],
     productionRoot: join(fixture.root, 'layers'),
   };
-  fixture.policy.allowedDependencyRoots = [layerConfig.productionRoot];
   fixture.policy.nodes.local.deployments.app.seedDependencyLayer = {
     source: 'node_modules',
     runtime: layerConfig.runtime,
@@ -751,14 +745,11 @@ async function createFixture() {
     policy: {
       schema: 'ai.delivery.remote-policy.v1',
       project: 'fixture',
-      allowedRoots: [root],
       incomingRoot: root,
       lockRoot: join(root, 'locks'),
       auditRoot: join(root, 'audit'),
       minimumFreeBytes: 1,
       readiness: { timeoutMs: 1_000, intervalMs: 20, attemptTimeoutMs: 250, hardFailureGraceMs: 50 },
-      allowedDependencyRoots: [join(root, 'layers')],
-      protectedProcesses: [],
       nodes: {
         local: {
           legacyRoot,

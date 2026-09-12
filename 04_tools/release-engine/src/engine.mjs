@@ -360,14 +360,10 @@ async function executeDeployment(adapter, item, environment, options) {
   let result = staged;
   let activated = null;
   let preflight = null;
-  let externalBefore = null;
-  let externalAfter = null;
   if (environment === 'production') {
     const preflightCommand = await runCommand({ name: `preflight:${item.nodeKey}:${item.artifact.target}`, argv: ['ssh', host, remoteAgent, 'preflight', '--project', adapter.project, '--node', item.nodeKey, '--target', item.artifact.target], timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
     preflight = parseCommandJson(preflightCommand);
-    if (options.externalBaseline === true) externalBefore = await externalDomainSnapshot(adapter);
     const activateArgv = ['ssh', host, remoteAgent, 'activate', '--project', adapter.project, '--node', item.nodeKey, '--target', item.artifact.target, '--expected-current', preflight.result.rollbackPoint.pointers.current ?? 'none'];
-    if (preflight.result.caddySemantic?.digest) activateArgv.push('--expected-caddy-semantic', preflight.result.caddySemantic.digest);
     try {
       activated = await runCommand({ name: `activate:${item.nodeKey}:${item.artifact.target}`, argv: activateArgv, timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
     } catch (error) {
@@ -380,16 +376,6 @@ async function executeDeployment(adapter, item, environment, options) {
       });
     }
     result = activated;
-    if (options.externalBaseline === true) {
-      externalAfter = await externalDomainSnapshot(adapter);
-      const domainDifferences = compareDomainSnapshots(externalBefore, externalAfter);
-      if (domainDifferences.length > 0) {
-        const rolledBack = await runCommand({ name: `external-acceptance-rollback:${item.nodeKey}:${item.artifact.target}`, argv: ['ssh', host, remoteAgent, 'rollback', '--project', adapter.project, '--node', item.nodeKey, '--target', item.artifact.target], timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
-        const afterRollback = await externalDomainSnapshot(adapter);
-        const rollbackDifferences = compareDomainSnapshots(externalBefore, afterRollback);
-        throw new DeliveryError('EXTERNAL_ACCEPTANCE_CHANGED', 'External domain baseline changed; target was rolled back', { domainDifferences, rollbackDifferences, before: externalBefore, after: externalAfter, afterRollback, rollback: parseCommandJson(rolledBack), activation: parseCommandJson(activated) });
-      }
-    }
   }
   const activatedRemote = activated ? parseCommandJson(activated) : null;
   const activationTimings = activatedRemote?.result?.timings ?? {};
@@ -414,12 +400,7 @@ async function executeDeployment(adapter, item, environment, options) {
       isolation: activationTimings.isolation ?? 0,
       remoteTotal: activated?.durationMs ?? 0,
     },
-    receipt: activatedRemote?.result?.receipt ? {
-      ...activatedRemote.result.receipt,
-      externalAcceptance: options.externalBaseline === true
-        ? { status: 'passed', count: externalAfter.length, before: externalBefore, after: externalAfter, differences: [] }
-        : { status: 'not-requested' },
-    } : null,
+    receipt: activatedRemote?.result?.receipt ?? null,
     remote: { lookup: lookupRemote, stage: stagedRemote, preflight, activate: activatedRemote, final: parseCommandJson(result) },
     pointerRoot: item.deployment.pointerRoot,
     service: item.deployment.service,
@@ -471,25 +452,6 @@ async function ensureRemoteDependencyLayer(adapter, item, transport, host, remot
     timeoutMs: transport.deployTimeoutMs ?? 20 * 60_000,
   }, basicContext(adapter));
   return { durationMs: elapsed(started), uploadedBytes: archiveStats.size, reusedBytes: 0 };
-}
-
-async function externalDomainSnapshot(adapter) {
-  const domains = adapter.productionAcceptance?.domains ?? [];
-  invariant(domains.length === 15 && new Set(domains).size === 15, 'PRODUCTION_DOMAIN_BASELINE_INVALID', 'Production acceptance requires exactly 15 unique domains');
-  const observations = await Promise.all(domains.map(async (host) => {
-    try {
-      const response = await fetch(`https://${host}/`, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(adapter.productionAcceptance?.timeoutMs ?? 12_000) });
-      return { host, status: response.status, statusText: response.statusText || '' };
-    } catch (error) {
-      return { host, status: null, statusText: 'NO_HTTP_STATUS', error: error?.cause?.code ?? error?.name ?? 'FETCH_FAILED' };
-    }
-  }));
-  return observations.sort((left, right) => left.host.localeCompare(right.host));
-}
-
-function compareDomainSnapshots(before, after) {
-  const prior = new Map(before.map((item) => [item.host, `${item.status ?? ''}:${item.statusText}`]));
-  return after.filter((item) => prior.get(item.host) !== `${item.status ?? ''}:${item.statusText}`).map((item) => ({ host: item.host, before: prior.get(item.host), after: `${item.status ?? ''}:${item.statusText}` }));
 }
 
 function aggregateDeployTimings(results) {

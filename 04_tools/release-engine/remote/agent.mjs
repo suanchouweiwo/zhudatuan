@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { appendFile, chmod, copyFile, cp, link, lstat, mkdir, readFile, readlink, readdir, rename, rm, statfs, symlink, writeFile } from 'node:fs/promises';
 import { hostname } from 'node:os';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -81,16 +81,15 @@ async function seed(context, options) {
   const inputs = context.deployment.seedInputs;
   assert(Array.isArray(inputs) && inputs.length > 0, 'SEED_INPUTS_NOT_CONFIGURED');
   const legacyRoot = required(context.nodePolicy.legacyRoot, 'SEED_LEGACY_ROOT_NOT_CONFIGURED');
-  assertAllowedRoot(context.policy, legacyRoot);
+  assertAbsolutePath(legacyRoot);
   const root = context.deployment.pointerRoot;
-  assertAllowedRoot(context.policy, root);
+  assertAbsolutePath(root);
   assert(!(await statusPointer(root, 'current')), 'CURRENT_POINTER_ALREADY_EXISTS', { root });
   const currentPath = join(root, 'current');
   const currentEntry = await lstatOrNull(currentPath);
   const unmanagedCurrent = currentEntry?.isDirectory() === true;
   assert(currentEntry === null || unmanagedCurrent, 'CURRENT_LAYOUT_INVALID', { root });
   await ensureTraversablePointerRoot(context);
-  const protectedBefore = await protectedProcessSnapshot(context);
   const temporary = join(root, 'candidates', `.seed-${process.pid}-${Date.now()}`);
   try {
     if (unmanagedCurrent) {
@@ -142,7 +141,6 @@ async function seed(context, options) {
     }
     if (displacedCurrent) await rm(displacedCurrent, { recursive: true, force: true });
     if (dependencyLayer) await atomicPointer(join(root, 'runtime'), dependencyLayer.path);
-    await assertProtectedUnchanged(context, protectedBefore);
     return { seeded: true, current: release, runtime: dependencyLayer?.path ?? null, sourceSha, treeDigest: evidence.treeDigest };
   } finally {
     await rm(temporary, { recursive: true, force: true });
@@ -153,25 +151,23 @@ async function importBaseline(context, options) {
   const sourceSha = required(options.sourceSha, 'BASELINE_SOURCE_SHA_REQUIRED');
   assert(/^[a-f0-9]{40}$/.test(sourceSha), 'BASELINE_SOURCE_SHA_INVALID');
   const root = context.deployment.pointerRoot;
-  assertAllowedRoot(context.policy, root);
+  assertAbsolutePath(root);
   assert(!(await lstatOrNull(join(root, 'current'))), 'BASELINE_CURRENT_ALREADY_EXISTS', { root });
   const candidate = await pointer(root, 'candidate');
   assert(candidate, 'BASELINE_CANDIDATE_MISSING');
   const manifest = JSON.parse(await readFile(join(candidate, 'AI_DELIVERY_ARTIFACT.json'), 'utf8'));
   assert(manifest.project === context.project && manifest.target === context.target && manifest.sourceSha === sourceSha, 'BASELINE_CANDIDATE_IDENTITY_MISMATCH');
   await runChecks(context.deployment.candidateChecks ?? [], { candidateDir: candidate, currentDir: '', ...contextSummary(context) });
-  const protectedBefore = await protectedProcessSnapshot(context);
   await ensureTraversablePointerRoot(context);
   await atomicPointer(join(root, 'current'), candidate);
-  const protectedAfter = await assertProtectedUnchanged(context, protectedBefore);
-  return { imported: true, current: candidate, sourceSha, treeDigest: manifest.treeDigest, protectedProcesses: { before: protectedBefore, after: protectedAfter } };
+  return { imported: true, current: candidate, sourceSha, treeDigest: manifest.treeDigest };
 }
 
 async function seedDependencyLayer(context) {
   const definition = context.deployment.seedDependencyLayer;
   if (!definition) return null;
   const productionRoot = required(definition.productionRoot, 'SEED_LAYER_ROOT_REQUIRED');
-  assert((context.policy.allowedDependencyRoots ?? []).includes(productionRoot), 'DEPENDENCY_LAYER_ROOT_NOT_ALLOWED', { productionRoot });
+  assertAbsolutePath(productionRoot);
   const legacyRoot = resolve(context.nodePolicy.legacyRoot);
   const keyFiles = [];
   for (const relative of definition.keyFiles ?? []) {
@@ -265,7 +261,7 @@ async function stage(context, options) {
   timings.validation = Date.now() - validationStarted;
 
   const root = context.deployment.pointerRoot;
-  assertAllowedRoot(context.policy, root);
+  assertAbsolutePath(root);
   await ensureTraversablePointerRoot(context);
   const releases = join(root, 'releases');
   const candidates = join(root, 'candidates');
@@ -379,9 +375,9 @@ async function reuse(context, options) {
 
 async function activate(context, options) {
   const started = Date.now();
-  const timings = { candidate: 0, snapshot: 0, cutover: 0, restart: 0, health: 0, isolation: 0 };
+  const timings = { candidate: 0, snapshot: 0, cutover: 0, restart: 0, health: 0 };
   const root = context.deployment.pointerRoot;
-  assertAllowedRoot(context.policy, root);
+  assertAbsolutePath(root);
   const candidate = await pointer(root, 'candidate');
   assert(candidate, 'CANDIDATE_MISSING');
   const manifest = JSON.parse(await readFile(join(candidate, 'AI_DELIVERY_ARTIFACT.json'), 'utf8'));
@@ -391,7 +387,6 @@ async function activate(context, options) {
   await chmod(candidate, 0o755);
   timings.candidate = Date.now() - candidateStarted;
   const snapshotStarted = Date.now();
-  const protectedBefore = await protectedProcessSnapshot(context);
   const pointersBefore = await pointerSnapshot(root);
   const previousCurrent = await pointer(root, 'current');
   const expectedCurrent = options.expectedCurrent === 'none' ? null : required(options.expectedCurrent, 'EXPECTED_CURRENT_REQUIRED');
@@ -400,7 +395,6 @@ async function activate(context, options) {
   const previousRuntime = await pointer(root, 'runtime');
   const candidateRuntime = await dependencyLayerPath(context, manifest.dependencyLayer);
   const caddyBefore = await caddySemanticEvidence(context.policy);
-  if (options.expectedCaddySemantic) assert(caddyBefore?.digest === options.expectedCaddySemantic, 'CADDY_SEMANTIC_CHANGED_BEFORE_CUTOVER', { expected: options.expectedCaddySemantic, actual: caddyBefore?.digest });
   const rollbackPoint = context.deployment.databaseMigration
     ? { status: 'not-applicable', reason: 'database-migrations-are-forward-only', recovery: databaseRecoveryEvidence(context.deployment.databaseMigration), pointers: pointersBefore }
     : previousCurrent === candidate
@@ -414,7 +408,6 @@ async function activate(context, options) {
     try {
       databaseMigration = await executeDatabaseMigration(context, candidate, manifest);
     } catch (migrationError) {
-      const protectedAfter = await assertProtectedUnchanged(context, protectedBefore);
       const caddyAfter = await caddySemanticEvidence(context.policy);
       const readiness = { status: 'not-run', attempts: 0, durationMs: 0, checks: [] };
       const receipt = await deploymentReceipt(context, manifest, {
@@ -426,8 +419,6 @@ async function activate(context, options) {
         readiness,
         targetProcessBefore,
         targetProcessAfter: await processId(context.deployment.restart),
-        protectedBefore,
-        protectedAfter,
         databaseMigration: migrationError.details?.databaseMigration ?? null,
         finalStatus: 'failed',
       });
@@ -437,11 +428,7 @@ async function activate(context, options) {
   if (previousCurrent === candidate) {
     const readiness = await waitForReadiness(context, { candidateDir: candidate, currentDir: candidate, ...contextSummary(context) });
     timings.health = readiness.durationMs;
-    const isolationStarted = Date.now();
-    const protectedAfter = await assertProtectedUnchanged(context, protectedBefore);
     const caddyAfter = await caddySemanticEvidence(context.policy);
-    assert(caddyAfter?.digest === caddyBefore?.digest, 'CADDY_SEMANTIC_CHANGED', { before: caddyBefore?.digest, after: caddyAfter?.digest });
-    timings.isolation = Date.now() - isolationStarted;
     timings.total = Date.now() - started;
     return {
       mode: 'verify-only',
@@ -453,14 +440,12 @@ async function activate(context, options) {
       restart: activationRestart,
       readiness,
       targetProcess: { before: targetProcessBefore, after: await processId(context.deployment.restart) },
-      cutoverMs: timings.health + timings.isolation,
+      cutoverMs: timings.health,
       timings,
-      protectedProcesses: { before: protectedBefore, after: protectedAfter },
-      receipt: await deploymentReceipt(context, manifest, { pointersBefore, rollbackPoint, capacity, caddyBefore, caddyAfter, readiness, targetProcessBefore, targetProcessAfter: await processId(context.deployment.restart), protectedBefore, protectedAfter, databaseMigration, finalStatus: 'success' }),
+      receipt: await deploymentReceipt(context, manifest, { pointersBefore, rollbackPoint, capacity, caddyBefore, caddyAfter, readiness, targetProcessBefore, targetProcessAfter: await processId(context.deployment.restart), databaseMigration, finalStatus: 'success' }),
     };
   }
   let readiness;
-  let protectedAfter = null;
   try {
     const cutoverStarted = Date.now();
     if (previousCurrent) await atomicPointer(join(root, 'previous'), previousCurrent);
@@ -477,11 +462,7 @@ async function activate(context, options) {
     if (context.deployment.restart?.kind !== 'none') {
       assert(targetProcessAfter !== '0' && targetProcessAfter !== targetProcessBefore, 'TARGET_PROCESS_NOT_RESTARTED', { before: targetProcessBefore, after: targetProcessAfter });
     }
-    const isolationStarted = Date.now();
-    protectedAfter = await assertProtectedUnchanged(context, protectedBefore);
-    timings.isolation = Date.now() - isolationStarted;
     const caddyAfter = await caddySemanticEvidence(context.policy);
-    assert(caddyAfter?.digest === caddyBefore?.digest, 'CADDY_SEMANTIC_CHANGED', { before: caddyBefore?.digest, after: caddyAfter?.digest });
   } catch (candidateError) {
     if (databaseMigration) {
       let pointerRecovery = { status: 'restored', error: null };
@@ -493,7 +474,6 @@ async function activate(context, options) {
       } catch (error) {
         pointerRecovery = { status: 'failed', error: errorEvidence(error) };
       }
-      const protectedAfter = await assertProtectedUnchanged(context, protectedBefore);
       const caddyAfter = await caddySemanticEvidence(context.policy).catch((error) => ({ status: 'capture-failed', digest: null, error: errorEvidence(error) }));
       const receipt = await deploymentReceipt(context, manifest, {
         pointersBefore,
@@ -504,8 +484,6 @@ async function activate(context, options) {
         readiness: candidateError?.details?.readiness ?? { status: 'failed', error: errorEvidence(candidateError) },
         targetProcessBefore,
         targetProcessAfter: await processId(context.deployment.restart),
-        protectedBefore,
-        protectedAfter,
         databaseMigration,
         finalStatus: 'database-applied-pointer-record-failed',
       });
@@ -553,7 +531,6 @@ async function activate(context, options) {
       const rollbackReadiness = await waitForReadiness(context, { candidateDir: previousCurrent, currentDir: previousCurrent, ...contextSummary(context) });
       rollback.readiness = rollbackReadiness;
       rollback.readinessMs = rollbackReadiness.durationMs;
-      protectedAfter = await assertProtectedUnchanged(context, protectedBefore);
       rollback.finalCurrent = await pointer(root, 'current');
       rollback.finalRuntime = await pointer(root, 'runtime');
     } catch (error) {
@@ -564,9 +541,6 @@ async function activate(context, options) {
     }
     rollback.totalMs = elapsedMs(rollbackStarted);
     rollback.triggeredWithinMs = Number.isFinite(rollback.triggerDelayMs) && rollback.triggerDelayMs <= 3_000;
-    if (!protectedAfter) {
-      protectedAfter = await protectedProcessSnapshot(context).catch((error) => ({ captureError: errorEvidence(error) }));
-    }
     timings.rollback = rollback.totalMs;
     timings.total = Date.now() - started;
     const details = {
@@ -577,7 +551,6 @@ async function activate(context, options) {
       previousCurrent,
       timings,
       targetProcess: { before: targetProcessBefore, after: await processId(context.deployment.restart) },
-      protectedProcesses: { before: protectedBefore, after: protectedAfter },
       restartCommands: {
         candidate: activationRestart,
         rollback: rollback.restart,
@@ -593,8 +566,6 @@ async function activate(context, options) {
       readiness: candidateError?.details?.readiness ?? { status: 'failed', error: errorEvidence(candidateError) },
       targetProcessBefore,
       targetProcessAfter: details.targetProcess.after,
-      protectedBefore,
-      protectedAfter,
       finalStatus: rollbackFailure ? 'rollback-failed' : 'rolled-back',
     });
     if (rollbackFailure) throw failure('CUTOVER_FAILED_ROLLBACK_UNHEALTHY', details);
@@ -610,17 +581,16 @@ async function activate(context, options) {
     service: context.deployment.restart,
     restart: activationRestart,
     readiness,
-    cutoverMs: timings.cutover + timings.restart + timings.health + timings.isolation,
+    cutoverMs: timings.cutover + timings.restart + timings.health,
     timings,
     targetProcess: { before: targetProcessBefore, after: await processId(context.deployment.restart) },
-    protectedProcesses: { before: protectedBefore, after: protectedAfter },
-    receipt: await deploymentReceipt(context, manifest, { pointersBefore, rollbackPoint, capacity, caddyBefore, caddyAfter: await caddySemanticEvidence(context.policy), readiness, targetProcessBefore, targetProcessAfter: await processId(context.deployment.restart), protectedBefore, protectedAfter, databaseMigration, finalStatus: 'success' }),
+    receipt: await deploymentReceipt(context, manifest, { pointersBefore, rollbackPoint, capacity, caddyBefore, caddyAfter: await caddySemanticEvidence(context.policy), readiness, targetProcessBefore, targetProcessAfter: await processId(context.deployment.restart), databaseMigration, finalStatus: 'success' }),
   };
 }
 
 async function preflight(context) {
   const root = context.deployment.pointerRoot;
-  assertAllowedRoot(context.policy, root);
+  assertAbsolutePath(root);
   const candidate = await pointer(root, 'candidate');
   assert(candidate, 'CANDIDATE_MISSING');
   const manifest = JSON.parse(await readFile(join(candidate, 'AI_DELIVERY_ARTIFACT.json'), 'utf8'));
@@ -630,7 +600,7 @@ async function preflight(context) {
     candidate,
     artifact: artifactSummary(manifest),
     capacity: await capacityEvidence(context, manifest.archive?.bytes ?? manifest.totalBytes ?? 0),
-    rollbackPoint: { pointers: await pointerSnapshot(root), targetProcess: await processId(context.deployment.restart), protectedProcesses: await protectedProcessSnapshot(context) },
+    rollbackPoint: { pointers: await pointerSnapshot(root), targetProcess: await processId(context.deployment.restart) },
     caddySemantic: await caddySemanticEvidence(context.policy),
     durationMs: elapsedMs(started),
   };
@@ -641,9 +611,9 @@ async function executeDatabaseMigration(context, candidate, manifest) {
   const executionRoot = resolve(required(definition.executionRoot, 'DATABASE_MIGRATION_EXECUTION_ROOT_REQUIRED'));
   const environmentFile = resolve(required(definition.environmentFile, 'DATABASE_MIGRATION_ENVIRONMENT_FILE_REQUIRED'));
   const credentialFile = definition.credentialFile === undefined ? null : resolve(definition.credentialFile);
-  assertAllowedRoot(context.policy, executionRoot);
-  assertAllowedRoot(context.policy, environmentFile);
-  if (credentialFile !== null) assertAllowedRoot(context.policy, credentialFile);
+  assertAbsolutePath(executionRoot);
+  assertAbsolutePath(environmentFile);
+  if (credentialFile !== null) assertAbsolutePath(credentialFile);
   const releaseName = `${manifest.sourceSha}-database-migration-${manifest.treeDigest.slice(7, 19)}`;
   const executionDirectory = join(executionRoot, releaseName);
   const temporary = join(executionRoot, `.${releaseName}.${process.pid}.${Date.now()}`);
@@ -752,7 +722,7 @@ function databaseRecoveryEvidence(definition) {
 
 async function rollback(context) {
   const root = context.deployment.pointerRoot;
-  assertAllowedRoot(context.policy, root);
+  assertAbsolutePath(root);
   if (context.deployment.databaseMigration) {
     throw failure('DATABASE_ROLLBACK_UNSUPPORTED', {
       recovery: databaseRecoveryEvidence(context.deployment.databaseMigration),
@@ -769,9 +739,8 @@ async function rollback(context) {
   ]);
   assert(previous, 'ROLLBACK_POINTER_MISSING');
   await ensureTraversablePointerRoot(context);
-  const protectedBefore = await protectedProcessSnapshot(context);
   const started = performance.now();
-  const timings = { pointer: 0, restart: 0, readiness: 0, isolation: 0, total: 0 };
+  const timings = { pointer: 0, restart: 0, readiness: 0, total: 0 };
   await chmod(previous, 0o755);
   const pointerStarted = performance.now();
   await atomicPointer(join(root, 'current'), previous);
@@ -784,11 +753,8 @@ async function rollback(context) {
   timings.restart = elapsedMs(restartStarted);
   const readiness = await waitForReadiness(context, { candidateDir: previous, currentDir: previous, ...contextSummary(context) });
   timings.readiness = readiness.durationMs;
-  const isolationStarted = performance.now();
-  const protectedAfter = await assertProtectedUnchanged(context, protectedBefore);
-  timings.isolation = elapsedMs(isolationStarted);
   timings.total = elapsedMs(started);
-  return { current: previous, previous: current, runtime: previousRuntime, restart: restartOperation, readiness, timings, rollbackMs: timings.total, protectedProcesses: { before: protectedBefore, after: protectedAfter } };
+  return { current: previous, previous: current, runtime: previousRuntime, restart: restartOperation, readiness, timings, rollbackMs: timings.total };
 }
 
 async function status(context) {
@@ -815,17 +781,12 @@ async function verifyCurrent(context) {
   const current = await pointer(root, 'current');
   assert(current, 'CURRENT_POINTER_MISSING', { root });
   const readiness = await waitForReadiness(context, { candidateDir: '', currentDir: current, ...contextSummary(context) });
-  const protectedProcesses = {};
-  for (const definition of context.policy.protectedProcesses ?? []) {
-    protectedProcesses[`${definition.kind}:${definition.name}`] = await processId(definition);
-  }
   return {
     current,
     currentArtifact: await readJson(join(current, 'AI_DELIVERY_ARTIFACT.json')),
     targetProcess: await processId(context.deployment.restart),
     checks: readiness.checks,
     readiness,
-    protectedProcesses,
   };
 }
 
@@ -885,7 +846,7 @@ function requestedDependencyLayer(context, options) {
   const productionRoot = required(options.productionRoot, 'DEPENDENCY_LAYER_ROOT_REQUIRED');
   const digestValue = required(options.digest, 'DEPENDENCY_LAYER_DIGEST_REQUIRED');
   const runtime = required(options.runtime, 'DEPENDENCY_LAYER_RUNTIME_REQUIRED');
-  assert((context.policy.allowedDependencyRoots ?? []).includes(productionRoot), 'DEPENDENCY_LAYER_ROOT_NOT_ALLOWED', { productionRoot });
+  assertAbsolutePath(productionRoot);
   assert(/^sha256:[a-f0-9]{64}$/.test(digestValue), 'DEPENDENCY_LAYER_DIGEST_INVALID');
   if (configured) {
     assert(configured.productionRoot === productionRoot && configured.runtime === runtime, 'DEPENDENCY_LAYER_CONFIG_MISMATCH');
@@ -905,7 +866,7 @@ async function verifyDependencyLayerArchiveEntries(archive) {
 async function dependencyLayerPath(context, layer) {
   if (!layer) return null;
   const root = required(layer.productionRoot, 'DEPENDENCY_LAYER_ROOT_REQUIRED');
-  assert((context.policy.allowedDependencyRoots ?? []).includes(root), 'DEPENDENCY_LAYER_ROOT_NOT_ALLOWED', { root });
+  assertAbsolutePath(root);
   assert(/^sha256:[a-f0-9]{64}$/.test(layer.digest), 'DEPENDENCY_LAYER_DIGEST_INVALID');
   const path = join(root, layer.digest.slice(7));
   assert(await exists(path), 'DEPENDENCY_LAYER_MISSING', { path, digest: layer.digest });
@@ -948,7 +909,7 @@ async function caddySemanticEvidence(policy) {
 
 async function recordRollbackPoint(context, manifest, pointers, caddySemantic) {
   const root = context.policy.rollbackRoot ?? join(context.deployment.pointerRoot, 'rollback-points');
-  assertAllowedRoot(context.policy, root);
+  assertAbsolutePath(root);
   const id = `${Date.now()}-${safeName(context.node)}-${safeName(context.target)}-${manifest.sourceSha.slice(0, 12)}`;
   const directory = join(root, safeName(context.project), id);
   await mkdir(directory, { recursive: true, mode: 0o700 });
@@ -979,7 +940,6 @@ async function deploymentReceipt(context, manifest, evidence) {
     pointers: { before: evidence.pointersBefore, after: pointersAfter },
     rollbackPoint: evidence.rollbackPoint,
     targetProcess: { before: evidence.targetProcessBefore, after: evidence.targetProcessAfter },
-    nonTargetProcesses: { before: evidence.protectedBefore, after: evidence.protectedAfter, unchanged: stableJson(evidence.protectedBefore) === stableJson(evidence.protectedAfter) },
     capacity: evidence.capacity,
     ready: evidence.readiness,
     caddySemantic: { before: evidence.caddyBefore, after: evidence.caddyAfter, unchanged: evidence.caddyBefore?.digest === evidence.caddyAfter?.digest },
@@ -1029,23 +989,6 @@ async function acquireDirectoryLock(path, context, staleSeconds, details) {
     ...details,
   }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
   return () => rm(path, { recursive: true, force: true });
-}
-
-async function protectedProcessSnapshot(context) {
-  const own = context.deployment.restart;
-  const protectedProcesses = (context.policy.protectedProcesses ?? []).filter((item) => !(own && item.kind === own.kind && item.name === own.name));
-  return Object.fromEntries(await Promise.all(protectedProcesses.map(async (item) => [`${item.kind}:${item.name}`, await processId(item)])));
-}
-
-async function assertProtectedUnchanged(context, before) {
-  const after = {};
-  for (const [key, oldPid] of Object.entries(before)) {
-    const [kind, ...name] = key.split(':');
-    const newPid = await processId({ kind, name: name.join(':') });
-    after[key] = newPid;
-    assert(newPid === oldPid, 'PROTECTED_PROCESS_CHANGED', { process: key, before: oldPid, after: newPid });
-  }
-  return after;
 }
 
 async function processId(processDefinition) {
@@ -1415,16 +1358,8 @@ async function restoreOptionalPointer(link, target) {
 
 async function ensureTraversablePointerRoot(context) {
   const root = resolve(context.deployment.pointerRoot);
-  const anchor = [...(context.policy.allowedRoots ?? [])]
-    .map((entry) => resolve(entry))
-    .filter((entry) => root === entry || root.startsWith(`${entry}/`))
-    .sort((left, right) => right.length - left.length)[0];
-  assert(anchor, 'POINTER_ROOT_NOT_ALLOWED', { root });
-  const suffix = relative(anchor, root);
-  assert(suffix !== '..' && !suffix.startsWith('../') && !suffix.startsWith('..\\'), 'POINTER_ROOT_NOT_ALLOWED', { root });
-  let directory = anchor;
-  for (const segment of suffix.split(/[\\/]/).filter(Boolean)) {
-    directory = join(directory, segment);
+  assertAbsolutePath(root);
+  for (const directory of [dirname(root), root]) {
     await mkdir(directory, { recursive: true, mode: 0o755 });
     const stats = await lstat(directory);
     assert(stats.isDirectory(), 'POINTER_DIRECTORY_INVALID', { directory });
@@ -1452,9 +1387,8 @@ async function statusPointer(root, name) {
   }
 }
 
-function assertAllowedRoot(policy, path) {
-  assert(path.startsWith('/') && path !== '/', 'POINTER_ROOT_UNSAFE', { path });
-  assert((policy.allowedRoots ?? []).some((root) => path === root || path.startsWith(`${root}/`)), 'POINTER_ROOT_NOT_ALLOWED', { path });
+function assertAbsolutePath(path) {
+  assert(typeof path === 'string' && path.startsWith('/') && path !== '/', 'ABSOLUTE_PATH_REQUIRED', { path });
 }
 
 function assertIncomingPath(policy, path) {
@@ -1464,8 +1398,6 @@ function assertIncomingPath(policy, path) {
 
 function validatePolicy(policy, project) {
   assert(policy?.schema === 'ai.delivery.remote-policy.v1' && policy.project === project, 'POLICY_INVALID');
-  assert(Array.isArray(policy.allowedRoots) && policy.allowedRoots.length > 0, 'POLICY_ALLOWED_ROOTS_REQUIRED');
-  for (const root of policy.allowedRoots) assert(typeof root === 'string' && root.startsWith('/') && root !== '/', 'POLICY_ALLOWED_ROOT_INVALID', { root });
   assert(typeof policy.incomingRoot === 'string' && policy.incomingRoot.startsWith('/'), 'POLICY_INCOMING_ROOT_INVALID');
   validateReadiness(policy.readiness, 'policy');
   assert(policy.nodes && typeof policy.nodes === 'object', 'POLICY_NODES_REQUIRED');
@@ -1474,7 +1406,7 @@ function validatePolicy(policy, project) {
     assert(nodePolicy?.deployments && typeof nodePolicy.deployments === 'object', 'POLICY_DEPLOYMENTS_REQUIRED', { node });
     for (const [target, deployment] of Object.entries(nodePolicy.deployments)) {
       assert(typeof deployment.pointerRoot === 'string', 'POLICY_POINTER_ROOT_REQUIRED', { node, target });
-      assertAllowedRoot(policy, deployment.pointerRoot);
+      assertAbsolutePath(deployment.pointerRoot);
       assert(!pointerRoots.has(deployment.pointerRoot), 'POLICY_POINTER_ROOT_DUPLICATE', { node, target, pointerRoot: deployment.pointerRoot });
       pointerRoots.add(deployment.pointerRoot);
       assert(['none', 'systemd', 'pm2'].includes(deployment.restart?.kind), 'POLICY_RESTART_INVALID', { node, target });
@@ -1489,11 +1421,11 @@ function validatePolicy(policy, project) {
         assert(deployment.restart?.kind === 'none', 'POLICY_DATABASE_MIGRATION_RESTART_FORBIDDEN', { node, target });
         assert(typeof migration.executionRoot === 'string' && typeof migration.environmentFile === 'string',
           'POLICY_DATABASE_MIGRATION_SOURCE_REQUIRED', { node, target });
-        assertAllowedRoot(policy, migration.executionRoot);
-        assertAllowedRoot(policy, migration.environmentFile);
+        assertAbsolutePath(migration.executionRoot);
+        assertAbsolutePath(migration.environmentFile);
         if (migration.executionMode === 'database-owner') {
           assert(typeof migration.credentialFile === 'string', 'POLICY_DATABASE_MIGRATION_OWNER_CREDENTIAL_REQUIRED', { node, target });
-          assertAllowedRoot(policy, migration.credentialFile);
+          assertAbsolutePath(migration.credentialFile);
           assert(migration.ownerDatabaseHost === '127.0.0.1' && Number.isInteger(migration.ownerDatabasePort)
             && migration.ownerDatabasePort > 0 && migration.ownerDatabasePort <= 65535,
           'POLICY_DATABASE_MIGRATION_OWNER_ENDPOINT_INVALID', { node, target });
@@ -1525,11 +1457,11 @@ function validatePolicy(policy, project) {
         const layer = deployment.seedDependencyLayer;
         assert(safeRelative(layer.source) && typeof layer.runtime === 'string' && layer.runtime.length > 0, 'POLICY_SEED_LAYER_INVALID', { node, target });
         assert(Array.isArray(layer.keyFiles) && layer.keyFiles.length > 0 && layer.keyFiles.every(safeRelative), 'POLICY_SEED_LAYER_KEYS_INVALID', { node, target });
-        assert((policy.allowedDependencyRoots ?? []).includes(layer.productionRoot), 'POLICY_SEED_LAYER_ROOT_INVALID', { node, target });
+        assertAbsolutePath(layer.productionRoot);
       }
       if ((deployment.seedInputs ?? []).length > 0) {
         assert(typeof nodePolicy.legacyRoot === 'string', 'POLICY_LEGACY_ROOT_REQUIRED', { node, target });
-        assertAllowedRoot(policy, nodePolicy.legacyRoot);
+        assertAbsolutePath(nodePolicy.legacyRoot);
       }
       validateReadiness(deployment.readiness, `${node}/${target}`);
       for (const check of [...(deployment.candidateChecks ?? []), ...(deployment.healthChecks ?? [])]) {

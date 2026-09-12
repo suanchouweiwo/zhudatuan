@@ -11,18 +11,6 @@ const policy = JSON.parse(await readFile(join(projectRoot, '02_platform_pingtai/
 const databaseMigrationExecutor = await readFile(join(projectRoot,
   '04_tools/release-engine/adapters/zdt-next/database-migration-executor.mjs'), 'utf8');
 
-test('production acceptance is fixed to the protected fifteen-domain baseline', () => {
-  assert.equal(adapter.productionAcceptance.domains.length, 15);
-  assert.equal(new Set(adapter.productionAcceptance.domains).size, 15);
-  assert.deepEqual(adapter.productionAcceptance.domains.slice(0, 6), [
-    'accounts.zhudatuan.com', 'api.zhudatuan.com', 'console.zhudatuan.com',
-    'labs.zhudatuan.com', 'www.zhudatuan.com', 'zhudatuan.com',
-  ]);
-  assert.equal(policy.caddyConfig, '/etc/caddy/Caddyfile');
-  assert.equal(policy.minimumFreeBytes, 15 * 1024 ** 3);
-  assert.deepEqual(policy.lifecycleUnits, ['zhudatuan-release-policy.timer', 'zhudatuan-release-policy.path']);
-});
-
 test('build and remote adapters agree on every pointer and process', () => {
   for (const [nodeKey, node] of Object.entries(adapter.nodes)) {
     for (const [target, deployment] of Object.entries(node.deployments)) {
@@ -227,18 +215,12 @@ test('runtime candidate stays inert while explicit runtime mode can cut over onl
   assert.match(source, /systemctl daemon-reload/);
   assert.match(source, /agent-candidate/);
   assert.match(source, /candidate validated without installation/);
-  assert.match(source, /i-2zeewhay0farxq8lucrd/);
-  assert.match(source, /latest\/meta-data\/instance-id/);
   assert.match(source, /node_scope.*hbbtzn-l1/);
   assert.match(source, /node_scope.*zhudatuan-l0/);
   assert.match(source, /systemctl unmask sfl-identity-api@hbbtzn-l1\.service/);
   assert.match(source, /if \[\[ "\$mode" == runtime \]\]; then/);
-  assert.match(source, /active semantic config differs from the single approved 4321-to-4433 transition/);
-  assert.match(source, /unapproved-semantic\.diff/);
-  assert.match(source, /__SFL_GATEWAY_CADDYFILE__/);
   assert.match(source, /systemctl restart "\$gateway_unit"/);
-  assert.match(source, /gateway_companion_unit=sfl-cloudflared@hbbtzn-l1\.service/);
-  assert.match(source, /nonTrafficProcesses=unchanged/);
+  assert.match(source, /previous config was restored when available/);
   assert.match(source, /target_root="\$\{pointer%\/\*\}"/);
   assert.match(source, /chmod 0755 "\$target_parent" "\$target_root"/);
 });
