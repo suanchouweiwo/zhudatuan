@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { appendFile, chmod, copyFile, cp, link, lstat, mkdir, readFile, readlink, readdir, rename, rm, statfs, symlink, writeFile } from 'node:fs/promises';
+import { appendFile, chmod, copyFile, cp, link, lstat, mkdir, readFile, readlink, readdir, realpath, rename, rm, statfs, symlink, writeFile } from 'node:fs/promises';
 import { hostname } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -17,6 +17,7 @@ const FORBIDDEN_DIRECTORIES = new Set([
   'coverage', 'logs', 'node_modules', 'playwright-report',
   'releases', 'test-results', 'tmp', 'temp',
 ]);
+const TARGET_LOCAL_POINTERS = new Set(['candidate', 'current', 'previous', 'rollback']);
 const MAX_ARTIFACT_BYTES = 150_000_000;
 const MAX_DEPENDENCY_LAYER_ARCHIVE_BYTES = 1_500_000_000;
 const DEFAULT_READINESS = Object.freeze({
@@ -1302,9 +1303,13 @@ function sortValue(value) {
 }
 
 async function atomicPointer(link, target) {
+  const pointerName = basename(link);
+  const normalizedTarget = TARGET_LOCAL_POINTERS.has(pointerName)
+    ? await assertPathInside(dirname(link), target, 'POINTER_TARGET_OUTSIDE_TARGET_ROOT', { pointerName })
+    : target;
   const temporary = join(dirname(link), `.${basename(link)}.${process.pid}.${Date.now()}`);
   await mkdir(dirname(link), { recursive: true });
-  await symlink(target, temporary);
+  await symlink(normalizedTarget, temporary);
   await rename(temporary, link);
 }
 
@@ -1326,7 +1331,10 @@ async function ensureTraversablePointerRoot(context) {
 
 async function pointer(root, name) {
   try {
-    return await readlink(join(root, name));
+    const target = await readlink(join(root, name));
+    return TARGET_LOCAL_POINTERS.has(name)
+      ? await assertPathInside(root, target, 'POINTER_TARGET_OUTSIDE_TARGET_ROOT', { name })
+      : target;
   } catch (error) {
     if (error?.code === 'ENOENT' || error?.code === 'EINVAL') return null;
     throw error;
@@ -1337,7 +1345,10 @@ async function statusPointer(root, name) {
   const path = join(root, name);
   try {
     if (!(await lstat(path)).isSymbolicLink()) return null;
-    return await readlink(path);
+    const target = await readlink(path);
+    return TARGET_LOCAL_POINTERS.has(name)
+      ? await assertPathInside(root, target, 'POINTER_TARGET_OUTSIDE_TARGET_ROOT', { name })
+      : target;
   } catch (error) {
     if (error?.code === 'ENOENT') return null;
     throw error;
@@ -1346,6 +1357,21 @@ async function statusPointer(root, name) {
 
 function assertAbsolutePath(path) {
   assert(typeof path === 'string' && path.startsWith('/') && path !== '/', 'ABSOLUTE_PATH_REQUIRED', { path });
+}
+
+async function assertPathInside(root, path, code, details = {}) {
+  assert(typeof path === 'string' && path.length > 0, code, { ...details, root, path });
+  const resolvedRoot = resolve(root);
+  const resolvedPath = resolve(resolvedRoot, path);
+  const actualRoot = await realpath(resolvedRoot);
+  const actualPath = await realpath(resolvedPath);
+  const suffix = relative(actualRoot, actualPath);
+  assert(suffix !== '' && suffix !== '..' && !suffix.startsWith('../') && !suffix.startsWith('..\\'), code, {
+    ...details,
+    root: actualRoot,
+    path: actualPath,
+  });
+  return resolvedPath;
 }
 
 function assertIncomingPath(policy, path) {

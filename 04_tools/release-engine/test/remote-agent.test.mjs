@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { chmod, lstat, mkdir, mkdtemp, readFile, readlink, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, mkdtemp, readFile, readlink, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
@@ -58,6 +58,30 @@ test('stages, activates, rolls back and reports status with immutable releases',
   const verified = await invoke(fixture, 'verify', second);
   assert.equal(verified.result.current, firstCurrent);
   assert.equal(verified.result.checks.length, 1);
+});
+
+test('rejects candidate and current pointers outside the selected target root', async () => {
+  const fixture = await createFixture();
+  const artifact = await createArtifact(fixture, 'contained', 'c'.repeat(40));
+  await invoke(fixture, 'stage', artifact);
+  const outside = join(fixture.root, 'outside-target');
+  await mkdir(outside, { recursive: true });
+
+  await rm(join(fixture.pointerRoot, 'candidate'));
+  await symlink(outside, join(fixture.pointerRoot, 'candidate'));
+  const candidateFailure = await captureAgentFailure(() => invoke(fixture, 'preflight', artifact));
+  assert.equal(candidateFailure.code, 'POINTER_TARGET_OUTSIDE_TARGET_ROOT');
+
+  await rm(join(fixture.pointerRoot, 'candidate'));
+  await symlink(outside, join(fixture.pointerRoot, 'escaped-release'));
+  await symlink(join(fixture.pointerRoot, 'escaped-release'), join(fixture.pointerRoot, 'candidate'));
+  const nestedSymlinkFailure = await captureAgentFailure(() => invoke(fixture, 'preflight', artifact));
+  assert.equal(nestedSymlinkFailure.code, 'POINTER_TARGET_OUTSIDE_TARGET_ROOT');
+
+  await rm(join(fixture.pointerRoot, 'candidate'));
+  await symlink(outside, join(fixture.pointerRoot, 'current'));
+  const currentFailure = await captureAgentFailure(() => invoke(fixture, 'status', artifact));
+  assert.equal(currentFailure.code, 'POINTER_TARGET_OUTSIDE_TARGET_ROOT');
 });
 
 test('server locks are scoped to one target without node-wide or production-wide locks', async () => {
