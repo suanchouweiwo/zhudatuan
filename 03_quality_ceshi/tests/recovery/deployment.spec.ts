@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -45,17 +45,4 @@ test('release validator fails closed when external acceptance or rollback eviden
   const missingRollback = release();
   missingRollback.rollback.pointerSha256 = '';
   assert.notEqual(validate(missingRollback).status, 0);
-});
-
-test('deployment topology has no retired runtime and keeps migration before runtime apply', () => {
-  const script = readFileSync(resolve(root, '02_platform_pingtai/infrastructure/aliyun/deploy.sh'), 'utf8');
-  const topology = readFileSync(resolve(root, '02_platform_pingtai/infrastructure/aliyun/runtime.template.yml'), 'utf8');
-  assert.ok(script.indexOf('migration.template.yml') < script.indexOf('runtime.template.yml'));
-  assert.match(script, /for percentage in 5 25 50 100/);
-  assert.match(script, /trap rollback ERR/);
-  assert.match(script, /evidence export/);
-  assert.match(script, /cutover\.mjs/);
-  assert.match(topology, /replicas: 3/);
-  assert.match(topology, /replicas: 2/);
-  assert.doesNotMatch(`${script}\n${topology}`.toLowerCase(), /pm2|vite preview|core-read-cache|commerce-api/);
 });

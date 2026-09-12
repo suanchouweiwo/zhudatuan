@@ -567,7 +567,7 @@
     {
       "id": "delivery-tooling",
       "targets": [],
-      "include": [".github/workflows/quality.yml",".github/workflows/deploy.yml","04_tools/release-engine/**","02_platform_pingtai/infrastructure/release/install-ai-delivery-agent.sh","02_platform_pingtai/infrastructure/release/zdt-next.release.json","02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json"],
+      "include": ["04_tools/release-engine/**","02_platform_pingtai/infrastructure/release/install-ai-delivery-agent.sh","02_platform_pingtai/infrastructure/release/zdt-next.release.json","02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json"],
       "reason": "delivery tooling is validated in the planning job and is not a production artifact"
     },
     {
@@ -577,16 +577,10 @@
       "reason": "runtime definitions are installed through the release control plane, not packaged as business artifacts"
     },
     {
-      "id": "governance-and-legacy-release-transition",
-      "targets": [],
-      "include": ["AGENTS.md","CLAUDE.md","02_platform_pingtai/infrastructure/aliyun/deploy.sh"],
-      "reason": "governance notice and retired legacy release entry do not form a business artifact"
-    },
-    {
       "id": "database-and-infrastructure",
       "targets": [],
-      "include": ["02_platform_pingtai/**","03_quality_ceshi/**","04_tools/**","package.json","package-lock.json","AI-DELIVERY.md"],
-      "exclude": ["02_platform_pingtai/infrastructure/release/install-ai-delivery-agent.sh","02_platform_pingtai/infrastructure/release/zdt-next.release.json","02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json","02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/**","02_platform_pingtai/infrastructure/aliyun/deploy.sh","04_tools/release-engine/**","package.json","package-lock.json","02_platform_pingtai/database/**/migrations/*.sql"],
+      "include": ["02_platform_pingtai/**","03_quality_ceshi/**","04_tools/**","package.json","package-lock.json"],
+      "exclude": ["02_platform_pingtai/infrastructure/release/install-ai-delivery-agent.sh","02_platform_pingtai/infrastructure/release/zdt-next.release.json","02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json","02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/**","04_tools/release-engine/**","package.json","package-lock.json","02_platform_pingtai/database/**/migrations/*.sql"],
       "reason": "core, database or infrastructure change"
     },
     {

@@ -26,4 +26,4 @@
 - 项目 adapter 与远端 policy 必须逐项对齐；
 - 制品来源、目标隔离和恢复证据只证明结果，不决定授权。
 
-`zdt-next` 的正式用法、迁移顺序与当前生产边界见仓库根目录 `AI-DELIVERY.md`。SFL 项目以 1.8 的一次构建、节点独立发布指针和禁止被动跨节点借道为上位标准。
+`zdt-next` 的命令入口为 `npm run release -- <command>`。

@@ -8,7 +8,6 @@ const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.
 const systemdRoot = join(projectRoot, '02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd');
 const adapter = JSON.parse(await readFile(join(projectRoot, '02_platform_pingtai/infrastructure/release/zdt-next.release.json'), 'utf8'));
 const policy = JSON.parse(await readFile(join(projectRoot, '02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json'), 'utf8'));
-const deployWorkflow = await readFile(join(projectRoot, '.github/workflows/deploy.yml'), 'utf8');
 const databaseMigrationExecutor = await readFile(join(projectRoot,
   '04_tools/release-engine/adapters/zdt-next/database-migration-executor.mjs'), 'utf8');
 
@@ -272,15 +271,4 @@ test('first activation is limited to pointer-only content and migration evidence
   assert.equal(policy.nodes['zhudatuan-l0'].deployments['auth-web'].restart.kind, 'none');
   assert.equal(policy.nodes['zhudatuan-l0'].deployments.console.restart.kind, 'none');
   assert.equal(policy.nodes['zhudatuan-l0'].deployments['support-api'].allowBaselineImport, true);
-});
-
-test('production deployment binds identity to the downloaded candidate package', () => {
-  assert.match(deployWorkflow, /p\.sourceSha!==process\.env\.TARGET_SHA/);
-  assert.match(deployWorkflow, /release-candidate-\$TARGET_SHA/);
-  assert.match(deployWorkflow, /mv \.candidate-download\/\.ai-delivery \.ai-delivery/);
-  assert.doesNotMatch(deployWorkflow, /candidate_sha.*TARGET_SHA/);
-  const install = deployWorkflow.indexOf('--approve-install "zdt-next:install:${{ steps.sha.outputs.sha }}"');
-  const cutover = deployWorkflow.indexOf('node 04_tools/release-engine/cli.mjs deploy');
-  assert.ok(install >= 0 && cutover > install, 'production installs the exact commit agent immediately before cutover');
-  assert.match(deployWorkflow, /install-production-agent\.json/);
 });
