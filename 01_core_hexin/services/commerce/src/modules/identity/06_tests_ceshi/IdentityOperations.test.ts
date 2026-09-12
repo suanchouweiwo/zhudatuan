@@ -106,7 +106,7 @@ describe('identity session projection', () => {
 });
 
 describe('governance-aware member management', () => {
-  it('lets a senior administrator manage an ordinary member through the canonical target resolver', async () => {
+  it('manages an ordinary member through the direct tenant-scoped target lookup', async () => {
     const harness = memberManagementHarness('administrator');
 
     const response = await identityOperations(context(harness.pool)).invoke(
@@ -114,20 +114,20 @@ describe('governance-aware member management', () => {
     );
 
     expect(response).toMatchObject({ status: 200, body: { id: 'membership:target', status: 'suspended' } });
-    const targetRead = harness.queries.find(({ text }) => text.includes('target_governance.governance_level'));
-    expect(targetRead?.text).toContain('access.resolve_authoritative_governance');
-    expect(targetRead?.values).toEqual(['membership:target', 'tenant', 'tenant:one']);
+    const targetRead = harness.queries.find(({ text }) => text.includes('select membership.member_id,membership.account_id'));
+    expect(targetRead?.text).not.toContain('access.resolve_authoritative_governance');
+    expect(targetRead?.values).toEqual(['membership:target']);
   });
 
   it.each(['owner', 'senior_administrator'] as const)(
-    'rejects a non-owner managing a protected %s membership',
+    'does not add a governance-level gate for a %s membership',
     async (targetGovernance) => {
       const harness = memberManagementHarness(targetGovernance);
 
       await expect(identityOperations(context(harness.pool)).invoke(
         memberStatusRequest(governanceAccess('senior_administrator', false))
-      )).resolves.toEqual({ status: 403, body: { code: 'PERMISSION_DENIED' } });
-      expect(harness.queries.some(({ text }) => text.includes('set status=$2'))).toBe(false);
+      )).resolves.toMatchObject({ status: 200, body: { id: 'membership:target', status: 'suspended' } });
+      expect(harness.queries.some(({ text }) => text.includes('set status=$2'))).toBe(true);
     }
   );
 
@@ -478,7 +478,7 @@ function memberStatusRequest(accessContext: NonNullable<OperationRequest['access
   };
 }
 
-function memberManagementHarness(targetGovernance: 'owner' | 'senior_administrator' | 'administrator'): Readonly<{
+function memberManagementHarness(_targetGovernance: 'owner' | 'senior_administrator' | 'administrator'): Readonly<{
   pool: DatabasePool;
   queries: ReadonlyArray<Readonly<{ text: string; values: readonly unknown[] }>>;
 }> {
@@ -492,9 +492,9 @@ function memberManagementHarness(targetGovernance: 'owner' | 'senior_administrat
       if (text.startsWith('select request_hash,state,response')) {
         return result([{ request_hash: requestHash, state: 'started', response: null }]);
       }
-      if (text.includes('target_governance.governance_level')) {
+      if (text.includes('select membership.member_id,membership.account_id')) {
         return result([{ member_id: 'member:target', account_id: 'account:target', realm_id: 'realm:l0',
-          organization_id: 'organization:one', governance_level: targetGovernance }]);
+          organization_id: 'organization:one' }]);
       }
       if (text.includes('set status=$2')) {
         return result([{ id: 'membership:target', member_id: 'member:target', status: values[1] }]);

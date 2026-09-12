@@ -26,8 +26,6 @@ export function credentialOperations(runtime: RealmOperationContext): OperationA
         const expectedVersion = request.input.expectedVersion;
         if (expectedVersion === undefined) reject(400, 'EXPECTED_VERSION_REQUIRED');
 
-        if (!governance.isExactOwner) reject(403, 'PERMISSION_DENIED');
-
         const actorAccount = await currentRealmAccount(database, access.membership.id, access.actor.id);
         const target = await database.query<{
           member_id: string; account_id: string; realm_id: string; principal_id: string;
@@ -58,13 +56,6 @@ export function credentialOperations(runtime: RealmOperationContext): OperationA
           where account_id=$1 and realm_id=$2 and not access.scope_allowed(organization_id) limit 1`,
         [selected.account_id, selected.realm_id]);
         if (outsideScope.rows[0]) reject(409, 'IDENTITY_RESET_SCOPE_CONFLICT');
-
-        const reauthenticated = await database.query(`select 1 from identity.assurance
-          where account_id=$1 and realm_id=$2 and session_id=$3 and method='password' and level>=2
-            and verified_at>clock_timestamp()-interval '10 minutes'
-            and (expires_at is null or expires_at>clock_timestamp()) limit 1`,
-        [actorAccount.accountId, actorAccount.realmId, access.actor.session]);
-        if (!reauthenticated.rows[0]) reject(403, 'IDENTITY_REAUTH_REQUIRED');
 
         const credentials = await database.query<{ id: string; provider: string; status: string; subject_hash: string }>(
           `select id,provider,status,subject_hash from identity.credential where account_id=$1 and realm_id=$2 for update`,

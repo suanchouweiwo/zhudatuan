@@ -7,7 +7,7 @@ import type { ScopeResolver } from './ScopeResolver';
 import type { SessionResolver } from './SessionResolver';
 import { StepupPolicy } from './StepupPolicy';
 import type { DecisionSink } from './DecisionSink';
-import { assertRiskAllowed, type RiskGate } from './RiskGate';
+import type { RiskGate } from './RiskGate';
 import type { ActionProofVerifier } from './ActionProof';
 import { ResolveMallContext } from '../../modules/mall';
 import type { GovernanceResolver } from './GovernanceResolver';

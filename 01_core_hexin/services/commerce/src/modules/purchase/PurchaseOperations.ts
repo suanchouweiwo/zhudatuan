@@ -11,8 +11,6 @@ import { KMS_CLIENT } from '../../foundation/infrastructure/KmsClient';
 import { ModuleOperations, requireAccess, type OperationDatabase } from '../../foundation/application/ModuleOperations';
 import { bodyRecord, textField } from '../../foundation/interface/Validation';
 import { DATABASE_POOL } from '../../foundation/persistence/Pool';
-import { DECISION_SINK, type DecisionSink } from '../../foundation/security/DecisionSink';
-import { assertRiskAllowed, RISK_GATE, type RiskGate } from '../../foundation/security/RiskGate';
 import { CheckoutPort } from '../checkout_jiesuan';
 import { QuoteReader } from '../checkout_jiesuan';
 import type { CheckoutQuote } from '../checkout_jiesuan';
@@ -35,8 +33,6 @@ import { PurchasePaymentRecoveryQueue } from './PurchasePaymentRecoveryQueue';
 import {
   assertPurchaseQuote,
   assertInternalIntent,
-  assertPurchaseAssurance,
-  assertPurchaseTarget,
   type InternalIntent,
 } from './PurchasePolicy';
 
@@ -55,7 +51,6 @@ export function purchaseCheckoutOperations(context: ModuleContext): ModuleOperat
   return new ModuleOperations('checkout', pool, context.container.get(AUDIT_SINK), {
     'checkout.quote.create': async (request, database) => {
       const access = requireAccess(request);
-      assertPurchaseTarget(access.actor.target);
       const voucher = new DisabledPurchaseVoucherGateway();
       const benefit = new PurchaseBenefitGateway(access.membership.id, access.actor.session);
       const checkout = new CheckoutPort(quoteKey, new QuoteReader(benefit, voucher, undefined,
@@ -77,8 +72,6 @@ export function purchaseOrderOperations(context: ModuleContext): ModuleOperation
   return new ModuleOperations('order', pool, context.container.get(AUDIT_SINK), {
     'order.orders.create': async (request, database) => {
       const access = requireAccess(request);
-      assertPurchaseTarget(access.actor.target);
-      assertPurchaseAssurance(access.assurance.level);
       const quoteid = textField(bodyRecord(request), 'quote');
       const stored = await database.query<{ signed_payload: CheckoutQuote }>(`select quote.signed_payload from pricing.quote quote
         join checkout.session checkout on checkout.quote_id=quote.id and checkout.member_id=quote.member_id and checkout.mall_id=quote.mall_id
@@ -109,11 +102,9 @@ export function purchasePaymentOperations(context: ModuleContext,
   settlementFactory: InternalSettlementFactory = internalSettlement): OperationUsecase {
   const pool = context.container.get(DATABASE_POOL);
   const gateway = context.container.get(PAYMENT_GATEWAY);
-  const risk = context.container.get(RISK_GATE);
-  const decisions = context.container.get(DECISION_SINK);
   const audit = context.container.get(AUDIT_SINK);
   const internal = new ModuleOperations('payment', pool, audit, {
-    'payment.intents.create': purchasePaymentAction(gateway, risk, decisions, settlementFactory),
+    'payment.intents.create': purchasePaymentAction(gateway, settlementFactory),
   }, ['payment.intents.create']);
   const read = paymentIntentReadOperations(context);
   const external = new ExternalPaymentIntentOperations(pool.workload('command'), gateway, context.container.get(KMS_CLIENT), audit,
@@ -131,12 +122,10 @@ export function purchasePaymentOperations(context: ModuleContext,
   };
 }
 
-export function purchasePaymentAction(gateway: PaymentGateway, risk: RiskGate, decisions: DecisionSink,
+export function purchasePaymentAction(gateway: PaymentGateway,
   settlementFactory: InternalSettlementFactory = internalSettlement): OperationAction {
   return async (request, database) => {
       const access = requireAccess(request);
-      assertPurchaseTarget(access.actor.target);
-      assertPurchaseAssurance(access.assurance.level);
       const body = bodyRecord(request);
       const order = textField(body, 'order');
       const scene = textField(body, 'scene', 16);
@@ -154,11 +143,6 @@ export function purchasePaymentAction(gateway: PaymentGateway, risk: RiskGate, d
       if (selected.rows.length !== 1) throw new Error('PAYMENT_INTENT_CARDINALITY_INVALID');
       const intent = selected.rows[0];
       assertInternalIntent(intent);
-      const assessment = await risk.evaluate({ actor: access.actor, operation: request.type, scope: access.scope, trace: access.trace,
-        resource: order, amountMinor: intent.amount_minor });
-      await decisions.append({ actor: access.actor, operation: request.type, scope: access.scope, trace: access.trace, resource: order,
-        outcome: assessment.outcome, reason: `AMOUNT_RISK_${assessment.outcome.toUpperCase()}_${assessment.safeReason.toUpperCase()}` });
-      assertRiskAllowed(assessment.outcome);
       gateway.application(scene);
       const benefit = new PurchaseBenefitGateway(access.membership.id, access.actor.session, intent.intent);
       const payment = await settlementFactory(benefit).capture(database, {

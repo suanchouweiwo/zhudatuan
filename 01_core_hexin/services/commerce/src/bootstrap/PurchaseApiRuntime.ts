@@ -40,7 +40,6 @@ import { PAYMENT_GATEWAY } from '../modules/payment_zhifu/01_public_gongkai/port
 import { DisabledExternalPaymentGateway } from '../modules/purchase/DisabledExternalPaymentGateway';
 import { WechatGateway } from '../modules/payment_zhifu/04_adapters_shixian/providers_waibu/WechatGateway';
 import { PURCHASE_QUOTE_KEY } from '../modules/purchase/PurchaseOperations';
-import { PurchaseSessionResolver } from '../modules/purchase/PurchaseSessionResolver';
 import { WebBusinessScopeResolver } from '../modules/webbusiness/WebBusinessScopeResolver';
 import { WebRiskCheckAdapter } from '../modules/webbusiness/WebRiskCheckAdapter';
 import type { Container } from './Container';
@@ -122,7 +121,7 @@ export async function createPurchaseApiRuntime(environment: PurchaseApiEnvironme
   const decisions = new PgDecisionSink(pool);
   const audit = new RecordAudit(new PgAuditRepository());
   const access = new AccessPipeline(
-    new PurchaseSessionResolver(new PgSessionResolver(pool)),
+    new PgSessionResolver(pool),
     new PgMembershipResolver(pool),
     new PgAccessVersionResolver(pool),
     new WebBusinessScopeResolver(pool),

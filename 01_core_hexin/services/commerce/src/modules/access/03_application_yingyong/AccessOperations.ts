@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { checkScope, SCOPE_KINDS, type Scope } from '@shop/authz';
+import { SCOPE_KINDS, type Scope } from '@shop/authz';
 import type { ModuleContext } from '../../../bootstrap/ModuleRegistry';
 import { AUDIT_SINK } from '../../../foundation/application/AuditSink';
 import { ModuleOperations, requireAccess, rowResult, type OperationDatabase } from '../../../foundation/application/ModuleOperations';
@@ -99,11 +99,8 @@ export function accessOperations(context: ModuleContext): ModuleOperations {
       const targetScope = canonicalScope(target.scope);
       const targetMembershipScope = canonicalScope(target.target_membership_scope);
       requireManagementTarget(target, targetScope);
-      const scopeDecision = targetScope === null ? null
-        : checkScope(access.membership, 'access.scope.manage', targetScope, new Date());
       if (targetScope === null || targetMembershipScope === null || kind !== targetScope.kind
         || access.scope.kind !== targetScope.kind || access.scope.id !== targetScope.id
-        || scopeDecision === null || 'reason' in scopeDecision
         || !scopesAreRelated(targetScope, targetMembershipScope)) throw new Error('CANNOT_GRANT_UNOWNED_SCOPE');
       const result = await database.query(`with changed as (
           insert into access.scopegrant(id,membership_id,scope_kind,scope_id,scope_path,effect,effective_at,expires_at,access_version)
@@ -230,10 +227,8 @@ async function manageRoleAssignment(request: OperationRequest, database: Operati
   const targetMembershipScope = canonicalScope(target.target_membership_scope);
   if (target.management_role) requireManagementTarget(target, targetScope);
   else if (target.target_status !== 'active') throw new Error('ROLE_ASSIGNMENT_NOT_AVAILABLE');
-  const scopeDecision = targetScope === null ? null : checkScope(access.membership, 'access.scope.manage', targetScope, new Date());
   if (targetScope === null || targetMembershipScope === null || kind !== targetScope.kind
     || !scopeContains(access.scope, targetScope)
-    || scopeDecision === null || 'reason' in scopeDecision
     || !scopesAreRelated(targetScope, targetMembershipScope)) throw new Error('CANNOT_GRANT_UNOWNED_SCOPE');
   const currentVersion = numericVersion(target.target_access_version);
   if (currentVersion !== expectedVersion) throw new Error('VERSION_CONFLICT');

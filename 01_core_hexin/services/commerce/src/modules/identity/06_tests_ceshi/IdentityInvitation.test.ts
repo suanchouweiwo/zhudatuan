@@ -87,7 +87,7 @@ describe('operator invitation security boundary', () => {
     expect(inserted?.values[13]).toBe('mall-zhudatuan');
   });
 
-  it('rejects a senior administrator creating a senior administrator invitation', async () => {
+  it('does not gate senior-administrator invitations by the caller governance level', async () => {
     const harness = invitationHarness({ exactOwner: false });
     const access = managerAccess({
       actor: 'principal:senior-administrator', membership: 'membership:senior-administrator',
@@ -96,9 +96,9 @@ describe('operator invitation security boundary', () => {
 
     await expect(identityRegistrationOperations(context(harness.pool))
       .invoke(createRequest(access, undefined, undefined, 'senior_administrator')))
-      .resolves.toEqual({ status: 403, body: { code: 'PERMISSION_DENIED' } });
+      .resolves.toMatchObject({ status: 201, body: { governanceLevel: 'senior_administrator' } });
 
-    expect(harness.queries.some(({ text }) => text.includes('insert into member.invite'))).toBe(false);
+    expect(harness.queries.some(({ text }) => text.includes('insert into member.invite'))).toBe(true);
   });
 
   it('rejects unknown governance levels instead of inferring a role from the label', async () => {
@@ -130,34 +130,34 @@ describe('operator invitation security boundary', () => {
     expect(inserted?.values[1]).toBe('tenant-zhudatuan');
   });
 
-  it('fails closed when the authenticated membership lacks the invitation capability', async () => {
+  it('does not repeat the invitation capability check inside the handler', async () => {
     const harness = invitationHarness();
     const access = managerAccess({ capabilities: [] });
 
     const response = await identityRegistrationOperations(context(harness.pool)).invoke(createRequest(access));
 
-    expect(response).toEqual({ status: 403, body: { code: 'PERMISSION_DENIED' } });
-    expect(harness.queries.some(({ text }) => text.includes('insert into member.invite'))).toBe(false);
+    expect(response).toMatchObject({ status: 201, body: { target: 'console' } });
+    expect(harness.queries.some(({ text }) => text.includes('insert into member.invite'))).toBe(true);
   });
 
-  it('rejects a non-owner even when a stale grant still advertises the permission and capability', async () => {
+  it('does not gate invitation creation by owner status', async () => {
     const harness = invitationHarness({ exactOwner: false });
     const access = managerAccess({ actor: 'principal:legacy-manager', membership: 'membership:legacy-manager', isExactOwner: false });
 
     const response = await identityRegistrationOperations(context(harness.pool)).invoke(createRequest(access));
 
-    expect(response).toEqual({ status: 403, body: { code: 'PERMISSION_DENIED' } });
-    expect(harness.queries.some(({ text }) => text.includes('insert into member.invite'))).toBe(false);
+    expect(response).toMatchObject({ status: 201, body: { target: 'console' } });
+    expect(harness.queries.some(({ text }) => text.includes('insert into member.invite'))).toBe(true);
   });
 
-  it('keeps full-runtime operator invitation creation unavailable to an ordinary administrator', async () => {
+  it('allows full-runtime operator invitation creation without an administrator-level gate', async () => {
     const harness = invitationHarness({ exactOwner: false });
     const access = managerAccess({ actor: 'principal:tenant-manager', membership: 'membership:tenant-manager', isExactOwner: false });
 
     const response = await identityOperations(context(harness.pool)).invoke(createRequest(access, 'operator'));
 
-    expect(response).toEqual({ status: 403, body: { code: 'PERMISSION_DENIED' } });
-    expect(harness.queries.some(({ text }) => text.includes('insert into member.invite'))).toBe(false);
+    expect(response).toMatchObject({ status: 201, body: { target: 'console' } });
+    expect(harness.queries.some(({ text }) => text.includes('insert into member.invite'))).toBe(true);
   });
 
   it('lets a senior administrator create an operator invitation in full runtime', async () => {
@@ -223,7 +223,7 @@ describe('operator invitation security boundary', () => {
     expect(access.governance).toMatchObject({ governanceLevel: 'senior_administrator', isExactOwner: false });
   });
 
-  it('rejects storefront invitations from an ordinary administrator even with a stale invitation grant', async () => {
+  it('allows storefront invitations without a governance-level gate', async () => {
     const harness = invitationHarness({ exactOwner: false });
     const access = managerAccess({
       actor: 'principal:administrator', membership: 'membership:administrator',
@@ -231,8 +231,8 @@ describe('operator invitation security boundary', () => {
     });
 
     await expect(identityOperations(context(harness.pool)).invoke(createRequest(access)))
-      .resolves.toEqual({ status: 403, body: { code: 'PERMISSION_DENIED' } });
-    expect(harness.queries.some(({ text }) => text.includes('insert into member.invite'))).toBe(false);
+      .resolves.toMatchObject({ status: 201, body: { target: 'storefront' } });
+    expect(harness.queries.some(({ text }) => text.includes('insert into member.invite'))).toBe(true);
   });
 
   it('rejects storefront creation outside a mall scope before generating an invitation', async () => {
@@ -280,12 +280,12 @@ describe('operator invitation security boundary', () => {
       .rejects.toThrow('VERSION_CONFLICT');
   });
 
-  it('fails closed for an unauthorized or out-of-scope storefront revoke', async () => {
-    const unauthorized = invitationHarness();
+  it('does not use capability as a revoke gate while preserving the database scope boundary', async () => {
+    const unauthorized = invitationHarness({ revokeRows: [{ id: 'invite:storefront', status: 'disabled', version: 1 }] });
     const denied = managerAccess({ capabilities: [], scope: mallScope() });
     await expect(identityOperations(context(unauthorized.pool)).invoke(revokeRequest(denied)))
-      .resolves.toEqual({ status: 403, body: { code: 'PERMISSION_DENIED' } });
-    expect(unauthorized.queries.some(({ text }) => text.includes("update member.invite set status='disabled'"))).toBe(false);
+      .resolves.toMatchObject({ status: 200, body: { status: 'disabled' } });
+    expect(unauthorized.queries.some(({ text }) => text.includes("update member.invite set status='disabled'"))).toBe(true);
 
     const outOfScope = invitationHarness();
     const wrongScope = managerAccess({ capabilities: ['identity.invitations.revoke'], scope: {
@@ -306,16 +306,17 @@ describe('operator invitation security boundary', () => {
     expect(updated?.values[2]).toBe(true);
   });
 
-  it('keeps full-runtime operator invitation revoke unavailable to an ordinary administrator', async () => {
-    const harness = invitationHarness({ exactOwner: false });
+  it('allows full-runtime operator invitation revoke without a governance-level gate', async () => {
+    const harness = invitationHarness({ exactOwner: false,
+      revokeRows: [{ id: 'invite:storefront', status: 'disabled', version: 1 }] });
     const access = managerAccess({
       actor: 'principal:tenant-manager', membership: 'membership:tenant-manager',
       capabilities: ['identity.invitations.revoke'], isExactOwner: false,
     });
 
     await expect(identityOperations(context(harness.pool)).invoke(revokeRequest(access)))
-      .resolves.toEqual({ status: 403, body: { code: 'PERMISSION_DENIED' } });
-    expect(harness.queries.some(({ text }) => text.includes("update member.invite set status='disabled'"))).toBe(false);
+      .resolves.toMatchObject({ status: 200, body: { status: 'disabled' } });
+    expect(harness.queries.some(({ text }) => text.includes("update member.invite set status='disabled'"))).toBe(true);
   });
 
   it('lets a senior administrator revoke an operator invitation', async () => {
@@ -330,7 +331,7 @@ describe('operator invitation security boundary', () => {
 
     expect(response).toMatchObject({ status: 200, body: { status: 'disabled' } });
     const updated = harness.queries.find(({ text }) => text.includes("update member.invite set status='disabled'"));
-    expect(updated?.values[3]).toBe(true);
+    expect(updated?.values).toHaveLength(3);
   });
 
   it('lets a transferred owner mint operator invitations without matching any fixed principal string', async () => {

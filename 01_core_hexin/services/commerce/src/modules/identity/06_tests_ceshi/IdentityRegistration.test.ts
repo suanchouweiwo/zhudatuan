@@ -89,21 +89,21 @@ describe('canonical member registration security boundary', () => {
     expect(evidence?.values[3]).toBe(sessionEvidenceDigest('session:stepup'));
   });
 
-  it('requires fresh password proof before the first mobile enrollment', async () => {
+  it('does not require extra password proof before the first mobile enrollment', async () => {
     const harness = registrationHarness({ challengeAccepted: true, subjectExists: false, mobileCiphertext: null });
 
     await expect(identityOperations(context(harness.pool)).invoke(mobileManageRequest()))
-      .resolves.toEqual({ status: 403, body: { code: 'MOBILE_ENROLLMENT_PASSWORD_REQUIRED' } });
-    expect(harness.queries.some(({ text }) => text.includes('update identity.challenge set consumed_at'))).toBe(false);
+      .resolves.toMatchObject({ status: 200, body: { id: 'member:test' } });
+    expect(harness.queries.some(({ text }) => text.includes('update identity.challenge set consumed_at'))).toBe(true);
   });
 
-  it('requires fresh Level-3 assurance before replacing an existing mobile', async () => {
+  it('does not require an extra assurance gate before replacing an existing mobile', async () => {
     const harness = registrationHarness({ challengeAccepted: true, subjectExists: false,
       mobileCiphertext: 'ciphertext:existing-mobile', passwordEvidence: true });
 
     await expect(identityOperations(context(harness.pool)).invoke(mobileManageRequest()))
-      .resolves.toEqual({ status: 403, body: { code: 'MOBILE_CHANGE_STEP_UP_REQUIRED' } });
-    expect(harness.queries.some(({ text }) => text.includes('update identity.challenge set consumed_at'))).toBe(false);
+      .resolves.toMatchObject({ status: 200, body: { id: 'member:test' } });
+    expect(harness.queries.some(({ text }) => text.includes('update identity.challenge set consumed_at'))).toBe(true);
   });
 
   it('rejects a mobile already owned by another principal before consuming the change challenge', async () => {

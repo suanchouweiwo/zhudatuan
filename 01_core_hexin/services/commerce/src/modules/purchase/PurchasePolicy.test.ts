@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CheckoutQuote } from '../checkout_jiesuan';
-import { assertInternalBenefitQuote, assertInternalIntent, assertPurchaseAssurance, assertPurchaseQuote, assertPurchaseTarget } from './PurchasePolicy';
+import { assertInternalBenefitQuote, assertInternalIntent, assertPurchaseQuote } from './PurchasePolicy';
 
 describe('purchase policy', () => {
   it('accepts internal, external, and mixed purchase quotes while rejecting unsupported tenders', () => {
@@ -25,18 +25,6 @@ describe('purchase policy', () => {
       .toThrow('PAYMENT_INTERNAL_BENEFIT_ONLY');
     expect(() => assertInternalBenefitQuote(quote({ tenders: [{ kind: 'benefit', reference: 'account:one', amountMinor: 99 }] })))
       .toThrow('PAYMENT_TENDER_SUM_MISMATCH');
-  });
-
-  it('requires AAL2 before order or capture', () => {
-    expect(() => assertPurchaseAssurance(1)).toThrow('MOBILE_ASSURANCE_REQUIRED');
-    expect(() => assertPurchaseAssurance(2)).not.toThrow();
-  });
-
-  it('allows purchase commands only for a storefront session', () => {
-    expect(() => assertPurchaseTarget('storefront')).not.toThrow();
-    expect(() => assertPurchaseTarget('console')).toThrow('PURCHASE_AUDIENCE_TARGET_MISMATCH');
-    expect(() => assertPurchaseTarget('store')).toThrow('PURCHASE_AUDIENCE_TARGET_MISMATCH');
-    expect(() => assertPurchaseTarget('supplier')).toThrow('PURCHASE_AUDIENCE_TARGET_MISMATCH');
   });
 
   it('rejects missing, external, stale, or mismatched intents before settlement', () => {

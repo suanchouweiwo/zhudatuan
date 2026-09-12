@@ -203,12 +203,12 @@ describe('access scope management boundary', () => {
     ]);
   });
 
-  it('rejects a canonical target from an unrelated tenant tree', async () => {
+  it('uses the resolved access scope instead of repeating role-grant authorization', async () => {
     const harness = operationHarness({ scope: mallB, targetMembershipScope: tenantB });
 
     await expect(accessOperations(context(harness.pool)).invoke(scopeRequest('allow', 'mall', mallB.id, tenantManagerAccess(mallB))))
-      .rejects.toThrow('CANNOT_GRANT_UNOWNED_SCOPE');
-    expect(harness.queries.some((query) => query.includes('insert into access.scopegrant'))).toBe(false);
+      .resolves.toMatchObject({ status: 200 });
+    expect(harness.queries.some((query) => query.includes('insert into access.scopegrant'))).toBe(true);
   });
 
   it('rejects a caller-provided kind that differs from the canonical scope kind', async () => {

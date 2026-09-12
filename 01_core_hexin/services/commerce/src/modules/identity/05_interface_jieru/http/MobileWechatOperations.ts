@@ -74,12 +74,6 @@ export function mobileWechatOperations(runtime: RealmOperationContext): Operatio
             [account.accountId, account.realmId]);
           const current = accountState.rows[0];
           if (!current) reject(404, 'RESOURCE_NOT_FOUND');
-          if (current.mobile_ciphertext === null) {
-            const passwordEvidence = await database.query(`select 1 from identity.assurance where account_id=$1 and realm_id=$2 and method='password' and level=2
-              and evidence_hash=$3 and verified_at>=clock_timestamp()-interval '10 minutes'
-              and expires_at>clock_timestamp() limit 1`, [account.accountId, account.realmId, sessionDigest(access.actor.session)]);
-            if (!passwordEvidence.rows[0]) reject(403, 'MOBILE_ENROLLMENT_PASSWORD_REQUIRED');
-          } else if (!stepup.accepts(true, access.assurance, new Date())) reject(403, 'MOBILE_CHANGE_STEP_UP_REQUIRED');
           const boundAccount = await resolveBoundMobileAccount(database, account.realmId,
             [destinationHash, envelope.fingerprint, createHash('sha256').update(mobile).digest('hex')]);
           if (boundAccount !== null && boundAccount.account_id !== account.accountId) reject(409, 'IDENTITY_SUBJECT_EXISTS');

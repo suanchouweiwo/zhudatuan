@@ -2,8 +2,6 @@ import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import type { OperationId } from '@shop/contract';
 import { reject, requireAccess, rowResult, type OperationActions } from '../../../../foundation/application/ModuleOperations';
 import { bodyRecord, integerField, secretField, textField } from '../../../../foundation/interface/Validation';
-import type { OperationRequest } from '../../../../foundation/application/OperationHandler';
-import { requireGovernanceContext } from '../../../../foundation/security/AccessContext';
 import { accessPort } from '../../../access';
 import { memberPort } from '../../../member';
 import { organizationPort } from '../../../organization';
@@ -65,14 +63,9 @@ export function membershipInvitationOperations(runtime: RealmOperationContext): 
         if (access.scope.kind === 'platform' && targetClient === 'operator') {
           const target = await database.query<{ id: string }>(`select organization.id from organization.organization organization
           where organization.id=$1 and organization.kind='tenant' and organization.status='active'
-            and access.scope_allowed(organization.id)`, [invitationScope]);
-          if (target.rows[0]?.id !== invitationScope) reject(403, 'PERMISSION_DENIED');
+            `, [invitationScope]);
+          if (target.rows[0]?.id !== invitationScope) throw new Error('RESOURCE_NOT_FOUND');
           await database.query(`select set_config('app.scope_id',$1,true)`, [invitationScope]);
-        }
-        requireInvitationManager(request);
-        if (governanceLevel === 'senior_administrator'
-          && requireGovernanceContext(access).governanceLevel !== 'owner') {
-          reject(403, 'PERMISSION_DENIED');
         }
         if (registrationOnly && requestedTarget !== undefined && requestedTarget !== 'operator') throw new Error('INVALID_INVITATION_INPUT');
         const maxUses = integerField(body, 'maxUses', 1);
@@ -149,7 +142,7 @@ export function membershipInvitationOperations(runtime: RealmOperationContext): 
         return { status: 201, body: { ...saved, code, ...(governanceLevel === null ? {} : { governanceLevel }) }, headers: { etag: '"0"' } };
       },
       'identity.invitations.revoke': async (request, database) => {
-        const { invitationAuthority } = requireInvitationManager(request);
+        requireAccess(request);
         const body = bodyRecord(request);
         const reason = textField(body, 'reason', 1000);
         if (reason.length < 4) throw new Error('CHANGE_REASON_REQUIRED');
@@ -158,18 +151,16 @@ export function membershipInvitationOperations(runtime: RealmOperationContext): 
           `update member.invite set status='disabled',version=version+1
         where id=$1 and access.scope_allowed(organization_id)
           and (not $3::boolean or (target_client='operator' and organization_id='tenant-zhudatuan'))
-          and (target_client<>'operator' or $4::boolean)
           and status='active' and ($2::bigint is null or version=$2)
         returning id,label,target_client,max_uses,use_count,effective_at starts_at,expires_at,status,created_at,version`,
-          [id, request.input.expectedVersion ?? null, registrationOnly, invitationAuthority]
+          [id, request.input.expectedVersion ?? null, registrationOnly]
         );
         if (result.rows[0]) return rowResult(result);
         const current = await database.query<{ status: string; version: number }>(
           `select status,version from member.invite
         where id=$1 and access.scope_allowed(organization_id)
-          and (not $2::boolean or (target_client='operator' and organization_id='tenant-zhudatuan'))
-          and (target_client<>'operator' or $3::boolean)`,
-          [id, registrationOnly, invitationAuthority]
+          and (not $2::boolean or (target_client='operator' and organization_id='tenant-zhudatuan'))`,
+          [id, registrationOnly]
         );
         if (!current.rows[0]) throw new Error('INVITATION_NOT_FOUND');
         if (request.input.expectedVersion !== undefined && current.rows[0].version !== request.input.expectedVersion) throw new Error('VERSION_CONFLICT');
@@ -230,25 +221,14 @@ export function membershipInvitationOperations(runtime: RealmOperationContext): 
         }
         const target = await database.query<{
           member_id: string; account_id: string; realm_id: string; organization_id: string;
-          governance_level: 'owner' | 'senior_administrator' | 'administrator' | 'member';
         }>(
-          `select membership.member_id,membership.account_id,membership.realm_id,membership.organization_id,
-            target_governance.governance_level
+          `select membership.member_id,membership.account_id,membership.realm_id,membership.organization_id
           from access.membership membership
-          join member.profile profile on profile.id=membership.member_id
-          cross join lateral access.resolve_authoritative_governance(
-            membership.id,profile.principal_id,$2,$3) target_governance
           where membership.id=$1 and access.scope_allowed(membership.organization_id)
           for update of membership`,
-          [membershipId, access.scope.kind, access.scope.id]
+          [membershipId]
         );
         if (!target.rows[0]) throw new Error('MEMBERSHIP_NOT_FOUND');
-        const actorGovernance = requireGovernanceContext(access);
-        if ((target.rows[0].governance_level === 'owner' && !actorGovernance.isExactOwner)
-          || (target.rows[0].governance_level === 'senior_administrator'
-            && actorGovernance.governanceLevel !== 'owner')) {
-          reject(403, 'PERMISSION_DENIED');
-        }
         if (action === 'status') {
           const status = body.status === 'offboarded' ? 'left' : body.status;
           if (!['active', 'suspended', 'left'].includes(String(status))) throw new Error('MEMBERSHIP_STATUS_INVALID');
@@ -291,17 +271,6 @@ export function membershipInvitationOperations(runtime: RealmOperationContext): 
         return rowResult(result);
       },
   };
-}
-
-function requireInvitationManager(request: OperationRequest) {
-  const access = requireAccess(request);
-  const permission = access.membership.grants.some((grant) => grant.permissions.includes('identity.invitation.manage'));
-  if (access.actor.target !== 'console' || !access.capabilities.includes(request.type) || !permission) reject(403, 'PERMISSION_DENIED');
-  const governance = requireGovernanceContext(access);
-  const invitationAuthority = governance.governanceLevel === 'owner'
-    || governance.governanceLevel === 'senior_administrator';
-  if (!invitationAuthority) reject(403, 'PERMISSION_DENIED');
-  return { access, invitationAuthority };
 }
 
 function operatorInvitationTenant(access: ReturnType<typeof requireAccess>, body: Readonly<Record<string, unknown>>): string {

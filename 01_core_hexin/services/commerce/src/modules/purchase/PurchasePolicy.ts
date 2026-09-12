@@ -14,14 +14,6 @@ export interface InternalIntent {
   readonly unsupported_tenders: number;
 }
 
-export function assertPurchaseAssurance(level: number): void {
-  if (level < 2) throw new Error('MOBILE_ASSURANCE_REQUIRED');
-}
-
-export function assertPurchaseTarget(target: string): void {
-  if (target !== 'storefront') throw new Error('PURCHASE_AUDIENCE_TARGET_MISMATCH');
-}
-
 export function assertPurchaseQuote(quote: CheckoutQuote): void {
   if (quote.rejections.length > 0) throw new Error('CHECKOUT_REJECTED');
   if (!Number.isSafeInteger(quote.payableMinor) || quote.payableMinor <= 0) throw new Error('PAYMENT_AMOUNT_INVALID');

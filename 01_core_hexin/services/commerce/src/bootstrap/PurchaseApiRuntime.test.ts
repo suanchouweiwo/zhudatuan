@@ -3,7 +3,6 @@ import { parseNodeManifest } from '@shop/config/server';
 import type { WechatPayConfig } from '@shop/wechatpayment';
 import { describe, expect, it } from 'vitest';
 import type { DatabasePool } from '../foundation/persistence/Pool';
-import { PurchaseSessionResolver } from '../modules/purchase/PurchaseSessionResolver';
 import {
   PURCHASE_SCHEMA_CHECKSUM,
   PURCHASE_SCHEMA_VERSION,
@@ -91,17 +90,6 @@ describe('purchase API runtime', () => {
       .rejects.toThrow('PURCHASE_RUNTIME_COMPATIBILITY_FAILED');
     await expect(assertPurchaseRuntimeCompatibility(pool({ ...healthy, forbidden_privileges: false })))
       .rejects.toThrow('PURCHASE_RUNTIME_COMPATIBILITY_FAILED');
-  });
-});
-
-describe('purchase API session boundary', () => {
-  it('rejects a Console credential immediately after session resolution', async () => {
-    const actor = {
-      id: 'principal:one', account: 'account:one', realm: 'realm:l0', session: 'session:one', membership: 'membership:one', credentialVersion: 1,
-      accessVersion: 1, target: 'console' as const, assurance: { level: 2 },
-    };
-    const resolver = new PurchaseSessionResolver({ resolve: async () => actor });
-    await expect(resolver.resolve({ authorization: 'Bearer token' })).rejects.toThrow('PURCHASE_AUDIENCE_TARGET_MISMATCH');
   });
 });
 

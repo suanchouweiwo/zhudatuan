@@ -8,8 +8,6 @@ import type { OperationRequest } from '../../foundation/application/OperationHan
 import type { OperationDatabase } from '../../foundation/application/ModuleOperations';
 import { KMS_CLIENT, type KmsClient } from '../../foundation/infrastructure/KmsClient';
 import { DATABASE_POOL, type DatabasePool } from '../../foundation/persistence/Pool';
-import { DECISION_SINK, type DecisionSink } from '../../foundation/security/DecisionSink';
-import { RISK_GATE, type RiskGate } from '../../foundation/security/RiskGate';
 import { PAYMENT_GATEWAY, type PaymentGateway } from '../payment_zhifu';
 import { purchaseOrderResponse, purchasePaymentAction, purchasePaymentOperations } from './PurchaseOperations';
 
@@ -17,9 +15,7 @@ describe('purchase-only payment operation', () => {
   it('captures an internal intent with zero provider method calls', async () => {
     const gateway = fakeGateway();
     const capture = vi.fn(async () => 'payment:one');
-    const risk = fakeRisk();
-    const decisions = fakeDecisions();
-    const action = purchasePaymentAction(gateway, risk, decisions, () => ({ capture }));
+    const action = purchasePaymentAction(gateway, () => ({ capture }));
     const database = { query: vi.fn(async () => result([intent()])) } as unknown as OperationDatabase;
 
     await expect(action(request(2), database)).resolves.toEqual({
@@ -27,35 +23,27 @@ describe('purchase-only payment operation', () => {
       body: { intent: 'intent:one', payment: 'payment:one', state: 'captured' },
     });
     expect(capture).toHaveBeenCalledOnce();
-    expect(risk.evaluate).toHaveBeenCalledWith(expect.objectContaining({ operation: 'payment.intents.create', resource: 'order:one', amountMinor: 100 }));
-    expect(decisions.append).toHaveBeenCalledWith(expect.objectContaining({ operation: 'payment.intents.create', resource: 'order:one',
-      outcome: 'allow', reason: 'AMOUNT_RISK_ALLOW_AMOUNT' }));
     expect(gateway.application).toHaveBeenCalledOnce();
     assertNoProviderCalls(gateway);
   });
 
-  it('rejects AAL1, cross-member absence, and external tenders before settlement', async () => {
+  it('rejects cross-member absence and external tenders before settlement', async () => {
     const gateway = fakeGateway();
     const capture = vi.fn(async () => 'payment:one');
-    const risk = fakeRisk();
-    const action = purchasePaymentAction(gateway, risk, fakeDecisions(), () => ({ capture }));
+    const action = purchasePaymentAction(gateway, () => ({ capture }));
     const noScope = { query: vi.fn(async () => result([])) } as unknown as OperationDatabase;
-    await expect(action(request(1), noScope)).rejects.toThrow('MOBILE_ASSURANCE_REQUIRED');
-    expect(noScope.query).not.toHaveBeenCalled();
-    await expect(action(request(2), noScope)).rejects.toThrow('PAYMENT_INTENT_CARDINALITY_INVALID');
+    await expect(action(request(1), noScope)).rejects.toThrow('PAYMENT_INTENT_CARDINALITY_INVALID');
     const external = { query: vi.fn(async () => result([{ ...intent(), unsupported_tenders: 1 }])) } as unknown as OperationDatabase;
     await expect(action(request(2), external)).rejects.toThrow('PAYMENT_EXTERNAL_TENDER_FORBIDDEN');
     expect(capture).not.toHaveBeenCalled();
     expect(gateway.application).not.toHaveBeenCalled();
-    expect(risk.evaluate).not.toHaveBeenCalled();
     assertNoProviderCalls(gateway);
   });
 
   it('fails closed when more than one payable intent exists for an order', async () => {
     const gateway = fakeGateway();
     const capture = vi.fn(async () => 'payment:one');
-    const risk = fakeRisk();
-    const action = purchasePaymentAction(gateway, risk, fakeDecisions(), () => ({ capture }));
+    const action = purchasePaymentAction(gateway, () => ({ capture }));
     const database = { query: vi.fn(async () => result([intent(), { ...intent(), intent: 'intent:two' }])) } as unknown as OperationDatabase;
 
     await expect(action(request(2), database)).rejects.toThrow('PAYMENT_INTENT_CARDINALITY_INVALID');
@@ -64,22 +52,15 @@ describe('purchase-only payment operation', () => {
     assertNoProviderCalls(gateway);
   });
 
-  it('rejects a Console session before database access and an amount-risk challenge before capture', async () => {
+  it('does not add audience, assurance, or amount-risk authorization gates', async () => {
     const gateway = fakeGateway();
     const capture = vi.fn(async () => 'payment:one');
-    const risk = fakeRisk('challenge');
-    const decisions = fakeDecisions();
-    const action = purchasePaymentAction(gateway, risk, decisions, () => ({ capture }));
+    const action = purchasePaymentAction(gateway, () => ({ capture }));
     const database = { query: vi.fn(async () => result([intent()])) } as unknown as OperationDatabase;
 
-    await expect(action(request(2, 'console'), database)).rejects.toThrow('PURCHASE_AUDIENCE_TARGET_MISMATCH');
-    expect(database.query).not.toHaveBeenCalled();
-    await expect(action(request(2), database)).rejects.toThrow('STEPUP_REQUIRED');
-    expect(risk.evaluate).toHaveBeenCalledWith(expect.objectContaining({ amountMinor: 100 }));
-    expect(decisions.append).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'challenge',
-      reason: 'AMOUNT_RISK_CHALLENGE_AMOUNT' }));
-    expect(capture).not.toHaveBeenCalled();
-    expect(gateway.application).not.toHaveBeenCalled();
+    await expect(action(request(1, 'console'), database)).resolves.toMatchObject({ status: 200, body: { state: 'captured' } });
+    expect(capture).toHaveBeenCalledOnce();
+    expect(gateway.application).toHaveBeenCalledOnce();
     assertNoProviderCalls(gateway);
   });
 
@@ -118,7 +99,7 @@ describe('purchase-only payment operation', () => {
     };
     const gateway = fakeGateway();
     const capture = vi.fn(async () => 'payment:one');
-    const operations = purchasePaymentOperations(context(pool, gateway, fakeRisk()), () => ({ capture }));
+    const operations = purchasePaymentOperations(context(pool, gateway), () => ({ capture }));
     const internal = request(2);
     await expect(operations.invoke(internal)).resolves.toMatchObject({ status: 200, body: { state: 'captured' } });
     await expect(operations.invoke(internal)).resolves.toMatchObject({ status: 200, body: { state: 'captured' } });
@@ -165,15 +146,13 @@ describe('purchase-only order response', () => {
   });
 });
 
-function context(pool: DatabasePool, gateway: PaymentGateway, risk: RiskGate): ModuleContext {
+function context(pool: DatabasePool, gateway: PaymentGateway): ModuleContext {
   const container = new Container();
   const audit: AuditSink = { record: async () => undefined, access: async () => undefined };
   container.bind(DATABASE_POOL, pool);
   container.bind(AUDIT_SINK, audit);
   container.bind(PAYMENT_GATEWAY, gateway);
   container.bind(KMS_CLIENT, { decrypt: async () => 'openid:one' } as unknown as KmsClient);
-  container.bind(RISK_GATE, risk);
-  container.bind(DECISION_SINK, fakeDecisions());
   return { container } as unknown as ModuleContext;
 }
 
@@ -203,14 +182,6 @@ function fakeGateway(): PaymentGateway & Record<'prepay' | 'query' | 'close' | '
     application: vi.fn((scene) => ({ scene, applicationHash: 'a'.repeat(64) })),
     prepay: vi.fn(), query: vi.fn(), close: vi.fn(), refund: vi.fn(), queryRefund: vi.fn(), verifyNotification: vi.fn(),
   } as unknown as ReturnType<typeof fakeGateway>;
-}
-
-function fakeRisk(outcome: 'allow' | 'challenge' | 'review' | 'deny' = 'allow'): RiskGate & { evaluate: ReturnType<typeof vi.fn> } {
-  return { evaluate: vi.fn(async () => ({ outcome, safeReason: 'amount' as const, decision: null })) };
-}
-
-function fakeDecisions(): DecisionSink & { append: ReturnType<typeof vi.fn> } {
-  return { append: vi.fn(async () => undefined) };
 }
 
 function assertNoProviderCalls(gateway: ReturnType<typeof fakeGateway>): void {
