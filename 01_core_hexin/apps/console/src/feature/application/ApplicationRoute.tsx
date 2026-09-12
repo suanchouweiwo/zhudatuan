@@ -16,24 +16,16 @@ import { ApplicationTable } from './ApplicationTable';
 import { CommerceSolutionCenter, commerceSolutionName, readCommerceSolution, type CommerceSolutionId } from './CommerceSolutionCenter';
 import {
   canCreateMall,
-  completeMallCreateStepup,
   createMall,
-  isMallMobileMissing,
-  isMallStepupRequired,
   mallCreationError,
-  mallCreationRequiresStepup,
-  mallMobileEnrollmentRequired,
   mallEnterpriseScopes,
   mallProvisioningScope,
   newMallCreateAttempt,
-  startMallCreateStepup,
   type CreatedMall,
   type MallCreateAttempt,
   type MallCreateDraft,
-  type MallStepupChallenge,
 } from './MallCreateCommand';
 import { MallCreateDialog, type MallCreatePhase } from './MallCreateDialog';
-import { appConfig } from '../../shared/config/AppConfig';
 import './application-workspace.css';
 import './application-table.css';
 import './application-dialogs.css';
@@ -63,10 +55,7 @@ export function Component() {
   const [mallCreatePhase, setMallCreatePhase] = useState<MallCreatePhase>('form');
   const [mallCreateError, setMallCreateError] = useState<string>();
   const [mallCreateAttempt, setMallCreateAttempt] = useState<MallCreateAttempt>();
-  const [mallCreateChallenge, setMallCreateChallenge] = useState<MallStepupChallenge>();
   const [mallCreateResult, setMallCreateResult] = useState<CreatedMall>();
-  const [mallStepupCompleted, setMallStepupCompleted] = useState(false);
-  const [mallMobileEnrollment, setMallMobileEnrollment] = useState(false);
   const presentation = applicationScopePresentation(context.scope.kind);
   const provisioningScope = mallProvisioningScope(context);
   const enterpriseScopes = mallEnterpriseScopes(context);
@@ -167,15 +156,12 @@ export function Component() {
   );
 
   const closeMallCreate = () => {
-    if (mallCreatePhase === 'starting' || mallCreatePhase === 'verifying' || mallCreatePhase === 'creating') return;
+    if (mallCreatePhase === 'creating') return;
     setMallCreateOpen(false);
     setMallCreatePhase('form');
     setMallCreateError(undefined);
     setMallCreateAttempt(undefined);
-    setMallCreateChallenge(undefined);
     setMallCreateResult(undefined);
-    setMallStepupCompleted(false);
-    setMallMobileEnrollment(false);
   };
 
   const openMallCreate = () => {
@@ -185,7 +171,6 @@ export function Component() {
     setFlowOpen(false);
     setMallCreateError(undefined);
     setMallCreatePhase('form');
-    setMallMobileEnrollment(mallMobileEnrollmentRequired(context));
     setMallCreateOpen(true);
   };
 
@@ -198,30 +183,6 @@ export function Component() {
     setCommand(undefined);
     setSolutionOpen(false);
     setFlowOpen(true);
-  };
-
-  const requestMallStepup = async (attempt: MallCreateAttempt) => {
-    if (provisioningScope === undefined) {
-      setMallCreateError(mallCreationError(new Error('MALL_CREATE_NOT_AVAILABLE')));
-      setMallCreatePhase('form');
-      return;
-    }
-    setMallCreatePhase('starting');
-    try {
-      const challenge = await startMallCreateStepup(context, provisioningScope);
-      setMallCreateAttempt(attempt);
-      setMallCreateChallenge(challenge);
-      setMallCreatePhase('verification');
-    } catch (cause) {
-      if (isMallMobileMissing(cause)) {
-        setMallCreateError(undefined);
-        setMallCreatePhase('form');
-        setMallMobileEnrollment(true);
-        return;
-      }
-      setMallCreateError(mallCreationError(cause));
-      setMallCreatePhase('form');
-    }
   };
 
   const provisionMall = async (attempt: MallCreateAttempt) => {
@@ -238,11 +199,6 @@ export function Component() {
       setMallCreatePhase('success');
       await queryClient.invalidateQueries({ queryKey: applicationRootKey(context) });
     } catch (cause) {
-      if (isMallStepupRequired(cause)) {
-        setMallStepupCompleted(false);
-        await requestMallStepup(attempt);
-        return;
-      }
       setMallCreateError(mallCreationError(cause));
       setMallCreatePhase('form');
     }
@@ -256,31 +212,7 @@ export function Component() {
     setMallCreateError(undefined);
     const attempt = sameMallDraft(mallCreateAttempt, draft) ? mallCreateAttempt : newMallCreateAttempt(draft);
     setMallCreateAttempt(attempt);
-    if (mallMobileEnrollmentRequired(context)) {
-      setMallCreatePhase('form');
-      setMallMobileEnrollment(true);
-      return;
-    }
-    if (mallCreationRequiresStepup(context) && !mallStepupCompleted) {
-      await requestMallStepup(attempt);
-      return;
-    }
     await provisionMall(attempt);
-  };
-
-  const verifyAndCreateMall = async (code: string) => {
-    if (provisioningScope === undefined || mallCreateChallenge === undefined || mallCreateAttempt === undefined) return;
-    setMallCreateError(undefined);
-    setMallCreatePhase('verifying');
-    try {
-      await completeMallCreateStepup(context, provisioningScope, mallCreateChallenge.id, code);
-      setMallStepupCompleted(true);
-      setMallCreateChallenge(undefined);
-      await provisionMall(mallCreateAttempt);
-    } catch (cause) {
-      setMallCreateError(mallCreationError(cause));
-      setMallCreatePhase('verification');
-    }
   };
 
   const canCreate = applicationCommandAvailable(context, 'experience.applications.create');
@@ -447,10 +379,8 @@ export function Component() {
       {command?.kind === 'disable' ? <ApplicationDisableDialog context={context} record={command.record} onClose={closeCommand} onSuccess={completeCommand} /> : null}
       {mallCreateOpen ? <MallCreateDialog open phase={mallCreatePhase} enterprises={enterpriseScopes}
         preferredEnterpriseId={context.scope.kind === 'enterprise' ? context.scope.id : enterpriseScopes[0]?.id}
-        available={mallCreateAvailable} challengeExpiresAt={mallCreateChallenge?.expires_at}
-        error={mallCreateError} result={mallCreateResult} context={context} mobileEnrollment={mallMobileEnrollment}
-        onSubmit={(draft) => { void beginMallCreate(draft); }} onVerify={(code) => { void verifyAndCreateMall(code); }}
-        onRelogin={() => window.location.assign(appConfig.identityEntryUrl)}
+        available={mallCreateAvailable} error={mallCreateError} result={mallCreateResult}
+        onSubmit={(draft) => { void beginMallCreate(draft); }}
         onClose={closeMallCreate} /> : null}
       <CommerceFlowPreview open={flowOpen} presentation={presentation} onClose={() => setFlowOpen(false)} />
       <CommerceSolutionCenter

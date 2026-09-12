@@ -152,30 +152,12 @@ export class AccessPort {
         join identity.principal principal on principal.id=profile.principal_id and principal.status='active'
         where candidate.organization_id='tenant-zhudatuan' and candidate.client='operator' and candidate.status='active'
           and candidate.id<>owner.membership_id and candidate.id!~'^membership:temp-'
-          and exists(select 1 from access.membershiprole selfrole where selfrole.membership_id=candidate.id
-            and selfrole.role_id='role:self' and selfrole.effective_at<=clock_timestamp() and selfrole.expires_at is null)
-          and exists(select 1 from access.scopegrant selfscope where selfscope.membership_id=candidate.id
-            and selfscope.scope_kind='self' and selfscope.scope_id='self:'||profile.principal_id and selfscope.effect='allow'
-            and selfscope.effective_at<=clock_timestamp() and selfscope.expires_at is null)
-          and exists(select 1 from access.membershiprole assignment join access.role adminrole on adminrole.id=assignment.role_id
-            and adminrole.scope_id='tenant-zhudatuan' and adminrole.status='active'
-            join access.rolepermission mapping on mapping.role_id=adminrole.id and mapping.effect='allow'
-            join access.permission permission on permission.id=mapping.permission_id and permission.status='active'
-            where assignment.membership_id=candidate.id and assignment.effective_at<=clock_timestamp()
-              and (assignment.expires_at is null or assignment.expires_at>clock_timestamp()+interval '7 days')
-              and adminrole.id not in('role:self','role-platform-owner-v2','role-platform-owner-successor-v1','role-zhudatuan-pending-operator'))
-          and not exists(select 1 from (values('access.center.read'),('identity.password.verify'),
-            ('identity.mobile.challenge'),('identity.mobile.manage'),('identity.stepup.start'),
-            ('identity.stepup.complete')) required(operation_id)
-            where not exists(select 1 from capability.membership_operations(candidate.id) available
-              where available.operation_id=required.operation_id))
         ),'[]'::jsonb) else '[]'::jsonb end candidates,
       case when owner.membership_id=$1 then coalesce((select jsonb_agg(jsonb_build_object(
         'id',role.id,'name',role.name,'version',role.version) order by role.name)
         from access.role role where role.scope_id='tenant-zhudatuan' and role.status='active'
           and role.id not in('role:self','role-platform-owner-v2','role-platform-owner-successor-v1','role-zhudatuan-pending-operator')
-          and exists(select 1 from access.rolepermission mapping join access.permission permission on permission.id=mapping.permission_id
-            where mapping.role_id=role.id and mapping.effect='allow' and permission.status='active')),'[]'::jsonb) else '[]'::jsonb end "formerOwnerRoles",
+        ),'[]'::jsonb) else '[]'::jsonb end "formerOwnerRoles",
       (select jsonb_build_object('id',transfer.id,'state',case when transfer.expires_at<=clock_timestamp() then 'expired' else transfer.state end,
         'sourceMembership',transfer.source_membership_id,'targetMembership',transfer.target_membership_id,
         'targetMember',target_profile.id,'targetPrincipal',target_profile.principal_id,'targetDisplayName',target_profile.display_name,
@@ -208,28 +190,9 @@ export class AccessPort {
         and profile.mobile_ciphertext is not null and profile.mobile_token is not null
       join identity.principal principal on principal.id=profile.principal_id and principal.status='active'
       where owner.singleton=true and owner.state='active' and owner.membership_id=$1 and owner.membership_id<>target.id
-        and exists(select 1 from access.membershiprole selfrole where selfrole.membership_id=target.id
-          and selfrole.role_id='role:self' and selfrole.effective_at<=clock_timestamp() and selfrole.expires_at is null)
-        and exists(select 1 from access.scopegrant selfscope where selfscope.membership_id=target.id
-          and selfscope.scope_kind='self' and selfscope.scope_id='self:'||profile.principal_id and selfscope.effect='allow'
-          and selfscope.effective_at<=clock_timestamp() and selfscope.expires_at is null)
-        and exists(select 1 from access.membershiprole assignment join access.role adminrole on adminrole.id=assignment.role_id
-          and adminrole.scope_id='tenant-zhudatuan' and adminrole.status='active'
-          join access.rolepermission mapping on mapping.role_id=adminrole.id and mapping.effect='allow'
-          join access.permission permission on permission.id=mapping.permission_id and permission.status='active'
-          where assignment.membership_id=target.id and assignment.effective_at<=clock_timestamp()
-            and (assignment.expires_at is null or assignment.expires_at>clock_timestamp()+interval '7 days')
-            and adminrole.id not in('role:self','role-platform-owner-v2','role-platform-owner-successor-v1','role-zhudatuan-pending-operator'))
-        and not exists(select 1 from (values('access.center.read'),('identity.password.verify'),
-          ('identity.mobile.challenge'),('identity.mobile.manage'),('identity.stepup.start'),
-          ('identity.stepup.complete')) required(operation_id)
-          where not exists(select 1 from capability.membership_operations(target.id) available
-            where available.operation_id=required.operation_id))
         and owner.version=$3 and (($4='remove_admin' and $5::text is null) or ($4='retain_admin' and exists(
           select 1 from access.role role where role.id=$5 and role.scope_id='tenant-zhudatuan' and role.status='active'
-            and role.id not in('role:self','role-platform-owner-v2','role-platform-owner-successor-v1','role-zhudatuan-pending-operator')
-            and exists(select 1 from access.rolepermission mapping join access.permission permission on permission.id=mapping.permission_id
-              where mapping.role_id=role.id and mapping.effect='allow' and permission.status='active'))))
+            and role.id not in('role:self','role-platform-owner-v2','role-platform-owner-successor-v1','role-zhudatuan-pending-operator'))))
         and not exists(select 1 from access.ownertransfer transfer where transfer.state='pending_acceptance'
           and transfer.expires_at>clock_timestamp()) for update of owner,target`,
     [sourceMembership, input.targetMembership, ownershipVersion, input.formerOwnerMode, input.formerOwnerRole]);

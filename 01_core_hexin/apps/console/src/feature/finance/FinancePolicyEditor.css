@@ -422,16 +422,14 @@
   opacity: .48;
 }
 
-.financeworkflowfacts,
-.financeworkflowstepup {
+.financeworkflowfacts {
   padding: 18px;
   border: 1px solid var(--sw-border, #e2e8f0);
   border-radius: 12px;
   background: var(--sw-subtle, #f8fafc);
 }
 
-.financeworkflowfacts h3,
-.financeworkflowstepup h3 {
+.financeworkflowfacts h3 {
   margin: 0 0 12px;
 }
 

@@ -197,7 +197,7 @@ function ConfigSurface({
         <div>
           <p>{previewEnabled ? 'LOCAL SESSION PREVIEW' : 'AUTHORITATIVE CONFIGURATION'}</p>
           <h3>{noun}</h3>
-          <span>{previewEnabled ? '新增、编辑和停用仅保存在当前浏览器会话；刷新即恢复，不写入服务端。' : '列表来自 typed 权威读模型；写入必须完成服务端预览、Level 3、动作证明、四眼审批和权威回读。'}</span>
+          <span>{previewEnabled ? '新增、编辑和停用仅保存在当前浏览器会话；刷新即恢复，不写入服务端。' : '列表来自服务端读模型；写入经过预览、版本校验和结果回读。'}</span>
         </div>
         <button type="button" disabled={!writeEnabled} aria-disabled={!writeEnabled} onClick={onCreate}>
           <FinanceIcon name="plus" />
@@ -209,14 +209,14 @@ function ConfigSurface({
           <FinanceIcon name="shield" />
           <div>
             <strong>{noun}保持只读</strong>
-            <p>当前会话缺少 finance.policy.manage、typed preview/manage capability 或 CSRF；不会发送写请求。</p>
+            <p>当前会话缺少 CSRF 写入令牌；不会发送写请求。</p>
           </div>
         </div>
       ) : null}
       {!previewEnabled && writeEnabled ? (
         <p className="financeconfigguard" role="status">
           <FinanceIcon name="shield" />
-          正式变更将进入 Preview → Level 3 Step-up → action-bound proof → Execute → authoritative reread；提交人与审批人必须不同。
+          正式变更将进入 Preview → Execute → authoritative reread；提交人与审批人保持分离。
         </p>
       ) : null}
       {matching.length === 0 ? (

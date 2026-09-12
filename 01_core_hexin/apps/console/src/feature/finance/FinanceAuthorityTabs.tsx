@@ -39,13 +39,13 @@ function PolicyTab({ context, queryInput, previewContext, onLimit, onCursor }: A
   return (
     <AuthoritySurface
       title="对账规则"
-      description="读取当前范围内服务端生效或留存的对账、税务与字段策略；正式变更必须通过 Preview、Level 3、动作证明及四眼审批。"
+      description="读取当前范围内服务端生效或留存的对账、税务与字段策略；正式变更经过预览、版本校验和结果回读。"
       actionLabel={writesAvailable ? '权威工作流已启用' : '当前会话只读'}
       preview={previewContext && query.data?.preview?.source === 'local-preview'}
       productionMessage={
         writesAvailable
-          ? '当前会话已具备 typed preview/manage 权限；所有写动作仍须逐次完成 Level 3、action-bound proof、expectedVersion、四眼审批与权威回读。'
-          : '当前页面只展示通过 Zod 校验的服务端响应；没有演示 fallback，缺少 manage 权限、capability 或 CSRF 时所有写动作保持关闭。'
+          ? '当前会话可执行配置写入；服务端继续校验 expectedVersion，并在完成后回读结果。'
+          : '当前页面只展示通过 Zod 校验的服务端响应；缺少 CSRF 写入令牌时不会发送写请求。'
       }
     >
       <AuthorityQueryState

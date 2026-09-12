@@ -2,14 +2,11 @@ import { useEffect, useState } from 'react';
 import { Dialog as AriaDialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import type { ConsoleContext } from '../../entity/session/ConsoleSession';
 import {
-  completeFinancePolicyStepup,
   executeFinancePolicyChange,
   previewFinancePolicyChange,
-  startFinancePolicyStepup,
   type FinancePolicyAction,
   type FinancePolicyDesiredState,
   type FinancePolicyManageReceipt,
-  type FinancePolicyStepupChallenge,
   type PreparedFinancePolicyChange,
 } from './FinancePolicyCommand';
 import type { FinanceConfigPolicy } from './FinancePolicyEditorSchema';
@@ -34,8 +31,6 @@ export function FinancePolicyWorkflowDialog({
 }>) {
   const [reason, setReason] = useState('');
   const [prepared, setPrepared] = useState<PreparedFinancePolicyChange>();
-  const [challenge, setChallenge] = useState<FinancePolicyStepupChallenge>();
-  const [code, setCode] = useState('');
   const [receipt, setReceipt] = useState<FinancePolicyManageReceipt>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -43,8 +38,6 @@ export function FinancePolicyWorkflowDialog({
   useEffect(() => {
     setReason(intent === undefined ? '' : defaultReason(intent));
     setPrepared(undefined);
-    setChallenge(undefined);
-    setCode('');
     setReceipt(undefined);
     setBusy(false);
     setError(undefined);
@@ -74,25 +67,12 @@ export function FinancePolicyWorkflowDialog({
     }
   };
 
-  const sendChallenge = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      setChallenge(await startFinancePolicyStepup(context));
-    } catch (cause) {
-      setError(commandError(cause));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const execute = async () => {
-    if (prepared === undefined || challenge === undefined) return;
+    if (prepared === undefined) return;
     setBusy(true);
     setError(undefined);
     try {
-      const proof = await completeFinancePolicyStepup(context, prepared, challenge.id, code);
-      const nextReceipt = await executeFinancePolicyChange(context, prepared, proof);
+      const nextReceipt = await executeFinancePolicyChange(context, prepared);
       setReceipt(nextReceipt);
       await onComplete(nextReceipt);
     } catch (cause) {
@@ -117,7 +97,7 @@ export function FinancePolicyWorkflowDialog({
             <>
               <header>
                 <div>
-                  <p>PREVIEW → LEVEL 3 → PROOF → EXECUTE → REREAD</p>
+                  <p>PREVIEW → EXECUTE → REREAD</p>
                   <Heading slot="title">{workflowTitle(intent)}</Heading>
                   <span>
                     {intent.policy.id} · v{intent.policy.version}
@@ -147,24 +127,10 @@ export function FinancePolicyWorkflowDialog({
                   <PreviewFacts prepared={prepared} />
                 )}
 
-                {prepared !== undefined && challenge === undefined && receipt === undefined ? (
-                  <button className="financeworkflowprimary" type="button" disabled={busy} onClick={() => void sendChallenge()}>
-                    发送 Level 3 验证码
+                {prepared !== undefined && receipt === undefined ? (
+                  <button className="financeworkflowprimary" type="button" disabled={busy} onClick={() => void execute()}>
+                    执行本次动作
                   </button>
-                ) : null}
-
-                {challenge !== undefined && receipt === undefined ? (
-                  <section className="financeworkflowstepup" aria-labelledby="financepolicystepup">
-                    <h3 id="financepolicystepup">Level 3 二次验证</h3>
-                    <p>验证码有效至 {formatTime(challenge.expires_at)}；验证成功只签发一次性、动作绑定的 proof。</p>
-                    <label className="financeconfigfield">
-                      <span>6 位验证码</span>
-                      <input value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} />
-                    </label>
-                    <button className="financeworkflowprimary" type="button" disabled={busy || code.length !== 6} onClick={() => void execute()}>
-                      验证并执行本次动作
-                    </button>
-                  </section>
                 ) : null}
 
                 {receipt === undefined ? null : <ReceiptFacts receipt={receipt} />}
@@ -213,12 +179,6 @@ function PreviewFacts({ prepared }: Readonly<{ prepared: PreparedFinancePolicyCh
           <dt>previewHash</dt>
           <dd>
             <code>{prepared.preview.previewHash}</code>
-          </dd>
-        </div>
-        <div>
-          <dt>requestHash</dt>
-          <dd>
-            <code>{prepared.requestHash}</code>
           </dd>
         </div>
         <div>

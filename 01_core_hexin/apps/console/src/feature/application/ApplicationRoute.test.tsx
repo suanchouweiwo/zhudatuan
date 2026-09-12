@@ -15,16 +15,6 @@ let applicationItems = initialApplications();
 let provisioningRequest: Readonly<{ scope: string | null; idempotencyKey: string | null; enterpriseId: string }> | undefined;
 const server = setupServer(
   http.get('*/api/v1/experiences/applications', () => HttpResponse.json({ items: applicationItems, count: applicationItems.length })),
-  http.post('*/api/v1/identity/stepup/challenges', () => {
-    writes.push('identity.stepup.start');
-    return HttpResponse.json({ id: 'challenge:mall-create', purpose: 'stepup', expires_at: '2026-09-01T23:59:00.000Z' }, { status: 202 });
-  }),
-  http.post('*/api/v1/identity/stepup/verifications', async ({ request }) => {
-    const body = await request.json() as { challenge?: string; code?: string };
-    if (body.challenge !== 'challenge:mall-create' || body.code !== '123456') return HttpResponse.json({ code: 'INVALID_CODE' }, { status: 400 });
-    writes.push('identity.stepup.complete');
-    return HttpResponse.json({ id: 'session:commerce', assurance_level: 3 });
-  }),
   http.post('*/api/v1/provisioning/malls', async ({ request }) => {
     const body = await request.json() as { enterpriseId: string; name: string; code: string; publicSlug: string };
     writes.push('provisioning.malls.create');
@@ -74,7 +64,7 @@ describe('Commerce application workspace', () => {
     expect(writes).toHaveLength(0);
   });
 
-  it('creates a mall through platform scope after step-up and refreshes the mall list', async () => {
+  it('creates a mall through platform scope and refreshes the mall list', async () => {
     const user = userEvent.setup();
     renderRoute('/applications', scope('enterprise', 'enterprise:hongtai', '鸿泰集团'));
     expect(await screen.findByRole('heading', { level: 1, name: '商城管理' })).toBeTruthy();
@@ -102,14 +92,10 @@ describe('Commerce application workspace', () => {
     expect(within(dialog).getByText('shop.zhudatuan.com')).toBeTruthy();
     await user.click(within(dialog).getByRole('button', { name: '确认创建' }));
 
-    dialog = await screen.findByRole('dialog', { name: '验证后创建商城' });
-    await user.type(within(dialog).getByRole('textbox', { name: '六位验证码' }), '123456');
-    await user.click(within(dialog).getByRole('button', { name: '验证并创建' }));
-
     dialog = await screen.findByRole('dialog', { name: '商城创建完成' });
     expect(within(dialog).getByText('mall:zhenxuan')).toBeTruthy();
     expect(within(dialog).getByText('草稿，等待店铺装修')).toBeTruthy();
-    expect(writes).toEqual(['identity.stepup.start', 'identity.stepup.complete', 'provisioning.malls.create']);
+    expect(writes).toEqual(['provisioning.malls.create']);
     expect(provisioningRequest?.scope).toBe('organization-platform-root');
     expect(provisioningRequest?.enterpriseId).toBe('enterprise:hongtai');
     expect(provisioningRequest?.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);

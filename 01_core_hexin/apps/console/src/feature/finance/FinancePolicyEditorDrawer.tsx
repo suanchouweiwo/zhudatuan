@@ -72,7 +72,7 @@ export function FinancePolicyEditorDrawer({
                   <Heading slot="title">{drawerTitle(kind, mode)}</Heading>
                   <span className="financedrawerbadges">
                     <strong>{previewEnabled ? 'LOCAL SESSION PREVIEW' : 'AUTHORITATIVE WORKFLOW'}</strong>
-                    <span>{previewEnabled ? '不写入服务端' : productionWriteEnabled ? 'Level 3 · 四眼审批' : '只读'}</span>
+                    <span>{previewEnabled ? '不写入服务端' : productionWriteEnabled ? '版本校验 · 结果回读' : '只读'}</span>
                   </span>
                 </div>
               </header>
@@ -85,7 +85,7 @@ export function FinancePolicyEditorDrawer({
                 ) : productionWriteEnabled ? (
                   <p className="financeconfigguard" role="status">
                     <FinanceIcon name="shield" />
-                    保存、提交、批准、拒绝或停用都将进入服务端权威预览、Level 3、动作绑定 proof 与权威回读。
+                    保存、提交、批准、拒绝或停用都将进入服务端预览、版本校验与结果回读。
                   </p>
                 ) : null}
                 {!previewEnabled && !productionWriteEnabled ? (
@@ -413,7 +413,7 @@ function ProductionBlocked() {
       <FinanceIcon name="shield" />
       <div>
         <strong>正式写入已安全关闭</strong>
-        <p>未获得 typed Preview、Level 3 Step-up、action-bound proof、expectedVersion、四眼审批与回执前不会执行。</p>
+        <p>当前会话缺少 CSRF 写入令牌，不会发送写请求。</p>
       </div>
     </section>
   );

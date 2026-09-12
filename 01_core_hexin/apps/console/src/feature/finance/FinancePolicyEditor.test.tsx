@@ -48,7 +48,7 @@ describe('FinancePolicyEditor', () => {
     const surface = screen.getByRole('region', { name: '税务规则' });
     expect(within(surface).getByRole<HTMLButtonElement>('button', { name: '新增税务规则' }).disabled).toBe(true);
     expect(within(surface).getByRole<HTMLButtonElement>('button', { name: '编辑' }).disabled).toBe(true);
-    expect(within(surface).getByText(/缺少 finance.policy.manage/)).toBeTruthy();
+    expect(within(surface).getByText(/缺少 CSRF 写入令牌/)).toBeTruthy();
     await user.click(within(surface).getByRole('button', { name: '新增税务规则' }));
     expect(screen.queryByRole('dialog', { name: '财务规则配置' })).toBeNull();
   });
