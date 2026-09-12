@@ -99,7 +99,7 @@ export function voucherOperations(context: ModuleContext): ModuleOperations {
       if (!result.rows[0]) throw new Error('VOUCHER_DECISION_CONFLICT_OR_SEPARATION');
       await database.query(`insert into voucher.approval(id,request_id,sequence,decision,reason,evidence,actor_id,membership_id,grant_evidence,trace_id,occurred_at)
         values($1,$2,1,$3,$4,$5,$6,$7,$8::jsonb,$9,clock_timestamp())`, [`approval:${randomUUID()}`, request.input.path.reserveid!, decision,
-        textField(body, 'reason', 1000), body.evidence ?? null, access.actor.id, access.membership.id, JSON.stringify({ permission: 'voucher.reserve.decide', scope: access.scope }), access.trace]);
+        textField(body, 'reason', 1000), body.evidence ?? null, access.actor.id, access.membership.id, JSON.stringify({ operation: request.type, scope: access.scope }), access.trace]);
       return rowResult(result);
     },
     'voucher.reserves.read': async (request, database) => {

@@ -102,8 +102,6 @@ export const SDK_OPERATION_IDS = /* @__PURE__ */ Object.freeze([
   "provisioning.malls.create",
   "provisioning.malls.read",
   "access.center.read",
-  "access.roles.manage",
-  "access.scopes.manage",
   "access.administrators.members.read",
   "access.administrators.member.read",
   "access.administrators.scopes.manage",

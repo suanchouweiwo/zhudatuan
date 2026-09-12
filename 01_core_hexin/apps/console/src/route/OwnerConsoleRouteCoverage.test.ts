@@ -7,11 +7,6 @@ import { professionalRoutes } from './ProfessionalRouteCatalog';
 import { consoleModules } from './ConsoleModuleRegistry';
 
 const repositoryRoot = resolve(import.meta.dirname, '../../../../..');
-const ownerProjection = readFileSync(
-  join(repositoryRoot, '02_platform_pingtai/database/supabase/migrations/20260829210000_owner_operator_coverage.sql'),
-  'utf8',
-);
-
 const shellOperations = Object.freeze([
   'identity.session.read',
   'identity.session.delete',
@@ -49,7 +44,7 @@ describe('Owner Console route and Operation coverage', () => {
     }
   });
 
-  it('requires only registered non-public Operations covered by the Owner projection', () => {
+  it('requires only registered non-public Operations', () => {
     const catalog = new Map<OperationId, (typeof COMMERCE_OPERATIONS)[number]>(
       COMMERCE_OPERATIONS.map((operation) => [operation.id, operation]),
     );
@@ -57,12 +52,7 @@ describe('Owner Console route and Operation coverage', () => {
       const operation = catalog.get(id);
       expect(operation, id).toBeDefined();
       expect(operation?.audience, id).not.toBe('public');
-      expect(operation?.permission, id).toBeDefined();
     }
-    expect(ownerProjection).toMatch(/insert into access\.rolepermission[\s\S]*?where operation\.audience<>'public'[\s\S]*?on conflict do nothing;/);
-    expect(ownerProjection).toMatch(/insert into capability\.entitlement\([\s\S]*?where operation\.audience<>'public'[\s\S]*?on conflict\(scope_id,capability_id,effective_at\)/);
-    expect(ownerProjection).toMatch(/expected\(operation_id\)[\s\S]*?where operation\.audience<>'public'[\s\S]*?capability\.membership_operations/);
-    expect(ownerProjection).toMatch(/create constraint trigger platform_owner_operator_coverage_operation[\s\S]*?on capability\.operation/);
   });
 
   it('does not leave a contract Operation literal outside the executable checklist', () => {

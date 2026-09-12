@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parse } from 'yaml';
-import { PERMISSION_CATALOG } from '../../../../01_core_hexin/packages/authz/src/PermissionCatalog';
 import { buildOpenapi, operationSource, schemaSource, sdkDomainSources, sdkSource, type OperationDefinition } from './ClientArtifacts';
 
 interface EventDefinition {
@@ -50,26 +49,23 @@ const capabilities = await catalog<CapabilityDefinition>('capabilities.yml', 'ca
 const errors = await catalog<ErrorDefinition>('errors.yml', 'errors');
 validateOperations(operations, rawOperations);
 validateEvents(events);
-validatePermissions(operations);
 validateCapabilityAudiences(operations, capabilities);
 validateErrors(errors);
 const check = process.argv.includes('--check');
 const contractSdkOnly = process.argv.includes('--scope=contract-sdk');
 const databaseOnly = process.argv.includes('--scope=database');
-const permissionMetadata = new Map(PERMISSION_CATALOG.map(({ code, risk, stepup, scopes }) => [code, { risk, stepup, scopes }]));
-const openapi = buildOpenapi(operations, permissionMetadata);
+const openapi = buildOpenapi(operations);
 const eventArtifact = stable({ version: 1, events: events.map((item) => ({ type: item.id, version: item.version, module: item.owner })) });
-const permissionArtifact = PERMISSION_CATALOG.map(({ code, category, risk, stepup, scopes }) => ({ code, category, risk, stepup, scopes }));
 const errorArtifact = errors.map(({ code, status }) => ({ code, status }));
-// OMS links are design provenance; without a path/schema/permission change they do not rotate the published runtime identity.
-const contractChecksum = hash(JSON.stringify({ openapi: contractIdentityOpenapi(openapi), events: eventArtifact, permissions: permissionArtifact, errors: errorArtifact }));
+// OMS links are design provenance; without a path or schema change they do not rotate the published runtime identity.
+const contractChecksum = hash(JSON.stringify({ openapi: contractIdentityOpenapi(openapi), events: eventArtifact, errors: errorArtifact }));
 
 if (databaseOnly) {
   await emitDatabaseArtifact(contractChecksum, runtimeOperations);
 } else {
   await emit(resolve(root, '01_core_hexin/packages/contract/openapi.json'), `${JSON.stringify(openapi, null, 2)}\n`);
   await emit(resolve(root, '01_core_hexin/packages/contract/events.json'), `${JSON.stringify(eventArtifact, null, 2)}\n`);
-  await emit(resolve(root, '01_core_hexin/packages/contract/src/operations/CommerceOperations.ts'), operationSource(operations, permissionMetadata));
+  await emit(resolve(root, '01_core_hexin/packages/contract/src/operations/CommerceOperations.ts'), operationSource(operations));
   await emit(resolve(root, '01_core_hexin/packages/contract/src/operations/CommerceSchemas.ts'), schemaSource(operations));
   await emit(resolve(root, '01_core_hexin/packages/contract/src/events/CommerceEvents.ts'), eventSource(events));
   await emit(resolve(root, '01_core_hexin/packages/contract/src/EventSerializer.ts'), eventSerializerSource(events));
@@ -97,10 +93,9 @@ function normalizeOperations(values: readonly RawOperationDefinition[]): readonl
     const availability = item.availability ?? 'runtime';
     const summary = item.summary ?? item.id;
     const writePath = item.writePath ?? operationWritePath(item);
-    const permission = item.permission === undefined ? undefined : PERMISSION_CATALOG.find(({ code }) => code === item.permission);
     const normalized = {
       id: item.id, owner: item.owner, method: item.method, path: item.path, audience: item.audience,
-      ...(item.permission === undefined ? {} : { permission: item.permission }), idempotent: item.idempotent,
+      idempotent: item.idempotent,
       idempotency, expectedVersion, execution, availability, summary, schema: item.schema,
       title: item.title ?? summary,
       targets: Object.freeze([...(item.targets ?? operationTargets(item.audience))]),
@@ -108,10 +103,10 @@ function normalizeOperations(values: readonly RawOperationDefinition[]): readonl
       requestSchema: item.requestSchema ?? schemaName(item.id, 'Request'),
       responseSchema: item.responseSchema ?? schemaName(item.id, 'Response'),
       errorUnion: Object.freeze([...(item.errorUnion ?? DEFAULT_OPERATION_ERRORS)]),
-      capability: item.capability ?? item.permission ?? item.id,
+      capability: item.capability ?? item.id,
       scope_resolver_ref: item.scope_resolver_ref ?? (['public', 'provider'].includes(item.audience) ? 'scope.none.v1' : 'access.resolve_scope.v1'),
       idempotencyScope: item.idempotencyScope ?? (writePath === 'none' ? 'none' : 'operation+realm+node+membership+business-key'),
-      assuranceLevel: item.assuranceLevel ?? (permission?.stepup ? 2 : 1),
+      assuranceLevel: item.assuranceLevel ?? 1,
       makerChecker: item.makerChecker ?? false,
       sensitiveFields: Object.freeze([...(item.sensitiveFields ?? sensitiveFields(item.id))]),
       csrfPolicy: item.csrfPolicy ?? (['member', 'operator'].includes(item.audience) && item.method !== 'GET' ? 'session' : 'none'),
@@ -119,7 +114,7 @@ function normalizeOperations(values: readonly RawOperationDefinition[]): readonl
       targetPolicy: item.targetPolicy ?? (['public', 'provider'].includes(item.audience) ? 'public' : 'resolved-node'),
       responseMode: item.responseMode ?? (item.id === 'payment.webhooks.wechat' ? 'empty' : 'json'),
       cachePolicy: item.cachePolicy ?? (item.method === 'GET' ? (item.audience === 'public' ? 'public' : 'private') : 'none'),
-      rateClass: item.rateClass ?? permission?.risk ?? 'low', timeout: item.timeout ?? 10_000,
+      rateClass: item.rateClass ?? 'low', timeout: item.timeout ?? 10_000,
       sdk: String(item.sdk ?? ''), writePath,
       stateMachine: item.stateMachine ?? (writePath === 'none' ? 'none' : `${item.id}.execution.v1`),
       businessNumber: item.businessNumber ?? (writePath === 'none' ? 'none' : `SFL-${item.owner.toUpperCase()}-{sha256:16}`),
@@ -127,7 +122,6 @@ function normalizeOperations(values: readonly RawOperationDefinition[]): readonl
       ...(item.responseFields === undefined ? {} : { responseFields: Object.freeze([
         ...new Set([...item.responseFields, 'code', 'message', 'requestId', 'retryable', 'details']),
       ]) }),
-      ...(item.gates === undefined ? {} : { gates: Object.freeze(item.gates.map((gate) => Object.freeze({ ...gate }))) }),
       requirements: Object.freeze([...item.requirements]),
     } satisfies Omit<NormalizedOperationDefinition, 'operationHash'>;
     return Object.freeze({ ...normalized, operationHash: hash(JSON.stringify(stable(normalized))) });
@@ -187,11 +181,6 @@ function validateOperations(values: readonly NormalizedOperationDefinition[], so
       || item.scope_resolver_ref.length === 0 || item.sdk.length === 0 || item.timeout < 1) {
       throw new Error(`OPERATION_STRONG_CONTRACT_INCOMPLETE:${item.id}`);
     }
-    for (const gate of item.gates ?? []) {
-      if (!['identity', 'permission', 'risk', 'finance'].includes(gate.slot)) throw new Error(`OPERATION_GATE_SLOT_INVALID:${item.id}`);
-      if (gate.phase !== 'before') throw new Error(`OPERATION_GATE_PHASE_INVALID:${item.id}`);
-      if (!['disabled', 'observe'].includes(gate.mode)) throw new Error(`OPERATION_GATE_MODE_INVALID:${item.id}`);
-    }
     if (item.requirements.length === 0 || item.requirements.some((id) => !/^(?:MVP(?:0[3-9]|1\d|2[0-3])|OMS-(?:00[1-9]|01[0-4]))$/.test(id))) {
       throw new Error(`OPERATION_REQUIREMENT_INVALID:${item.id}`);
     }
@@ -217,15 +206,6 @@ function validateEvents(values: readonly EventDefinition[]): void {
   for (const item of values) {
     if (!/^[a-z]+(?:\.[a-z]+)+$/.test(item.id) || ids.has(item.id) || !Number.isSafeInteger(item.version) || item.version < 1) throw new Error(`EVENT_DEFINITION_INVALID:${item.id}`);
     ids.add(item.id);
-  }
-}
-
-function validatePermissions(values: readonly OperationDefinition[]): void {
-  const definitions = new Set(PERMISSION_CATALOG.map(({ code }) => code));
-  for (const operation of values) {
-    if (operation.permission !== undefined && !definitions.has(operation.permission)) {
-      throw new Error(`OPERATION_PERMISSION_UNKNOWN:${operation.id}:${operation.permission}`);
-    }
   }
 }
 
@@ -268,7 +248,7 @@ async function emitRuntimeArtifacts(contractChecksum: string, values: readonly O
     .catch(() => false);
   if (miniappPresent) {
     await emit(resolve(miniappApi, 'identity.js'), miniappIdentitySource(contractChecksum));
-    await emit(resolve(miniappApi, 'operations.js'), miniappSource(values, permissionMetadata));
+    await emit(resolve(miniappApi, 'operations.js'), miniappSource(values));
   }
   await emit(resolve(root, '01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts'), hardenedHandlerSource(values));
   await emit(resolve(root, '01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts'), hardenedControllerSource(values));
@@ -282,18 +262,12 @@ async function emitDatabaseArtifact(contractChecksum: string, values: readonly O
   const operationRows = values.map((item) => sqlRow([item.id, item.owner, item.method, item.path, '1.0.0'])).join(',\n');
   const eventRows = events.map((item) => sqlRow([item.id, item.version, item.owner, item.schema])).join(',\n');
   const capabilityRows = values.map((item) => sqlRow([item.id, 'operation', item.id, 1, 'active'])).join(',\n');
-  const bindings = values.map((item) => sqlRow([item.id, item.id, item.permission ?? null, item.audience])).join(',\n');
-  const usedPermissions = new Set(values.flatMap((item) => (item.permission ? [item.permission] : [])));
-  const permissions = PERMISSION_CATALOG.filter(({ code }) => usedPermissions.has(code))
-    .sort((left, right) => left.code.localeCompare(right.code))
-    .map(({ code, risk }) => sqlRow([`permission:${hash(code).slice(0, 24)}`, code, risk, 'active']))
-    .join(',\n');
+  const bindings = values.map((item) => sqlRow([item.id, item.id, item.audience])).join(',\n');
   const migration = template
     .replace('{{OPERATIONS}}', operationRows)
     .replace('{{EVENTS}}', eventRows)
     .replace('{{CAPABILITIES}}', capabilityRows)
     .replace('{{OPERATIONCAPABILITIES}}', bindings)
-    .replace('{{PERMISSIONS}}', permissions)
     .replace('{{CONTRACTCHECKSUM}}', contractChecksum);
   await emit(resolve(root, '02_platform_pingtai/database/contracts/current.sql'), migration);
 }
@@ -327,10 +301,9 @@ function eventRegistrySource(values: readonly EventDefinition[]): string {
   return `// Generated from 01_core_hexin/packages/contract/definitions/events.yml. Do not edit.\nimport { COMMERCE_EVENTS } from '@shop/contract';\n\nexport const EVENT_SCHEMA_TYPES = Object.freeze([\n${ids}\n] as const);\n\nexport const EVENT_HANDLERS = new Map<string, readonly string[]>([\n${handlers}\n]);\n\nconst versions = new Map<string, number>(COMMERCE_EVENTS.map((event) => [event.type, event.version]));\n\nexport function eventVersion(type: string): number {\n  const version = versions.get(type);\n  if (version === undefined) throw new Error('EVENT_SCHEMA_UNKNOWN');\n  return version;\n}\n`;
 }
 
-function miniappSource(values: readonly OperationDefinition[], permissions: ReadonlyMap<string, Readonly<{ risk: string; stepup: boolean; scopes: readonly string[] }>>): string {
+function miniappSource(values: readonly OperationDefinition[]): string {
   const definitions = Object.fromEntries(
     values.map((item) => {
-      const permission = item.permission === undefined ? undefined : permissions.get(item.permission);
       return [
         item.id,
         {
@@ -340,9 +313,6 @@ function miniappSource(values: readonly OperationDefinition[], permissions: Read
           idempotent: item.idempotent,
           idempotency: item.method === 'GET' || item.audience === 'provider' ? 'none' : 'required',
           expectedVersion: item.expectedVersion ?? (item.method === 'GET' ? 'none' : 'optional'),
-          risk: permission?.risk ?? 'low',
-          stepup: permission?.stepup ?? false,
-          scopeKinds: permission?.scopes ?? [],
           schema: item.schema,
         },
       ];
@@ -376,7 +346,7 @@ function handlerSource(values: readonly OperationDefinition[]): string {
 
 function controllerSource(values: readonly OperationDefinition[]): string {
   const ids = values.map((item) => `  '${item.id}',`).join('\n');
-  return `// Generated shell from definitions/operations.yml. Do not edit.\nimport { OperationCatalog, type OperationId } from '@shop/contract';\nimport { token } from '../../bootstrap/Container';\nimport type { ModuleContext } from '../../bootstrap/ModuleRegistry';\nimport type { OperationHandler, OperationInput, OperationResult } from '../application/OperationHandler';\nimport type { AccessContext } from '../security/AccessContext';\nimport type { HttpRequest } from './HttpRequest';\nimport { json } from './HttpResponse';\n\nexport const CONTROLLER_OPERATION_IDS = Object.freeze([\n${ids}\n] as const satisfies readonly OperationId[]);\n\nexport interface OperationAuthorizer {\n  authorize(headers: Readonly<Record<string, string>>, operation: string, permission: string, resource?: string): Promise<AccessContext>;\n}\n\nexport const OPERATION_HANDLERS = token<Map<OperationId, OperationHandler>>('operation.handlers');\nexport const OPERATION_AUTHORIZER = token<OperationAuthorizer>('operation.authorizer');\n\nexport function registerOperationRoutes(module: string, context: ModuleContext): void {\n  const handlers = context.container.get(OPERATION_HANDLERS);\n  const authorizer = context.container.get(OPERATION_AUTHORIZER);\n  for (const operation of OperationCatalog.all().filter((candidate) => candidate.module === module)) {\n    const handler = handlers.get(operation.id);\n    if (!handler) throw new Error(\`OPERATION_HANDLER_MISSING:\${operation.id}\`);\n    context.routes.register({ operation: operation.id, handler: async (request) => {\n      const access = operation.audience === 'public' ? null : await authorizer.authorize(request.headers, operation.id, operation.permission ?? operation.id, Object.values(request.parameters)[0]);\n      const result: OperationResult = await handler.handle({ type: operation.id, input: operationInput(operation.method, request), access });\n      return json(result.status, result.body, result.headers);\n    } });\n  }\n}\n\nfunction operationInput(method: string, request: HttpRequest): OperationInput {\n  const idempotency = request.headers['idempotency-key'];\n  if (method !== 'GET' && idempotency === undefined) throw new Error('IDEMPOTENCY_KEY_REQUIRED');\n  const header = request.headers['if-match'];\n  const normalized = header?.replace(/^W\\/\"|\"$/g, '');\n  const expectedVersion = normalized === undefined ? undefined : Number(normalized);\n  if (normalized !== undefined && (!Number.isSafeInteger(expectedVersion) || expectedVersion! < 0)) throw new Error('EXPECTED_VERSION_INVALID');\n  return { path: request.parameters, query: queryObject(request.query), body: request.body,\n    ...(idempotency === undefined ? {} : { idempotency }), ...(expectedVersion === undefined ? {} : { expectedVersion }) };\n}\n\nfunction queryObject(parameters: URLSearchParams): Readonly<Record<string, string | readonly string[]>> {\n  const result: Record<string, string | readonly string[]> = {};\n  for (const key of new Set(parameters.keys())) {\n    const values = parameters.getAll(key);\n    result[key] = values.length === 1 ? values[0]! : Object.freeze(values);\n  }\n  return Object.freeze(result);\n}\n`;
+  return `// Generated shell from definitions/operations.yml. Do not edit.\nimport { OperationCatalog, type OperationId } from '@shop/contract';\nimport { token } from '../../bootstrap/Container';\nimport type { ModuleContext } from '../../bootstrap/ModuleRegistry';\nimport type { OperationHandler, OperationInput, OperationResult } from '../application/OperationHandler';\nimport type { AccessContext } from '../security/AccessContext';\nimport type { HttpRequest } from './HttpRequest';\nimport { json } from './HttpResponse';\n\nexport const CONTROLLER_OPERATION_IDS = Object.freeze([\n${ids}\n] as const satisfies readonly OperationId[]);\n\nexport interface OperationAuthorizer {\n  authorize(headers: Readonly<Record<string, string>>, operation: string, resource?: string): Promise<AccessContext>;\n}\n\nexport const OPERATION_HANDLERS = token<Map<OperationId, OperationHandler>>('operation.handlers');\nexport const OPERATION_AUTHORIZER = token<OperationAuthorizer>('operation.authorizer');\n\nexport function registerOperationRoutes(module: string, context: ModuleContext): void {\n  const handlers = context.container.get(OPERATION_HANDLERS);\n  const authorizer = context.container.get(OPERATION_AUTHORIZER);\n  for (const operation of OperationCatalog.all().filter((candidate) => candidate.module === module)) {\n    const handler = handlers.get(operation.id);\n    if (!handler) throw new Error(\`OPERATION_HANDLER_MISSING:\${operation.id}\`);\n    context.routes.register({ operation: operation.id, handler: async (request) => {\n      const access = operation.audience === 'public' ? null : await authorizer.authorize(request.headers, operation.id, Object.values(request.parameters)[0]);\n      const result: OperationResult = await handler.handle({ type: operation.id, input: operationInput(operation.method, request), access });\n      return json(result.status, result.body, result.headers);\n    } });\n  }\n}\n\nfunction operationInput(method: string, request: HttpRequest): OperationInput {\n  const idempotency = request.headers['idempotency-key'];\n  if (method !== 'GET' && idempotency === undefined) throw new Error('IDEMPOTENCY_KEY_REQUIRED');\n  const header = request.headers['if-match'];\n  const normalized = header?.replace(/^W\\/\"|\"$/g, '');\n  const expectedVersion = normalized === undefined ? undefined : Number(normalized);\n  if (normalized !== undefined && (!Number.isSafeInteger(expectedVersion) || expectedVersion! < 0)) throw new Error('EXPECTED_VERSION_INVALID');\n  return { path: request.parameters, query: queryObject(request.query), body: request.body,\n    ...(idempotency === undefined ? {} : { idempotency }), ...(expectedVersion === undefined ? {} : { expectedVersion }) };\n}\n\nfunction queryObject(parameters: URLSearchParams): Readonly<Record<string, string | readonly string[]>> {\n  const result: Record<string, string | readonly string[]> = {};\n  for (const key of new Set(parameters.keys())) {\n    const values = parameters.getAll(key);\n    result[key] = values.length === 1 ? values[0]! : Object.freeze(values);\n  }\n  return Object.freeze(result);\n}\n`;
 }
 
 function hardenedHandlerSource(values: readonly OperationDefinition[]): string {
@@ -425,7 +395,7 @@ function registerRoutes(operations: ReturnType<typeof OperationCatalog.all>, con
     .replace('const access = operation.audience', 'const resource = operationResource(operation.id, request);\n      const access = operation.audience')
     .replace('Object.values(request.parameters)[0]);', 'resource);')
     .replace(
-      "const access = operation.audience === 'public' || operation.audience === 'provider' ? null : await authorizer.authorize(request.headers, operation.id, operation.permission ?? operation.id, resource);",
+      "const access = operation.audience === 'public' || operation.audience === 'provider' ? null : await authorizer.authorize(request.headers, operation.id, resource);",
       'const access = await operationAccess(operation, request, resource, authorizer);'
     )
     .replace('operationInput(operation.method, request)', 'operationInput(operation.id, request, resource)')
@@ -439,10 +409,10 @@ function registerRoutes(operations: ReturnType<typeof OperationCatalog.all>, con
   authorizer: OperationAuthorizer): Promise<AccessContext | null> {
   if (operation.id === 'identity.wechat.session' && authenticatedWechatMode(request.body)) {
     const currentSession = OperationCatalog.get('identity.session.read');
-    return authorizer.authorize(request.headers, currentSession.id, currentSession.permission ?? currentSession.id, resource);
+    return authorizer.authorize(request.headers, currentSession.id, resource);
   }
   if (operation.audience === 'public' || operation.audience === 'provider') return null;
-  return authorizer.authorize(request.headers, operation.id, operation.permission, resource);
+  return authorizer.authorize(request.headers, operation.id, resource);
 }
 
 function authenticatedWechatMode(body: unknown): boolean {

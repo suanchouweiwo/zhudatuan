@@ -25,30 +25,30 @@ const page = {
 } as const;
 
 describe('storefront member read contract', () => {
-  it('publishes an operator read operation on the existing member.read permission', () => {
+  it('publishes the operator storefront member operations', () => {
     expect(OperationCatalog.get('member.storefront.members.read')).toMatchObject({
-      method: 'GET', path: '/api/v1/member/storefront-members', audience: 'operator', permission: 'member.read',
+      method: 'GET', path: '/api/v1/member/storefront-members', audience: 'operator',
     });
     expect(OperationCatalog.get('member.storefront.detail.read')).toMatchObject({
-      method: 'GET', path: '/api/v1/member/storefront-members/{membershipid}', permission: 'member.read',
+      method: 'GET', path: '/api/v1/member/storefront-members/{membershipid}',
     });
     expect(OperationCatalog.get('member.storefront.invitees.read')).toMatchObject({
-      method: 'GET', path: '/api/v1/member/storefront-members/{membershipid}/invitees', permission: 'member.read',
+      method: 'GET', path: '/api/v1/member/storefront-members/{membershipid}/invitees',
     });
     expect(OperationCatalog.get('member.storefront.orders.read')).toMatchObject({
-      method: 'GET', path: '/api/v1/member/storefront-members/{membershipid}/orders', permission: 'member.read',
+      method: 'GET', path: '/api/v1/member/storefront-members/{membershipid}/orders',
     });
     expect(OperationCatalog.get('member.storefront.config.read')).toMatchObject({
-      method: 'GET', path: '/api/v1/member/storefront-profile-config', permission: 'member.read',
+      method: 'GET', path: '/api/v1/member/storefront-profile-config',
     });
     expect(OperationCatalog.get('member.storefront.config.manage')).toMatchObject({
-      method: 'PUT', path: '/api/v1/member/storefront-profile-config', permission: 'member.read',
+      method: 'PUT', path: '/api/v1/member/storefront-profile-config',
     });
     expect(OperationCatalog.get('member.storefront.custom.read')).toMatchObject({
-      method: 'GET', path: '/api/v1/member/storefront-members/{membershipid}/custom-profile', permission: 'member.read',
+      method: 'GET', path: '/api/v1/member/storefront-members/{membershipid}/custom-profile',
     });
     expect(OperationCatalog.get('member.storefront.custom.manage')).toMatchObject({
-      method: 'PUT', path: '/api/v1/member/storefront-members/{membershipid}/custom-profile', permission: 'member.read',
+      method: 'PUT', path: '/api/v1/member/storefront-members/{membershipid}/custom-profile',
     });
   });
 

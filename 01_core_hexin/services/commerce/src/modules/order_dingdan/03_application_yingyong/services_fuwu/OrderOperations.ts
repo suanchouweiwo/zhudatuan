@@ -117,7 +117,7 @@ function review(next: 'approved' | 'rejected') {
     if (!aftersale) throw new Error('AFTERSALE_REVIEW_CONFLICT_OR_SEPARATION');
     await database.query(`insert into ordering.reviewaction(id,aftersale_id,previous_state,next_state,reason,evidence,actor_id,membership_id,grant_evidence,trace_id,occurred_at)
       values($1,$2,'requested',$3,$4,$5,$6,$7,$8::jsonb,$9,clock_timestamp())`, [`review:${randomUUID()}`, aftersale.id, next, textField(body, 'reason', 1000), body.evidence ?? null,
-      access.actor.id, access.membership.id, JSON.stringify({ permission: 'order.aftersale.decide', scope: access.scope }), access.trace]);
+      access.actor.id, access.membership.id, JSON.stringify({ operation: request.type, scope: access.scope }), access.trace]);
     await database.query(`update ordering.orderrecord set aftersale_state=$2,version=version+1,updated_at=clock_timestamp() where id=$1`, [aftersale.order_id, next === 'approved' ? 'processing' : 'rejected']);
     if (next === 'approved') await database.query(`insert into runtime.job(id,kind,owner,scope_id,payload,state,priority,available_at,created_at,updated_at)
       select $1,'paymentrefund','payment',orders.scope_id,jsonb_build_object('aftersale',$2::text),'queued',10,clock_timestamp(),clock_timestamp(),clock_timestamp()

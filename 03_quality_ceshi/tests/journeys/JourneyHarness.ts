@@ -3,7 +3,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { test } from 'node:test';
 import { OperationCatalog, type OperationId } from '@shop/contract';
-import { PERMISSION_CATALOG } from '@shop/authz';
 import { SDK_OPERATION_IDS } from '@shop/sdk';
 
 export interface JourneyEvidence {
@@ -20,7 +19,6 @@ const objectContract = source('02_platform_pingtai/database/contracts/objects.ym
 const operationController = source('01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts');
 const moduleOperations = source('01_core_hexin/services/commerce/src/foundation/application/ModuleOperations.ts');
 const eventDefinitions = source('01_core_hexin/packages/contract/definitions/events.yml');
-const permissionCodes = new Set(PERMISSION_CATALOG.map(({ code }) => code));
 const sdkOperations = new Set<OperationId>(SDK_OPERATION_IDS);
 
 export function journey(requirement: `MVP${number}`, evidence: JourneyEvidence): void {
@@ -34,14 +32,11 @@ export function journey(requirement: `MVP${number}`, evidence: JourneyEvidence):
     }
   });
 
-  test(`${requirement} forbidden path is protected by audience, permission and scope policy`, () => {
+  test(`${requirement} private path requires a session and resolved data scope`, () => {
     const protectedOperations = evidence.operations.map((id) => OperationCatalog.get(id)).filter(({ audience }) => audience !== 'public' && audience !== 'provider');
     assert.ok(protectedOperations.length > 0);
-    for (const operation of protectedOperations) {
-      assert.ok(operation.permission && permissionCodes.has(operation.permission), `${operation.id} permission is not canonical`);
-    }
     assert.match(operationController, /authorizer\.authorize/);
-    assert.match(source('01_core_hexin/packages/authz/src/Policy.ts'), /SCOPE_DENIED/);
+    assert.match(source('01_core_hexin/services/commerce/src/foundation/security/PgAccessResolvers.ts'), /SCOPE_DENIED/);
   });
 
   test(`${requirement} retry and concurrency path has one idempotency owner`, () => {

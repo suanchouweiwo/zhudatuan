@@ -11,27 +11,10 @@ insert into runtime.event(type,version,owner,schema_ref) values
 alter table runtime.outbox add constraint outbox_event_contract_fk foreign key(event_type,event_version) references runtime.event(type,version);
 alter table runtime.inbox add constraint inbox_event_contract_fk foreign key(event_type,event_version) references runtime.event(type,version);
 
-insert into access.permission(id,code,risk,status) values
-{{PERMISSIONS}}
-on conflict(code) do nothing;
-
-insert into access.role(id,scope_id,name,status,version) values('role:self','self','Self Service','active',1)
-on conflict(id) do nothing;
-insert into access.rolepermission(role_id,permission_id,effect)
-select 'role:self',permission.id,'allow' from access.permission permission where permission.code in(
-  'identity.session.read','identity.session.manage','identity.credential.manage','identity.mobile.manage','identity.assurance.manage',
-  'cart.read','cart.manage','checkout.create','order.create','order.read','order.aftersale.read','order.aftersale.apply',
-  'payment.create','verification.issue','benefit.read','invoice.profile.manage','invoice.profile.read','invoice.request.create','invoice.request.read','invoice.request.cancel',
-  'support.case.create','support.case.read','support.message.send','support.message.read','notification.read','notification.preference.manage','notification.endpoint.manage')
-  or permission.code='observability.clienterror.create'
-on conflict do nothing;
-insert into access.membershiprole(membership_id,role_id,effective_at)
-select membership.id,'role:self','1970-01-01T00:00:00Z' from access.membership membership on conflict do nothing;
-
 insert into capability.capability(id,kind,name,version,status) values
 {{CAPABILITIES}};
 
-insert into capability.operation(operation_id,capability_id,permission_code,audience) values
+insert into capability.operation(operation_id,capability_id,audience) values
 {{OPERATIONCAPABILITIES}};
 
 insert into access.role(id,scope_id,name,status,version)
@@ -40,29 +23,6 @@ from organization.organization tenant
 where tenant.kind='tenant' and tenant.status='active'
 on conflict(id) do update
 set scope_id=excluded.scope_id,name=excluded.name,status='active',version=access.role.version+1;
-
-delete from access.rolepermission mapping
-using access.role role
-where mapping.role_id=role.id
-  and role.id='role-senior-administrator-v1:'||role.scope_id;
-
-insert into access.rolepermission(role_id,permission_id,effect)
-select distinct role.id,permission.id,'allow'
-from access.role role
-join capability.operation operation on operation.audience<>'public'
-join capability.capability capability on capability.id=operation.capability_id and capability.status='active'
-join access.permission permission on permission.code=operation.permission_code and permission.status='active'
-where role.id='role-senior-administrator-v1:'||role.scope_id
-  and permission.code not in(
-    'access.ownership.read','access.ownership.transfer','access.ownership.accept',
-    'identity.registration.reset',
-    'access.role.manage','access.scope.manage','capability.assignment.manage'
-  )
-on conflict do nothing;
-
-insert into capability.entitlement(id,scope_id,capability_id,state,quota,effective_at,expires_at,version)
-select 'platform:'||capability.id,'organization-platform-root',capability.id,'enabled',null,'1970-01-01T00:00:00Z',null,0
-from capability.capability capability where capability.kind='operation';
 
 create or replace function identity.resolve_session(p_token_hash text)
 returns table(actor_id text,session_id text,membership_id text,credential_version bigint,access_version bigint,target text,assurance_level smallint,assurance_verified_at timestamptz)
@@ -111,20 +71,11 @@ end
 $function$;
 
 create or replace function access.resolve_membership(p_membership_id text)
-returns table(id text,active boolean,access_version bigint,denies text[],grants jsonb)
+returns table(id text,active boolean,access_version bigint,grants jsonb)
 language sql stable security definer set search_path=access,member,organization,pg_temp as $function$
   select membership.id,membership.status='active',membership.access_version,
-    coalesce((select array_agg(distinct permission.code order by permission.code)
-      from access.membershiprole assignment join access.rolepermission mapping on mapping.role_id=assignment.role_id and mapping.effect='deny'
-      join access.permission permission on permission.id=mapping.permission_id
-      where assignment.membership_id=membership.id and assignment.effective_at<=clock_timestamp() and (assignment.expires_at is null or assignment.expires_at>clock_timestamp())),array[]::text[]),
     coalesce((select jsonb_agg(jsonb_build_object(
-      'scope',access.scope_object(scopegrant.scope_id),
-      'permissions',coalesce((select jsonb_agg(distinct permission.code order by permission.code)
-        from access.membershiprole assignment join access.rolepermission mapping on mapping.role_id=assignment.role_id and mapping.effect='allow'
-        join access.permission permission on permission.id=mapping.permission_id
-        where assignment.membership_id=membership.id and assignment.effective_at<=clock_timestamp() and (assignment.expires_at is null or assignment.expires_at>clock_timestamp())), '[]'::jsonb),
-      'effective',scopegrant.effective_at,'expires',scopegrant.expires_at) order by scopegrant.scope_path)
+      'scope',access.scope_object(scopegrant.scope_id)) order by scopegrant.scope_path)
       from access.scopegrant scopegrant where scopegrant.membership_id=membership.id and scopegrant.effect='allow'
         and scopegrant.effective_at<=clock_timestamp() and (scopegrant.expires_at is null or scopegrant.expires_at>clock_timestamp())), '[]'::jsonb)
   from access.membership membership where membership.id=p_membership_id
@@ -196,7 +147,7 @@ begin
     if resolved is null then select reporting.resource_scope(p_resource) into resolved; end if;
     if resolved is null then select risk.resource_scope(p_resource) into resolved; end if;
     if resolved is null then select scope_id into resolved from extension.installation where id=p_resource; end if;
-    if resolved is null and p_operation in('access.roles.manage','access.scopes.manage','capability.assignments.manage','partner.partners.manage','qualification.policies.manage','experience.applications.update','notification.templates.manage','notification.announcements.manage','reporting.exports.create','risk.policies.manage','verification.devices.manage','voucher.programs.manage','benefit.plans.manage','benefit.budgets.manage')
+    if resolved is null and p_operation in('capability.assignments.manage','partner.partners.manage','qualification.policies.manage','experience.applications.update','notification.templates.manage','notification.announcements.manage','reporting.exports.create','risk.policies.manage','verification.devices.manage','voucher.programs.manage','benefit.plans.manage','benefit.budgets.manage')
       then select organization_id into resolved from access.membership where id=p_membership_id; end if;
   end if;
   if resolved is null then raise exception 'RESOURCE_SCOPE_NOT_FOUND'; end if;
@@ -210,19 +161,10 @@ $function$;
 
 create or replace function capability.membership_operations(p_membership_id text)
 returns table(operation_id text) language sql stable security definer
-set search_path=capability,access,member,organization,runtime,pg_temp as $function$
+set search_path=capability,access,pg_temp as $function$
   select operation.operation_id from capability.operation operation
   where operation.audience<>'public'
-    and exists(select 1 from access.membership membership join organization.unitclosure closure on closure.descendant_id=membership.organization_id
-      join capability.entitlement entitlement on entitlement.scope_id=closure.ancestor_id and entitlement.capability_id=operation.capability_id
-      where membership.id=p_membership_id and membership.status='active' and entitlement.state='enabled'
-        and entitlement.effective_at<=clock_timestamp() and (entitlement.expires_at is null or entitlement.expires_at>clock_timestamp()))
-    and (operation.permission_code is null or exists(
-      select 1 from access.membershiprole assignment join access.rolepermission mapping on mapping.role_id=assignment.role_id and mapping.effect='allow'
-      join access.permission permission on permission.id=mapping.permission_id and permission.code=operation.permission_code
-      where assignment.membership_id=p_membership_id and assignment.effective_at<=clock_timestamp() and (assignment.expires_at is null or assignment.expires_at>clock_timestamp())))
-    and not exists(select 1 from access.membershiprole assignment join access.rolepermission mapping on mapping.role_id=assignment.role_id and mapping.effect='deny'
-      join access.permission permission on permission.id=mapping.permission_id and permission.code=operation.permission_code where assignment.membership_id=p_membership_id)
+    and exists(select 1 from access.membership membership where membership.id=p_membership_id and membership.status='active')
 $function$;
 
 create or replace function runtime.accept_inbox(p_consumer text,p_event_id text,p_event_type text,p_event_version integer,p_trace_id text,p_payload jsonb)

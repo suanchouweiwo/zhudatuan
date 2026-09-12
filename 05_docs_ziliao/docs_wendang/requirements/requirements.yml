@@ -32,7 +32,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -50,7 +49,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -111,7 +109,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -131,7 +128,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.export.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: reporting
@@ -192,7 +188,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -210,7 +205,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -271,7 +265,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -289,7 +282,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -350,7 +342,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -370,7 +361,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: pricing.rule.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: pricing
@@ -431,7 +421,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -439,7 +428,7 @@ requirements:
       - command
     mainFlow:
       - client route
-      - access.roles.manage
+      - access.administrators.scopes.manage
       - access application
       - access.membershiprole
     stateTransitions:
@@ -451,12 +440,11 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: access.role.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: access
-    capability: access.roles.manage
-    api: PUT /api/v1/access/roles/{roleid}
+    capability: access.administrators.scopes.manage
+    api: PUT /api/v1/access/administrators/{membershipid}/segment-scope
     commandOrQuery: command
     tableOrProjection: access.membershiprole
     client: console
@@ -478,7 +466,7 @@ requirements:
       client: console
       route: /platform
       feature: platform/access
-      operation: access.roles.manage
+      operation: access.administrators.scopes.manage
       test: 03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts
       files:
         route: 01_core_hexin/apps/console/src/route/routes.tsx
@@ -488,8 +476,8 @@ requirements:
         - console:/platform
         - platform/access
       callees:
-        - sdk:access.roles.manage
-        - operation:access.roles.manage
+        - sdk:access.administrators.scopes.manage
+        - operation:access.administrators.scopes.manage
       evidence: []
       status: Missing
   - id: PLAT007
@@ -512,7 +500,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -530,7 +517,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -591,7 +577,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -611,7 +596,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: pricing.rule.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: pricing
@@ -672,7 +656,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -680,7 +663,7 @@ requirements:
       - command
     mainFlow:
       - client route
-      - access.roles.manage
+      - access.administrators.scopes.manage
       - access application
       - access.membershiprole
     stateTransitions:
@@ -692,12 +675,11 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: access.role.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: access
-    capability: access.roles.manage
-    api: PUT /api/v1/access/roles/{roleid}
+    capability: access.administrators.scopes.manage
+    api: PUT /api/v1/access/administrators/{membershipid}/segment-scope
     commandOrQuery: command
     tableOrProjection: access.membershiprole
     client: console
@@ -719,7 +701,7 @@ requirements:
       client: console
       route: /platform
       feature: platform/access
-      operation: access.roles.manage
+      operation: access.administrators.scopes.manage
       test: 03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts
       files:
         route: 01_core_hexin/apps/console/src/route/routes.tsx
@@ -729,8 +711,8 @@ requirements:
         - console:/platform
         - platform/access
       callees:
-        - sdk:access.roles.manage
-        - operation:access.roles.manage
+        - sdk:access.administrators.scopes.manage
+        - operation:access.administrators.scopes.manage
       evidence: []
       status: Missing
   - id: PLAT010
@@ -753,7 +735,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -771,7 +752,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -832,7 +812,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -840,7 +819,7 @@ requirements:
       - command
     mainFlow:
       - client route
-      - access.roles.manage
+      - access.administrators.scopes.manage
       - access application
       - access.membershiprole
     stateTransitions:
@@ -852,12 +831,11 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: access.role.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: access
-    capability: access.roles.manage
-    api: PUT /api/v1/access/roles/{roleid}
+    capability: access.administrators.scopes.manage
+    api: PUT /api/v1/access/administrators/{membershipid}/segment-scope
     commandOrQuery: command
     tableOrProjection: access.membershiprole
     client: console
@@ -879,7 +857,7 @@ requirements:
       client: console
       route: /platform
       feature: platform/access
-      operation: access.roles.manage
+      operation: access.administrators.scopes.manage
       test: 03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts
       files:
         route: 01_core_hexin/apps/console/src/route/routes.tsx
@@ -889,8 +867,8 @@ requirements:
         - console:/platform
         - platform/access
       callees:
-        - sdk:access.roles.manage
-        - operation:access.roles.manage
+        - sdk:access.administrators.scopes.manage
+        - operation:access.administrators.scopes.manage
       evidence: []
       status: Missing
   - id: PLAT012
@@ -913,7 +891,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -933,7 +910,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: capability.assignment.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: capability
@@ -994,7 +970,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -1014,7 +989,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: capability.assignment.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: capability
@@ -1075,7 +1049,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -1095,7 +1068,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: capability.assignment.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: capability
@@ -1156,7 +1128,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -1176,7 +1147,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -1237,7 +1207,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -1257,7 +1226,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -1318,7 +1286,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -1338,7 +1305,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -1399,7 +1365,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -1419,7 +1384,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -1480,7 +1444,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -1500,7 +1463,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -1561,7 +1523,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -1581,7 +1542,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -1642,7 +1602,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -1662,7 +1621,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -1723,7 +1681,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -1743,7 +1700,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -1804,7 +1760,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -1824,7 +1779,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -1885,7 +1839,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -1905,7 +1858,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: required
     audit: before and after state with actor and scope
     module: finance
@@ -1966,7 +1918,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -1984,7 +1935,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.overview.read
     stepup: policy
     audit: sensitive reads and denials
     module: finance
@@ -2045,7 +1995,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -2063,7 +2012,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -2124,7 +2072,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -2142,7 +2089,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.overview.read
     stepup: policy
     audit: sensitive reads and denials
     module: finance
@@ -2203,7 +2149,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -2221,7 +2166,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.overview.read
     stepup: required
     audit: sensitive reads and denials
     module: finance
@@ -2282,7 +2226,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -2300,7 +2243,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.overview.read
     stepup: policy
     audit: sensitive reads and denials
     module: finance
@@ -2361,7 +2303,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -2381,7 +2322,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -2442,7 +2382,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -2462,7 +2401,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -2523,7 +2461,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -2543,7 +2480,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -2604,7 +2540,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -2624,7 +2559,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -2685,7 +2619,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -2705,7 +2638,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -2766,7 +2698,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -2786,7 +2717,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -2847,7 +2777,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -2867,7 +2796,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: pricing.rule.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: pricing
@@ -2928,7 +2856,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -2948,7 +2875,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -3009,7 +2935,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -3029,7 +2954,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -3090,7 +3014,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -3110,7 +3033,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: required
     audit: before and after state with actor and scope
     module: finance
@@ -3171,7 +3093,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -3191,7 +3112,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -3252,7 +3172,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -3272,7 +3191,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -3333,7 +3251,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -3351,7 +3268,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.read
     stepup: policy
     audit: sensitive reads and denials
     module: partner
@@ -3412,7 +3328,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -3432,7 +3347,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -3493,7 +3407,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -3513,7 +3426,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -3574,7 +3486,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -3594,7 +3505,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -3655,7 +3565,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -3675,7 +3584,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -3736,7 +3644,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -3756,7 +3663,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: required
     audit: before and after state with actor and scope
     module: partner
@@ -3817,7 +3723,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -3837,7 +3742,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -3898,7 +3802,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -3918,7 +3821,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -3979,7 +3881,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -3999,7 +3900,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -4060,7 +3960,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -4080,7 +3979,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: verification.issue
     stepup: policy
     audit: before and after state with actor and scope
     module: verification
@@ -4141,7 +4039,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -4161,7 +4058,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -4222,7 +4118,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -4242,7 +4137,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -4303,7 +4197,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -4321,7 +4214,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: support.case.read
     stepup: policy
     audit: sensitive reads and denials
     module: support
@@ -4382,7 +4274,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -4402,7 +4293,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: support.case.create
     stepup: policy
     audit: before and after state with actor and scope
     module: support
@@ -4463,7 +4353,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -4483,7 +4372,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: capability.assignment.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: capability
@@ -4544,7 +4432,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -4564,7 +4451,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: capability.assignment.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: capability
@@ -4625,7 +4511,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -4645,7 +4530,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: capability.assignment.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: capability
@@ -4706,7 +4590,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -4724,7 +4607,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -4785,7 +4667,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -4805,7 +4686,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: risk.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: risk
@@ -4866,7 +4746,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -4886,7 +4765,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: notification.preference.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: notification
@@ -4947,7 +4825,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -4965,7 +4842,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -5026,7 +4902,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -5044,7 +4919,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -5105,7 +4979,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -5125,7 +4998,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: risk.manage
     stepup: required
     audit: before and after state with actor and scope
     module: risk
@@ -5186,7 +5058,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -5206,7 +5077,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: member.read
     stepup: policy
     audit: before and after state with actor and scope
     module: member
@@ -5267,7 +5137,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -5287,7 +5156,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: member.read
     stepup: required
     audit: before and after state with actor and scope
     module: member
@@ -5348,7 +5216,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -5368,7 +5235,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: member.read
     stepup: policy
     audit: before and after state with actor and scope
     module: member
@@ -5429,7 +5295,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -5449,7 +5314,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: member.read
     stepup: policy
     audit: before and after state with actor and scope
     module: member
@@ -5510,7 +5374,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -5528,7 +5391,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -5589,7 +5451,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -5609,7 +5470,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.export.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: reporting
@@ -5670,7 +5530,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -5688,7 +5547,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -5749,7 +5607,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -5767,7 +5624,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -5828,7 +5684,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -5848,7 +5703,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: pricing.rule.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: pricing
@@ -5909,7 +5763,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -5917,7 +5770,7 @@ requirements:
       - command
     mainFlow:
       - client route
-      - access.roles.manage
+      - access.administrators.scopes.manage
       - access application
       - access.membershiprole
     stateTransitions:
@@ -5929,12 +5782,11 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: access.role.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: access
-    capability: access.roles.manage
-    api: PUT /api/v1/access/roles/{roleid}
+    capability: access.administrators.scopes.manage
+    api: PUT /api/v1/access/administrators/{membershipid}/segment-scope
     commandOrQuery: command
     tableOrProjection: access.membershiprole
     client: console
@@ -5956,7 +5808,7 @@ requirements:
       client: console
       route: /distributors
       feature: distribution/access
-      operation: access.roles.manage
+      operation: access.administrators.scopes.manage
       test: 03_quality_ceshi/tests/journeys/mvp04_distribution.spec.ts
       files:
         route: 01_core_hexin/apps/console/src/route/routes.tsx
@@ -5966,8 +5818,8 @@ requirements:
         - console:/distributors
         - distribution/access
       callees:
-        - sdk:access.roles.manage
-        - operation:access.roles.manage
+        - sdk:access.administrators.scopes.manage
+        - operation:access.administrators.scopes.manage
       evidence: []
       status: Missing
   - id: DIST007
@@ -5990,7 +5842,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -6008,7 +5859,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -6069,7 +5919,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -6089,7 +5938,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -6150,7 +5998,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -6170,7 +6017,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -6231,7 +6077,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -6251,7 +6096,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -6312,7 +6156,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -6332,7 +6175,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -6393,7 +6235,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -6413,7 +6254,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -6474,7 +6314,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -6494,7 +6333,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -6555,7 +6393,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -6575,7 +6412,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -6636,7 +6472,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -6656,7 +6491,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -6717,7 +6551,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -6737,7 +6570,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: required
     audit: before and after state with actor and scope
     module: finance
@@ -6798,7 +6630,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -6816,7 +6647,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.overview.read
     stepup: policy
     audit: sensitive reads and denials
     module: finance
@@ -6877,7 +6707,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -6895,7 +6724,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.overview.read
     stepup: policy
     audit: sensitive reads and denials
     module: finance
@@ -6956,7 +6784,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -6974,7 +6801,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.overview.read
     stepup: required
     audit: sensitive reads and denials
     module: finance
@@ -7035,7 +6861,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -7053,7 +6878,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.overview.read
     stepup: policy
     audit: sensitive reads and denials
     module: finance
@@ -7114,7 +6938,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -7134,7 +6957,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -7195,7 +7017,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -7215,7 +7036,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -7276,7 +7096,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -7296,7 +7115,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -7357,7 +7175,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -7375,7 +7192,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.read
     stepup: policy
     audit: sensitive reads and denials
     module: partner
@@ -7436,7 +7252,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -7456,7 +7271,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -7517,7 +7331,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -7537,7 +7350,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -7598,7 +7410,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -7618,7 +7429,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -7679,7 +7489,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -7699,7 +7508,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -7760,7 +7568,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -7780,7 +7587,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: required
     audit: before and after state with actor and scope
     module: partner
@@ -7841,7 +7647,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -7861,7 +7666,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -7922,7 +7726,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -7942,7 +7745,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -8003,7 +7805,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -8023,7 +7824,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -8084,7 +7884,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -8104,7 +7903,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: verification.issue
     stepup: policy
     audit: before and after state with actor and scope
     module: verification
@@ -8165,7 +7963,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -8185,7 +7982,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -8246,7 +8042,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -8266,7 +8061,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -8327,7 +8121,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -8345,7 +8138,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -8406,7 +8198,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -8426,7 +8217,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: risk.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: risk
@@ -8487,7 +8277,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -8507,7 +8296,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: member.read
     stepup: policy
     audit: before and after state with actor and scope
     module: member
@@ -8568,7 +8356,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -8588,7 +8375,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: member.read
     stepup: required
     audit: before and after state with actor and scope
     module: member
@@ -8649,7 +8435,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -8669,7 +8454,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: member.read
     stepup: policy
     audit: before and after state with actor and scope
     module: member
@@ -8730,7 +8514,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -8750,7 +8533,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: member.read
     stepup: policy
     audit: before and after state with actor and scope
     module: member
@@ -8815,7 +8597,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -8835,7 +8616,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.export.manage
     stepup: required
     audit: before and after state with actor and scope
     module: reporting
@@ -8900,7 +8680,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -8920,7 +8699,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: pricing.rule.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: pricing
@@ -8984,7 +8762,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -9004,7 +8781,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: pricing.rule.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: pricing
@@ -9067,7 +8843,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -9085,7 +8860,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.read
     stepup: policy
     audit: sensitive reads and denials
     module: catalog
@@ -9146,7 +8920,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -9166,7 +8939,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -9227,7 +8999,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -9247,7 +9018,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -9308,7 +9078,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -9328,7 +9097,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: required
     audit: before and after state with actor and scope
     module: catalog
@@ -9389,7 +9157,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -9407,7 +9174,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -9468,7 +9234,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -9488,7 +9253,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: pricing.rule.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: pricing
@@ -9549,7 +9313,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -9567,7 +9330,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.read
     stepup: policy
     audit: sensitive reads and denials
     module: order
@@ -9628,7 +9390,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -9646,7 +9407,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -9707,7 +9467,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -9725,7 +9484,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -9786,7 +9544,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -9804,7 +9561,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -9865,7 +9621,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -9883,7 +9638,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -9944,7 +9698,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -9964,7 +9717,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -10025,7 +9777,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -10045,7 +9796,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -10106,7 +9856,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -10126,7 +9875,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -10187,7 +9935,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -10207,7 +9954,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -10268,7 +10014,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -10288,7 +10033,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -10349,7 +10093,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -10369,7 +10112,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -10430,7 +10172,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -10450,7 +10191,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -10511,7 +10251,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -10529,7 +10268,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.read
     stepup: policy
     audit: sensitive reads and denials
     module: voucher
@@ -10590,7 +10328,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -10608,7 +10345,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.read
     stepup: policy
     audit: sensitive reads and denials
     module: voucher
@@ -10669,7 +10405,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -10687,7 +10422,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.read
     stepup: policy
     audit: sensitive reads and denials
     module: voucher
@@ -10748,7 +10482,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -10768,7 +10501,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: verification.issue
     stepup: policy
     audit: before and after state with actor and scope
     module: verification
@@ -10829,7 +10561,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -10849,7 +10580,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -10910,7 +10640,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -10930,7 +10659,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: support.case.create
     stepup: policy
     audit: before and after state with actor and scope
     module: support
@@ -10991,7 +10719,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -11011,7 +10738,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: support.case.create
     stepup: policy
     audit: before and after state with actor and scope
     module: support
@@ -11072,7 +10798,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -11092,7 +10817,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: support.case.create
     stepup: policy
     audit: before and after state with actor and scope
     module: support
@@ -11153,7 +10877,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -11171,7 +10894,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: support.case.read
     stepup: policy
     audit: sensitive reads and denials
     module: support
@@ -11232,7 +10954,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -11252,7 +10973,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -11313,7 +11033,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -11333,7 +11052,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -11394,7 +11112,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -11414,7 +11131,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -11475,7 +11191,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -11495,7 +11210,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: verification.issue
     stepup: policy
     audit: before and after state with actor and scope
     module: verification
@@ -11556,7 +11270,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -11576,7 +11289,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -11637,7 +11349,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -11657,7 +11368,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: required
     audit: before and after state with actor and scope
     module: partner
@@ -11718,7 +11428,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -11738,7 +11447,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -11799,7 +11507,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -11819,7 +11526,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: required
     audit: before and after state with actor and scope
     module: catalog
@@ -11880,7 +11586,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -11900,7 +11605,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -11961,7 +11665,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -11981,7 +11684,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: required
     audit: before and after state with actor and scope
     module: catalog
@@ -12042,7 +11744,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -12062,7 +11763,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: support.case.create
     stepup: policy
     audit: before and after state with actor and scope
     module: support
@@ -12123,7 +11823,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -12143,7 +11842,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: support.case.create
     stepup: policy
     audit: before and after state with actor and scope
     module: support
@@ -12204,7 +11902,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -12224,7 +11921,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -12285,7 +11981,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -12303,7 +11998,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -12364,7 +12058,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -12382,7 +12075,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -12443,7 +12135,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -12463,7 +12154,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: notification.preference.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: notification
@@ -12524,7 +12214,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -12544,7 +12233,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: notification.preference.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: notification
@@ -12605,7 +12293,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -12625,7 +12312,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: notification.preference.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: notification
@@ -12686,7 +12372,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -12704,7 +12389,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.overview.read
     stepup: policy
     audit: sensitive reads and denials
     module: finance
@@ -12765,7 +12449,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -12785,7 +12468,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -12846,7 +12528,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -12866,7 +12547,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: required
     audit: before and after state with actor and scope
     module: finance
@@ -12927,7 +12607,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -12945,7 +12624,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.overview.read
     stepup: required
     audit: sensitive reads and denials
     module: finance
@@ -13006,7 +12684,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -13026,7 +12703,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -13087,7 +12763,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -13105,7 +12780,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -13166,7 +12840,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -13184,7 +12857,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -13245,7 +12917,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -13263,7 +12934,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -13324,7 +12994,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -13342,7 +13011,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -13403,7 +13071,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -13421,7 +13088,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -13482,7 +13148,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -13500,7 +13165,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -13561,7 +13225,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -13579,7 +13242,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -13640,7 +13302,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -13658,7 +13319,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: required
     audit: sensitive reads and denials
     module: reporting
@@ -13719,7 +13379,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -13739,7 +13398,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -13800,7 +13458,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -13820,7 +13477,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -13881,7 +13537,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -13899,7 +13554,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -13960,7 +13614,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -13980,7 +13633,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -14041,7 +13693,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -14061,7 +13712,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -14122,7 +13772,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -14142,7 +13791,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -14203,7 +13851,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -14223,7 +13870,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: support.case.create
     stepup: policy
     audit: before and after state with actor and scope
     module: support
@@ -14284,7 +13930,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -14302,7 +13947,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -14365,7 +14009,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -14385,7 +14028,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -14446,7 +14088,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -14466,7 +14107,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: experience.application.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: experience
@@ -14527,7 +14167,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -14545,7 +14184,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -14606,7 +14244,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -14624,7 +14261,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -14685,7 +14321,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -14705,7 +14340,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -14770,7 +14404,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -14790,7 +14423,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: verification.issue
     stepup: policy
     audit: before and after state with actor and scope
     module: verification
@@ -14851,7 +14483,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -14871,7 +14502,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -14932,7 +14562,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -14950,7 +14579,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.read
     stepup: policy
     audit: sensitive reads and denials
     module: voucher
@@ -15011,7 +14639,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -15029,7 +14656,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.read
     stepup: policy
     audit: sensitive reads and denials
     module: voucher
@@ -15092,7 +14718,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -15112,7 +14737,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -15173,7 +14797,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -15191,7 +14814,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: marketing.read
     stepup: policy
     audit: sensitive reads and denials
     module: marketing
@@ -15252,7 +14874,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -15272,7 +14893,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: voucher.cardlibrary.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: voucher
@@ -15333,7 +14953,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -15351,7 +14970,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: marketing.read
     stepup: policy
     audit: sensitive reads and denials
     module: marketing
@@ -15414,7 +15032,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -15434,7 +15051,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -15495,7 +15111,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -15515,7 +15130,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -15576,7 +15190,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -15596,7 +15209,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -15657,7 +15269,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -15675,7 +15286,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.read
     stepup: policy
     audit: sensitive reads and denials
     module: order
@@ -15736,7 +15346,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -15756,7 +15365,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -15817,7 +15425,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -15835,7 +15442,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.overview.read
     stepup: policy
     audit: sensitive reads and denials
     module: finance
@@ -15896,7 +15502,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -15916,7 +15521,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.export.manage
     stepup: required
     audit: before and after state with actor and scope
     module: reporting
@@ -15979,7 +15583,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -15999,7 +15602,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: member.read
     stepup: policy
     audit: before and after state with actor and scope
     module: member
@@ -16060,7 +15662,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -16080,7 +15681,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: member.read
     stepup: policy
     audit: before and after state with actor and scope
     module: member
@@ -16141,7 +15741,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -16159,7 +15758,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -16224,7 +15822,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -16244,7 +15841,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: support.case.create
     stepup: policy
     audit: before and after state with actor and scope
     module: support
@@ -16305,7 +15901,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -16313,7 +15908,7 @@ requirements:
       - command
     mainFlow:
       - client route
-      - access.roles.manage
+      - access.administrators.scopes.manage
       - access application
       - access.membershiprole
     stateTransitions:
@@ -16325,12 +15920,11 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: access.role.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: access
-    capability: access.roles.manage
-    api: PUT /api/v1/access/roles/{roleid}
+    capability: access.administrators.scopes.manage
+    api: PUT /api/v1/access/administrators/{membershipid}/segment-scope
     commandOrQuery: command
     tableOrProjection: access.membershiprole
     client: console
@@ -16352,7 +15946,7 @@ requirements:
       client: console
       route: /malls/current/settings
       feature: mall/access
-      operation: access.roles.manage
+      operation: access.administrators.scopes.manage
       test: 03_quality_ceshi/tests/journeys/mvp22_mallsetting.spec.ts
       files:
         route: 01_core_hexin/apps/console/src/route/routes.tsx
@@ -16362,8 +15956,8 @@ requirements:
         - console:/malls/current/settings
         - mall/access
       callees:
-        - sdk:access.roles.manage
-        - operation:access.roles.manage
+        - sdk:access.administrators.scopes.manage
+        - operation:access.administrators.scopes.manage
       evidence: []
       status: Missing
   - id: MALL027
@@ -16386,7 +15980,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -16404,7 +15997,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -16465,7 +16057,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -16483,7 +16074,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -16544,7 +16134,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -16564,7 +16153,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.export.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: reporting
@@ -16625,7 +16213,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -16643,7 +16230,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: marketing.read
     stepup: policy
     audit: sensitive reads and denials
     module: marketing
@@ -16704,7 +16290,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -16722,7 +16307,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: marketing.read
     stepup: policy
     audit: sensitive reads and denials
     module: marketing
@@ -16783,7 +16367,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -16801,7 +16384,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: marketing.read
     stepup: policy
     audit: sensitive reads and denials
     module: marketing
@@ -16862,7 +16444,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -16882,7 +16463,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.export.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: reporting
@@ -16943,7 +16523,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -16963,7 +16542,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.export.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: reporting
@@ -17026,7 +16604,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -17046,7 +16623,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -17107,7 +16683,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -17127,7 +16702,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -17190,7 +16764,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -17210,7 +16783,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -17271,7 +16843,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -17289,7 +16860,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -17350,7 +16920,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -17370,7 +16939,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -17431,7 +16999,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -17451,7 +17018,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -17512,7 +17078,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -17530,7 +17095,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: organization.layer.read
     stepup: policy
     audit: sensitive reads and denials
     module: organization
@@ -17594,7 +17158,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -17614,7 +17177,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: verification.issue
     stepup: policy
     audit: before and after state with actor and scope
     module: verification
@@ -17675,7 +17237,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -17693,7 +17254,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: verification.issue
     stepup: policy
     audit: sensitive reads and denials
     module: verification
@@ -17754,7 +17314,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -17774,7 +17333,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.export.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: reporting
@@ -17835,7 +17393,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -17855,7 +17412,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -17916,7 +17472,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -17936,7 +17491,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -18000,7 +17554,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -18020,7 +17573,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -18081,7 +17633,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -18099,7 +17650,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.read
     stepup: policy
     audit: sensitive reads and denials
     module: order
@@ -18160,7 +17710,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -18180,7 +17729,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: required
     audit: before and after state with actor and scope
     module: finance
@@ -18241,7 +17789,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -18261,7 +17808,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -18322,7 +17868,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -18342,7 +17887,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -18403,7 +17947,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -18423,7 +17966,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: notification.preference.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: notification
@@ -18484,7 +18026,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -18502,7 +18043,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -18563,7 +18103,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -18581,7 +18120,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.read
     stepup: policy
     audit: sensitive reads and denials
     module: partner
@@ -18642,7 +18180,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -18662,7 +18199,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -18723,7 +18259,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -18743,7 +18278,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -18804,7 +18338,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -18824,7 +18357,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -18885,7 +18417,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -18905,7 +18436,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: verification.issue
     stepup: policy
     audit: before and after state with actor and scope
     module: verification
@@ -18966,7 +18496,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -18986,7 +18515,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.export.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: reporting
@@ -19047,7 +18575,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -19067,7 +18594,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -19128,7 +18654,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -19148,7 +18673,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -19211,7 +18735,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -19231,7 +18754,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: verification.issue
     stepup: policy
     audit: before and after state with actor and scope
     module: verification
@@ -19292,7 +18814,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -19312,7 +18833,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: verification.issue
     stepup: policy
     audit: before and after state with actor and scope
     module: verification
@@ -19373,7 +18893,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -19393,7 +18912,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: member.read
     stepup: required
     audit: before and after state with actor and scope
     module: member
@@ -19454,7 +18972,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -19474,7 +18991,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -19535,7 +19051,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -19555,7 +19070,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -19616,7 +19130,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -19636,7 +19149,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -19697,7 +19209,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -19717,7 +19228,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -19778,7 +19288,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -19798,7 +19307,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: required
     audit: before and after state with actor and scope
     module: finance
@@ -19859,7 +19367,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -19879,7 +19386,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: risk.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: risk
@@ -19940,7 +19446,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -19960,7 +19465,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -20021,7 +19525,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -20041,7 +19544,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: notification.preference.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: notification
@@ -20102,7 +19604,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -20120,7 +19621,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: reporting.dashboard.read
     stepup: policy
     audit: sensitive reads and denials
     module: reporting
@@ -20181,7 +19681,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -20199,7 +19698,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.read
     stepup: policy
     audit: sensitive reads and denials
     module: partner
@@ -20260,7 +19758,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -20280,7 +19777,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -20341,7 +19837,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -20361,7 +19856,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: partner.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: partner
@@ -20422,7 +19916,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -20442,7 +19935,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -20503,7 +19995,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -20523,7 +20014,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -20584,7 +20074,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -20604,7 +20093,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -20665,7 +20153,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -20685,7 +20172,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: order.create
     stepup: policy
     audit: before and after state with actor and scope
     module: order
@@ -20746,7 +20232,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -20766,7 +20251,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: member.read
     stepup: required
     audit: before and after state with actor and scope
     module: member
@@ -20827,7 +20311,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -20847,7 +20330,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: member.read
     stepup: policy
     audit: before and after state with actor and scope
     module: member
@@ -20908,7 +20390,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -20928,7 +20409,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -20989,7 +20469,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -21009,7 +20488,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -21070,7 +20548,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -21090,7 +20567,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: policy
     audit: before and after state with actor and scope
     module: finance
@@ -21151,7 +20627,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -21171,7 +20646,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: finance.statement.export
     stepup: required
     audit: before and after state with actor and scope
     module: finance
@@ -21232,7 +20706,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -21252,7 +20725,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: risk.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: risk
@@ -21313,7 +20785,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -21333,7 +20804,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: fulfillment.ship
     stepup: policy
     audit: before and after state with actor and scope
     module: fulfillment
@@ -21394,7 +20864,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -21414,7 +20883,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: fulfillment.ship
     stepup: policy
     audit: before and after state with actor and scope
     module: fulfillment
@@ -21475,7 +20943,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -21495,7 +20962,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -21556,7 +21022,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -21576,7 +21041,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: catalog.pool.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: catalog
@@ -21637,7 +21101,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -21657,7 +21120,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: notification.preference.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: notification
@@ -21718,7 +21180,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -21738,7 +21199,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -21800,7 +21260,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -21820,7 +21279,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -21882,7 +21340,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -21902,7 +21359,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -21964,7 +21420,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -21984,7 +21439,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -22046,7 +21500,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -22066,7 +21519,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -22128,7 +21580,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -22148,7 +21599,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -22210,7 +21660,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -22230,7 +21679,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -22291,7 +21739,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -22311,7 +21758,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -22372,7 +21818,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -22392,7 +21837,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -22453,7 +21897,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -22473,7 +21916,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -22534,7 +21976,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -22554,7 +21995,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -22615,7 +22055,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -22635,7 +22074,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -22696,7 +22134,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -22716,7 +22153,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -22777,7 +22213,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -22797,7 +22232,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -22858,7 +22292,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -22878,7 +22311,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -22939,7 +22371,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -22959,7 +22390,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -23020,7 +22450,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -23040,7 +22469,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -23101,7 +22529,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -23121,7 +22548,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -23182,7 +22608,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -23202,7 +22627,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -23263,7 +22687,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -23283,7 +22706,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -23344,7 +22766,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -23364,7 +22785,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -23425,7 +22845,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -23445,7 +22864,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -23506,7 +22924,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -23526,7 +22943,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -23587,7 +23003,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -23607,7 +23022,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -23668,7 +23082,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -23688,7 +23101,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -23749,7 +23161,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -23769,7 +23180,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel
@@ -23830,7 +23240,6 @@ requirements:
     prerequisites:
       - authenticated session
       - active membership
-      - granted capability
       - authorized scope
     inputs:
       - scope
@@ -23850,7 +23259,6 @@ requirements:
       - authorization denied
       - conflict or retry
       - dependency failure surfaced
-    permission: channel.distributor.manage
     stepup: policy
     audit: before and after state with actor and scope
     module: channel

@@ -9,7 +9,7 @@ describe('access module manifest', () => {
   });
 
   it('declares access operations, events, and module entrypoints', () => {
-    expect(accessManifest.operations).toHaveLength(14);
+    expect(accessManifest.operations).toHaveLength(12);
     expect(accessManifest.publishes).toEqual([
       'access.owner.transfer.initiated',
       'access.owner.transferred',

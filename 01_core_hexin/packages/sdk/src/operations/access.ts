@@ -6,8 +6,6 @@ import { bindOperation, defineContractOperation, type OperationExecutor, type Op
 
 export const ACCESS_OPERATION_IDS = /* @__PURE__ */ Object.freeze([
   "access.center.read",
-  "access.roles.manage",
-  "access.scopes.manage",
   "access.administrators.members.read",
   "access.administrators.member.read",
   "access.administrators.scopes.manage",
@@ -23,8 +21,6 @@ export const ACCESS_OPERATION_IDS = /* @__PURE__ */ Object.freeze([
 
 export interface AccessOperations {
   readonly centerRead: OperationMethod<"access.center.read">;
-  readonly rolesManage: OperationMethod<"access.roles.manage">;
-  readonly scopesManage: OperationMethod<"access.scopes.manage">;
   readonly administratorsMembersRead: OperationMethod<"access.administrators.members.read">;
   readonly administratorsMemberRead: OperationMethod<"access.administrators.member.read">;
   readonly administratorsScopesManage: OperationMethod<"access.administrators.scopes.manage">;
@@ -45,8 +41,6 @@ export function createFetchAccess(baseUrl: string): AccessOperations {
 export function createAccessOperations(client: OperationExecutor): AccessOperations {
   return Object.freeze({
     centerRead: bindCenterRead(client),
-    rolesManage: bindRolesManage(client),
-    scopesManage: bindScopesManage(client),
     administratorsMembersRead: bindAdministratorsMembersRead(client),
     administratorsMemberRead: bindAdministratorsMemberRead(client),
     administratorsScopesManage: bindAdministratorsScopesManage(client),
@@ -67,22 +61,6 @@ export function createFetchAccessCenterRead(baseUrl: string): OperationMethod<"a
 
 function bindCenterRead(client: OperationExecutor): OperationMethod<"access.center.read"> {
   return bindOperation(client, defineContractOperation({"id":"access.center.read","method":"GET","path":"/api/v1/access/center","audience":"operator","idempotent":true,"idempotency":"none","expectedVersion":"none","execution":"sync","availability":"runtime"}));
-}
-
-export function createFetchAccessRolesManage(baseUrl: string): OperationMethod<"access.roles.manage"> {
-  return bindRolesManage(new ApiClient(baseUrl, new FetchTransport()));
-}
-
-function bindRolesManage(client: OperationExecutor): OperationMethod<"access.roles.manage"> {
-  return bindOperation(client, defineContractOperation({"id":"access.roles.manage","method":"PUT","path":"/api/v1/access/roles/{roleid}","audience":"operator","idempotent":true,"idempotency":"required","expectedVersion":"optional","execution":"sync","availability":"runtime"}));
-}
-
-export function createFetchAccessScopesManage(baseUrl: string): OperationMethod<"access.scopes.manage"> {
-  return bindScopesManage(new ApiClient(baseUrl, new FetchTransport()));
-}
-
-function bindScopesManage(client: OperationExecutor): OperationMethod<"access.scopes.manage"> {
-  return bindOperation(client, defineContractOperation({"id":"access.scopes.manage","method":"PUT","path":"/api/v1/access/memberships/{membershipid}/scopes","audience":"operator","idempotent":true,"idempotency":"required","expectedVersion":"optional","execution":"sync","availability":"runtime"}));
 }
 
 export function createFetchAccessAdministratorsMembersRead(baseUrl: string): OperationMethod<"access.administrators.members.read"> {

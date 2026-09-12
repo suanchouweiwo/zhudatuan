@@ -78,7 +78,6 @@ describe('voucher target contract', () => {
       if (!/^(?:approval|partner|voucher)\.[a-z.]+$/.test(id) || !/^(?:GET|POST|PUT|PATCH|DELETE) \/api\/v1\//.test(unquote(cells[2] ?? ''))) return [];
       return [[id, {
         route: unquote(cells[2]!),
-        permission: cells[3] === '—' ? undefined : unquote(cells[3]!),
         policy: unquote(cells[4]!),
         requirements: unquote(cells[5]!),
       }] as const];
@@ -87,7 +86,6 @@ describe('voucher target contract', () => {
     for (const operation of target) {
       expect(rows.get(operation.id)).toEqual({
         route: `${operation.method} ${operation.path}`,
-        permission: operation.permission,
         policy: `${operation.idempotent} · ${operation.idempotency} · ${operation.expectedVersion} · ${operation.execution}`,
         requirements: operation.requirements.join(','),
       });

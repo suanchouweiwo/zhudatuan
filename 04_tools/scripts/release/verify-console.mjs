@@ -142,8 +142,6 @@ async function verifyOwnerWorkspaceResilience(browser, baseUrl, manifest, runtim
         scope: ownerScope,
         scopes: [ownerScope],
         accessVersion: 12,
-        permissions: ['access.center.read', 'access.role.manage', 'access.scope.manage', 'member.read'],
-        capabilities: ['access.center.read', 'access.roles.manage', 'access.scopes.manage', 'member.members.read'],
         assurance: { level: 2, verified: 'password' },
         csrf: 'csrf:release-owner:verification',
         target: 'console',

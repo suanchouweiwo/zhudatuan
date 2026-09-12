@@ -3,7 +3,6 @@ export interface OperationDefinition {
   readonly owner: string;
   readonly method: string;
   readonly path: string;
-  readonly permission?: string;
   readonly requirements: readonly string[];
 }
 

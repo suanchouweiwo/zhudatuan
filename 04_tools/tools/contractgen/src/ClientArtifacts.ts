@@ -4,7 +4,6 @@ export interface OperationDefinition {
   readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   readonly path: `/api/v1/${string}` | `/health/${string}`;
   readonly audience: 'public' | 'member' | 'operator' | 'provider';
-  readonly permission?: string;
   readonly idempotent: boolean;
   readonly idempotency?: 'none' | 'required';
   readonly expectedVersion?: 'none' | 'optional' | 'required';
@@ -37,30 +36,15 @@ export interface OperationDefinition {
   readonly operationHash?: string;
   readonly requestFields?: readonly string[];
   readonly responseFields?: readonly string[];
-  readonly gates?: readonly Readonly<{
-    slot: 'identity' | 'permission' | 'risk' | 'finance';
-    phase: 'before';
-    mode: 'disabled' | 'observe';
-  }>[];
   readonly requirements: readonly string[];
   readonly controller?: string;
   readonly handler?: string;
   readonly sdk?: string;
 }
 
-export interface PermissionMetadata {
-  readonly risk: string;
-  readonly stepup: boolean;
-  readonly scopes: readonly string[];
-}
-
-export function buildOpenapi(
-  operations: readonly OperationDefinition[],
-  permissions: ReadonlyMap<string, PermissionMetadata>,
-): unknown {
+export function buildOpenapi(operations: readonly OperationDefinition[]): unknown {
   const paths: Record<string, Record<string, unknown>> = {};
   for (const operation of operations) {
-    const metadata = operation.permission === undefined ? undefined : permissions.get(operation.permission);
     const execution = operation.execution ?? 'sync';
     const failure = response('Error Contract', 'Error');
     paths[operation.path] ??= {};
@@ -84,9 +68,7 @@ export function buildOpenapi(
       'x-idempotency': operation.idempotency ?? (operation.method === 'GET' || operation.audience === 'provider' ? 'none' : 'required'),
       'x-idempotent': operation.idempotent,
       'x-expected-version': operation.expectedVersion ?? (operation.method === 'GET' ? 'none' : 'optional'),
-      'x-permission': operation.permission ?? null,
       'x-requirements': operation.requirements,
-      'x-risk': metadata?.risk ?? 'low',
       'x-schema-fidelity': operation.schema,
       'x-request-schema': operation.requestSchema,
       'x-response-schema': operation.responseSchema,
@@ -104,8 +86,6 @@ export function buildOpenapi(
       'x-state-machine': operation.stateMachine,
       'x-business-number': operation.businessNumber,
       'x-operation-hash': operation.operationHash,
-      'x-scope-kinds': metadata?.scopes ?? [],
-      'x-stepup': metadata?.stepup ?? false,
       security: operation.audience === 'public' || operation.audience === 'provider' ? [] : [{ session: [] }],
       responses: {
         [execution === 'async' ? '202' : '200']: response('Success', operation.responseSchema ?? 'JsonValue'),
@@ -133,18 +113,13 @@ export function buildOpenapi(
   });
 }
 
-export function operationSource(
-  values: readonly OperationDefinition[],
-  permissions: ReadonlyMap<string, PermissionMetadata>,
-): string {
+export function operationSource(values: readonly OperationDefinition[]): string {
   const definitions = values.map((item) => {
-    const metadata = item.permission === undefined ? undefined : permissions.get(item.permission);
     return {
       id: item.id, method: item.method, path: item.path, module: item.owner, audience: item.audience,
-      ...(item.permission === undefined ? {} : { permission: item.permission }), idempotent: item.idempotent,
+      idempotent: item.idempotent,
       idempotency: item.idempotency!, expectedVersion: item.expectedVersion!, execution: item.execution!,
-      availability: item.availability!, summary: item.summary!, risk: metadata?.risk ?? 'low', stepup: metadata?.stepup ?? false,
-      scopeKinds: metadata?.scopes ?? [], schema: item.schema, title: item.title!, targets: item.targets!,
+      availability: item.availability!, summary: item.summary!, schema: item.schema, title: item.title!, targets: item.targets!,
       node_profiles_allowed: item.node_profiles_allowed!, requestSchema: item.requestSchema!, responseSchema: item.responseSchema!,
       errorUnion: item.errorUnion!, capability: item.capability!, scope_resolver_ref: item.scope_resolver_ref!,
       idempotencyScope: item.idempotencyScope!, assuranceLevel: item.assuranceLevel!, makerChecker: item.makerChecker!,
@@ -152,7 +127,6 @@ export function operationSource(
       targetPolicy: item.targetPolicy!, responseMode: item.responseMode!, cachePolicy: item.cachePolicy!, rateClass: item.rateClass!,
       timeout: item.timeout!, sdk: item.sdk!, writePath: item.writePath!, stateMachine: item.stateMachine!,
       businessNumber: item.businessNumber!, operationHash: item.operationHash!, requirements: item.requirements,
-      ...(item.gates === undefined ? {} : { gates: item.gates }),
     };
   });
   return `// Generated from definitions/operations.yml. Do not edit.\nimport { operation } from '../Operation';\n\nconst definitions = ${JSON.stringify(definitions, null, 2)} as const;\n\nexport const COMMERCE_OPERATION_DEFINITIONS = Object.freeze(definitions.map((definition) => operation(definition)));\nexport const COMMERCE_OPERATIONS = Object.freeze(COMMERCE_OPERATION_DEFINITIONS.filter((definition) => definition.availability === 'runtime'));\nexport const FROZEN_OPERATIONS = Object.freeze(COMMERCE_OPERATION_DEFINITIONS.filter((definition) => definition.availability === 'frozen'));\n`;

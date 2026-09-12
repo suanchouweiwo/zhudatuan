@@ -111,7 +111,7 @@ requirements:
     client: console
     route: /platform
     feature: platform/access
-    operation: access.roles.manage
+    operation: access.administrators.scopes.manage
     test: 03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts
     files:
       route: 01_core_hexin/apps/console/src/route/routes.tsx
@@ -121,8 +121,8 @@ requirements:
       - console:/platform
       - platform/access
     callees:
-      - sdk:access.roles.manage
-      - operation:access.roles.manage
+      - sdk:access.administrators.scopes.manage
+      - operation:access.administrators.scopes.manage
     status: Missing
     evidence: []
   - requirement: PLAT007
@@ -168,7 +168,7 @@ requirements:
     client: console
     route: /platform
     feature: platform/access
-    operation: access.roles.manage
+    operation: access.administrators.scopes.manage
     test: 03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts
     files:
       route: 01_core_hexin/apps/console/src/route/routes.tsx
@@ -178,8 +178,8 @@ requirements:
       - console:/platform
       - platform/access
     callees:
-      - sdk:access.roles.manage
-      - operation:access.roles.manage
+      - sdk:access.administrators.scopes.manage
+      - operation:access.administrators.scopes.manage
     status: Missing
     evidence: []
   - requirement: PLAT010
@@ -206,7 +206,7 @@ requirements:
     client: console
     route: /platform
     feature: platform/access
-    operation: access.roles.manage
+    operation: access.administrators.scopes.manage
     test: 03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts
     files:
       route: 01_core_hexin/apps/console/src/route/routes.tsx
@@ -216,8 +216,8 @@ requirements:
       - console:/platform
       - platform/access
     callees:
-      - sdk:access.roles.manage
-      - operation:access.roles.manage
+      - sdk:access.administrators.scopes.manage
+      - operation:access.administrators.scopes.manage
     status: Missing
     evidence: []
   - requirement: PLAT012
@@ -1403,7 +1403,7 @@ requirements:
     client: console
     route: /distributors
     feature: distribution/access
-    operation: access.roles.manage
+    operation: access.administrators.scopes.manage
     test: 03_quality_ceshi/tests/journeys/mvp04_distribution.spec.ts
     files:
       route: 01_core_hexin/apps/console/src/route/routes.tsx
@@ -1413,8 +1413,8 @@ requirements:
       - console:/distributors
       - distribution/access
     callees:
-      - sdk:access.roles.manage
-      - operation:access.roles.manage
+      - sdk:access.administrators.scopes.manage
+      - operation:access.administrators.scopes.manage
     status: Missing
     evidence: []
   - requirement: DIST007
@@ -3854,7 +3854,7 @@ requirements:
     client: console
     route: /malls/current/settings
     feature: mall/access
-    operation: access.roles.manage
+    operation: access.administrators.scopes.manage
     test: 03_quality_ceshi/tests/journeys/mvp22_mallsetting.spec.ts
     files:
       route: 01_core_hexin/apps/console/src/route/routes.tsx
@@ -3864,8 +3864,8 @@ requirements:
       - console:/malls/current/settings
       - mall/access
     callees:
-      - sdk:access.roles.manage
-      - operation:access.roles.manage
+      - sdk:access.administrators.scopes.manage
+      - operation:access.administrators.scopes.manage
     status: Missing
     evidence: []
   - requirement: MALL027

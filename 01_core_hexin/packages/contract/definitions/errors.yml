@@ -1620,30 +1620,6 @@ errors:
     status: 500
   - code: OWNER_ROLE_PROTECTED
     status: 500
-  - code: P0_CLIENT_ENVIRONMENT_EXAMPLE_MISSING
-    status: 400
-  - code: P0_CLIENT_PORT_INVALID
-    status: 400
-  - code: P0_CORS_PORT_MISSING
-    status: 400
-  - code: P0_DATABASE_OBJECT_MISSING
-    status: 400
-  - code: P0_ENTRY_MISSING
-    status: 400
-  - code: P0_LOCAL_CONTRACT_MISSING
-    status: 400
-  - code: P0_LOCAL_DEPENDENCY_VERSION_INVALID
-    status: 400
-  - code: P0_LOCAL_PORT_INVALID
-    status: 400
-  - code: P0_LOCAL_SECRET_NOT_IGNORED
-    status: 500
-  - code: P0_OPERATION_MISSING
-    status: 400
-  - code: P0_PRODUCTION_CLIENT_LOCAL_BRANCH
-    status: 500
-  - code: P0_PRODUCTION_SUBSTITUTE
-    status: 500
   - code: PACKAGE_LOCK_VERSION_INVALID
     status: 400
   - code: PACKAGE_LOCK_WORKSPACE_DRIFT

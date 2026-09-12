@@ -83,7 +83,7 @@
 - **Access Membership**回答「一個人與哪個組織存在任職關係、能管理什麼、在哪個 Scope 生效、有哪些明確拒絕、Access Version 是否仍有效」。
 - **Qualification**回答「這個會員可見／可買什麼」；可以在「會員與權限」入口設相鄰頁籤，但不能把購買資格當成後台 RBAC 權限。
 
-恢復時只復用舊版的 VI、頁面組合與互動邏輯；資料層改接目前的 `member.members.read`、`access.center.read`、`access.roles.manage`、`access.scopes.manage`、Identity 邀請與 Step-up 等正式 Operation，並按 Platform／Distributor／Enterprise／Mall 的 Scope 裁剪資料。
+恢復時只復用舊版的 VI、頁面組合與互動邏輯；資料層改接目前的 `member.members.read`、`access.center.read` 與 Identity 邀請等正式 Operation，並按 Platform／Distributor／Enterprise／Mall 的資料範圍裁剪資料。
 
 目前「結構對接」的實際缺口包括：
 

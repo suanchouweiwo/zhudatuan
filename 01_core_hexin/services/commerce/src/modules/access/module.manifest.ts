@@ -9,8 +9,6 @@ export const accessManifest = defineModuleManifest({
   requires: ['identity', 'organization'],
   operations: [
     'access.center.read',
-    'access.roles.manage',
-    'access.scopes.manage',
     'access.administrators.members.read',
     'access.administrators.member.read',
     'access.administrators.scopes.manage',

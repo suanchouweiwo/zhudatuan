@@ -59,7 +59,6 @@ operations:
     method: GET
     path: /health/dependency
     audience: operator
-    permission: runtime.health.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -74,7 +73,7 @@ operations:
     idempotent: false
     schema: named
     requestFields: ["application","authorization","challenge","code","loginIntent","membership","password","provider","subject","target","targetApplication","targetNodeId","targetSurface"]
-    responseFields: ["accessVersion","active_context","actor","application","assurance","authorization","callback","capabilities","code","csrf","expiresIn","governance","host","loginIntent","loginUrl","membership","memberships","mobileTokens","permissions","principal","provider","requestedTarget","returnOrigin","returnTarget","revoked","scope","scopes","security","session","sessions","sourceNode","subject","syncedAt","target","targetNode","targetRealm","targetSurface","ticket"]
+    responseFields: ["accessVersion","active_context","actor","application","assurance","authorization","callback","code","csrf","expiresIn","governance","host","loginIntent","loginUrl","membership","memberships","mobileTokens","principal","provider","requestedTarget","returnOrigin","returnTarget","revoked","scope","scopes","security","session","sessions","sourceNode","subject","syncedAt","target","targetNode","targetRealm","targetSurface","ticket"]
     requirements: *a1
     controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
     handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
@@ -84,11 +83,10 @@ operations:
     method: POST
     path: /api/v1/identity/login-intents
     audience: member
-    permission: identity.session.read
     idempotent: false
     schema: named
     requestFields: ["application","authorization","challenge","code","loginIntent","membership","password","provider","subject","target","targetApplication","targetNodeId","targetSurface"]
-    responseFields: ["accessVersion","active_context","actor","application","assurance","authorization","callback","capabilities","csrf","expiresIn","governance","host","loginIntent","loginUrl","membership","memberships","mobileTokens","permissions","principal","provider","requestedTarget","returnOrigin","returnTarget","revoked","scope","scopes","security","session","sessions","sourceNode","subject","syncedAt","target","targetNode","targetRealm","targetSurface","ticket"]
+    responseFields: ["accessVersion","active_context","actor","application","assurance","authorization","callback","csrf","expiresIn","governance","host","loginIntent","loginUrl","membership","memberships","mobileTokens","principal","provider","requestedTarget","returnOrigin","returnTarget","revoked","scope","scopes","security","session","sessions","sourceNode","subject","syncedAt","target","targetNode","targetRealm","targetSurface","ticket"]
     requirements: *a1
     controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
     handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
@@ -111,7 +109,6 @@ operations:
     method: GET
     path: /api/v1/identity/session
     audience: member
-    permission: identity.session.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -123,11 +120,10 @@ operations:
     method: DELETE
     path: /api/v1/identity/session
     audience: member
-    permission: identity.session.manage
     idempotent: true
     schema: named
     requestFields: ["application","authorization","challenge","code","loginIntent","membership","password","provider","subject","target","targetApplication","targetNodeId","targetSurface"]
-    responseFields: ["accessVersion","active_context","actor","application","assurance","authorization","callback","capabilities","csrf","expiresIn","governance","host","loginIntent","loginUrl","membership","memberships","mobileTokens","permissions","principal","provider","requestedTarget","returnOrigin","returnTarget","revoked","scope","scopes","security","session","sessions","sourceNode","subject","syncedAt","target","targetNode","targetRealm","targetSurface"]
+    responseFields: ["accessVersion","active_context","actor","application","assurance","authorization","callback","csrf","expiresIn","governance","host","loginIntent","loginUrl","membership","memberships","mobileTokens","principal","provider","requestedTarget","returnOrigin","returnTarget","revoked","scope","scopes","security","session","sessions","sourceNode","subject","syncedAt","target","targetNode","targetRealm","targetSurface"]
     requirements: *a1
     controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
     handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
@@ -137,7 +133,6 @@ operations:
     method: GET
     path: /api/v1/identity/sessions
     audience: member
-    permission: identity.session.read
     idempotent: true
     schema: named
     requirements:
@@ -150,11 +145,10 @@ operations:
     method: DELETE
     path: /api/v1/identity/sessions/{sessionid}
     audience: member
-    permission: identity.session.manage
     idempotent: true
     schema: named
     requestFields: ["application","authorization","challenge","code","loginIntent","membership","password","provider","subject","target","targetApplication","targetNodeId","targetSurface"]
-    responseFields: ["accessVersion","active_context","actor","application","assurance","authorization","callback","capabilities","csrf","expiresIn","governance","host","loginIntent","loginUrl","membership","memberships","mobileTokens","permissions","principal","provider","requestedTarget","returnOrigin","returnTarget","revoked","scope","scopes","security","session","sessions","sourceNode","subject","syncedAt","target","targetNode","targetRealm","targetSurface"]
+    responseFields: ["accessVersion","active_context","actor","application","assurance","authorization","callback","csrf","expiresIn","governance","host","loginIntent","loginUrl","membership","memberships","mobileTokens","principal","provider","requestedTarget","returnOrigin","returnTarget","revoked","scope","scopes","security","session","sessions","sourceNode","subject","syncedAt","target","targetNode","targetRealm","targetSurface"]
     requirements:
       - MVP21
     controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
@@ -189,7 +183,6 @@ operations:
     method: POST
     path: /api/v1/identity/invitations
     audience: operator
-    permission: identity.invitation.manage
     idempotent: false
     schema: named
     requestFields: ["action","departmentId","destination","displayName","employeeNo","expiresAt","governanceLevel","invite","label","maxUses","password","reason","status","storefrontOrganization","targetClient","tenantId","username"]
@@ -205,7 +198,6 @@ operations:
     method: DELETE
     path: /api/v1/identity/invitations/{invitationid}
     audience: operator
-    permission: identity.invitation.manage
     idempotent: true
     schema: named
     requestFields: ["action","departmentId","destination","displayName","employeeNo","expiresAt","governanceLevel","invite","label","maxUses","password","reason","status","storefrontOrganization","targetClient","tenantId","username"]
@@ -234,7 +226,6 @@ operations:
     method: PUT
     path: /api/v1/identity/members/{membershipid}
     audience: operator
-    permission: member.manage
     idempotent: true
     schema: named
     requestFields: ["action","departmentId","destination","displayName","employeeNo","expiresAt","governanceLevel","invite","label","maxUses","password","reason","status","storefrontOrganization","targetClient","tenantId","username"]
@@ -250,7 +241,6 @@ operations:
     method: PUT
     path: /api/v1/identity/password
     audience: member
-    permission: identity.credential.manage
     idempotent: true
     schema: named
     requestFields: ["challenge","code","currentPassword","newPassword"]
@@ -264,7 +254,6 @@ operations:
     method: POST
     path: /api/v1/identity/password/verify
     audience: member
-    permission: identity.assurance.manage
     idempotent: false
     schema: named
     requirements:
@@ -291,7 +280,6 @@ operations:
     method: PUT
     path: /api/v1/identity/mobile
     audience: member
-    permission: identity.mobile.manage
     idempotent: true
     schema: named
     requestFields: ["action","bindingToken","challenge","code","destination","mobile"]
@@ -305,7 +293,6 @@ operations:
     method: POST
     path: /api/v1/identity/stepup/challenges
     audience: member
-    permission: identity.assurance.manage
     idempotent: false
     schema: named
     requestFields: ["action","bindingToken","challenge","code","destination","mobile"]
@@ -319,7 +306,6 @@ operations:
     method: POST
     path: /api/v1/identity/stepup/verifications
     audience: member
-    permission: identity.assurance.manage
     idempotent: false
     schema: named
     requestFields: ["action","bindingToken","challenge","code","destination","mobile"]
@@ -347,7 +333,6 @@ operations:
     method: POST
     path: /api/v1/identity/wechat/bindings
     audience: member
-    permission: identity.credential.manage
     idempotent: true
     schema: named
     requestFields: ["bindingToken"]
@@ -362,7 +347,6 @@ operations:
     method: GET
     path: /api/v1/organizations/layers
     audience: operator
-    permission: organization.layer.read
     idempotent: true
     schema: named
     requirements:
@@ -376,7 +360,6 @@ operations:
     method: POST
     path: /api/v1/provisioning/malls
     audience: operator
-    permission: organization.layer.manage
     idempotent: false
     schema: named
     requestFields: ["code","enterpriseId","name","parentId","publicSlug"]
@@ -392,7 +375,6 @@ operations:
     method: GET
     path: /api/v1/provisioning/malls/{mallid}
     audience: operator
-    permission: organization.layer.read
     idempotent: true
     schema: named
     requirements:
@@ -406,41 +388,8 @@ operations:
     method: GET
     path: /api/v1/access/center
     audience: operator
-    permission: access.center.read
     idempotent: true
     schema: named
-    requirements:
-      - MVP13
-      - MVP22
-    controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
-    handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
-    sdk: 01_core_hexin/packages/sdk/src/operations/access.ts
-  - id: access.roles.manage
-    owner: access
-    method: PUT
-    path: /api/v1/access/roles/{roleid}
-    audience: operator
-    permission: access.role.manage
-    idempotent: true
-    schema: named
-    requestFields: ["action","effect","expiresAt","formerOwnerMode","formerOwnerRole","kind","membership","name","permissions","scope","scopeSource","targetMembership"]
-    responseFields: ["access_version","action","affected_memberships","changed","deleted","id","kind","membership","name","path","role","scope","scope_source","status","transfer","version"]
-    requirements:
-      - MVP13
-      - MVP22
-    controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
-    handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
-    sdk: 01_core_hexin/packages/sdk/src/operations/access.ts
-  - id: access.scopes.manage
-    owner: access
-    method: PUT
-    path: /api/v1/access/memberships/{membershipid}/scopes
-    audience: operator
-    permission: access.scope.manage
-    idempotent: true
-    schema: named
-    requestFields: ["action","effect","expiresAt","formerOwnerMode","formerOwnerRole","kind","membership","name","permissions","scope","scopeSource","targetMembership"]
-    responseFields: ["access_version","id","kind","path","transfer"]
     requirements:
       - MVP13
       - MVP22
@@ -452,7 +401,6 @@ operations:
     method: GET
     path: /api/v1/access/administrator-members
     audience: operator
-    permission: member.read
     idempotent: true
     schema: named
     requirements:
@@ -466,7 +414,6 @@ operations:
     method: GET
     path: /api/v1/access/administrator-members/{nodeid}
     audience: operator
-    permission: member.read
     idempotent: true
     schema: named
     requirements:
@@ -480,7 +427,6 @@ operations:
     method: PUT
     path: /api/v1/access/administrators/{membershipid}/segment-scope
     audience: operator
-    permission: access.scope.manage
     idempotent: true
     schema: named
     requestFields: ["action","role_id","root_node_id","segment"]
@@ -496,7 +442,6 @@ operations:
     method: POST
     path: /api/v1/access/administrator-members/{nodeid}/notes
     audience: operator
-    permission: member.manage
     idempotent: true
     schema: named
     requestFields: []
@@ -512,7 +457,6 @@ operations:
     method: GET
     path: /api/v1/capabilities/assignments
     audience: operator
-    permission: capability.assignment.read
     idempotent: true
     schema: named
     requirements:
@@ -527,7 +471,6 @@ operations:
     method: PUT
     path: /api/v1/capabilities/assignments/{assignmentid}
     audience: operator
-    permission: capability.assignment.manage
     idempotent: true
     schema: named
     requirements:
@@ -542,7 +485,6 @@ operations:
     method: GET
     path: /api/v1/partners
     audience: operator
-    permission: partner.read
     idempotent: true
     schema: named
     requirements:
@@ -556,7 +498,6 @@ operations:
     method: PUT
     path: /api/v1/partners/{partnerid}
     audience: operator
-    permission: partner.manage
     idempotent: true
     schema: named
     requirements:
@@ -570,7 +511,6 @@ operations:
     method: GET
     path: /api/v1/organizations/stores
     audience: operator
-    permission: partner.read
     idempotent: true
     schema: named
     requirements:
@@ -584,7 +524,6 @@ operations:
     method: PUT
     path: /api/v1/organizations/stores/{storeid}
     audience: operator
-    permission: partner.manage
     idempotent: true
     schema: named
     requirements:
@@ -598,7 +537,6 @@ operations:
     method: GET
     path: /api/v1/members
     audience: operator
-    permission: member.read
     idempotent: true
     schema: named
     requirements:
@@ -612,7 +550,6 @@ operations:
     method: GET
     path: /api/v1/member/storefront-members
     audience: operator
-    permission: member.read
     idempotent: true
     schema: named
     requirements:
@@ -626,7 +563,6 @@ operations:
     method: GET
     path: /api/v1/member/storefront-members/{membershipid}
     audience: operator
-    permission: member.read
     idempotent: true
     schema: named
     requirements:
@@ -640,7 +576,6 @@ operations:
     method: GET
     path: /api/v1/member/storefront-members/{membershipid}/invitees
     audience: operator
-    permission: member.read
     idempotent: true
     schema: named
     requirements:
@@ -654,7 +589,6 @@ operations:
     method: GET
     path: /api/v1/member/storefront-members/{membershipid}/orders
     audience: operator
-    permission: member.read
     idempotent: true
     schema: named
     requirements:
@@ -668,7 +602,6 @@ operations:
     method: GET
     path: /api/v1/member/storefront-profile-config
     audience: operator
-    permission: member.read
     idempotent: true
     schema: named
     requirements: [MVP13, MVP22]
@@ -680,7 +613,6 @@ operations:
     method: PUT
     path: /api/v1/member/storefront-profile-config
     audience: operator
-    permission: member.read
     idempotent: true
     schema: named
     requestFields: []
@@ -694,7 +626,6 @@ operations:
     method: GET
     path: /api/v1/member/storefront-members/{membershipid}/custom-profile
     audience: operator
-    permission: member.read
     idempotent: true
     schema: named
     requirements: [MVP13, MVP22]
@@ -706,7 +637,6 @@ operations:
     method: PUT
     path: /api/v1/member/storefront-members/{membershipid}/custom-profile
     audience: operator
-    permission: member.read
     idempotent: true
     schema: named
     requestFields: []
@@ -720,7 +650,6 @@ operations:
     method: GET
     path: /api/v1/member/invitations
     audience: operator
-    permission: identity.invitation.manage
     idempotent: true
     schema: named
     requirements:
@@ -734,7 +663,6 @@ operations:
     method: GET
     path: /api/v1/members/me
     audience: member
-    permission: member.profile.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -746,7 +674,6 @@ operations:
     method: POST
     path: /api/v1/members/me/mall
     audience: member
-    permission: member.profile.read
     idempotent: false
     schema: named
     requestFields: ["mallName","operatingEntityName"]
@@ -760,7 +687,6 @@ operations:
     method: POST
     path: /api/v1/members/me/sovereignty
     audience: member
-    permission: member.profile.read
     idempotent: false
     schema: named
     requestFields: ["accountsHost","brandRef","callbackBindingRef","consoleHost","dataScopeRef","edgeBindingRef","gatewayRef","paymentBindingRef","paymentCallbackHost","publicApiHost","runtimeConfigRef","runtimeIdentityRef","secretBindingSetRef","storefrontHost","tunnelRef"]
@@ -774,7 +700,6 @@ operations:
     method: GET
     path: /api/v1/members/me/addresses
     audience: member
-    permission: member.address.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -786,7 +711,6 @@ operations:
     method: PUT
     path: /api/v1/members/me/addresses/{addressid}
     audience: member
-    permission: member.address.manage
     idempotent: true
     schema: named
     requestFields: ["address","isDefault","mobile","recipient","region","status"]
@@ -800,7 +724,6 @@ operations:
     method: POST
     path: /api/v1/members/imports
     audience: operator
-    permission: member.import
     idempotent: false
     schema: named
     requestFields: []
@@ -816,7 +739,6 @@ operations:
     method: GET
     path: /api/v1/members/imports/{importid}
     audience: operator
-    permission: member.import
     idempotent: true
     schema: named
     requirements:
@@ -830,7 +752,6 @@ operations:
     method: GET
     path: /api/v1/qualifications
     audience: operator
-    permission: qualification.read
     idempotent: true
     schema: named
     requirements:
@@ -844,7 +765,6 @@ operations:
     method: POST
     path: /api/v1/qualifications/decisions/preview
     audience: operator
-    permission: qualification.preview
     idempotent: false
     schema: named
     requirements:
@@ -858,7 +778,6 @@ operations:
     method: PUT
     path: /api/v1/qualifications/policies/{policyid}
     audience: operator
-    permission: qualification.manage
     idempotent: true
     schema: named
     requirements:
@@ -872,7 +791,6 @@ operations:
     method: POST
     path: /api/v1/channels/distributors
     audience: operator
-    permission: channel.distributor.manage
     idempotent: false
     schema: named
     requirements:
@@ -885,7 +803,6 @@ operations:
     method: GET
     path: /api/v1/channels/distributors
     audience: operator
-    permission: channel.distributor.read
     idempotent: true
     schema: named
     requirements:
@@ -898,7 +815,6 @@ operations:
     method: PATCH
     path: /api/v1/channels/distributors/{distributorid}
     audience: operator
-    permission: channel.distributor.manage
     idempotent: false
     schema: named
     requirements:
@@ -911,7 +827,6 @@ operations:
     method: DELETE
     path: /api/v1/channels/distributors/{distributorid}
     audience: operator
-    permission: channel.distributor.manage
     idempotent: true
     schema: named
     requirements:
@@ -924,7 +839,6 @@ operations:
     method: PUT
     path: /api/v1/channels/bindings/{bindingid}
     audience: operator
-    permission: channel.binding.manage
     idempotent: true
     schema: named
     requirements:
@@ -937,7 +851,6 @@ operations:
     method: PUT
     path: /api/v1/channels/quotas/{quotaid}
     audience: operator
-    permission: channel.quota.manage
     idempotent: true
     schema: named
     requirements:
@@ -950,7 +863,6 @@ operations:
     method: GET
     path: /api/v1/catalog/pools
     audience: operator
-    permission: catalog.pool.read
     idempotent: true
     schema: named
     requirements:
@@ -964,7 +876,6 @@ operations:
     method: PUT
     path: /api/v1/catalog/pools/{poolid}/bindings/{scopeid}
     audience: operator
-    permission: catalog.pool.manage
     idempotent: true
     schema: named
     requirements:
@@ -977,7 +888,6 @@ operations:
     method: DELETE
     path: /api/v1/catalog/pools/{poolid}/bindings/{scopeid}
     audience: operator
-    permission: catalog.pool.manage
     idempotent: true
     schema: named
     requirements:
@@ -990,7 +900,6 @@ operations:
     method: POST
     path: /api/v1/catalog/pools/{poolid}/allocations
     audience: operator
-    permission: catalog.pool.allocate
     idempotent: false
     schema: named
     requirements:
@@ -1003,7 +912,6 @@ operations:
     method: POST
     path: /api/v1/catalog/products
     audience: operator
-    permission: catalog.product.manage
     idempotent: false
     schema: named
     requirements:
@@ -1017,7 +925,6 @@ operations:
     method: PATCH
     path: /api/v1/catalog/products/{productid}
     audience: operator
-    permission: catalog.product.manage
     idempotent: false
     schema: named
     requirements:
@@ -1031,7 +938,6 @@ operations:
     method: DELETE
     path: /api/v1/catalog/products/{productid}
     audience: operator
-    permission: catalog.product.manage
     idempotent: true
     schema: named
     requirements:
@@ -1045,13 +951,8 @@ operations:
     method: GET
     path: /api/v1/catalog/listings
     audience: member
-    permission: catalog.listing.read
     idempotent: true
     schema: named
-    gates:
-      - slot: permission
-        phase: before
-        mode: observe
     requirements:
       - MVP07
       - MVP16
@@ -1063,7 +964,6 @@ operations:
     method: PUT
     path: /api/v1/catalog/listings/{listingid}/publication
     audience: operator
-    permission: catalog.listing.manage
     idempotent: true
     schema: named
     requirements:
@@ -1077,7 +977,6 @@ operations:
     method: DELETE
     path: /api/v1/catalog/listings/{listingid}/publication
     audience: operator
-    permission: catalog.listing.manage
     idempotent: true
     schema: named
     requirements:
@@ -1091,7 +990,6 @@ operations:
     method: POST
     path: /api/v1/catalog/listings/batches
     audience: operator
-    permission: catalog.listing.manage
     idempotent: false
     schema: named
     requirements:
@@ -1105,7 +1003,6 @@ operations:
     method: POST
     path: /api/v1/catalog/imports
     audience: operator
-    permission: catalog.import.manage
     idempotent: false
     schema: named
     requirements:
@@ -1119,7 +1016,6 @@ operations:
     method: GET
     path: /api/v1/catalog/imports/{importid}
     audience: operator
-    permission: catalog.import.read
     idempotent: true
     schema: named
     requirements:
@@ -1133,7 +1029,6 @@ operations:
     method: POST
     path: /api/v1/pricing/rules
     audience: operator
-    permission: pricing.rule.manage
     idempotent: false
     schema: named
     requirements:
@@ -1147,7 +1042,6 @@ operations:
     method: PUT
     path: /api/v1/pricing/rules/{ruleid}/publication
     audience: operator
-    permission: pricing.rule.manage
     idempotent: true
     schema: named
     requirements:
@@ -1161,7 +1055,6 @@ operations:
     method: GET
     path: /api/v1/pricing/offers
     audience: member
-    permission: pricing.offer.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -1173,7 +1066,6 @@ operations:
     method: GET
     path: /api/v1/inventory/availability
     audience: member
-    permission: inventory.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -1185,7 +1077,6 @@ operations:
     method: POST
     path: /api/v1/inventory/imports
     audience: operator
-    permission: inventory.import.manage
     idempotent: false
     schema: named
     requestFields: []
@@ -1201,7 +1092,6 @@ operations:
     method: GET
     path: /api/v1/inventory/imports
     audience: operator
-    permission: inventory.import.read
     idempotent: true
     schema: named
     requirements:
@@ -1215,7 +1105,6 @@ operations:
     method: GET
     path: /api/v1/marketing/campaigns
     audience: operator
-    permission: marketing.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -1227,7 +1116,6 @@ operations:
     method: GET
     path: /api/v1/reports/dashboard
     audience: operator
-    permission: reporting.dashboard.read
     idempotent: true
     schema: named
     requirements:
@@ -1242,7 +1130,6 @@ operations:
     method: GET
     path: /api/v1/reports/sales
     audience: operator
-    permission: reporting.sales.read
     idempotent: true
     schema: named
     requirements:
@@ -1257,7 +1144,6 @@ operations:
     method: GET
     path: /api/v1/reports/products
     audience: operator
-    permission: reporting.product.read
     idempotent: true
     schema: named
     requirements:
@@ -1271,7 +1157,6 @@ operations:
     method: GET
     path: /api/v1/reports/malls
     audience: operator
-    permission: reporting.mall.read
     idempotent: true
     schema: named
     requirements:
@@ -1285,7 +1170,6 @@ operations:
     method: GET
     path: /api/v1/reports/categories
     audience: operator
-    permission: reporting.category.read
     idempotent: true
     schema: named
     requirements:
@@ -1299,7 +1183,6 @@ operations:
     method: GET
     path: /api/v1/reports/channels
     audience: operator
-    permission: reporting.channel.read
     idempotent: true
     schema: named
     requirements:
@@ -1313,7 +1196,6 @@ operations:
     method: GET
     path: /api/v1/reports/powderclass
     audience: operator
-    permission: reporting.powderclass.read
     idempotent: true
     schema: named
     requirements:
@@ -1327,7 +1209,6 @@ operations:
     method: GET
     path: /api/v1/reports/voucherconsumption
     audience: operator
-    permission: reporting.voucher.read
     idempotent: true
     schema: named
     requirements:
@@ -1341,7 +1222,6 @@ operations:
     method: POST
     path: /api/v1/reports/exports
     audience: operator
-    permission: reporting.export.manage
     idempotent: false
     schema: named
     requirements:
@@ -1355,7 +1235,6 @@ operations:
     method: GET
     path: /api/v1/reports/exports/{exportid}
     audience: operator
-    permission: reporting.export.read
     idempotent: true
     schema: named
     requirements:
@@ -1369,7 +1248,6 @@ operations:
     method: POST
     path: /api/v1/experiences/applications
     audience: operator
-    permission: experience.application.manage
     idempotent: false
     schema: named
     requirements:
@@ -1396,7 +1274,6 @@ operations:
     method: POST
     path: /api/v1/experiences/applications/{applicationid}/copies
     audience: operator
-    permission: experience.application.manage
     idempotent: false
     schema: named
     requirements:
@@ -1410,7 +1287,6 @@ operations:
     method: GET
     path: /api/v1/experiences/applications
     audience: operator
-    permission: experience.application.read
     idempotent: true
     schema: named
     requirements:
@@ -1424,7 +1300,6 @@ operations:
     method: PATCH
     path: /api/v1/experiences/applications/{applicationid}
     audience: operator
-    permission: experience.application.manage
     idempotent: false
     schema: named
     requirements:
@@ -1438,7 +1313,6 @@ operations:
     method: POST
     path: /api/v1/experiences/applications/{applicationid}/versions
     audience: operator
-    permission: experience.version.manage
     idempotent: false
     schema: named
     requirements:
@@ -1452,7 +1326,6 @@ operations:
     method: POST
     path: /api/v1/experiences/versions/{versionid}/validation
     audience: operator
-    permission: experience.version.manage
     idempotent: false
     schema: named
     requirements:
@@ -1466,7 +1339,6 @@ operations:
     method: PUT
     path: /api/v1/experiences/versions/{versionid}/publication
     audience: operator
-    permission: experience.version.publish
     idempotent: true
     schema: named
     requirements:
@@ -1480,7 +1352,6 @@ operations:
     method: POST
     path: /api/v1/experiences/versions/{versionid}/restorations
     audience: operator
-    permission: experience.version.publish
     idempotent: false
     schema: named
     requirements:
@@ -1494,7 +1365,6 @@ operations:
     method: GET
     path: /api/v1/carts/current
     audience: member
-    permission: cart.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -1506,7 +1376,6 @@ operations:
     method: PUT
     path: /api/v1/carts/current/items/{listingid}
     audience: member
-    permission: cart.manage
     idempotent: true
     schema: named
     requirements: *a1
@@ -1518,7 +1387,6 @@ operations:
     method: POST
     path: /api/v1/carts/current/items/batches
     audience: member
-    permission: cart.manage
     idempotent: false
     schema: named
     requirements: *a1
@@ -1530,7 +1398,6 @@ operations:
     method: POST
     path: /api/v1/checkouts/quotes
     audience: member
-    permission: checkout.create
     idempotent: false
     schema: named
     requirements: *a1
@@ -1542,7 +1409,6 @@ operations:
     method: POST
     path: /api/v1/orders
     audience: member
-    permission: order.create
     idempotent: false
     schema: named
     requestFields: ["aftersale_state","amountMinor","evidence","fulfillment_state","id","kind","lifecycle_state","line","order","order_number","payment","payment_state","quantity","reason","scene","version"]
@@ -1556,7 +1422,6 @@ operations:
     method: GET
     path: /api/v1/orders
     audience: member
-    permission: order.read
     idempotent: true
     schema: named
     requirements:
@@ -1573,7 +1438,6 @@ operations:
     method: POST
     path: /api/v1/orders/{orderid}/receive
     audience: member
-    permission: order.read
     idempotent: true
     idempotency: required
     expectedVersion: required
@@ -1595,7 +1459,6 @@ operations:
     method: POST
     path: /api/v1/orders/{orderid}/reminders
     audience: member
-    permission: order.reminder.create
     idempotent: false
     schema: named
     requestFields: ["amountMinor","evidence","kind","line","quantity","reason"]
@@ -1609,7 +1472,6 @@ operations:
     method: POST
     path: /api/v1/orders/exports
     audience: operator
-    permission: order.export
     idempotent: false
     schema: named
     requestFields: ["amountMinor","evidence","kind","line","quantity","reason"]
@@ -1626,7 +1488,6 @@ operations:
     method: GET
     path: /api/v1/orders/aftersales
     audience: member
-    permission: order.aftersale.read
     idempotent: true
     schema: named
     requirements:
@@ -1641,7 +1502,6 @@ operations:
     method: POST
     path: /api/v1/orders/{orderid}/aftersales
     audience: member
-    permission: order.aftersale.apply
     idempotent: false
     schema: named
     requestFields: ["amountMinor","evidence","kind","line","quantity","reason"]
@@ -1658,7 +1518,6 @@ operations:
     method: PUT
     path: /api/v1/orders/aftersales/{aftersaleid}/approval
     audience: operator
-    permission: order.aftersale.decide
     idempotent: true
     schema: named
     requestFields: ["amountMinor","evidence","kind","line","quantity","reason"]
@@ -1675,7 +1534,6 @@ operations:
     method: DELETE
     path: /api/v1/orders/aftersales/{aftersaleid}/approval
     audience: operator
-    permission: order.aftersale.decide
     idempotent: true
     schema: named
     requestFields: ["amountMinor","evidence","kind","line","quantity","reason"]
@@ -1692,7 +1550,6 @@ operations:
     method: POST
     path: /api/v1/fulfillments/{fulfillmentid}/shipments
     audience: operator
-    permission: fulfillment.ship
     idempotent: false
     schema: named
     requirements:
@@ -1706,7 +1563,6 @@ operations:
     method: GET
     path: /api/v1/fulfillments/tracking
     audience: member
-    permission: fulfillment.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -1718,7 +1574,6 @@ operations:
     method: PUT
     path: /api/v1/fulfillments/returns/{returnid}/receipt
     audience: operator
-    permission: fulfillment.return.manage
     idempotent: true
     schema: named
     requirements:
@@ -1732,7 +1587,6 @@ operations:
     method: PUT
     path: /api/v1/fulfillments/returns/{returnid}/inspection
     audience: operator
-    permission: fulfillment.return.manage
     idempotent: true
     schema: named
     requirements:
@@ -1746,7 +1600,6 @@ operations:
     method: POST
     path: /api/v1/payments/intents
     audience: member
-    permission: payment.create
     idempotent: false
     schema: named
     requestFields: ["aftersale_state","fulfillment_state","id","lifecycle_state","order","order_number","payment","payment_state","scene","version"]
@@ -1760,7 +1613,6 @@ operations:
     method: GET
     path: /api/v1/payments/intents/{paymentid}
     audience: member
-    permission: payment.create
     idempotent: true
     schema: named
     requirements: *a1
@@ -1772,7 +1624,6 @@ operations:
     method: POST
     path: /api/v1/verifications/challenges
     audience: operator
-    permission: verification.issue
     idempotent: false
     schema: named
     requirements: *a1
@@ -1784,7 +1635,6 @@ operations:
     method: GET
     path: /api/v1/verifications/sessions
     audience: member
-    permission: verification.issue
     idempotent: true
     schema: named
     requirements: *a1
@@ -1796,7 +1646,6 @@ operations:
     method: POST
     path: /api/v1/verifications/challenges/{challengeid}/verification
     audience: operator
-    permission: verification.verify
     idempotent: false
     schema: named
     requirements: *a1
@@ -1808,7 +1657,6 @@ operations:
     method: GET
     path: /api/v1/verifications/history
     audience: operator
-    permission: verification.verify
     idempotent: true
     schema: named
     requirements: *a1
@@ -1820,7 +1668,6 @@ operations:
     method: GET
     path: /api/v1/verifications/devices
     audience: operator
-    permission: verification.verify
     idempotent: true
     schema: named
     requirements: *a1
@@ -1832,7 +1679,6 @@ operations:
     method: PUT
     path: /api/v1/verifications/devices/{deviceid}
     audience: operator
-    permission: verification.verify
     idempotent: true
     schema: named
     requirements: *a1
@@ -1844,7 +1690,6 @@ operations:
     method: POST
     path: /api/v1/payments/refunds
     audience: operator
-    permission: payment.refund
     idempotent: true
     schema: named
     requestFields: ["action","amountMinor","order","payment","reason","scene"]
@@ -1860,7 +1705,6 @@ operations:
     method: GET
     path: /api/v1/payments/recoveries
     audience: operator
-    permission: payment.recovery.read
     idempotent: true
     schema: named
     requirements:
@@ -1875,7 +1719,6 @@ operations:
     method: POST
     path: /api/v1/payments/recoveries/{caseid}/resolutions
     audience: operator
-    permission: payment.recovery.manage
     idempotent: true
     schema: named
     requestFields: ["action","amountMinor","order","payment","reason","scene"]
@@ -1906,7 +1749,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/cardlibraries
     audience: operator
-    permission: voucher.cardlibrary.read
     idempotent: true
     schema: named
     requirements:
@@ -1920,7 +1762,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/cardlibraries
     audience: operator
-    permission: voucher.cardlibrary.manage
     idempotent: false
     schema: named
     requestFields: ["mode"]
@@ -1937,7 +1778,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/cardlibraries/{libraryid}/allocations
     audience: operator
-    permission: voucher.cardlibrary.allocate
     idempotent: false
     schema: named
     requestFields: ["action","approvalRequired","cardpool","count","decision","evidence","expiresAt","ids","member","name","program","reason","reserve","scope","status","validityDays","valueMinor"]
@@ -1955,7 +1795,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/imports/{importid}
     audience: operator
-    permission: voucher.cardlibrary.read
     idempotent: true
     schema: named
     requirements:
@@ -1969,7 +1808,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/programs
     audience: operator
-    permission: voucher.program.read
     idempotent: true
     schema: named
     requirements:
@@ -1983,7 +1821,6 @@ operations:
     method: PUT
     path: /api/v1/vouchers/programs/{programid}
     audience: operator
-    permission: voucher.program.manage
     idempotent: true
     schema: named
     requestFields: ["action","approvalRequired","cardpool","count","decision","evidence","expiresAt","ids","member","name","program","reason","reserve","scope","status","validityDays","valueMinor"]
@@ -1999,7 +1836,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/reserves
     audience: operator
-    permission: voucher.reserve.read
     idempotent: true
     schema: named
     requirements:
@@ -2013,7 +1849,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/reserves
     audience: operator
-    permission: voucher.reserve.request
     idempotent: false
     schema: named
     requestFields: ["action","approvalRequired","cardpool","count","decision","evidence","expiresAt","ids","member","name","program","reason","reserve","scope","status","validityDays","valueMinor"]
@@ -2029,7 +1864,6 @@ operations:
     method: PUT
     path: /api/v1/vouchers/reserves/{reserveid}/decision
     audience: operator
-    permission: voucher.reserve.decide
     idempotent: true
     schema: named
     requestFields: ["action","approvalRequired","cardpool","count","decision","evidence","expiresAt","ids","member","name","program","reason","reserve","scope","status","validityDays","valueMinor"]
@@ -2045,7 +1879,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/batches
     audience: operator
-    permission: voucher.batch.read
     idempotent: true
     schema: named
     requirements:
@@ -2059,7 +1892,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/batches
     audience: operator
-    permission: voucher.issue
     idempotent: false
     schema: named
     requestFields: ["action","approvalRequired","cardpool","count","decision","evidence","expiresAt","ids","member","name","program","reason","reserve","scope","status","validityDays","valueMinor"]
@@ -2075,7 +1907,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/batches/{batchid}/retry
     audience: operator
-    permission: voucher.issue
     idempotent: false
     schema: named
     requestFields: ["action","approvalRequired","cardpool","count","decision","evidence","expiresAt","ids","member","name","program","reason","reserve","scope","status","validityDays","valueMinor"]
@@ -2091,7 +1922,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/statusbatches
     audience: operator
-    permission: voucher.status.manage
     idempotent: false
     schema: named
     requestFields: ["action","approvalRequired","cardpool","count","decision","evidence","expiresAt","ids","member","name","program","reason","reserve","scope","status","validityDays","valueMinor"]
@@ -2107,7 +1937,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/statusbatches
     audience: operator
-    permission: voucher.history.read
     idempotent: true
     schema: named
     requirements:
@@ -2121,7 +1950,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/bindings
     audience: member
-    permission: voucher.binding.read
     idempotent: true
     schema: named
     requirements:
@@ -2135,7 +1963,6 @@ operations:
     method: PUT
     path: /api/v1/vouchers/{voucherid}/binding
     audience: operator
-    permission: voucher.binding.manage
     idempotent: true
     schema: named
     requestFields: ["action","approvalRequired","cardpool","count","decision","evidence","expiresAt","ids","member","name","program","reason","reserve","scope","status","validityDays","valueMinor"]
@@ -2151,7 +1978,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/redemptions
     audience: member
-    permission: voucher.redemption.read
     idempotent: true
     schema: named
     requirements:
@@ -2165,7 +1991,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/history
     audience: operator
-    permission: voucher.history.read
     idempotent: true
     schema: named
     requirements:
@@ -2179,7 +2004,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/redemptions/{redemptionid}/reversal
     audience: operator
-    permission: voucher.redemption.reverse
     idempotent: false
     schema: named
     requestFields: ["action","approvalRequired","cardpool","count","decision","evidence","expiresAt","ids","member","name","program","reason","reserve","scope","status","validityDays","valueMinor"]
@@ -2195,7 +2019,6 @@ operations:
     method: GET
     path: /api/v1/benefits/accounts
     audience: member
-    permission: benefit.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -2207,7 +2030,6 @@ operations:
     method: GET
     path: /api/v1/benefits/ledgers
     audience: member
-    permission: benefit.read
     idempotent: true
     schema: named
     requirements:
@@ -2220,7 +2042,6 @@ operations:
     method: GET
     path: /api/v1/benefits/plans
     audience: operator
-    permission: benefit.plan.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -2232,7 +2053,6 @@ operations:
     method: PUT
     path: /api/v1/benefits/plans/{planid}
     audience: operator
-    permission: benefit.plan.manage
     idempotent: true
     schema: named
     requestFields: ["action","amountMinor","budget","currency","decision","effectiveAt","evidence","expiresAt","kind","members","name","period","plan","reason","state","timezone","totalMinor"]
@@ -2246,7 +2066,6 @@ operations:
     method: GET
     path: /api/v1/benefits/budgets
     audience: operator
-    permission: benefit.budget.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -2258,7 +2077,6 @@ operations:
     method: PUT
     path: /api/v1/benefits/budgets/{budgetid}
     audience: operator
-    permission: benefit.budget.manage
     idempotent: true
     schema: named
     requestFields: ["action","amountMinor","budget","currency","decision","effectiveAt","evidence","expiresAt","kind","members","name","period","plan","reason","state","timezone","totalMinor"]
@@ -2272,7 +2090,6 @@ operations:
     method: POST
     path: /api/v1/benefits/grants
     audience: operator
-    permission: benefit.grant
     idempotent: false
     schema: named
     requestFields: ["action","amountMinor","budget","currency","decision","effectiveAt","evidence","expiresAt","kind","members","name","period","plan","reason","state","timezone","totalMinor"]
@@ -2286,7 +2103,6 @@ operations:
     method: PUT
     path: /api/v1/benefits/grants/{batchid}/decision
     audience: operator
-    permission: benefit.grant.decide
     idempotent: true
     schema: named
     requestFields: ["action","amountMinor","budget","currency","decision","effectiveAt","evidence","expiresAt","kind","members","name","period","plan","reason","state","timezone","totalMinor"]
@@ -2300,7 +2116,6 @@ operations:
     method: GET
     path: /api/v1/benefits/grants
     audience: operator
-    permission: benefit.grant.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -2312,7 +2127,6 @@ operations:
     method: POST
     path: /api/v1/benefits/grants/{batchid}/control
     audience: operator
-    permission: benefit.grant.control
     idempotent: false
     schema: named
     requestFields: ["action","amountMinor","budget","currency","decision","effectiveAt","evidence","expiresAt","kind","members","name","period","plan","reason","state","timezone","totalMinor"]
@@ -2326,7 +2140,6 @@ operations:
     method: POST
     path: /api/v1/benefits/grants/{batchid}/revoke
     audience: operator
-    permission: benefit.revoke
     idempotent: false
     schema: named
     requestFields: ["action","amountMinor","budget","currency","decision","effectiveAt","evidence","expiresAt","kind","members","name","period","plan","reason","state","timezone","totalMinor"]
@@ -2340,7 +2153,6 @@ operations:
     method: GET
     path: /api/v1/benefits/lots
     audience: operator
-    permission: benefit.lot.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -2352,7 +2164,6 @@ operations:
     method: GET
     path: /api/v1/finance/overview
     audience: operator
-    permission: finance.overview.read
     idempotent: true
     schema: named
     requirements:
@@ -2366,7 +2177,6 @@ operations:
     method: GET
     path: /api/v1/finance/entries
     audience: operator
-    permission: finance.entry.read
     idempotent: true
     schema: named
     requirements:
@@ -2380,7 +2190,6 @@ operations:
     method: GET
     path: /api/v1/finance/statements
     audience: operator
-    permission: finance.statement.read
     idempotent: true
     schema: named
     requirements:
@@ -2394,7 +2203,6 @@ operations:
     method: POST
     path: /api/v1/finance/statements/exports
     audience: operator
-    permission: finance.statement.export
     idempotent: false
     schema: named
     requestFields: []
@@ -2410,7 +2218,6 @@ operations:
     method: PUT
     path: /api/v1/finance/reconciliations/{reconciliationid}
     audience: operator
-    permission: finance.reconciliation.manage
     idempotent: true
     schema: named
     requestFields: []
@@ -2427,7 +2234,6 @@ operations:
     method: GET
     path: /api/v1/finance/reconciliations
     audience: operator
-    permission: finance.reconciliation.read
     idempotent: true
     schema: named
     requirements: [MVP10, MVP19, OMS-011]
@@ -2439,7 +2245,6 @@ operations:
     method: GET
     path: /api/v1/finance/settlements
     audience: operator
-    permission: finance.settlement.read
     idempotent: true
     schema: named
     requirements: [MVP10, MVP19, OMS-011]
@@ -2451,7 +2256,6 @@ operations:
     method: POST
     path: /api/v1/finance/settlements/{settlementid}/decide
     audience: operator
-    permission: finance.settlement.decide
     idempotent: false
     schema: named
     requestFields: ["action","adjustment","amountMinor","decision","direction","evidence","line","reason","taxMinor"]
@@ -2465,7 +2269,6 @@ operations:
     method: POST
     path: /api/v1/finance/settlements/{settlementid}/adjust
     audience: operator
-    permission: finance.settlement.adjust
     idempotent: false
     schema: named
     requestFields: ["action","adjustment","amountMinor","decision","direction","evidence","line","reason","taxMinor"]
@@ -2479,7 +2282,6 @@ operations:
     method: GET
     path: /api/v1/finance/withdrawals
     audience: operator
-    permission: finance.withdrawal.read
     idempotent: true
     schema: named
     requirements: [MVP10, MVP19]
@@ -2491,7 +2293,6 @@ operations:
     method: POST
     path: /api/v1/finance/withdrawals
     audience: operator
-    permission: finance.withdrawal.create
     idempotent: false
     expectedVersion: required
     schema: named
@@ -2506,7 +2307,6 @@ operations:
     method: POST
     path: /api/v1/finance/withdrawals/{withdrawalid}/decide
     audience: operator
-    permission: finance.withdrawal.decide
     idempotent: false
     schema: named
     requestFields: ["amountMinor","decision","destinationRef","evidence","reason","settlement"]
@@ -2520,7 +2320,6 @@ operations:
     method: POST
     path: /api/v1/finance/withdrawals/{withdrawalid}/recover
     audience: operator
-    permission: finance.withdrawal.recover
     idempotent: false
     schema: named
     requestFields: ["amountMinor","decision","destinationRef","evidence","reason","settlement"]
@@ -2534,7 +2333,6 @@ operations:
     method: GET
     path: /api/v1/finance/holds
     audience: operator
-    permission: finance.hold.read
     idempotent: true
     schema: named
     requirements: [MVP10, MVP19]
@@ -2546,7 +2344,6 @@ operations:
     method: GET
     path: /api/v1/finance/periods
     audience: operator
-    permission: finance.period.read
     idempotent: true
     schema: named
     requirements: [MVP10, MVP19]
@@ -2558,7 +2355,6 @@ operations:
     method: POST
     path: /api/v1/finance/periods/{period}/manage
     audience: operator
-    permission: finance.period.manage
     idempotent: false
     schema: named
     requestFields: ["action","decision","evidence","reason"]
@@ -2572,7 +2368,6 @@ operations:
     method: GET
     path: /api/v1/finance/backfills
     audience: operator
-    permission: finance.backfill.read
     idempotent: true
     schema: named
     requirements: [MVP10, MVP19]
@@ -2584,7 +2379,6 @@ operations:
     method: POST
     path: /api/v1/finance/backfills/{backfillid}/decide
     audience: operator
-    permission: finance.backfill.decide
     idempotent: false
     schema: named
     requestFields: ["action","decision","evidence","reason"]
@@ -2598,7 +2392,6 @@ operations:
     method: PUT
     path: /api/v1/finance/policies/{policyid}
     audience: operator
-    permission: finance.policy.manage
     idempotent: true
     schema: named
     requestFields: ["action","desiredState","evidence","kind","previewHash","reason","rule"]
@@ -2614,7 +2407,6 @@ operations:
     method: PUT
     path: /api/v1/invoices/profiles/{profileid}
     audience: operator
-    permission: invoice.profile.manage
     idempotent: true
     expectedVersion: required
     schema: named
@@ -2631,7 +2423,6 @@ operations:
     method: GET
     path: /api/v1/invoices/profiles
     audience: member
-    permission: invoice.profile.read
     idempotent: true
     schema: named
     requirements:
@@ -2646,7 +2437,6 @@ operations:
     method: POST
     path: /api/v1/invoices/requests
     audience: member
-    permission: invoice.request.create
     idempotent: false
     expectedVersion: required
     schema: named
@@ -2663,7 +2453,6 @@ operations:
     method: GET
     path: /api/v1/invoices/requests
     audience: operator
-    permission: invoice.request.read
     idempotent: true
     schema: named
     requirements:
@@ -2677,7 +2466,6 @@ operations:
     method: DELETE
     path: /api/v1/invoices/requests/{requestid}
     audience: operator
-    permission: invoice.request.cancel
     idempotent: true
     schema: named
     requestFields: []
@@ -2693,7 +2481,6 @@ operations:
     method: POST
     path: /api/v1/invoices/requests/{requestid}/decide
     audience: operator
-    permission: invoice.request.decide
     idempotent: false
     schema: named
     requestFields: ["amountMinor","decision","evidence","lines","profile","reason","settlement"]
@@ -2707,7 +2494,6 @@ operations:
     method: POST
     path: /api/v1/invoices/requests/{requestid}/red
     audience: operator
-    permission: invoice.request.red
     idempotent: false
     schema: named
     requestFields: []
@@ -2721,7 +2507,6 @@ operations:
     method: POST
     path: /api/v1/support/cases
     audience: member
-    permission: support.case.create
     idempotent: false
     schema: named
     requirements:
@@ -2735,7 +2520,6 @@ operations:
     method: GET
     path: /api/v1/support/cases
     audience: operator
-    permission: support.case.read
     idempotent: true
     schema: named
     requirements:
@@ -2750,7 +2534,6 @@ operations:
     method: PATCH
     path: /api/v1/support/cases/{caseid}
     audience: operator
-    permission: support.case.manage
     idempotent: false
     schema: named
     requirements:
@@ -2764,7 +2547,6 @@ operations:
     method: PUT
     path: /api/v1/support/cases/{caseid}/closure
     audience: operator
-    permission: support.case.manage
     idempotent: true
     schema: named
     requirements:
@@ -2778,7 +2560,6 @@ operations:
     method: DELETE
     path: /api/v1/support/cases/{caseid}/closure
     audience: operator
-    permission: support.case.manage
     idempotent: true
     schema: named
     requirements:
@@ -2792,7 +2573,6 @@ operations:
     method: POST
     path: /api/v1/support/cases/{caseid}/messages
     audience: operator
-    permission: support.message.send
     idempotent: false
     schema: named
     requirements:
@@ -2806,7 +2586,6 @@ operations:
     method: GET
     path: /api/v1/support/cases/{caseid}/messages
     audience: operator
-    permission: support.message.read
     idempotent: true
     schema: named
     requirements:
@@ -2820,7 +2599,6 @@ operations:
     method: POST
     path: /api/v1/support/cases/{caseid}/attachments
     audience: operator
-    permission: support.message.send
     idempotent: false
     schema: named
     requirements:
@@ -2834,7 +2612,6 @@ operations:
     method: PUT
     path: /api/v1/support/assignments/{assignmentid}
     audience: operator
-    permission: support.assignment.manage
     idempotent: true
     schema: named
     requirements:
@@ -2848,7 +2625,6 @@ operations:
     method: PUT
     path: /api/v1/support/agents/{agentid}
     audience: operator
-    permission: support.agent.manage
     idempotent: true
     schema: named
     requirements:
@@ -2862,7 +2638,6 @@ operations:
     method: GET
     path: /api/v1/support/agents
     audience: operator
-    permission: support.agent.read
     idempotent: true
     schema: named
     requirements: [MVP12, MVP21]
@@ -2874,7 +2649,6 @@ operations:
     method: PUT
     path: /api/v1/support/accounts/{accountid}
     audience: operator
-    permission: support.account.manage
     idempotent: true
     schema: named
     requirements:
@@ -2888,7 +2662,6 @@ operations:
     method: GET
     path: /api/v1/support/accounts
     audience: operator
-    permission: support.account.read
     idempotent: true
     schema: named
     requirements: [MVP12, MVP21]
@@ -2900,7 +2673,6 @@ operations:
     method: GET
     path: /api/v1/support/rules
     audience: operator
-    permission: support.rule.read
     idempotent: true
     schema: named
     requirements: [MVP12, MVP21]
@@ -2912,7 +2684,6 @@ operations:
     method: PUT
     path: /api/v1/support/rules/{ruleid}
     audience: operator
-    permission: support.rule.manage
     idempotent: true
     schema: named
     requirements: [MVP12, MVP21]
@@ -2924,7 +2695,6 @@ operations:
     method: GET
     path: /api/v1/support/slas
     audience: operator
-    permission: support.sla.read
     idempotent: true
     schema: named
     requirements: [MVP12, MVP21]
@@ -2936,7 +2706,6 @@ operations:
     method: PUT
     path: /api/v1/support/slas/{slaid}
     audience: operator
-    permission: support.sla.manage
     idempotent: true
     schema: named
     requirements: [MVP12, MVP21]
@@ -2948,7 +2717,6 @@ operations:
     method: GET
     path: /api/v1/support/cases/{caseid}/history
     audience: operator
-    permission: support.history.read
     idempotent: true
     schema: named
     requirements:
@@ -2963,7 +2731,6 @@ operations:
     method: GET
     path: /api/v1/notifications
     audience: member
-    permission: notification.read
     idempotent: true
     schema: named
     requirements:
@@ -2977,7 +2744,6 @@ operations:
     method: GET
     path: /api/v1/notifications/preferences
     audience: member
-    permission: notification.preference.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -2989,7 +2755,6 @@ operations:
     method: PUT
     path: /api/v1/notifications/preferences/{channel}/{eventtype}
     audience: member
-    permission: notification.preference.manage
     idempotent: true
     schema: named
     requirements: *a1
@@ -3001,7 +2766,6 @@ operations:
     method: PUT
     path: /api/v1/notifications/endpoints/{channel}
     audience: member
-    permission: notification.endpoint.manage
     idempotent: true
     schema: named
     requirements: *a1
@@ -3013,7 +2777,6 @@ operations:
     method: PUT
     path: /api/v1/notifications/templates/{templateid}
     audience: operator
-    permission: notification.template.manage
     idempotent: true
     schema: named
     requirements:
@@ -3027,7 +2790,6 @@ operations:
     method: GET
     path: /api/v1/notifications/templates
     audience: operator
-    permission: notification.template.read
     idempotent: true
     schema: named
     requirements:
@@ -3041,7 +2803,6 @@ operations:
     method: GET
     path: /api/v1/notifications/announcements
     audience: operator
-    permission: notification.announcement.read
     idempotent: true
     schema: named
     requirements:
@@ -3055,7 +2816,6 @@ operations:
     method: PUT
     path: /api/v1/notifications/announcements/{announcementid}
     audience: operator
-    permission: notification.announcement.manage
     idempotent: true
     schema: named
     requirements:
@@ -3069,7 +2829,6 @@ operations:
     method: GET
     path: /api/v1/risks
     audience: operator
-    permission: risk.read
     idempotent: true
     schema: named
     requirements:
@@ -3083,7 +2842,6 @@ operations:
     method: PUT
     path: /api/v1/risks/policies/{policyid}
     audience: operator
-    permission: risk.manage
     idempotent: true
     schema: named
     requirements:
@@ -3097,7 +2855,6 @@ operations:
     method: PUT
     path: /api/v1/risks/cases/{caseid}
     audience: operator
-    permission: risk.manage
     idempotent: true
     schema: named
     requirements:
@@ -3111,7 +2868,6 @@ operations:
     method: GET
     path: /api/v1/audits
     audience: operator
-    permission: audit.read
     idempotent: true
     schema: named
     requirements: *a1
@@ -3123,7 +2879,6 @@ operations:
     method: POST
     path: /api/v1/telemetry/clienterrors
     audience: member
-    permission: observability.clienterror.create
     idempotent: false
     schema: named
     requirements:
@@ -3138,7 +2893,6 @@ operations:
     method: GET
     path: /api/v1/telemetry/clienterrors
     audience: operator
-    permission: observability.clienterror.read
     idempotent: true
     schema: named
     requirements:
@@ -3153,7 +2907,6 @@ operations:
     method: GET
     path: /api/v1/channels/connections
     audience: operator
-    permission: channel.connection.read
     idempotent: true
     schema: named
     requirements: [MVP23]
@@ -3165,7 +2918,6 @@ operations:
     method: POST
     path: /api/v1/channels/connections
     audience: operator
-    permission: channel.connection.manage
     idempotent: false
     schema: named
     requirements:
@@ -3178,7 +2930,6 @@ operations:
     method: PATCH
     path: /api/v1/channels/connections/{connectionid}
     audience: operator
-    permission: channel.connection.manage
     idempotent: false
     schema: named
     requirements:
@@ -3191,7 +2942,6 @@ operations:
     method: POST
     path: /api/v1/channels/connections/{connectionid}/tests
     audience: operator
-    permission: channel.connection.manage
     idempotent: false
     schema: named
     requirements:
@@ -3204,7 +2954,6 @@ operations:
     method: PUT
     path: /api/v1/channels/connections/{connectionid}/enablement
     audience: operator
-    permission: channel.connection.manage
     idempotent: true
     schema: named
     requirements:
@@ -3217,7 +2966,6 @@ operations:
     method: DELETE
     path: /api/v1/channels/connections/{connectionid}/enablement
     audience: operator
-    permission: channel.connection.manage
     idempotent: true
     schema: named
     requirements:
@@ -3241,7 +2989,6 @@ operations:
     method: POST
     path: /api/v1/channels/syncruns
     audience: operator
-    permission: channel.sync.manage
     idempotent: false
     schema: named
     requirements:
@@ -3254,7 +3001,6 @@ operations:
     method: GET
     path: /api/v1/channels/syncruns
     audience: operator
-    permission: channel.sync.read
     idempotent: true
     schema: named
     requirements:
@@ -3267,7 +3013,6 @@ operations:
     method: DELETE
     path: /api/v1/channels/syncruns/{runid}
     audience: operator
-    permission: channel.sync.manage
     idempotent: true
     schema: named
     requirements:
@@ -3280,7 +3025,6 @@ operations:
     method: GET
     path: /api/v1/channels/operations
     audience: operator
-    permission: channel.operation.read
     idempotent: true
     schema: named
     requirements:
@@ -3293,7 +3037,6 @@ operations:
     method: POST
     path: /api/v1/channels/operations/{operationid}/replays
     audience: operator
-    permission: channel.operation.replay
     idempotent: false
     schema: named
     requirements:
@@ -3306,7 +3049,6 @@ operations:
     method: GET
     path: /api/v1/extensions/installations
     audience: operator
-    permission: extension.installation.read
     idempotent: true
     schema: named
     requirements:
@@ -3351,7 +3093,6 @@ operations:
     method: PUT
     path: /api/v1/identity/members/{membershipid}/registration
     audience: operator
-    permission: identity.registration.reset
     idempotent: true
     expectedVersion: required
     schema: named
@@ -3368,7 +3109,6 @@ operations:
     method: POST
     path: /api/v1/identity/mobile/challenges
     audience: member
-    permission: identity.mobile.manage
     idempotent: false
     schema: named
     requestFields: ["action","bindingToken","challenge","code","destination","mobile"]
@@ -3403,7 +3143,6 @@ operations:
     method: GET
     path: /api/v1/access/ownership
     audience: operator
-    permission: access.ownership.read
     idempotent: true
     schema: named
     requirements:
@@ -3417,7 +3156,6 @@ operations:
     method: POST
     path: /api/v1/access/ownership/transfers/preview
     audience: operator
-    permission: access.ownership.transfer
     idempotent: true
     schema: named
     requirements:
@@ -3431,10 +3169,9 @@ operations:
     method: POST
     path: /api/v1/access/ownership/transfers
     audience: operator
-    permission: access.ownership.transfer
     idempotent: true
     schema: named
-    requestFields: ["action","effect","expiresAt","formerOwnerMode","formerOwnerRole","kind","membership","name","permissions","scope","scopeSource","targetMembership"]
+    requestFields: ["action","effect","expiresAt","formerOwnerMode","formerOwnerRole","kind","membership","name","scope","scopeSource","targetMembership"]
     responseFields: ["id","kind","path","transfer"]
     requirements:
       - MVP13
@@ -3447,7 +3184,6 @@ operations:
     method: POST
     path: /api/v1/access/ownership/transfers/{transferid}/accept/preview
     audience: operator
-    permission: access.ownership.accept
     idempotent: true
     schema: named
     requirements:
@@ -3461,10 +3197,9 @@ operations:
     method: POST
     path: /api/v1/access/ownership/transfers/{transferid}/accept
     audience: operator
-    permission: access.ownership.accept
     idempotent: true
     schema: named
-    requestFields: ["action","effect","expiresAt","formerOwnerMode","formerOwnerRole","kind","membership","name","permissions","scope","scopeSource","targetMembership"]
+    requestFields: ["action","effect","expiresAt","formerOwnerMode","formerOwnerRole","kind","membership","name","scope","scopeSource","targetMembership"]
     responseFields: ["id","kind","path","transfer"]
     requirements:
       - MVP13
@@ -3477,10 +3212,9 @@ operations:
     method: POST
     path: /api/v1/access/ownership/transfers/{transferid}/cancel
     audience: operator
-    permission: access.ownership.transfer
     idempotent: true
     schema: named
-    requestFields: ["action","effect","expiresAt","formerOwnerMode","formerOwnerRole","kind","membership","name","permissions","scope","scopeSource","targetMembership"]
+    requestFields: ["action","effect","expiresAt","formerOwnerMode","formerOwnerRole","kind","membership","name","scope","scopeSource","targetMembership"]
     responseFields: ["id","kind","path","transfer"]
     requirements:
       - MVP13
@@ -3493,7 +3227,6 @@ operations:
     method: POST
     path: /api/v1/access/ownership/transfers/{transferid}/cancel/preview
     audience: operator
-    permission: access.ownership.transfer
     idempotent: true
     schema: named
     requirements:
@@ -3507,7 +3240,6 @@ operations:
     method: GET
     path: /api/v1/referral/settings
     audience: operator
-    permission: referral.settings.read
     idempotent: true
     schema: named
     requirements:
@@ -3520,7 +3252,6 @@ operations:
     method: PUT
     path: /api/v1/referral/settings
     audience: operator
-    permission: referral.settings.manage
     idempotent: true
     schema: named
     requirements:
@@ -3533,7 +3264,6 @@ operations:
     method: GET
     path: /api/v1/referral/products
     audience: operator
-    permission: referral.products.read
     idempotent: true
     schema: named
     requirements:
@@ -3546,7 +3276,6 @@ operations:
     method: PUT
     path: /api/v1/referral/products
     audience: operator
-    permission: referral.products.manage
     idempotent: true
     schema: named
     requirements:
@@ -3559,7 +3288,6 @@ operations:
     method: GET
     path: /api/v1/referral/members
     audience: operator
-    permission: referral.members.read
     idempotent: true
     schema: named
     requirements:
@@ -3572,7 +3300,6 @@ operations:
     method: POST
     path: /api/v1/referral/members/apply
     audience: member
-    permission: referral.self.manage
     idempotent: false
     schema: named
     requirements:
@@ -3585,7 +3312,6 @@ operations:
     method: POST
     path: /api/v1/referral/members/approve
     audience: operator
-    permission: referral.members.approve
     idempotent: false
     schema: named
     requirements:
@@ -3598,7 +3324,6 @@ operations:
     method: POST
     path: /api/v1/referral/members/disqualify
     audience: operator
-    permission: referral.members.disqualify
     idempotent: false
     schema: named
     requirements:
@@ -3611,7 +3336,6 @@ operations:
     method: GET
     path: /api/v1/referral/bindings
     audience: operator
-    permission: referral.bindings.read
     idempotent: true
     schema: named
     requirements:
@@ -3624,7 +3348,6 @@ operations:
     method: POST
     path: /api/v1/referral/bindings
     audience: member
-    permission: referral.self.manage
     idempotent: false
     schema: named
     requirements:
@@ -3637,7 +3360,6 @@ operations:
     method: GET
     path: /api/v1/referral/commissions
     audience: operator
-    permission: referral.commissions.read
     idempotent: true
     schema: named
     requirements:
@@ -3650,7 +3372,6 @@ operations:
     method: GET
     path: /api/v1/referral/earnings
     audience: member
-    permission: referral.self.read
     idempotent: true
     schema: named
     requirements:
@@ -3663,7 +3384,6 @@ operations:
     method: GET
     path: /api/v1/referral/links
     audience: member
-    permission: referral.self.read
     idempotent: true
     schema: named
     requirements:
@@ -3676,7 +3396,6 @@ operations:
     method: GET
     path: /api/v1/referral/withdrawals
     audience: member
-    permission: referral.self.read
     idempotent: true
     schema: named
     requirements:
@@ -3689,7 +3408,6 @@ operations:
     method: POST
     path: /api/v1/referral/withdrawals
     audience: member
-    permission: referral.withdrawals.create
     idempotent: false
     schema: named
     requirements:
@@ -3702,7 +3420,6 @@ operations:
     method: GET
     path: /api/v1/finance/reconciliation-repairs/{repairid}
     audience: operator
-    permission: finance.reconciliation.read
     idempotent: true
     schema: named
     requirements:
@@ -3716,7 +3433,6 @@ operations:
     method: POST
     path: /api/v1/finance/reconciliations/{reconciliationid}/items/{itemid}/repairs/preview
     audience: operator
-    permission: finance.reconciliation.manage
     idempotent: false
     schema: named
     requirements:
@@ -3731,7 +3447,6 @@ operations:
     method: POST
     path: /api/v1/finance/reconciliation-repairs/{repairid}/submit
     audience: operator
-    permission: finance.reconciliation.manage
     idempotent: false
     schema: named
     requestFields: []
@@ -3748,7 +3463,6 @@ operations:
     method: POST
     path: /api/v1/finance/reconciliation-repairs/{repairid}/decide
     audience: operator
-    permission: finance.reconciliation.manage
     idempotent: false
     schema: named
     requestFields: []
@@ -3765,7 +3479,6 @@ operations:
     method: POST
     path: /api/v1/finance/reconciliation-repairs/{repairid}/reverse
     audience: operator
-    permission: finance.reconciliation.manage
     idempotent: false
     schema: named
     requestFields: []
@@ -3782,7 +3495,6 @@ operations:
     method: POST
     path: /api/v1/finance/policies/{policyid}/preview
     audience: operator
-    permission: finance.policy.manage
     idempotent: true
     schema: named
     requirements:
@@ -3797,7 +3509,6 @@ operations:
     method: GET
     path: /api/v1/finance/policies
     audience: operator
-    permission: finance.policy.read
     idempotent: true
     schema: named
     requirements:
@@ -3811,7 +3522,6 @@ operations:
     method: GET
     path: /api/v1/finance/audits
     audience: operator
-    permission: audit.read
     idempotent: true
     schema: named
     requirements:
@@ -3825,7 +3535,6 @@ operations:
     method: GET
     path: /api/v1/invoices/operator-profiles
     audience: operator
-    permission: invoice.profile.read
     idempotent: true
     schema: named
     requirements:
@@ -3839,7 +3548,6 @@ operations:
     method: POST
     path: /api/v1/partners/customers
     audience: operator
-    permission: partner.manage
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -3858,7 +3566,6 @@ operations:
     method: PATCH
     path: /api/v1/partners/customers/{customerid}
     audience: operator
-    permission: partner.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -3877,7 +3584,6 @@ operations:
     method: POST
     path: /api/v1/partners/customers/{customerid}/enable
     audience: operator
-    permission: partner.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -3896,7 +3602,6 @@ operations:
     method: POST
     path: /api/v1/partners/customers/{customerid}/disable
     audience: operator
-    permission: partner.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -3915,7 +3620,6 @@ operations:
     method: GET
     path: /api/v1/partners/customers/{customerid}
     audience: operator
-    permission: partner.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -3934,7 +3638,6 @@ operations:
     method: GET
     path: /api/v1/partners/customers
     audience: operator
-    permission: partner.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -3953,7 +3656,6 @@ operations:
     method: GET
     path: /api/v1/partners/customer-options
     audience: operator
-    permission: partner.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -3972,7 +3674,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/products
     audience: operator
-    permission: voucher.program.manage
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -3991,7 +3692,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/products/{productid}/versions
     audience: operator
-    permission: voucher.program.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4010,7 +3710,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/products/{productid}/enable
     audience: operator
-    permission: voucher.program.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4029,7 +3728,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/products/{productid}/disable
     audience: operator
-    permission: voucher.program.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4048,7 +3746,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/products/{productid}
     audience: operator
-    permission: voucher.program.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4067,7 +3764,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/products
     audience: operator
-    permission: voucher.program.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4086,7 +3782,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/product-options
     audience: operator
-    permission: voucher.program.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4105,7 +3800,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/credential-pools
     audience: operator
-    permission: voucher.cardlibrary.manage
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -4125,7 +3819,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/credential-pools/{poolid}/generate
     audience: operator
-    permission: voucher.cardlibrary.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4145,7 +3838,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/credential-pools/{poolid}/imports
     audience: operator
-    permission: voucher.cardlibrary.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4165,7 +3857,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/credential-pools/{poolid}/close
     audience: operator
-    permission: voucher.cardlibrary.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4185,7 +3876,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/credential-pools/{poolid}
     audience: operator
-    permission: voucher.cardlibrary.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4205,7 +3895,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/credential-pools
     audience: operator
-    permission: voucher.cardlibrary.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4225,7 +3914,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/credentials
     audience: operator
-    permission: voucher.cardlibrary.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4245,7 +3933,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/credentials/{credentialid}
     audience: operator
-    permission: voucher.cardlibrary.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4265,7 +3952,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/credential-exports
     audience: operator
-    permission: reporting.export.manage
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -4285,7 +3971,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/jobs/{jobid}
     audience: operator
-    permission: voucher.batch.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4305,7 +3990,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/stock-requests
     audience: operator
-    permission: voucher.reserve.request
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -4324,7 +4008,6 @@ operations:
     method: PATCH
     path: /api/v1/vouchers/stock-requests/{requestid}
     audience: operator
-    permission: voucher.reserve.request
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4343,7 +4026,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/stock-requests/{requestid}/submit
     audience: operator
-    permission: voucher.reserve.request
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4362,7 +4044,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/stock-requests/{requestid}/cancel
     audience: operator
-    permission: voucher.reserve.request
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4381,7 +4062,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/stock-requests/{requestid}
     audience: operator
-    permission: voucher.reserve.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4400,7 +4080,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/stock-requests
     audience: operator
-    permission: voucher.reserve.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4419,7 +4098,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/stock-request-options
     audience: operator
-    permission: voucher.reserve.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4438,7 +4116,6 @@ operations:
     method: POST
     path: /api/v1/approvals/templates
     audience: operator
-    permission: approval.template.manage
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -4457,7 +4134,6 @@ operations:
     method: POST
     path: /api/v1/approvals/templates/{templateid}/versions
     audience: operator
-    permission: approval.template.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4476,7 +4152,6 @@ operations:
     method: POST
     path: /api/v1/approvals/templates/{templateid}/enable
     audience: operator
-    permission: approval.template.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4495,7 +4170,6 @@ operations:
     method: POST
     path: /api/v1/approvals/templates/{templateid}/disable
     audience: operator
-    permission: approval.template.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4514,7 +4188,6 @@ operations:
     method: GET
     path: /api/v1/approvals/templates/{templateid}
     audience: operator
-    permission: approval.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4533,7 +4206,6 @@ operations:
     method: GET
     path: /api/v1/approvals/templates
     audience: operator
-    permission: approval.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4552,7 +4224,6 @@ operations:
     method: GET
     path: /api/v1/approvals/tasks
     audience: operator
-    permission: approval.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4571,7 +4242,6 @@ operations:
     method: POST
     path: /api/v1/approvals/tasks/{taskid}/approve
     audience: operator
-    permission: approval.task.decide
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4590,7 +4260,6 @@ operations:
     method: POST
     path: /api/v1/approvals/tasks/{taskid}/reject
     audience: operator
-    permission: approval.task.decide
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4609,7 +4278,6 @@ operations:
     method: GET
     path: /api/v1/approvals/instances/{instanceid}
     audience: operator
-    permission: approval.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4628,7 +4296,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/issue-orders
     audience: operator
-    permission: voucher.issue
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -4647,7 +4314,6 @@ operations:
     method: PATCH
     path: /api/v1/vouchers/issue-orders/{orderid}
     audience: operator
-    permission: voucher.issue
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4666,7 +4332,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/issue-orders/{orderid}/submit
     audience: operator
-    permission: voucher.issue
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4685,7 +4350,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/issue-orders/{orderid}/cancel
     audience: operator
-    permission: voucher.issue
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4704,7 +4368,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/issue-orders/{orderid}
     audience: operator
-    permission: voucher.batch.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4723,7 +4386,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/issue-orders
     audience: operator
-    permission: voucher.batch.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4742,7 +4404,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/issue-batches/{batchid}/retry
     audience: operator
-    permission: voucher.issue
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4761,7 +4422,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/issue-batches/{batchid}
     audience: operator
-    permission: voucher.batch.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4780,7 +4440,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/issue-order-exports
     audience: operator
-    permission: reporting.export.manage
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -4799,7 +4458,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/action-batches
     audience: operator
-    permission: voucher.status.manage
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -4818,7 +4476,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/action-batches/{actionbatchid}
     audience: operator
-    permission: voucher.history.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4837,7 +4494,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/action-batches
     audience: operator
-    permission: voucher.history.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4856,7 +4512,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/action-batches/{actionbatchid}/retry
     audience: operator
-    permission: voucher.status.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4875,7 +4530,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/action-exports
     audience: operator
-    permission: reporting.export.manage
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -4894,7 +4548,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/search
     audience: operator
-    permission: voucher.history.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -4949,7 +4602,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/{voucherid}/bind
     audience: operator
-    permission: voucher.binding.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4968,7 +4620,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/{voucherid}/unbind
     audience: operator
-    permission: voucher.binding.manage
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -4987,7 +4638,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/{voucherid}
     audience: operator
-    permission: voucher.history.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -5006,7 +4656,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/by-number/{number}
     audience: operator
-    permission: voucher.history.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -5025,7 +4674,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/{voucherid}/timeline
     audience: operator
-    permission: voucher.history.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -5044,7 +4692,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/redemptions/quote
     audience: operator
-    permission: verification.verify
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -5063,7 +4710,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/tender-holds
     audience: operator
-    permission: verification.verify
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -5082,7 +4728,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/tender-holds/{holdid}/consume
     audience: operator
-    permission: verification.verify
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -5101,7 +4746,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/tender-holds/{holdid}/release
     audience: operator
-    permission: verification.verify
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -5120,7 +4764,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/redemptions
     audience: operator
-    permission: verification.verify
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -5139,7 +4782,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/redemptions/{redemptionid}/refunds
     audience: operator
-    permission: voucher.redemption.reverse
     idempotent: false
     idempotency: required
     expectedVersion: required
@@ -5158,7 +4800,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/redemptions/{redemptionid}
     audience: operator
-    permission: voucher.redemption.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -5177,7 +4818,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/search/facets
     audience: operator
-    permission: voucher.history.read
     idempotent: true
     idempotency: none
     expectedVersion: none
@@ -5196,7 +4836,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/search-snapshots
     audience: operator
-    permission: voucher.history.read
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -5215,7 +4854,6 @@ operations:
     method: POST
     path: /api/v1/vouchers/search-exports
     audience: operator
-    permission: reporting.export.manage
     idempotent: false
     idempotency: required
     expectedVersion: none
@@ -5234,7 +4872,6 @@ operations:
     method: GET
     path: /api/v1/vouchers/exports/{exportid}
     audience: operator
-    permission: reporting.export.read
     idempotent: true
     idempotency: none
     expectedVersion: none
