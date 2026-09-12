@@ -3,7 +3,7 @@ import type { Membership } from '@smart-wing/api-contract';
 import { handleAdminCreateMember, handleCreateMemberInvite, handleMemberImport, handleMemberOperations } from './memberOperationsRoutes';
 import type { AuthorizationContext } from './types';
 
-function context(stepUpAt: string | null = new Date().toISOString()): AuthorizationContext {
+function context(): AuthorizationContext {
   const membership: Membership = {
     id: 'membership-owner',
     memberId: 'member-owner',
@@ -15,7 +15,7 @@ function context(stepUpAt: string | null = new Date().toISOString()): Authorizat
     expiresAt: null,
     authzVersion: 4,
   };
-  return { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', mallCode: 'MALL_A', userId: 'user-owner', employeeNo: 'OWNER', roles: membership.roleIds, membership, stepUpAt };
+  return { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', mallCode: 'MALL_A', userId: 'user-owner', employeeNo: 'OWNER', roles: membership.roleIds, membership };
 }
 
 const env = { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'key' };

@@ -15,7 +15,6 @@ const authorization = {
   userId: 'user-ethan',
   employeeNo: 'REG-OLD',
   roles: ['employee'],
-  stepUpAt: null,
   membership: {
     id: 'membership-ethan',
     memberId: 'member-ethan',

@@ -10,7 +10,7 @@ const membership: Membership = {
 };
 const authorization: AuthorizationContext = {
   tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', mallCode: 'MALL_A', userId: 'user-owner',
-  employeeNo: 'OWNER', roles: membership.roleIds, membership, stepUpAt: null,
+  employeeNo: 'OWNER', roles: membership.roleIds, membership,
 };
 
 describe('membership status routes', () => {

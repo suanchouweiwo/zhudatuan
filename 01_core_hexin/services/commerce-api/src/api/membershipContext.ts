@@ -56,21 +56,21 @@ export async function resolveMembershipRuntime(request: Request, env: WorkerEnv)
     p_target: session.target,
   });
   const membership = parseMembership(raw);
-  const authorization = parseAuthorizationContext(raw, membership, session.stepUpAt);
+  const authorization = parseAuthorizationContext(raw, membership);
   if (!membership || !authorization) return null;
   if (membership.authzVersion !== session.authzVersion || membership.memberId !== session.memberId || membership.id !== session.membershipId || membership.target !== session.target) return null;
   return { membership, authorization };
 }
 
 /** Used by the development-only test fixture before its signed cookie exists. */
-export async function resolveMembershipRuntimeByIds(env: WorkerEnv, memberId: string, membershipId: string, target: 'storefront' | 'admin', expectedAuthzVersion?: number, stepUpAt?: number): Promise<MembershipRuntime | null> {
+export async function resolveMembershipRuntimeByIds(env: WorkerEnv, memberId: string, membershipId: string, target: 'storefront' | 'admin', expectedAuthzVersion?: number): Promise<MembershipRuntime | null> {
   const raw = await callRpc<unknown>(env, 'api_resolve_membership_context', {
     p_member_id: memberId,
     p_membership_id: membershipId,
     p_target: target,
   });
   const membership = parseMembership(raw);
-  const authorization = parseAuthorizationContext(raw, membership, stepUpAt);
+  const authorization = parseAuthorizationContext(raw, membership);
   if (!membership || !authorization || (expectedAuthzVersion !== undefined && membership.authzVersion !== expectedAuthzVersion) || membership.memberId !== memberId || membership.id !== membershipId || membership.target !== target) {
     return null;
   }
@@ -141,7 +141,7 @@ function parseMembership(value: unknown): Membership | null {
   };
 }
 
-function parseAuthorizationContext(value: unknown, membership: Membership | null, stepUpAt?: number): AuthorizationContext | null {
+function parseAuthorizationContext(value: unknown, membership: Membership | null): AuthorizationContext | null {
   if (!membership || !isRecord(value) || !isRecord(value.actor)) return null;
   const tenantId = optionalString(value.actor.tenantId);
   const enterpriseId = optionalString(value.actor.enterpriseId);
@@ -160,6 +160,5 @@ function parseAuthorizationContext(value: unknown, membership: Membership | null
     employeeNo,
     roles: membership.roleIds,
     membership,
-    stepUpAt: stepUpAt ? new Date(stepUpAt * 1_000).toISOString() : null,
   };
 }

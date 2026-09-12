@@ -86,7 +86,6 @@ export interface SessionContext {
   issuedAt: string;
   expiresAt: string;
   authzVersion: number;
-  stepUpAt: string | null;
 }
 
 export interface AuthorizationEvidence {

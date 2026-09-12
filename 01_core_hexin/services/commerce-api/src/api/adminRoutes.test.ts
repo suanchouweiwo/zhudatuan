@@ -24,7 +24,6 @@ function context(overrides: Partial<AuthorizationContext> = {}): AuthorizationCo
     employeeNo: 'U001',
     roles: ['role-mall-admin'],
     membership,
-    stepUpAt: null,
     ...overrides,
   };
 }

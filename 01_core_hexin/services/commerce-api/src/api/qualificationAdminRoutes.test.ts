@@ -3,7 +3,7 @@ import type { Membership } from '@smart-wing/api-contract';
 import { handleQualificationCenter, handleQualificationConfig } from './qualificationAdminRoutes';
 import type { AuthorizationContext } from './types';
 
-function context(target: Membership['target'] = 'admin', stepUpAt: string | null = null): AuthorizationContext {
+function context(target: Membership['target'] = 'admin'): AuthorizationContext {
   const membership: Membership = {
     id: 'membership-admin',
     memberId: 'member-admin',
@@ -24,7 +24,6 @@ function context(target: Membership['target'] = 'admin', stepUpAt: string | null
     employeeNo: 'U001',
     roles: membership.roleIds,
     membership,
-    stepUpAt,
   };
 }
 
@@ -101,7 +100,7 @@ describe('qualification center write boundary', () => {
     await expect(response.json()).resolves.toMatchObject({ error: { code: 'IDEMPOTENCY_KEY_REQUIRED' } });
   });
 
-  it('allows a draft save without step-up and supplies server-owned actor context', async () => {
+  it('saves a draft with server-owned actor context', async () => {
     const fetchRpc = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({ id: 'pool-new', version: 1, status: 'draft' }), { status: 200, headers: { 'content-type': 'application/json' } }));
     try {
       const response = await handleQualificationConfig(configRequest(draftPool()), { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'service-role' }, context(), 'draft-save');
@@ -114,7 +113,7 @@ describe('qualification center write boundary', () => {
     }
   });
 
-  it('publishes with fresh step-up and the permission dedicated to its kind', async () => {
+  it('publishes with server-owned actor context', async () => {
     const fetchRpc = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(new Response(JSON.stringify({ requiresApproval: false, affectedEmployees: 2, affectedSkus: 1 }), { status: 200, headers: { 'content-type': 'application/json' } }))
@@ -130,7 +129,7 @@ describe('qualification center write boundary', () => {
       const response = await handleQualificationConfig(
         configRequest(input),
         { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'service-role' },
-        context('admin', new Date().toISOString()),
+        context('admin'),
         'publish'
       );
       expect(response.status).toBe(200);
@@ -151,7 +150,7 @@ describe('qualification center write boundary', () => {
       const response = await handleQualificationConfig(
         configRequest(input),
         { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'service-role' },
-        context('admin', new Date().toISOString()),
+        context('admin'),
         'queue-high-risk'
       );
       expect(response.status).toBe(202);

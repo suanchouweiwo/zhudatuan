@@ -79,7 +79,6 @@ export interface AuthorizationContext {
   employeeNo: string;
   roles: string[];
   membership: Membership;
-  stepUpAt: string | null;
 }
 
 export interface RequestContext {

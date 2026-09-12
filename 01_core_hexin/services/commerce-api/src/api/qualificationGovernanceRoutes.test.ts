@@ -3,7 +3,7 @@ import type { Membership } from '@smart-wing/api-contract';
 import { handleEmployeeQualification, handleQualificationGovernance, handleQualificationReview, handleQualificationSimulation } from './qualificationGovernanceRoutes';
 import type { AuthorizationContext } from './types';
 
-function context(target: Membership['target'] = 'admin', stepUpAt: string | null = null, membershipId = 'membership-admin'): AuthorizationContext {
+function context(target: Membership['target'] = 'admin', membershipId = 'membership-admin'): AuthorizationContext {
   const membership: Membership = {
     id: membershipId,
     memberId: 'member-admin',
@@ -15,7 +15,7 @@ function context(target: Membership['target'] = 'admin', stepUpAt: string | null
     expiresAt: null,
     authzVersion: 1,
   };
-  return { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', mallCode: 'MALL_A', userId: 'user-a', employeeNo: 'U001', roles: membership.roleIds, membership, stepUpAt };
+  return { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', mallCode: 'MALL_A', userId: 'user-a', employeeNo: 'U001', roles: membership.roleIds, membership };
 }
 const env = { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'service-role' };
 const jsonRequest = (url: string, method: string, body: object) => new Request(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -39,7 +39,7 @@ describe('qualification governance boundaries', () => {
       const response = await handleQualificationReview(
         jsonRequest('https://smart.example/review', 'POST', { changeRequestId: 'change-a', decision: 'approve', reason: '核对影响无误', actorUserId: 'forged' }),
         env,
-        context('admin', new Date().toISOString(), 'membership-reviewer'),
+        context('admin', 'membership-reviewer'),
         'review'
       );
       expect(response.status).toBe(200);
@@ -53,7 +53,7 @@ describe('qualification governance boundaries', () => {
     const invalid = await handleEmployeeQualification(
       jsonRequest('https://smart.example/employee', 'PUT', employeeInput([{ code: 'bad tag', startsAt: null, endsAt: null }])),
       {},
-      context('admin', new Date().toISOString()),
+      context('admin'),
       'bad-tag',
       'employee-a'
     );

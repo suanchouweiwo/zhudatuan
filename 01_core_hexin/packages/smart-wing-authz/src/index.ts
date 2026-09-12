@@ -6,8 +6,8 @@ export function isActiveMembership(membership: Membership, now = new Date()): bo
 
 /**
  * Keeps only membership validity and server-derived resource scope isolation.
- * Historical role permissions, deny lists and step-up rules no longer decide
- * whether an authenticated member may use an application route.
+ * Historical role permissions and deny lists no longer decide whether an
+ * authenticated member may use an application route.
  */
 export function decide(membership: Membership, resourceScope: ResourceScope, now = new Date()): AuthorizationDecision {
   if (!isActiveMembership(membership, now)) return { allowed: false, reason: 'MEMBERSHIP_INACTIVE' };

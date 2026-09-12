@@ -19,7 +19,6 @@ export interface SessionPayload {
   membershipId: string;
   memberId: string;
   authzVersion: number;
-  stepUpAt?: number;
   channel?: 'miniapp';
   expiresAt: number;
 }
@@ -29,7 +28,6 @@ export interface SessionOptions {
   membershipId: string;
   memberId: string;
   authzVersion: number;
-  stepUpAt?: number;
   sessionId?: string;
 }
 
@@ -80,7 +78,6 @@ export async function createSessionCookie(env: WorkerEnv, employeeNo: string, ma
     membershipId: options.membershipId,
     memberId: options.memberId,
     authzVersion: options.authzVersion,
-    ...(options.stepUpAt ? { stepUpAt: options.stepUpAt } : {}),
     expiresAt: Math.floor(Date.now() / 1000) + SESSION_SECONDS,
   };
   const encodedPayload = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
@@ -121,7 +118,6 @@ export async function createTrackedMiniappSessionToken(request: Request, env: Wo
     membershipId: options.membershipId,
     memberId: options.memberId,
     authzVersion: options.authzVersion,
-    ...(options.stepUpAt ? { stepUpAt: options.stepUpAt } : {}),
     channel: 'miniapp',
     expiresAt: Math.floor(Date.now() / 1000) + SESSION_SECONDS,
   };
