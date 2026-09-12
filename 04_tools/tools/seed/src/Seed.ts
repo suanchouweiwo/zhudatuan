@@ -12,11 +12,6 @@ const [connectionString, password, identityKey] = await Promise.all([
 ]);
 const passwordHash = await new PasswordPolicy().hash(password);
 const subjectHash = createHmac('sha256', identityKey).update('ethan').digest('hex');
-const EMPLOYEE_PERMISSIONS = Object.freeze([
-  'catalog.listing.read', 'pricing.offer.read', 'inventory.read', 'cart.read', 'cart.manage', 'checkout.create', 'order.create',
-  'order.read', 'order.aftersale.apply', 'payment.create', 'benefit.read', 'voucher.binding.read', 'support.case.create',
-  'observability.clienterror.create',
-] as const);
 const client = new Client({ connectionString });
 await client.connect();
 
@@ -64,12 +59,6 @@ try {
   await client.query(`insert into access.role(id,scope_id,name,status,version)
     values('role-employee',$1,'员工','active',0)
     on conflict(id) do update set scope_id=excluded.scope_id,name=excluded.name,status='active'`, [source.organization_id]);
-  await client.query(`delete from access.rolepermission mapping using access.permission permission
-    where mapping.role_id='role-employee' and mapping.permission_id=permission.id and mapping.effect='deny'
-      and permission.code=any($1::text[])`, [EMPLOYEE_PERMISSIONS]);
-  await client.query(`insert into access.rolepermission(role_id,permission_id,effect)
-    select 'role-employee',permission.id,'allow' from access.permission permission where permission.code=any($1::text[])
-    on conflict do nothing`, [EMPLOYEE_PERMISSIONS]);
   await client.query(`insert into access.membershiprole(membership_id,role_id,effective_at)
     values($1,'role-employee','1970-01-01T00:00:00Z') on conflict do nothing`, [storefrontMembership]);
   await client.query(`insert into access.scopegrant(id,membership_id,scope_kind,scope_id,scope_path,effect,effective_at,access_version)
@@ -94,7 +83,6 @@ try {
   await ensureLocalListings(client);
   await assertBaseline(client);
   await assertLocalMallBaseline(client);
-  await assertEmployeePermissions(client, storefrontMembership);
   await client.query('commit');
   process.stdout.write('LOCAL_BASELINE_SEEDED tenant=1 enterprise=1 mall=1 store=1 supplier=1 ethan=1\n');
 } catch (cause) {
@@ -235,7 +223,7 @@ async function removeOrphanedLocalMembershipArtifacts(database: Client): Promise
 
 async function assertBaseline(database: Client): Promise<void> {
   const result = await database.query<{
-    accounts: string; catalog: string; enterprise: string; ethan: string; grants: string; inventory: string; listings: string;
+    accounts: string; catalog: string; enterprise: string; ethan: string; inventory: string; listings: string;
     mall: string; meal: string; pool: string; prices: string; roles: string; store: string; supplier: string; tenant: string; welfare: string;
   }>(`select
     (select count(*) from organization.organization where kind='tenant' and status='active') tenant,
@@ -252,27 +240,9 @@ async function assertBaseline(database: Client): Promise<void> {
     (select count(*) from benefit.account where kind='welfare' and status='active') welfare,
     (select count(*) from benefit.account where kind='meal' and status='active') meal,
     (select count(*) from access.role where status='active') roles,
-    (select count(*) from access.rolepermission) grants,
     (select count(*) from access.platformowner owner
       join access.membership membership on membership.id=owner.membership_id and membership.status='active'
       where owner.singleton=true and owner.state='active') ethan`);
   const values = result.rows[0];
   if (!values || Object.values(values).some(value => Number(value) < 1)) throw new Error(`LOCAL_BASELINE_INCOMPLETE:${JSON.stringify(values)}`);
-}
-
-async function assertEmployeePermissions(database: Client, membership: string): Promise<void> {
-  const result = await database.query<{ code: string }>(`select requested.code from unnest($1::text[]) requested(code)
-    where not exists(
-      select 1 from access.membershiprole assignment
-      join access.rolepermission mapping on mapping.role_id=assignment.role_id and mapping.effect='allow'
-      join access.permission permission on permission.id=mapping.permission_id and permission.code=requested.code
-      where assignment.membership_id=$2 and assignment.effective_at<=clock_timestamp()
-        and (assignment.expires_at is null or assignment.expires_at>clock_timestamp())
-    ) or exists(
-      select 1 from access.membershiprole assignment
-      join access.rolepermission mapping on mapping.role_id=assignment.role_id and mapping.effect='deny'
-      join access.permission permission on permission.id=mapping.permission_id and permission.code=requested.code
-      where assignment.membership_id=$2
-    ) order by requested.code`, [EMPLOYEE_PERMISSIONS, membership]);
-  if (result.rows.length > 0) throw new Error(`LOCAL_EMPLOYEE_PERMISSIONS_MISSING:${result.rows.map(({ code }) => code).join(',')}`);
 }

@@ -133,7 +133,6 @@ export async function cleanupInternalMallDataset(database: Client | PoolClient):
     `delete from access.membershiprole where membership_id like 'itht:%'`,
     `delete from access.scopegrant where id like 'itht:%' or membership_id like 'itht:%'`,
     `delete from access.membership where id like 'itht:%'`,
-    `delete from access.rolepermission where role_id like 'itht:%'`,
     `delete from access.role where id like 'itht:%'`,
     `delete from identity.authticket where session_id in(select id from identity.session where principal_id like 'itht:%')`,
     `delete from identity.session where principal_id like 'itht:%'`,

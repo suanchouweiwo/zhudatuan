@@ -1151,6 +1151,6 @@ returns jsonb language sql stable security definer set search_path=channel,pg_te
   where statement.provider='private' and statement.period_start=(p_period->>'start')::date and statement.period_end=(p_period->>'end')::date
 $function$;
 
-insert into runtime.schemaversion(version,checksum) values('20260821032000','e9b0483377ab2cf6991d12bb584fef54cccf3ef00a6f0461384afc044ac56b33');
+insert into runtime.schemaversion(version,checksum) values('20260821032000','5d5e8ccc8cf5e7565b1adf1b53b163e5e94655c3c778152cfe40b1b4b323e442');
 
 commit;

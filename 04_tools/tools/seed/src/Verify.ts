@@ -182,13 +182,6 @@ async function verifyEmployeeSession(password: string): Promise<void> {
   if (session.status !== 200) throw new Error(`LOCAL_EMPLOYEE_SESSION_HTTP_${session.status}:${await session.text()}`);
   const payload: unknown = await session.json();
   if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('LOCAL_EMPLOYEE_SESSION_INVALID');
-  const permissions = (payload as Readonly<Record<string, unknown>>).permissions;
-  if (!Array.isArray(permissions)) throw new Error('LOCAL_EMPLOYEE_SESSION_PERMISSIONS_INVALID');
-  const required = ['catalog.listing.read', 'pricing.offer.read', 'inventory.read', 'cart.read', 'cart.manage', 'checkout.create',
-    'order.create', 'order.read', 'order.aftersale.apply', 'payment.create', 'benefit.read', 'voucher.binding.read', 'support.case.create',
-    'observability.clienterror.create'];
-  const missing = required.filter((permission) => !permissions.includes(permission));
-  if (missing.length > 0) throw new Error(`LOCAL_EMPLOYEE_SESSION_PERMISSIONS_MISSING:${missing.join(',')}`);
   const bearer = cookie.slice(cookie.indexOf('=') + 1);
   const report = await localFetch('http://127.0.0.1:3001/api/v1/telemetry/clienterrors', { method:'POST', headers:{
     authorization:`Bearer ${bearer}`, 'content-type':'application/json', 'idempotency-key':randomUUID(),

@@ -95,11 +95,7 @@ async function assertDatabaseBoundary(database: Client, expectedDatabase: string
     organizations: number;
     policies: number;
     employee_roles: number;
-    employee_permissions: number;
-    employee_permission_mappings: number;
-    employee_risky_permissions: number;
     self_roles: number;
-    self_permissions: number;
     legacy_invites: number;
     legacy_employee_assignments: number;
     baseline_audits: number;
@@ -113,19 +109,7 @@ async function assertDatabaseBoundary(database: Client, expectedDatabase: string
     (select count(*)::integer from identity.registrationpolicy where id=$2 and terms_hash=$3 and retired_at is null
       and effective_at<=clock_timestamp()) policies,
     (select count(*)::integer from access.role where id=$4 and scope_id=$5 and status='active') employee_roles,
-    (select count(*)::integer from access.rolepermission mapping join access.permission permission on permission.id=mapping.permission_id
-      where mapping.role_id=$4 and mapping.effect='allow' and permission.code in(
-        'catalog.listing.read','pricing.offer.read','inventory.read','cart.read','cart.manage','checkout.create','order.create',
-        'order.read','order.aftersale.apply','payment.create','benefit.read','voucher.binding.read','support.case.create',
-        'observability.clienterror.create')) employee_permissions,
-    (select count(*)::integer from access.rolepermission where role_id=$4) employee_permission_mappings,
-    (select count(*)::integer from access.rolepermission mapping join access.permission permission on permission.id=mapping.permission_id
-      where mapping.role_id=$4 and (mapping.effect<>'allow' or permission.status<>'active'
-        or (permission.risk in('high','critical') and permission.code<>'payment.create'))) employee_risky_permissions,
     (select count(*)::integer from access.role where id='role:self' and scope_id='self' and status='active') self_roles,
-    (select count(*)::integer from access.rolepermission mapping join access.permission permission on permission.id=mapping.permission_id
-      where mapping.role_id='role:self' and mapping.effect='allow'
-        and permission.code in('identity.session.read','identity.session.manage')) self_permissions,
     (select count(*)::integer from member.invite where status='active'
       and (id='invite-demo-employee-2026' or organization_id in('tenant-smart-wing','enterprise-demo','mall-demo'))) legacy_invites,
     (select count(*)::integer from access.membershiprole assignment join access.membership membership
@@ -149,11 +133,7 @@ async function assertDatabaseBoundary(database: Client, expectedDatabase: string
     row.organizations !== 3 ||
     row.policies !== 1 ||
     row.employee_roles !== 1 ||
-    row.employee_permissions !== 14 ||
-    row.employee_permission_mappings !== 14 ||
-    row.employee_risky_permissions !== 0 ||
     row.self_roles !== 1 ||
-    row.self_permissions !== 2 ||
     row.legacy_invites !== 0 ||
     row.legacy_employee_assignments !== 0 ||
     row.baseline_audits !== 1
