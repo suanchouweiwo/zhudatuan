@@ -38,7 +38,7 @@ describe('identity registration API runtime', () => {
 
   it('requires the dedicated writable registration database role and registration relations', async () => {
     const healthy = { current_user: 'zhudatuanidentityapi', writable: true, schema: true, contract: true,
-      registration: true, operator_invitation: true, relations: true, functions: true };
+      registration: true, operator_invitation: true, identity_context: true, relations: true, functions: true };
     let compatibilityStatement = '';
     const pool = (state: typeof healthy) => ({ query: async (statement: string) => {
       if (statement.includes('deployment.runtime_database_boundary')) return result([databaseBoundary('zhudatuanidentityapi')], 1);
@@ -52,6 +52,10 @@ describe('identity registration API runtime', () => {
     await expect(assertIdentityRegistrationRuntimeCompatibility(pool(healthy))).resolves.toBeUndefined();
     expect(compatibilityStatement).toContain("version='20260829060000'");
     expect(compatibilityStatement).toContain("checksum='b1e238eb8de569b0de9d1d2766620e1f661268d2f9260e646208d4f24715b37a'");
+    expect(compatibilityStatement).toContain("version='20260913013500'");
+    expect(compatibilityStatement).toContain("checksum='a6a099b5f5c3e9827f1333ba00f7043803b9436f7ad22e28434ac7a8866fe26e'");
+    expect(compatibilityStatement).toContain("to_regprocedure('access.resolve_session_scope(text,text,text,text,text,text,text)')");
+    expect(compatibilityStatement).not.toContain("to_regprocedure('access.resolve_session_scope(text,text,text,text,text)')");
     await expect(assertIdentityRegistrationRuntimeCompatibility(pool({ ...healthy, current_user: 'shopjob' })))
       .rejects.toThrow('IDENTITY_REGISTRATION_RUNTIME_COMPATIBILITY_FAILED');
     await expect(assertIdentityRegistrationRuntimeCompatibility(pool({ ...healthy, relations: false })))
@@ -59,6 +63,8 @@ describe('identity registration API runtime', () => {
     await expect(assertIdentityRegistrationRuntimeCompatibility(pool({ ...healthy, registration: false })))
       .rejects.toThrow('IDENTITY_REGISTRATION_RUNTIME_COMPATIBILITY_FAILED');
     await expect(assertIdentityRegistrationRuntimeCompatibility(pool({ ...healthy, operator_invitation: false })))
+      .rejects.toThrow('IDENTITY_REGISTRATION_RUNTIME_COMPATIBILITY_FAILED');
+    await expect(assertIdentityRegistrationRuntimeCompatibility(pool({ ...healthy, identity_context: false })))
       .rejects.toThrow('IDENTITY_REGISTRATION_RUNTIME_COMPATIBILITY_FAILED');
     await expect(assertIdentityRegistrationRuntimeCompatibility(pool({ ...healthy, functions: false })))
       .rejects.toThrow('IDENTITY_REGISTRATION_RUNTIME_COMPATIBILITY_FAILED');
