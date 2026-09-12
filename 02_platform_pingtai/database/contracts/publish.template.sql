@@ -147,7 +147,7 @@ begin
     if resolved is null then select reporting.resource_scope(p_resource) into resolved; end if;
     if resolved is null then select risk.resource_scope(p_resource) into resolved; end if;
     if resolved is null then select scope_id into resolved from extension.installation where id=p_resource; end if;
-    if resolved is null and p_operation in('capability.assignments.manage','partner.partners.manage','qualification.policies.manage','experience.applications.update','notification.templates.manage','notification.announcements.manage','reporting.exports.create','risk.policies.manage','verification.devices.manage','voucher.programs.manage','benefit.plans.manage','benefit.budgets.manage')
+    if resolved is null and p_operation in('partner.partners.manage','qualification.policies.manage','experience.applications.update','notification.templates.manage','notification.announcements.manage','reporting.exports.create','risk.policies.manage','verification.devices.manage','voucher.programs.manage','benefit.plans.manage','benefit.budgets.manage')
       then select organization_id into resolved from access.membership where id=p_membership_id; end if;
   end if;
   if resolved is null then raise exception 'RESOURCE_SCOPE_NOT_FOUND'; end if;

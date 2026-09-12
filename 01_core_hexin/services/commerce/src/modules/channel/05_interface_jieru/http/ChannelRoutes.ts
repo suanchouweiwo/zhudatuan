@@ -18,7 +18,6 @@ import { channelWebhook } from './ChannelWebhook';
 import { MANIFEST_VERIFIER } from '../../../../bootstrap/SignatureVerifier';
 import { ContractPolicy,DisableExtension,EnableExtension,EXTENSION_LOADER,extensionRepository,InstallExtension } from '../../../extension';
 import { organizationPort } from '../../../organization';
-import { capabilityPort } from '../../../capability';
 
 export function channelRoutes(context: ModuleContext): OperationUsecase {
   const pool = context.container.get(DATABASE_POOL);
@@ -110,16 +109,6 @@ export function channelRoutes(context: ModuleContext): OperationUsecase {
         set state=excluded.state,evidence=excluded.evidence,expires_at=excluded.expires_at,updated_at=clock_timestamp()
         where channel.tenantbinding.distributor_id=$2 and channel.tenantbinding.tenant_id=$3 returning *`, [request.input.path.bindingid!, distributor, tenant,
         state(body, ['draft', 'active', 'expired', 'terminated']), JSON.stringify(object(body.evidence)), body.effectiveAt ?? null, body.expiresAt ?? null]);
-      return rowResult(result);
-    },
-    'channel.quotas.manage': async (request, database) => {
-      const access = requireAccess(request);
-      const body = bodyRecord(request);
-      const result = await capabilityPort.save(database, { id: request.input.path.quotaid!, scope: access.scope.id,
-        capability: textField(body, 'capability'), state: body.state === 'disabled' ? 'disabled' : 'enabled',
-        quota: body.quota === null ? null : integerField(body, 'quota'), expiresAt: body.expiresAt ?? null,
-        expectedVersion: request.input.expectedVersion ?? null });
-      if (!result.rows[0]) throw new Error('VERSION_CONFLICT');
       return rowResult(result);
     },
     'channel.operations.read': async (request, database) => {

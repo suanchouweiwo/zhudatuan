@@ -224,57 +224,57 @@ requirements:
     disposition: InScope
     client: console
     route: /platform
-    feature: platform/capability
-    operation: capability.assignments.manage
+    feature: platform/pricing
+    operation: pricing.rules.create
     test: 03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts
     files:
       route: 01_core_hexin/apps/console/src/route/routes.tsx
-      feature: 01_core_hexin/apps/console/src/feature/capability
+      feature: 01_core_hexin/apps/console/src/feature/pricing
       sdk: 01_core_hexin/packages/sdk/src/operations/CommerceClient.ts
     callers:
       - console:/platform
-      - platform/capability
+      - platform/pricing
     callees:
-      - sdk:capability.assignments.manage
-      - operation:capability.assignments.manage
+      - sdk:pricing.rules.create
+      - operation:pricing.rules.create
     status: Missing
     evidence: []
   - requirement: PLAT013
     disposition: InScope
     client: console
     route: /platform
-    feature: platform/capability
-    operation: capability.assignments.manage
+    feature: platform/pricing
+    operation: pricing.rules.create
     test: 03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts
     files:
       route: 01_core_hexin/apps/console/src/route/routes.tsx
-      feature: 01_core_hexin/apps/console/src/feature/capability
+      feature: 01_core_hexin/apps/console/src/feature/pricing
       sdk: 01_core_hexin/packages/sdk/src/operations/CommerceClient.ts
     callers:
       - console:/platform
-      - platform/capability
+      - platform/pricing
     callees:
-      - sdk:capability.assignments.manage
-      - operation:capability.assignments.manage
+      - sdk:pricing.rules.create
+      - operation:pricing.rules.create
     status: Missing
     evidence: []
   - requirement: PLAT014
     disposition: InScope
     client: console
     route: /platform
-    feature: platform/capability
-    operation: capability.assignments.manage
+    feature: platform/pricing
+    operation: pricing.rules.create
     test: 03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts
     files:
       route: 01_core_hexin/apps/console/src/route/routes.tsx
-      feature: 01_core_hexin/apps/console/src/feature/capability
+      feature: 01_core_hexin/apps/console/src/feature/pricing
       sdk: 01_core_hexin/packages/sdk/src/operations/CommerceClient.ts
     callers:
       - console:/platform
-      - platform/capability
+      - platform/pricing
     callees:
-      - sdk:capability.assignments.manage
-      - operation:capability.assignments.manage
+      - sdk:pricing.rules.create
+      - operation:pricing.rules.create
     status: Missing
     evidence: []
   - requirement: PLAT015
@@ -1059,58 +1059,58 @@ requirements:
   - requirement: PLAT056
     disposition: InScope
     client: console
-    route: /platform
-    feature: platform/capability
-    operation: capability.assignments.manage
+    route: /channels
+    feature: platform/extension
+    operation: extension.installations.read
     test: 03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts
     files:
       route: 01_core_hexin/apps/console/src/route/routes.tsx
-      feature: 01_core_hexin/apps/console/src/feature/capability
+      feature: 01_core_hexin/apps/console/src/feature/extension
       sdk: 01_core_hexin/packages/sdk/src/operations/CommerceClient.ts
     callers:
-      - console:/platform
-      - platform/capability
+      - console:/channels
+      - platform/extension
     callees:
-      - sdk:capability.assignments.manage
-      - operation:capability.assignments.manage
+      - sdk:extension.installations.read
+      - operation:extension.installations.read
     status: Missing
     evidence: []
   - requirement: PLAT057
     disposition: InScope
     client: console
-    route: /platform
-    feature: platform/capability
-    operation: capability.assignments.manage
+    route: /channels
+    feature: platform/extension
+    operation: extension.installations.read
     test: 03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts
     files:
       route: 01_core_hexin/apps/console/src/route/routes.tsx
-      feature: 01_core_hexin/apps/console/src/feature/capability
+      feature: 01_core_hexin/apps/console/src/feature/extension
       sdk: 01_core_hexin/packages/sdk/src/operations/CommerceClient.ts
     callers:
-      - console:/platform
-      - platform/capability
+      - console:/channels
+      - platform/extension
     callees:
-      - sdk:capability.assignments.manage
-      - operation:capability.assignments.manage
+      - sdk:extension.installations.read
+      - operation:extension.installations.read
     status: Missing
     evidence: []
   - requirement: PLAT058
     disposition: InScope
     client: console
-    route: /platform
-    feature: platform/capability
-    operation: capability.assignments.manage
+    route: /channels
+    feature: platform/extension
+    operation: extension.installations.read
     test: 03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts
     files:
       route: 01_core_hexin/apps/console/src/route/routes.tsx
-      feature: 01_core_hexin/apps/console/src/feature/capability
+      feature: 01_core_hexin/apps/console/src/feature/extension
       sdk: 01_core_hexin/packages/sdk/src/operations/CommerceClient.ts
     callers:
-      - console:/platform
-      - platform/capability
+      - console:/channels
+      - platform/extension
     callees:
-      - sdk:capability.assignments.manage
-      - operation:capability.assignments.manage
+      - sdk:extension.installations.read
+      - operation:extension.installations.read
     status: Missing
     evidence: []
   - requirement: PLAT059

@@ -36,8 +36,6 @@ insert into runtime.operation(id,owner,method,path,contract_version) values
   ('access.administrators.member.read','access','GET','/api/v1/access/administrator-members/{nodeid}','1.0.0'),
   ('access.administrators.scopes.manage','access','PUT','/api/v1/access/administrators/{membershipid}/segment-scope','1.0.0'),
   ('access.administrators.members.note','access','POST','/api/v1/access/administrator-members/{nodeid}/notes','1.0.0'),
-  ('capability.assignments.read','capability','GET','/api/v1/capabilities/assignments','1.0.0'),
-  ('capability.assignments.manage','capability','PUT','/api/v1/capabilities/assignments/{assignmentid}','1.0.0'),
   ('partner.partners.read','partner','GET','/api/v1/partners','1.0.0'),
   ('partner.partners.manage','partner','PUT','/api/v1/partners/{partnerid}','1.0.0'),
   ('organization.stores.read','partner','GET','/api/v1/organizations/stores','1.0.0'),
@@ -67,7 +65,6 @@ insert into runtime.operation(id,owner,method,path,contract_version) values
   ('channel.distributors.update','channel','PATCH','/api/v1/channels/distributors/{distributorid}','1.0.0'),
   ('channel.distributors.disable','channel','DELETE','/api/v1/channels/distributors/{distributorid}','1.0.0'),
   ('channel.bindings.manage','channel','PUT','/api/v1/channels/bindings/{bindingid}','1.0.0'),
-  ('channel.quotas.manage','channel','PUT','/api/v1/channels/quotas/{quotaid}','1.0.0'),
   ('catalog.pools.read','catalog','GET','/api/v1/catalog/pools','1.0.0'),
   ('catalog.pools.attach','catalog','PUT','/api/v1/catalog/pools/{poolid}/bindings/{scopeid}','1.0.0'),
   ('catalog.pools.detach','catalog','DELETE','/api/v1/catalog/pools/{poolid}/bindings/{scopeid}','1.0.0'),
@@ -379,8 +376,6 @@ insert into capability.capability(id,kind,name,version,status) values
   ('access.administrators.member.read','operation','access.administrators.member.read',1,'active'),
   ('access.administrators.scopes.manage','operation','access.administrators.scopes.manage',1,'active'),
   ('access.administrators.members.note','operation','access.administrators.members.note',1,'active'),
-  ('capability.assignments.read','operation','capability.assignments.read',1,'active'),
-  ('capability.assignments.manage','operation','capability.assignments.manage',1,'active'),
   ('partner.partners.read','operation','partner.partners.read',1,'active'),
   ('partner.partners.manage','operation','partner.partners.manage',1,'active'),
   ('organization.stores.read','operation','organization.stores.read',1,'active'),
@@ -410,7 +405,6 @@ insert into capability.capability(id,kind,name,version,status) values
   ('channel.distributors.update','operation','channel.distributors.update',1,'active'),
   ('channel.distributors.disable','operation','channel.distributors.disable',1,'active'),
   ('channel.bindings.manage','operation','channel.bindings.manage',1,'active'),
-  ('channel.quotas.manage','operation','channel.quotas.manage',1,'active'),
   ('catalog.pools.read','operation','catalog.pools.read',1,'active'),
   ('catalog.pools.attach','operation','catalog.pools.attach',1,'active'),
   ('catalog.pools.detach','operation','catalog.pools.detach',1,'active'),
@@ -650,8 +644,6 @@ insert into capability.operation(operation_id,capability_id,audience) values
   ('access.administrators.member.read','access.administrators.member.read','operator'),
   ('access.administrators.scopes.manage','access.administrators.scopes.manage','operator'),
   ('access.administrators.members.note','access.administrators.members.note','operator'),
-  ('capability.assignments.read','capability.assignments.read','operator'),
-  ('capability.assignments.manage','capability.assignments.manage','operator'),
   ('partner.partners.read','partner.partners.read','operator'),
   ('partner.partners.manage','partner.partners.manage','operator'),
   ('organization.stores.read','organization.stores.read','operator'),
@@ -681,7 +673,6 @@ insert into capability.operation(operation_id,capability_id,audience) values
   ('channel.distributors.update','channel.distributors.update','operator'),
   ('channel.distributors.disable','channel.distributors.disable','operator'),
   ('channel.bindings.manage','channel.bindings.manage','operator'),
-  ('channel.quotas.manage','channel.quotas.manage','operator'),
   ('catalog.pools.read','catalog.pools.read','operator'),
   ('catalog.pools.attach','catalog.pools.attach','operator'),
   ('catalog.pools.detach','catalog.pools.detach','operator'),
@@ -1017,7 +1008,7 @@ begin
     if resolved is null then select reporting.resource_scope(p_resource) into resolved; end if;
     if resolved is null then select risk.resource_scope(p_resource) into resolved; end if;
     if resolved is null then select scope_id into resolved from extension.installation where id=p_resource; end if;
-    if resolved is null and p_operation in('capability.assignments.manage','partner.partners.manage','qualification.policies.manage','experience.applications.update','notification.templates.manage','notification.announcements.manage','reporting.exports.create','risk.policies.manage','verification.devices.manage','voucher.programs.manage','benefit.plans.manage','benefit.budgets.manage')
+    if resolved is null and p_operation in('partner.partners.manage','qualification.policies.manage','experience.applications.update','notification.templates.manage','notification.announcements.manage','reporting.exports.create','risk.policies.manage','verification.devices.manage','voucher.programs.manage','benefit.plans.manage','benefit.budgets.manage')
       then select organization_id into resolved from access.membership where id=p_membership_id; end if;
   end if;
   if resolved is null then raise exception 'RESOURCE_SCOPE_NOT_FOUND'; end if;
@@ -1160,6 +1151,6 @@ returns jsonb language sql stable security definer set search_path=channel,pg_te
   where statement.provider='private' and statement.period_start=(p_period->>'start')::date and statement.period_end=(p_period->>'end')::date
 $function$;
 
-insert into runtime.schemaversion(version,checksum) values('20260821032000','5cdd6d9ac998545c38625d3301e346eff5a3a303d738ab399f05c725ad7c9c95');
+insert into runtime.schemaversion(version,checksum) values('20260821032000','e9b0483377ab2cf6991d12bb584fef54cccf3ef00a6f0461384afc044ac56b33');
 
 commit;

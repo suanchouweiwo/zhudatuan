@@ -1049,9 +1049,9 @@
       ],
       "mainFlow": [
         "client route",
-        "capability.assignments.manage",
-        "capability application",
-        "capability.assignment"
+        "pricing.rules.create",
+        "pricing application",
+        "pricing.rule"
       ],
       "stateTransitions": [
         "validated",
@@ -1066,13 +1066,13 @@
       ],
       "stepup": "policy",
       "audit": "before and after state with actor and scope",
-      "module": "capability",
-      "capability": "capability.assignments.manage",
-      "api": "PUT /api/v1/capabilities/assignments/{assignmentid}",
+      "module": "pricing",
+      "capability": "pricing.rules.create",
+      "api": "POST /api/v1/pricing/rules",
       "commandOrQuery": "command",
-      "tableOrProjection": "capability.assignment",
+      "tableOrProjection": "pricing.rule",
       "client": "console",
-      "feature": "platform/capability",
+      "feature": "platform/pricing",
       "uiRoute": "/platform",
       "tests": [
         "01_core_hexin/services/commerce/src/modules/ModuleCatalog.test.ts",
@@ -1082,7 +1082,7 @@
       ],
       "performance": "p95<=500ms; idempotent retry",
       "externalDependencies": [],
-      "owner": "capability",
+      "owner": "pricing",
       "status": "Designed",
       "disposition": "InScope",
       "inScope": true,
@@ -1090,21 +1090,21 @@
       "frontend": {
         "client": "console",
         "route": "/platform",
-        "feature": "platform/capability",
-        "operation": "capability.assignments.manage",
+        "feature": "platform/pricing",
+        "operation": "pricing.rules.create",
         "test": "03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts",
         "files": {
           "route": "01_core_hexin/apps/console/src/route/routes.tsx",
-          "feature": "01_core_hexin/apps/console/src/feature/capability",
+          "feature": "01_core_hexin/apps/console/src/feature/pricing",
           "sdk": "01_core_hexin/packages/sdk/src/operations/CommerceClient.ts"
         },
         "callers": [
           "console:/platform",
-          "platform/capability"
+          "platform/pricing"
         ],
         "callees": [
-          "sdk:capability.assignments.manage",
-          "operation:capability.assignments.manage"
+          "sdk:pricing.rules.create",
+          "operation:pricing.rules.create"
         ],
         "evidence": [],
         "status": "Missing"
@@ -1142,9 +1142,9 @@
       ],
       "mainFlow": [
         "client route",
-        "capability.assignments.manage",
-        "capability application",
-        "capability.assignment"
+        "pricing.rules.create",
+        "pricing application",
+        "pricing.rule"
       ],
       "stateTransitions": [
         "validated",
@@ -1159,13 +1159,13 @@
       ],
       "stepup": "policy",
       "audit": "before and after state with actor and scope",
-      "module": "capability",
-      "capability": "capability.assignments.manage",
-      "api": "PUT /api/v1/capabilities/assignments/{assignmentid}",
+      "module": "pricing",
+      "capability": "pricing.rules.create",
+      "api": "POST /api/v1/pricing/rules",
       "commandOrQuery": "command",
-      "tableOrProjection": "capability.assignment",
+      "tableOrProjection": "pricing.rule",
       "client": "console",
-      "feature": "platform/capability",
+      "feature": "platform/pricing",
       "uiRoute": "/platform",
       "tests": [
         "01_core_hexin/services/commerce/src/modules/ModuleCatalog.test.ts",
@@ -1175,7 +1175,7 @@
       ],
       "performance": "p95<=500ms; idempotent retry",
       "externalDependencies": [],
-      "owner": "capability",
+      "owner": "pricing",
       "status": "Designed",
       "disposition": "InScope",
       "inScope": true,
@@ -1183,21 +1183,21 @@
       "frontend": {
         "client": "console",
         "route": "/platform",
-        "feature": "platform/capability",
-        "operation": "capability.assignments.manage",
+        "feature": "platform/pricing",
+        "operation": "pricing.rules.create",
         "test": "03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts",
         "files": {
           "route": "01_core_hexin/apps/console/src/route/routes.tsx",
-          "feature": "01_core_hexin/apps/console/src/feature/capability",
+          "feature": "01_core_hexin/apps/console/src/feature/pricing",
           "sdk": "01_core_hexin/packages/sdk/src/operations/CommerceClient.ts"
         },
         "callers": [
           "console:/platform",
-          "platform/capability"
+          "platform/pricing"
         ],
         "callees": [
-          "sdk:capability.assignments.manage",
-          "operation:capability.assignments.manage"
+          "sdk:pricing.rules.create",
+          "operation:pricing.rules.create"
         ],
         "evidence": [],
         "status": "Missing"
@@ -1235,9 +1235,9 @@
       ],
       "mainFlow": [
         "client route",
-        "capability.assignments.manage",
-        "capability application",
-        "capability.assignment"
+        "pricing.rules.create",
+        "pricing application",
+        "pricing.rule"
       ],
       "stateTransitions": [
         "validated",
@@ -1252,13 +1252,13 @@
       ],
       "stepup": "policy",
       "audit": "before and after state with actor and scope",
-      "module": "capability",
-      "capability": "capability.assignments.manage",
-      "api": "PUT /api/v1/capabilities/assignments/{assignmentid}",
+      "module": "pricing",
+      "capability": "pricing.rules.create",
+      "api": "POST /api/v1/pricing/rules",
       "commandOrQuery": "command",
-      "tableOrProjection": "capability.assignment",
+      "tableOrProjection": "pricing.rule",
       "client": "console",
-      "feature": "platform/capability",
+      "feature": "platform/pricing",
       "uiRoute": "/platform",
       "tests": [
         "01_core_hexin/services/commerce/src/modules/ModuleCatalog.test.ts",
@@ -1268,7 +1268,7 @@
       ],
       "performance": "p95<=500ms; idempotent retry",
       "externalDependencies": [],
-      "owner": "capability",
+      "owner": "pricing",
       "status": "Designed",
       "disposition": "InScope",
       "inScope": true,
@@ -1276,21 +1276,21 @@
       "frontend": {
         "client": "console",
         "route": "/platform",
-        "feature": "platform/capability",
-        "operation": "capability.assignments.manage",
+        "feature": "platform/pricing",
+        "operation": "pricing.rules.create",
         "test": "03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts",
         "files": {
           "route": "01_core_hexin/apps/console/src/route/routes.tsx",
-          "feature": "01_core_hexin/apps/console/src/feature/capability",
+          "feature": "01_core_hexin/apps/console/src/feature/pricing",
           "sdk": "01_core_hexin/packages/sdk/src/operations/CommerceClient.ts"
         },
         "callers": [
           "console:/platform",
-          "platform/capability"
+          "platform/pricing"
         ],
         "callees": [
-          "sdk:capability.assignments.manage",
-          "operation:capability.assignments.manage"
+          "sdk:pricing.rules.create",
+          "operation:pricing.rules.create"
         ],
         "evidence": [],
         "status": "Missing"
@@ -5122,19 +5122,17 @@
       ],
       "inputs": [
         "scope",
-        "idempotency key",
-        "command"
+        "cursor",
+        "filters"
       ],
       "mainFlow": [
         "client route",
-        "capability.assignments.manage",
-        "capability application",
-        "capability.assignment"
+        "extension.installations.read",
+        "extension application",
+        "extension.installation"
       ],
       "stateTransitions": [
-        "validated",
-        "committed",
-        "outbox-recorded"
+        "none-query-only"
       ],
       "exceptionFlow": [
         "validation rejected",
@@ -5143,46 +5141,48 @@
         "dependency failure surfaced"
       ],
       "stepup": "policy",
-      "audit": "before and after state with actor and scope",
-      "module": "capability",
-      "capability": "capability.assignments.manage",
-      "api": "PUT /api/v1/capabilities/assignments/{assignmentid}",
-      "commandOrQuery": "command",
-      "tableOrProjection": "capability.assignment",
+      "audit": "sensitive reads and denials",
+      "module": "extension",
+      "capability": "extension.installations.read",
+      "api": "GET /api/v1/extensions/installations",
+      "commandOrQuery": "query",
+      "tableOrProjection": "extension.installation",
       "client": "console",
-      "feature": "platform/capability",
-      "uiRoute": "/platform",
+      "feature": "platform/extension",
+      "uiRoute": "/channels",
       "tests": [
         "01_core_hexin/services/commerce/src/modules/ModuleCatalog.test.ts",
         "01_core_hexin/services/commerce/src/modules/DomainPolicy.test.ts",
         "03_quality_ceshi/tests/integration/registry.spec.ts",
         "03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts"
       ],
-      "performance": "p95<=500ms; idempotent retry",
-      "externalDependencies": [],
-      "owner": "capability",
+      "performance": "p95<=300ms; bounded cursor page",
+      "externalDependencies": [
+        "signed provider contract"
+      ],
+      "owner": "extension",
       "status": "Designed",
       "disposition": "InScope",
       "inScope": true,
       "evidence": [],
       "frontend": {
         "client": "console",
-        "route": "/platform",
-        "feature": "platform/capability",
-        "operation": "capability.assignments.manage",
+        "route": "/channels",
+        "feature": "platform/extension",
+        "operation": "extension.installations.read",
         "test": "03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts",
         "files": {
           "route": "01_core_hexin/apps/console/src/route/routes.tsx",
-          "feature": "01_core_hexin/apps/console/src/feature/capability",
+          "feature": "01_core_hexin/apps/console/src/feature/extension",
           "sdk": "01_core_hexin/packages/sdk/src/operations/CommerceClient.ts"
         },
         "callers": [
-          "console:/platform",
-          "platform/capability"
+          "console:/channels",
+          "platform/extension"
         ],
         "callees": [
-          "sdk:capability.assignments.manage",
-          "operation:capability.assignments.manage"
+          "sdk:extension.installations.read",
+          "operation:extension.installations.read"
         ],
         "evidence": [],
         "status": "Missing"
@@ -5215,19 +5215,17 @@
       ],
       "inputs": [
         "scope",
-        "idempotency key",
-        "command"
+        "cursor",
+        "filters"
       ],
       "mainFlow": [
         "client route",
-        "capability.assignments.manage",
-        "capability application",
-        "capability.assignment"
+        "extension.installations.read",
+        "extension application",
+        "extension.installation"
       ],
       "stateTransitions": [
-        "validated",
-        "committed",
-        "outbox-recorded"
+        "none-query-only"
       ],
       "exceptionFlow": [
         "validation rejected",
@@ -5236,46 +5234,48 @@
         "dependency failure surfaced"
       ],
       "stepup": "policy",
-      "audit": "before and after state with actor and scope",
-      "module": "capability",
-      "capability": "capability.assignments.manage",
-      "api": "PUT /api/v1/capabilities/assignments/{assignmentid}",
-      "commandOrQuery": "command",
-      "tableOrProjection": "capability.assignment",
+      "audit": "sensitive reads and denials",
+      "module": "extension",
+      "capability": "extension.installations.read",
+      "api": "GET /api/v1/extensions/installations",
+      "commandOrQuery": "query",
+      "tableOrProjection": "extension.installation",
       "client": "console",
-      "feature": "platform/capability",
-      "uiRoute": "/platform",
+      "feature": "platform/extension",
+      "uiRoute": "/channels",
       "tests": [
         "01_core_hexin/services/commerce/src/modules/ModuleCatalog.test.ts",
         "01_core_hexin/services/commerce/src/modules/DomainPolicy.test.ts",
         "03_quality_ceshi/tests/integration/registry.spec.ts",
         "03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts"
       ],
-      "performance": "p95<=500ms; idempotent retry",
-      "externalDependencies": [],
-      "owner": "capability",
+      "performance": "p95<=300ms; bounded cursor page",
+      "externalDependencies": [
+        "signed provider contract"
+      ],
+      "owner": "extension",
       "status": "Designed",
       "disposition": "InScope",
       "inScope": true,
       "evidence": [],
       "frontend": {
         "client": "console",
-        "route": "/platform",
-        "feature": "platform/capability",
-        "operation": "capability.assignments.manage",
+        "route": "/channels",
+        "feature": "platform/extension",
+        "operation": "extension.installations.read",
         "test": "03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts",
         "files": {
           "route": "01_core_hexin/apps/console/src/route/routes.tsx",
-          "feature": "01_core_hexin/apps/console/src/feature/capability",
+          "feature": "01_core_hexin/apps/console/src/feature/extension",
           "sdk": "01_core_hexin/packages/sdk/src/operations/CommerceClient.ts"
         },
         "callers": [
-          "console:/platform",
-          "platform/capability"
+          "console:/channels",
+          "platform/extension"
         ],
         "callees": [
-          "sdk:capability.assignments.manage",
-          "operation:capability.assignments.manage"
+          "sdk:extension.installations.read",
+          "operation:extension.installations.read"
         ],
         "evidence": [],
         "status": "Missing"
@@ -5308,19 +5308,17 @@
       ],
       "inputs": [
         "scope",
-        "idempotency key",
-        "command"
+        "cursor",
+        "filters"
       ],
       "mainFlow": [
         "client route",
-        "capability.assignments.manage",
-        "capability application",
-        "capability.assignment"
+        "extension.installations.read",
+        "extension application",
+        "extension.installation"
       ],
       "stateTransitions": [
-        "validated",
-        "committed",
-        "outbox-recorded"
+        "none-query-only"
       ],
       "exceptionFlow": [
         "validation rejected",
@@ -5329,46 +5327,48 @@
         "dependency failure surfaced"
       ],
       "stepup": "policy",
-      "audit": "before and after state with actor and scope",
-      "module": "capability",
-      "capability": "capability.assignments.manage",
-      "api": "PUT /api/v1/capabilities/assignments/{assignmentid}",
-      "commandOrQuery": "command",
-      "tableOrProjection": "capability.assignment",
+      "audit": "sensitive reads and denials",
+      "module": "extension",
+      "capability": "extension.installations.read",
+      "api": "GET /api/v1/extensions/installations",
+      "commandOrQuery": "query",
+      "tableOrProjection": "extension.installation",
       "client": "console",
-      "feature": "platform/capability",
-      "uiRoute": "/platform",
+      "feature": "platform/extension",
+      "uiRoute": "/channels",
       "tests": [
         "01_core_hexin/services/commerce/src/modules/ModuleCatalog.test.ts",
         "01_core_hexin/services/commerce/src/modules/DomainPolicy.test.ts",
         "03_quality_ceshi/tests/integration/registry.spec.ts",
         "03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts"
       ],
-      "performance": "p95<=500ms; idempotent retry",
-      "externalDependencies": [],
-      "owner": "capability",
+      "performance": "p95<=300ms; bounded cursor page",
+      "externalDependencies": [
+        "signed provider contract"
+      ],
+      "owner": "extension",
       "status": "Designed",
       "disposition": "InScope",
       "inScope": true,
       "evidence": [],
       "frontend": {
         "client": "console",
-        "route": "/platform",
-        "feature": "platform/capability",
-        "operation": "capability.assignments.manage",
+        "route": "/channels",
+        "feature": "platform/extension",
+        "operation": "extension.installations.read",
         "test": "03_quality_ceshi/tests/journeys/mvp03_platform.spec.ts",
         "files": {
           "route": "01_core_hexin/apps/console/src/route/routes.tsx",
-          "feature": "01_core_hexin/apps/console/src/feature/capability",
+          "feature": "01_core_hexin/apps/console/src/feature/extension",
           "sdk": "01_core_hexin/packages/sdk/src/operations/CommerceClient.ts"
         },
         "callers": [
-          "console:/platform",
-          "platform/capability"
+          "console:/channels",
+          "platform/extension"
         ],
         "callees": [
-          "sdk:capability.assignments.manage",
-          "operation:capability.assignments.manage"
+          "sdk:extension.installations.read",
+          "operation:extension.installations.read"
         ],
         "evidence": [],
         "status": "Missing"

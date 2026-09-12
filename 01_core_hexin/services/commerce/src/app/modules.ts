@@ -4,7 +4,6 @@ import { ObservabilityModule } from '../modules/observability/ObservabilityModul
 import { AccessModule } from '../modules/access/05_interface_jieru/AccessModule';
 import { AuditModule } from '../modules/audit/05_interface_jieru/AuditModule';
 import { BenefitModule } from '../modules/benefit/BenefitModule';
-import { CapabilityModule } from '../modules/capability/05_interface_jieru/CapabilityModule';
 import { CartModule } from '../modules/cart/CartModule';
 import { CatalogModule } from '../modules/catalog/CatalogModule';
 import { ChannelModule } from '../modules/channel/ChannelModule';
@@ -34,7 +33,7 @@ import { VoucherModule } from '../modules/voucher/05_interface_jieru/VoucherModu
 import { EVENT_SCHEMA_TYPES } from './events';
 
 export const BUSINESS_MODULES: readonly CommerceModule[] = Object.freeze([
-  IdentityModule, OrganizationModule, AccessModule, CapabilityModule, PartnerModule, MemberModule, QualificationModule,
+  IdentityModule, OrganizationModule, AccessModule, PartnerModule, MemberModule, QualificationModule,
   CatalogModule, PricingModule, InventoryModule, ExperienceModule, MarketingModule, ReferralModule, CartModule, CheckoutModule, OrderModule,
   ProvisioningModule,
   FulfillmentModule, VerificationModule, PaymentModule, VoucherModule, BenefitModule, FinanceModule, ChannelModule, SupportModule,
@@ -43,5 +42,5 @@ export const BUSINESS_MODULES: readonly CommerceModule[] = Object.freeze([
 
 export const COMMERCE_MODULES: readonly CommerceModule[] = Object.freeze([RuntimeModule, ObservabilityModule, ...BUSINESS_MODULES]);
 
-if (BUSINESS_MODULES.length !== 30 || new Set(BUSINESS_MODULES.map(({ id }) => id)).size !== 30) throw new Error('BUSINESS_MODULE_CATALOG_INVALID');
+if (BUSINESS_MODULES.length !== 29 || new Set(BUSINESS_MODULES.map(({ id }) => id)).size !== 29) throw new Error('BUSINESS_MODULE_CATALOG_INVALID');
 if (new Set<string>(EVENT_SCHEMA_TYPES).size !== EVENT_SCHEMA_TYPES.length) throw new Error('EVENT_SCHEMA_CATALOG_DUPLICATE');

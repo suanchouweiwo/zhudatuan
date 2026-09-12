@@ -15,7 +15,7 @@ describe('extension module manifest', () => {
   });
 
   it('declares extension dependencies, layers, and entrypoints', () => {
-    expect(extensionManifest.requires).toEqual(['capability']);
+    expect(extensionManifest.requires).toEqual([]);
     expect(extensionManifest.layers).toEqual(['public', 'domain', 'application', 'adapters', 'interface', 'tests']);
     expect(extensionManifest.entrypoints.http).toEqual(['extensionRoutes']);
     expect(extensionManifest.entrypoints.jobs).toEqual(['extensionhealth']);

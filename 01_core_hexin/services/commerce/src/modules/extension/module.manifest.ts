@@ -5,7 +5,7 @@ export const extensionManifest = defineModuleManifest({
   version: '1.0.0',
   kind: 'business',
   provides: [],
-  requires: ['capability'],
+  requires: [],
   operations: ['extension.installations.read'],
   publishes: [
     'extension.enabled',

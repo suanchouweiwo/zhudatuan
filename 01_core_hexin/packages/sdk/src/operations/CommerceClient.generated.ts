@@ -6,7 +6,6 @@ import { createIdentityOperations, type IdentityOperations } from './identity';
 import { createOrganizationOperations, type OrganizationOperations } from './organization';
 import { createProvisioningOperations, type ProvisioningOperations } from './provisioning';
 import { createAccessOperations, type AccessOperations } from './access';
-import { createCapabilityOperations, type CapabilityOperations } from './capability';
 import { createPartnerOperations, type PartnerOperations } from './partner';
 import { createMemberOperations, type MemberOperations } from './member';
 import { createQualificationOperations, type QualificationOperations } from './qualification';
@@ -41,7 +40,6 @@ export type { IdentityOperations } from './identity';
 export type { OrganizationOperations } from './organization';
 export type { ProvisioningOperations } from './provisioning';
 export type { AccessOperations } from './access';
-export type { CapabilityOperations } from './capability';
 export type { PartnerOperations } from './partner';
 export type { MemberOperations } from './member';
 export type { QualificationOperations } from './qualification';
@@ -106,8 +104,6 @@ export const SDK_OPERATION_IDS = /* @__PURE__ */ Object.freeze([
   "access.administrators.member.read",
   "access.administrators.scopes.manage",
   "access.administrators.members.note",
-  "capability.assignments.read",
-  "capability.assignments.manage",
   "partner.partners.read",
   "partner.partners.manage",
   "organization.stores.read",
@@ -137,7 +133,6 @@ export const SDK_OPERATION_IDS = /* @__PURE__ */ Object.freeze([
   "channel.distributors.update",
   "channel.distributors.disable",
   "channel.bindings.manage",
-  "channel.quotas.manage",
   "catalog.pools.read",
   "catalog.pools.attach",
   "catalog.pools.detach",
@@ -424,7 +419,6 @@ export interface CommerceClient {
   readonly organization: OrganizationOperations;
   readonly provisioning: ProvisioningOperations;
   readonly access: AccessOperations;
-  readonly capability: CapabilityOperations;
   readonly partner: PartnerOperations;
   readonly member: MemberOperations;
   readonly qualification: QualificationOperations;
@@ -462,7 +456,6 @@ export function createCommerceClient(client: OperationExecutor): CommerceClient 
     organization: createOrganizationOperations(client),
     provisioning: createProvisioningOperations(client),
     access: createAccessOperations(client),
-    capability: createCapabilityOperations(client),
     partner: createPartnerOperations(client),
     member: createMemberOperations(client),
     qualification: createQualificationOperations(client),

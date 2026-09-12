@@ -21,7 +21,7 @@
 
 ## 历史迁移章节
 
-`05_docs_ziliao/docs_wendang/福利商城全系统根治方案.md`、`05_docs_ziliao/docs_wendang/福利商城代码修改清单.md` 与 `05_docs_ziliao/docs_wendang/福利商城架构和补齐修改清单.md` 中关于 `outerShop`、`nestedCandidate`、`Shop1`、同级 Smart 副本、删除嵌套 `.git`、跨仓 move/copy/archive 或将 `smart-wing` 收束到外层 `Shop` 的内容，仅保留为 2026-08-25 迁移调查历史，不再是活动执行授权。
+`05_docs_ziliao/docs_wendang/福利商城代码修改清单.md` 与 `05_docs_ziliao/docs_wendang/福利商城架构和补齐修改清单.md` 中关于 `outerShop`、`nestedCandidate`、`Shop1`、同级 Smart 副本、删除嵌套 `.git`、跨仓 move/copy/archive 或将 `smart-wing` 收束到外层 `Shop` 的内容，仅保留为 2026-08-25 迁移调查历史，不再是活动执行授权。
 
 若这些历史章节与本 ADR 冲突，以本 ADR 和项目负责人 2026-08-26 的确认优先。其余前后端分离、Operation API、领域边界、VI、测试、性能和发布质量要求继续有效。
 

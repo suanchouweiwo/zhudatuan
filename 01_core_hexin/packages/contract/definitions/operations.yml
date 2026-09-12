@@ -452,34 +452,6 @@ operations:
     controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
     handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
     sdk: 01_core_hexin/packages/sdk/src/operations/access.ts
-  - id: capability.assignments.read
-    owner: capability
-    method: GET
-    path: /api/v1/capabilities/assignments
-    audience: operator
-    idempotent: true
-    schema: named
-    requirements:
-      - MVP04
-      - MVP13
-      - MVP22
-    controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
-    handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
-    sdk: 01_core_hexin/packages/sdk/src/operations/capability.ts
-  - id: capability.assignments.manage
-    owner: capability
-    method: PUT
-    path: /api/v1/capabilities/assignments/{assignmentid}
-    audience: operator
-    idempotent: true
-    schema: named
-    requirements:
-      - MVP04
-      - MVP13
-      - MVP22
-    controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
-    handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
-    sdk: 01_core_hexin/packages/sdk/src/operations/capability.ts
   - id: partner.partners.read
     owner: partner
     method: GET
@@ -838,18 +810,6 @@ operations:
     owner: channel
     method: PUT
     path: /api/v1/channels/bindings/{bindingid}
-    audience: operator
-    idempotent: true
-    schema: named
-    requirements:
-      - MVP04
-    controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
-    handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
-    sdk: 01_core_hexin/packages/sdk/src/operations/channel.ts
-  - id: channel.quotas.manage
-    owner: channel
-    method: PUT
-    path: /api/v1/channels/quotas/{quotaid}
     audience: operator
     idempotent: true
     schema: named

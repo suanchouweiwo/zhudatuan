@@ -10,7 +10,6 @@ export const CHANNEL_OPERATION_IDS = /* @__PURE__ */ Object.freeze([
   "channel.distributors.update",
   "channel.distributors.disable",
   "channel.bindings.manage",
-  "channel.quotas.manage",
   "channel.connections.read",
   "channel.connections.create",
   "channel.connections.update",
@@ -31,7 +30,6 @@ export interface ChannelOperations {
   readonly distributorsUpdate: OperationMethod<"channel.distributors.update">;
   readonly distributorsDisable: OperationMethod<"channel.distributors.disable">;
   readonly bindingsManage: OperationMethod<"channel.bindings.manage">;
-  readonly quotasManage: OperationMethod<"channel.quotas.manage">;
   readonly connectionsRead: OperationMethod<"channel.connections.read">;
   readonly connectionsCreate: OperationMethod<"channel.connections.create">;
   readonly connectionsUpdate: OperationMethod<"channel.connections.update">;
@@ -57,7 +55,6 @@ export function createChannelOperations(client: OperationExecutor): ChannelOpera
     distributorsUpdate: bindDistributorsUpdate(client),
     distributorsDisable: bindDistributorsDisable(client),
     bindingsManage: bindBindingsManage(client),
-    quotasManage: bindQuotasManage(client),
     connectionsRead: bindConnectionsRead(client),
     connectionsCreate: bindConnectionsCreate(client),
     connectionsUpdate: bindConnectionsUpdate(client),
@@ -111,14 +108,6 @@ export function createFetchChannelBindingsManage(baseUrl: string): OperationMeth
 
 function bindBindingsManage(client: OperationExecutor): OperationMethod<"channel.bindings.manage"> {
   return bindOperation(client, defineContractOperation({"id":"channel.bindings.manage","method":"PUT","path":"/api/v1/channels/bindings/{bindingid}","audience":"operator","idempotent":true,"idempotency":"required","expectedVersion":"optional","execution":"sync","availability":"runtime"}));
-}
-
-export function createFetchChannelQuotasManage(baseUrl: string): OperationMethod<"channel.quotas.manage"> {
-  return bindQuotasManage(new ApiClient(baseUrl, new FetchTransport()));
-}
-
-function bindQuotasManage(client: OperationExecutor): OperationMethod<"channel.quotas.manage"> {
-  return bindOperation(client, defineContractOperation({"id":"channel.quotas.manage","method":"PUT","path":"/api/v1/channels/quotas/{quotaid}","audience":"operator","idempotent":true,"idempotency":"required","expectedVersion":"optional","execution":"sync","availability":"runtime"}));
 }
 
 export function createFetchChannelConnectionsRead(baseUrl: string): OperationMethod<"channel.connections.read"> {

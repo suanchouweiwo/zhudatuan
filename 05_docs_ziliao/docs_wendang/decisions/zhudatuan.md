@@ -38,12 +38,11 @@
 - 分銷總覽：訂單金額、訂單量、充值金額、上線平台數、利潤率與排行。
 - 分銷商管理：列表、建立、編輯、停用、狀態、結算模式、名下 Tenant 數。
 - 租戶／平台綁定：分銷商與 Tenant 的綁定狀態、有效期和證據。
-- 能力與配額：可建立的平台／商城數、Capability、額度、啟停及到期時間。
 - 商品池分配：把上游商品池授予分銷或下級 Scope，展示分配狀態與可見範圍。
 - 分銷價格政策：成本價、分銷價、銷售價、毛利率或佣金規則。
 - 經營結果：分銷報表與結算摘要；詳細帳單跳轉「財務與對賬台」，不在此重做一套財務系統。
 
-後端已存在 MVP04 的主要合同：`channel.distributors.create/read/update/disable`、`channel.bindings.manage`、`channel.quotas.manage`、`catalog.pools.allocate`。
+後端已存在 MVP04 的主要合同：`channel.distributors.create/read/update/disable`、`channel.bindings.manage`、`catalog.pools.allocate`。
 
 #### B. 渠道接入（MVP23）
 

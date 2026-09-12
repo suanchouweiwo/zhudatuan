@@ -171,8 +171,6 @@ requirements:
       - identity.mobile.manage
       - identity.stepup.start
       - identity.stepup.complete
-      - capability.assignments.read
-      - capability.assignments.manage
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -183,7 +181,6 @@ requirements:
       - channel.distributors.update
       - channel.distributors.disable
       - channel.bindings.manage
-      - channel.quotas.manage
       - catalog.pools.allocate
       - pricing.offers.read
       - inventory.availability.read
@@ -239,7 +236,6 @@ requirements:
     modules:
       - audit
       - benefit
-      - capability
       - cart
       - catalog
       - channel
@@ -264,7 +260,6 @@ requirements:
     moduleSources:
       - 01_core_hexin/services/commerce/src/modules/audit
       - 01_core_hexin/services/commerce/src/modules/benefit
-      - 01_core_hexin/services/commerce/src/modules/capability
       - 01_core_hexin/services/commerce/src/modules/cart
       - 01_core_hexin/services/commerce/src/modules/catalog
       - 01_core_hexin/services/commerce/src/modules/channel
@@ -1502,8 +1497,6 @@ requirements:
       - access.administrators.member.read
       - access.administrators.scopes.manage
       - access.administrators.members.note
-      - capability.assignments.read
-      - capability.assignments.manage
       - partner.partners.read
       - partner.partners.manage
       - organization.stores.read
@@ -1583,7 +1576,6 @@ requirements:
       - access
       - audit
       - benefit
-      - capability
       - cart
       - checkout
       - fulfillment
@@ -1610,7 +1602,6 @@ requirements:
       - 01_core_hexin/services/commerce/src/modules/access
       - 01_core_hexin/services/commerce/src/modules/audit
       - 01_core_hexin/services/commerce/src/modules/benefit
-      - 01_core_hexin/services/commerce/src/modules/capability
       - 01_core_hexin/services/commerce/src/modules/cart
       - 01_core_hexin/services/commerce/src/modules/checkout
       - 01_core_hexin/services/commerce/src/modules/fulfillment
@@ -2849,8 +2840,6 @@ requirements:
       - access.administrators.member.read
       - access.administrators.scopes.manage
       - access.administrators.members.note
-      - capability.assignments.read
-      - capability.assignments.manage
       - partner.partners.read
       - partner.partners.manage
       - organization.stores.read
@@ -2932,7 +2921,6 @@ requirements:
       - access
       - audit
       - benefit
-      - capability
       - cart
       - checkout
       - fulfillment
@@ -2960,7 +2948,6 @@ requirements:
       - 01_core_hexin/services/commerce/src/modules/access
       - 01_core_hexin/services/commerce/src/modules/audit
       - 01_core_hexin/services/commerce/src/modules/benefit
-      - 01_core_hexin/services/commerce/src/modules/capability
       - 01_core_hexin/services/commerce/src/modules/cart
       - 01_core_hexin/services/commerce/src/modules/checkout
       - 01_core_hexin/services/commerce/src/modules/fulfillment

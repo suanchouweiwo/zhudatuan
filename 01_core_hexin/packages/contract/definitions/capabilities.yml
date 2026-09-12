@@ -92,14 +92,6 @@ capabilities:
     kind: operation
     owner: access
     audience: operator
-  - code: capability.assignments.read
-    kind: operation
-    owner: capability
-    audience: operator
-  - code: capability.assignments.manage
-    kind: operation
-    owner: capability
-    audience: operator
   - code: partner.partners.read
     kind: operation
     owner: partner
@@ -165,10 +157,6 @@ capabilities:
     owner: channel
     audience: operator
   - code: channel.bindings.manage
-    kind: operation
-    owner: channel
-    audience: operator
-  - code: channel.quotas.manage
     kind: operation
     owner: channel
     audience: operator

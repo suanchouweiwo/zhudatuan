@@ -13,7 +13,6 @@ export const channelManifest = defineModuleManifest({
     'channel.distributors.update',
     'channel.distributors.disable',
     'channel.bindings.manage',
-    'channel.quotas.manage',
     'channel.connections.read',
     'channel.connections.create',
     'channel.connections.update',
