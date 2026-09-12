@@ -26,8 +26,7 @@ export class AccessPipeline {
     private readonly governance?: GovernanceResolver
   ) {}
 
-  async authorize(headers: Readonly<Record<string, string>>, operation: string, permission: string, resource?: string): Promise<AccessContext> {
-    void permission;
+  async authorize(headers: Readonly<Record<string, string>>, operation: string, resource?: string): Promise<AccessContext> {
     const actor = await this.sessions.resolve(headers);
     const trace = headers['x-trace-id'] ?? actor.session;
     const consumptionContext = requireMembershipConsumptionContext(actor);

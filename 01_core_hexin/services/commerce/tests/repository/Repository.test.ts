@@ -87,7 +87,7 @@ describe.runIf(endpointAvailable)('PostgreSQL repository contract', () => {
       await expect(new PgScopeResolver(database).resolve(actor, 'member.profile.read')).resolves.toMatchObject({
         kind: 'tenant', id: row.organization_id,
       });
-      await expect(pipeline.authorize({}, 'member.profile.read', 'member.profile.read', undefined)).rejects.toThrow('SCOPE_DENIED');
+      await expect(pipeline.authorize({}, 'member.profile.read')).rejects.toThrow('SCOPE_DENIED');
     } finally {
       await client.end();
     }

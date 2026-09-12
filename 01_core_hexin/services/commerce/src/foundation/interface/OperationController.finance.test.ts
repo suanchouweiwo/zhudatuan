@@ -35,6 +35,6 @@ describe('finance policy route scope binding', () => {
 
     await expect(route.handler({ headers, parameters: { policyid: 'policy:tax:new' } } as never)).rejects.toThrow('STOP_AFTER_SCOPE_CAPTURE');
 
-    expect(authorize).toHaveBeenCalledWith(headers, operation, 'finance.policy.manage', undefined);
+    expect(authorize).toHaveBeenCalledWith(headers, operation, undefined);
   });
 });

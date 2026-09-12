@@ -36,7 +36,7 @@ describe('catalog publication task route scope binding', () => {
 
     await expect(route.handler({ headers, parameters: { importid: reference } } as never)).rejects.toThrow('STOP_AFTER_SCOPE_CAPTURE');
 
-    expect(authorize).toHaveBeenCalledWith(headers, 'catalog.imports.read', 'catalog.import.read', undefined);
+    expect(authorize).toHaveBeenCalledWith(headers, 'catalog.imports.read', undefined);
   });
 
   it('keeps normal catalog imports bound to their concrete import resource', async () => {
@@ -45,6 +45,6 @@ describe('catalog publication task route scope binding', () => {
 
     await expect(route.handler({ headers, parameters: { importid: 'catalogimport:one' } } as never)).rejects.toThrow('STOP_AFTER_SCOPE_CAPTURE');
 
-    expect(authorize).toHaveBeenCalledWith(headers, 'catalog.imports.read', 'catalog.import.read', 'catalogimport:one');
+    expect(authorize).toHaveBeenCalledWith(headers, 'catalog.imports.read', 'catalogimport:one');
   });
 });

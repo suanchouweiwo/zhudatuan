@@ -22,17 +22,17 @@ function fixture(resolvedMembership: MembershipAccess = membership) {
 describe('AccessPipeline authenticated scope', () => {
   it('keeps session membership and tenant scope without permission gates', async () => {
     const current = fixture();
-    const access = await current.pipeline.authorize({}, 'finance.withdrawals.create', 'finance.withdrawal.create');
+    const access = await current.pipeline.authorize({}, 'finance.withdrawals.create');
     expect(access).toMatchObject({ actor, membership, scope, accessVersion: membership.accessVersion, capabilities: [] });
   });
 
   it('still rejects an inactive membership', async () => {
     const current = fixture({ ...membership, active: false });
-    await expect(current.pipeline.authorize({}, 'member.profile.read', 'member.profile.read')).rejects.toMatchObject({ code: 'MEMBERSHIP_INACTIVE' });
+    await expect(current.pipeline.authorize({}, 'member.profile.read')).rejects.toMatchObject({ code: 'MEMBERSHIP_INACTIVE' });
   });
 
   it('still rejects a membership that does not match the authenticated session', async () => {
     const current = fixture({ ...membership, id: 'membership:other' });
-    await expect(current.pipeline.authorize({}, 'member.profile.read', 'member.profile.read')).rejects.toMatchObject({ code: 'MEMBERSHIP_INACTIVE' });
+    await expect(current.pipeline.authorize({}, 'member.profile.read')).rejects.toMatchObject({ code: 'MEMBERSHIP_INACTIVE' });
   });
 });

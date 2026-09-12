@@ -178,8 +178,7 @@ export async function appendOperationAudit(audit: AuditSink, client: OperationDa
   const auditIdempotency = identitySensitive ? '[REDACTED]' : request.input.idempotency;
   const auditTrace = identitySensitive ? `audit:${randomUUID()}` : request.access?.trace ?? requestHashValue;
   await audit.record(client, { scope, actor, actorType:request.access?.actor.target ?? 'public', action:request.type, resourceType:module,
-    resource, before, after, evidence:{ status:result.status, idempotency:auditIdempotency, requestHash:auditRequestHash, reason,
-      permission:operation.permission ?? null, capabilities:request.access?.capabilities ?? [] },
+    resource, before, after, evidence:{ status:result.status, idempotency:auditIdempotency, requestHash:auditRequestHash, reason },
     trace:auditTrace });
 }
 

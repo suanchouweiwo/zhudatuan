@@ -282,7 +282,7 @@ export const CONTROLLER_OPERATION_IDS = Object.freeze([
 ] as const satisfies readonly OperationId[]);
 
 export interface OperationAuthorizer {
-  authorize(headers: Readonly<Record<string, string>>, operation: string, permission: string, resource?: string): Promise<AccessContext>;
+  authorize(headers: Readonly<Record<string, string>>, operation: string, resource?: string): Promise<AccessContext>;
 }
 
 export const OPERATION_HANDLERS = token<Map<OperationId, OperationHandler>>('operation.handlers');
@@ -316,10 +316,10 @@ async function operationAccess(operation: ReturnType<typeof OperationCatalog.get
   authorizer: OperationAuthorizer): Promise<AccessContext | null> {
   if (operation.id === 'identity.wechat.session' && authenticatedWechatMode(request.body)) {
     const currentSession = OperationCatalog.get('identity.session.read');
-    return authorizer.authorize(request.headers, currentSession.id, currentSession.permission ?? currentSession.id, resource);
+    return authorizer.authorize(request.headers, currentSession.id, resource);
   }
   if (operation.audience === 'public' || operation.audience === 'provider') return null;
-  return authorizer.authorize(request.headers, operation.id, operation.permission, resource);
+  return authorizer.authorize(request.headers, operation.id, resource);
 }
 
 function authenticatedWechatMode(body: unknown): boolean {

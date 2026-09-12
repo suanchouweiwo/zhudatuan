@@ -11,20 +11,20 @@ import { OPERATION_AUTHORIZER, OPERATION_HANDLERS, registerOperationRoutes, type
 describe('WeChat session route authentication mode', () => {
   it('loads the current member through the current-session policy when authenticated mode is requested', async () => {
     const invoke = vi.fn(async (_request: OperationRequest): Promise<OperationResult> => markEnforcedWriteResult({ status: 200 }));
-    const authorize = vi.fn(async (_headers: Readonly<Record<string, string>>, _operation: string, _permission: string,
+    const authorize = vi.fn(async (_headers: Readonly<Record<string, string>>, _operation: string,
       _resource?: string): Promise<AccessContext> => ({ actor: { id: 'principal:current' } } as AccessContext));
     const route = wechatRoute(invoke, authorize);
     const headers = { 'idempotency-key': 'wechat:authenticated', cookie: 'shop_session=current' };
 
     await route.handler(request(headers, 'authenticated'));
 
-    expect(authorize).toHaveBeenCalledWith(headers, 'identity.session.read', 'identity.session.read', undefined);
+    expect(authorize).toHaveBeenCalledWith(headers, 'identity.session.read', undefined);
     expect(invoke).toHaveBeenCalledWith(expect.objectContaining({ access: expect.objectContaining({ actor: { id: 'principal:current' } }) }));
   });
 
   it('keeps anonymous WeChat login public', async () => {
     const invoke = vi.fn(async (_request: OperationRequest): Promise<OperationResult> => markEnforcedWriteResult({ status: 200 }));
-    const authorize = vi.fn(async (_headers: Readonly<Record<string, string>>, _operation: string, _permission: string,
+    const authorize = vi.fn(async (_headers: Readonly<Record<string, string>>, _operation: string,
       _resource?: string): Promise<AccessContext> => { throw new Error('AUTHORIZATION_NOT_EXPECTED'); });
     const route = wechatRoute(invoke, authorize);
 
