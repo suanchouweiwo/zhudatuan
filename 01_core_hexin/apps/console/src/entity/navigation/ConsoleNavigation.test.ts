@@ -67,18 +67,12 @@ describe('Console navigation selector', () => {
     });
   });
 
-  it('shows only modules whose entry operation is available to the current session', () => {
-    const items = selectConsoleNavigationItems(consoleModules, 'enterprise', ['catalog.listings.read', 'support.cases.read']);
-
-    expect(items.map(({ moduleId }) => moduleId)).toEqual(['products', 'supply-chain', 'support']);
-  });
-
-  it('shows the independent storefront member entry only for mall scopes with its read capability', () => {
-    expect(selectConsoleNavigationItems(consoleModules, 'mall', ['member.storefront.members.read'])
+  it('shows the independent storefront member entry only for mall scopes', () => {
+    expect(selectConsoleNavigationItems(consoleModules, 'mall')
       .find(({ moduleId }) => moduleId === 'storefront-members')).toMatchObject({
       label: '商城会员', suffix: 'storefront-members', order: 95,
     });
-    expect(selectConsoleNavigationItems(consoleModules, 'enterprise', ['member.storefront.members.read'])
+    expect(selectConsoleNavigationItems(consoleModules, 'enterprise')
       .find(({ moduleId }) => moduleId === 'storefront-members')).toBeUndefined();
   });
 });

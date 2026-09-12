@@ -57,7 +57,7 @@ export async function landingLoader({ request }: LoaderFunctionArgs) {
   const session = await readSession(request.signal);
   const first = session.scopes.find(isConsoleScope) ?? session.scope;
   if (!isConsoleScope(first)) throw new Response('CONSOLE_SCOPE_MISSING', { status: 403 });
-  const entry = selectConsoleNavigationItems(consoleModules, first.kind, session.capabilities)
+  const entry = selectConsoleNavigationItems(consoleModules, first.kind)
     .find(({ placement, status }) => placement === 'main' && status === 'enabled');
   const target = scopePath(first, entry?.suffix ?? 'settings/profile');
   landingSessionHandoff = Object.freeze({ path: target, session, expiresAt: Date.now() + LANDING_SESSION_HANDOFF_MS });

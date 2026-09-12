@@ -147,7 +147,7 @@ describe('console scope loader profile isolation', () => {
     expect(api.identitySessionRead).toHaveBeenCalledTimes(1);
   });
 
-  it('lands a pending administrator without business operations in personal center', async () => {
+  it('lands an administrator in the first enabled module even with an empty capability list', async () => {
     api.identitySessionRead.mockResolvedValue({ ...session, capabilities: [] });
 
     const response = await landingLoader({
@@ -155,7 +155,7 @@ describe('console scope loader profile isolation', () => {
       request: new Request('https://console.zhudatuan.com/'),
     } as never);
 
-    expect(response.headers.get('location')).toBe('/scopes/platform/organization-platform-root/settings/profile');
+    expect(response.headers.get('location')).toBe('/scopes/platform/organization-platform-root/cockpit');
   });
 
   it('does not hand a landing session to a different route', async () => {

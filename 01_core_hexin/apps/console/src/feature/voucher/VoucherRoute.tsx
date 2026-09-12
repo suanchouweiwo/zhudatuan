@@ -19,7 +19,7 @@ export function Component() {
   const context = useConsoleContext();
   const [search, setSearch] = useSearchParams();
   const [creatorOpen, setCreatorOpen] = useState(false);
-  const view = readView(search, context.session.capabilities);
+  const view = readView(search);
   const cursor = search.get('cursor') ?? undefined;
   const query = useQuery({
     queryKey: voucherKey(context, view, cursor),
@@ -152,7 +152,7 @@ export function Component() {
   );
 }
 
-function readView(search: URLSearchParams, _capabilities: readonly string[]): VoucherView {
+function readView(search: URLSearchParams): VoucherView {
   const selected = search.get('view');
   if (voucherViews.includes(selected as VoucherView)) return selected as VoucherView;
   return 'programs';

@@ -125,15 +125,15 @@ describe('ScopeShell route handles', () => {
       .toBe('/scopes/mall/mall%3A1/referral/settings'));
   });
 
-  it('omits business modules that the current session cannot enter', async () => {
+  it('does not hide business modules according to a session capability list', async () => {
     renderShell('/scopes/enterprise/enterprise%3A1/applications', {
       ...context,
       session: { ...context.session, capabilities: ['catalog.listings.read'] },
     });
 
     expect(await screen.findByRole('button', { name: '商品管理' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: '财务与对账台' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '生意看板' })).toBeNull();
+    expect(screen.getByRole('button', { name: '财务与对账台' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '生意看板' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '个人中心：测试运营' })).toBeTruthy();
   });
 

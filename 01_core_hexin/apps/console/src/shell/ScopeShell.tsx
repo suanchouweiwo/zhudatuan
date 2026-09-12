@@ -50,7 +50,7 @@ export function ScopeShell() {
   const brandName = context.scope.kind === 'platform' ? 'zdt-next' : scopeDisplayName(context.scope);
   const brandSubtitle = context.scope.kind === 'mall' ? '商城运营后台' : '经营与权限管理';
   const activeRoute = profileRoute ? 'profile' : activeModule?.id;
-  const navigationItems = selectConsoleNavigationItems(consoleModules, context.scope.kind, context.session.capabilities);
+  const navigationItems = selectConsoleNavigationItems(consoleModules, context.scope.kind);
   const mainNavigationItems = navigationItems.filter(({ placement }) => placement === 'main');
   const bottomNavigationItems = navigationItems.filter(({ placement }) => placement === 'bottom');
   const logout = async () => {
