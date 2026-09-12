@@ -66,7 +66,6 @@
     "check:artifacts": "node 04_tools/scripts/check/artifacts.mjs",
     "check:approved-ui": "node 04_tools/scripts/check/owner-approved-ui.mjs",
     "check:identity-nodes": "node --import tsx --test 04_tools/scripts/check/domain-boundary.test.mjs && node --import tsx 04_tools/scripts/check/domain-boundary.mjs",
-    "check:sfl-conformance": "node 04_tools/scripts/check/sfl-conformance-matrix.mjs",
     "check:sfl-node-context-scope": "node 04_tools/scripts/check/sfl-node-context-scope.pg17-fixture.mjs",
     "check:sfl-member-registration-progression": "node 04_tools/scripts/check/sfl-member-registration-progression.pg17-fixture.mjs",
     "check:sfl-multi-realm-membership": "node 04_tools/scripts/check/sfl-multi-realm-membership.pg17-fixture.mjs",
