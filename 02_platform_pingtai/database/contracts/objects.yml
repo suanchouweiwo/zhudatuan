@@ -797,12 +797,12 @@ objects:
   - id: finance.require_policy_action_proof
     kind: function
     owner: finance
-    source: 02_platform_pingtai/database/supabase/migrations/20260830100000_finance_configurable_policy_workflow.sql
+    source: 02_platform_pingtai/database/supabase/migrations/20260913022000_keep_finance_four_eyes_without_action_proof.sql
     operationalOwner: finance
   - id: finance.require_repair_action_proof
     kind: function
     owner: finance
-    source: 02_platform_pingtai/database/supabase/migrations/20260828100000_finance_reconciliation_repair_workflow.sql
+    source: 02_platform_pingtai/database/supabase/migrations/20260913022000_keep_finance_four_eyes_without_action_proof.sql
     operationalOwner: finance
   - id: finance.resource_scope
     kind: function

@@ -54,10 +54,10 @@ async function recover(request: OperationRequest, database: OperationDatabase, r
   const result = await database.query(
     `update finance.withdrawal set
     state=case when source_kind='referral' and state='uncertain' then 'processing' else 'approved' end,
-    evidence=evidence||$3::jsonb,
+    evidence=evidence||$4::jsonb,
     updated_at=clock_timestamp(),version=version+1 where id=$1 and scope_id=$2 and state in('uncertain','failed')
-    and version=$4 returning *`,
-    [id, access.scope.id, JSON.stringify({ recoveryReason: textField(body, 'reason', 1000), recoveryEvidence: record(body.evidence), recoveredBy: access.actor.id, trace: access.trace }), request.input.expectedVersion!]
+    and requested_by<>$3 and version=$5 returning *`,
+    [id, access.scope.id, access.actor.id, JSON.stringify({ recoveryReason: textField(body, 'reason', 1000), recoveryEvidence: record(body.evidence), recoveredBy: access.actor.id, trace: access.trace }), request.input.expectedVersion!]
   );
   if (!result.rows[0]) throw new Error('FINANCE_WITHDRAWAL_NOT_RECOVERABLE');
   await repository(database).enqueue('settlement', access.scope.id, { withdrawal: id }, `job:withdrawal:${id}`, true);

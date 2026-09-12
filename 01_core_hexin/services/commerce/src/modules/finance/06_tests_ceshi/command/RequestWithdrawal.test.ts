@@ -14,7 +14,8 @@ describe('withdrawal recovery', () => {
     const response = await action(request(), { query } as unknown as OperationDatabase);
 
     expect(String(query.mock.calls[0]?.[0])).toContain("case when source_kind='referral' and state='uncertain' then 'processing' else 'approved' end");
-    expect(query.mock.calls[0]?.[1]).toEqual(['withdrawal:one', 'mall:one', expect.stringContaining('"recoveredBy":"finance:reviewer"'), 3]);
+    expect(String(query.mock.calls[0]?.[0])).toContain('requested_by<>$3');
+    expect(query.mock.calls[0]?.[1]).toEqual(['withdrawal:one', 'mall:one', 'finance:reviewer', expect.stringContaining('"recoveredBy":"finance:reviewer"'), 3]);
     expect(enqueue).toHaveBeenCalledWith('settlement', 'mall:one', { withdrawal: 'withdrawal:one' }, 'job:withdrawal:withdrawal:one', true);
     expect(response).toMatchObject({ status: 202, body: { state: 'processing', version: 4 } });
   });
