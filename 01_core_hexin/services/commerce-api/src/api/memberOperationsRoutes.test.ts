@@ -22,40 +22,14 @@ function context(permissions: Membership['permissions'], stepUpAt: string | null
 const env = { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'key' };
 
 describe('member operations routes', () => {
-  it('requires member.read before loading operations data', async () => {
-    const fetchRpc = vi.spyOn(globalThis, 'fetch');
-    const response = await handleMemberOperations(new Request('https://smart.example/api/v1/admin/member-operations'), env, context([]), 'denied');
-    expect(response.status).toBe(403);
-    expect(fetchRpc).not.toHaveBeenCalled();
-    fetchRpc.mockRestore();
-  });
-
-  it('only asks the RPC for PII and history when separately authorized', async () => {
+  it('asks the RPC for complete member operations data', async () => {
     const fetchRpc = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ profiles: [] }), { status: 200, headers: { 'content-type': 'application/json' } }));
     try {
       await handleMemberOperations(new Request('https://smart.example/api/v1/admin/member-operations'), env, context([PERMISSIONS.memberRead]), 'read');
-      expect(JSON.parse(String(fetchRpc.mock.calls[0][1]?.body))).toMatchObject({ p_include_pii: false, p_include_history: false, p_include_import_errors: false });
+      expect(JSON.parse(String(fetchRpc.mock.calls[0][1]?.body))).toMatchObject({ p_include_pii: true, p_include_history: true, p_include_import_errors: true });
     } finally {
       fetchRpc.mockRestore();
     }
-  });
-
-  it('requires a recent step-up before creating an invitation', async () => {
-    const fetchRpc = vi.spyOn(globalThis, 'fetch');
-    const response = await handleCreateMemberInvite(
-      new Request('https://smart.example/api/v1/admin/member-operations/invitations', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ label: '新员工邀请', maxUses: 10, expiresAt: new Date(Date.now() + 86_400_000).toISOString() }),
-      }),
-      env,
-      context([PERMISSIONS.memberInvite], null),
-      'step-up'
-    );
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ error: { code: 'STEP_UP_REQUIRED' } });
-    expect(fetchRpc).not.toHaveBeenCalled();
-    fetchRpc.mockRestore();
   });
 
   it('hashes the temporary password and never sends it to the database RPC', async () => {

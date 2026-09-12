@@ -1,6 +1,5 @@
 import qrcode from 'qrcode-generator';
-import { MEMBER_CODE_PROTOCOL, MEMBER_CODE_VALID_SECONDS, PERMISSIONS } from '@smart-wing/api-contract';
-import { authorize } from './auth';
+import { MEMBER_CODE_PROTOCOL, MEMBER_CODE_VALID_SECONDS } from '@smart-wing/api-contract';
 import { sha256 } from './crypto';
 import { apiError, json, methodNotAllowed } from './http';
 import { authorizationScope, invalidBody, readJsonBody } from './routerSupport';
@@ -68,9 +67,6 @@ export async function handleRevokeMemberCodeChallenge(request: Request, env: Wor
 
 export async function handleVerifyMemberCodeChallenge(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
-  if (!authorize(authorization, PERMISSIONS.memberCodeVerify).allowed) {
-    return apiError(403, 'FORBIDDEN', '没有核验会员码的权限', requestId);
-  }
   const body = await readJsonBody(request);
   if (!body.ok) return invalidBody(body.tooLarge, requestId);
   const credential = readCredential(body.value);

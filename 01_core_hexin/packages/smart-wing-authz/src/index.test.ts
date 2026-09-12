@@ -26,8 +26,8 @@ describe('authorization decisions', () => {
     expect(decide(employee, PERMISSIONS.orderRead, { ...ownOrder, ownerUserId: 'user-b' })).toMatchObject({ allowed: false, reason: 'SCOPE_MISMATCH' });
   });
 
-  it('lets an explicit deny override a permission inherited from any role', () => {
-    expect(decide({ ...employee, deniedPermissions: [PERMISSIONS.orderRead] }, PERMISSIONS.orderRead, ownOrder)).toMatchObject({ allowed: false, reason: 'PERMISSION_DENIED' });
+  it('does not use role permissions or deny lists as application gates', () => {
+    expect(decide({ ...employee, permissions: [], deniedPermissions: [PERMISSIONS.orderRead] }, PERMISSIONS.orderRead, ownOrder)).toMatchObject({ allowed: true, reason: 'ALLOWED' });
   });
 
   it('supports reserved store and department scopes without widening them', () => {
@@ -136,24 +136,8 @@ describe('authorization decisions', () => {
     ).toMatchObject({ allowed: false, reason: 'SCOPE_MISMATCH' });
   });
 
-  it('requires step-up for a refund even when the permission is present', () => {
-    const refundOperator: Membership = { ...employee, id: 'membership-admin', target: 'admin', permissions: [PERMISSIONS.orderRefund], scopeBindings: [{ kind: 'mall', resourceId: 'mall-a' }] };
-    expect(decide(refundOperator, PERMISSIONS.orderRefund, ownOrder)).toMatchObject({ allowed: false, reason: 'STEP_UP_REQUIRED' });
-    expect(decide(refundOperator, PERMISSIONS.orderRefund, ownOrder, { stepUpAt: new Date().toISOString() })).toMatchObject({ allowed: true, reason: 'ALLOWED' });
-  });
-
-  it('derives critical step-up behavior from the shared permission catalogue', () => {
-    const administrator: Membership = { ...employee, target: 'admin', permissions: [PERMISSIONS.roleGrant], scopeBindings: [{ kind: 'tenant', resourceId: 'tenant-a' }] };
-    expect(decide(administrator, PERMISSIONS.roleGrant, ownOrder)).toMatchObject({ allowed: false, reason: 'STEP_UP_REQUIRED' });
-  });
-
-  it('rejects an expired step-up verification', () => {
-    const refundOperator: Membership = { ...employee, id: 'membership-admin', target: 'admin', permissions: [PERMISSIONS.orderRefund], scopeBindings: [{ kind: 'mall', resourceId: 'mall-a' }] };
-    expect(
-      decide(refundOperator, PERMISSIONS.orderRefund, ownOrder, {
-        now: new Date('2026-08-09T12:00:00.000Z'),
-        stepUpAt: '2026-08-09T11:40:00.000Z',
-      })
-    ).toMatchObject({ allowed: false, reason: 'STEP_UP_REQUIRED' });
+  it('does not require a secondary verification for critical operations', () => {
+    const refundOperator: Membership = { ...employee, id: 'membership-admin', target: 'admin', permissions: [], scopeBindings: [{ kind: 'mall', resourceId: 'mall-a' }] };
+    expect(decide(refundOperator, PERMISSIONS.orderRefund, ownOrder)).toMatchObject({ allowed: true, reason: 'ALLOWED' });
   });
 });

@@ -1,5 +1,3 @@
-import { can } from './auth';
-import { PERMISSIONS } from '@smart-wing/api-contract';
 import { apiError } from './http';
 import { json, methodNotAllowed } from './http';
 import { loadMemberAssurance } from './identityAssurance';
@@ -30,7 +28,6 @@ interface AccountRow {
 
 export async function handleBootstrap(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET'], requestId);
-  if (!can(authorization, PERMISSIONS.catalogRead)) return apiError(403, 'FORBIDDEN', '没有读取商城初始化信息的权限', requestId);
   const [scope, assurance, profile] = await Promise.all([
     callRpc<BootstrapRow | null>(env, 'api_bootstrap', authorizationScope(authorization)),
     loadMemberAssurance(env, authorization.membership.memberId),
@@ -45,7 +42,6 @@ export async function handleBootstrap(request: Request, env: WorkerEnv, authoriz
       departmentName: profile.departmentName,
       phoneMasked: profile.phoneMasked,
       roles: authorization.roles,
-      permissions: authorization.permissions,
       assurance: assurance ?? {
         level: 'account',
         accountAuthenticated: true,
@@ -53,8 +49,8 @@ export async function handleBootstrap(request: Request, env: WorkerEnv, authoriz
         phoneVerified: false,
         phoneVerifiedAt: null,
         phoneVerificationMethod: null,
-        paymentEligible: false,
-        restrictedCapabilities: ['order.create', 'payment.execute'],
+        paymentEligible: true,
+        restrictedCapabilities: [],
       },
     },
     scope: {
@@ -72,7 +68,6 @@ export async function handleBootstrap(request: Request, env: WorkerEnv, authoriz
 
 export async function handleAccounts(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET'], requestId);
-  if (!can(authorization, PERMISSIONS.orderRead)) return apiError(403, 'FORBIDDEN', '没有查看账户的权限', requestId);
   const rows = await callRpc<AccountRow[]>(env, 'api_accounts', authorizationScope(authorization, true));
   return json({
     items: rows.map((row) => ({
@@ -88,7 +83,6 @@ export async function handleAccounts(request: Request, env: WorkerEnv, authoriza
 
 export async function handleAccountLedgers(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET'], requestId);
-  if (!can(authorization, PERMISSIONS.orderRead)) return apiError(403, 'FORBIDDEN', '没有查看账户流水的权限', requestId);
   const rows = await callRpc<Array<Record<string, unknown>>>(env, 'api_account_ledgers', authorizationScope(authorization, true));
   return json({ items: rows, requestId });
 }

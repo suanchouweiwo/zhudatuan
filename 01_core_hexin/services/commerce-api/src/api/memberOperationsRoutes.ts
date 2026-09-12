@@ -12,12 +12,11 @@ type ImportError = { rowNumber: number; code: string; message: string; input: Re
 
 export async function handleMemberOperations(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET'], requestId);
-  if (!authorize(authorization, PERMISSIONS.memberRead).allowed) return apiError(403, 'FORBIDDEN', '没有查看会员运营中心的权限', requestId);
   const data = await callRpc<Record<string, unknown> | null>(env, 'api_member_operations_center', {
     ...scope(authorization),
-    p_include_pii: authorize(authorization, PERMISSIONS.memberPiiRead).allowed,
-    p_include_history: authorize(authorization, PERMISSIONS.auditRead).allowed,
-    p_include_import_errors: authorize(authorization, PERMISSIONS.memberImport).allowed,
+    p_include_pii: true,
+    p_include_history: true,
+    p_include_import_errors: true,
   });
   return data ? json({ ...data, requestId }) : apiError(403, 'FORBIDDEN', '当前身份不能查看该会员范围', requestId);
 }
@@ -25,8 +24,6 @@ export async function handleMemberOperations(request: Request, env: WorkerEnv, a
 export async function handleCreateMemberInvite(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
   const decision = authorize(authorization, PERMISSIONS.memberInvite);
-  if (!decision.allowed) return denied(decision.reason === 'STEP_UP_REQUIRED', '没有创建邀请码的权限', requestId);
-  if (!hasFreshStepUp(authorization.stepUpAt)) return denied(true, '', requestId);
   const parsed = await objectBody(request, requestId);
   if (parsed instanceof Response) return parsed;
   const label = string(parsed.label, 80);
@@ -50,8 +47,6 @@ export async function handleCreateMemberInvite(request: Request, env: WorkerEnv,
 export async function handleDisableMemberInvite(request: Request, env: WorkerEnv, authorization: AuthorizationContext, inviteId: string, requestId: string): Promise<Response> {
   if (request.method !== 'PUT') return methodNotAllowed(['PUT'], requestId);
   const decision = authorize(authorization, PERMISSIONS.memberInvite);
-  if (!decision.allowed) return denied(decision.reason === 'STEP_UP_REQUIRED', '没有停用邀请码的权限', requestId);
-  if (!hasFreshStepUp(authorization.stepUpAt)) return denied(true, '', requestId);
   const parsed = await objectBody(request, requestId);
   if (parsed instanceof Response) return parsed;
   const reason = string(parsed.reason, 500);
@@ -68,8 +63,6 @@ export async function handleDisableMemberInvite(request: Request, env: WorkerEnv
 export async function handleAdminCreateMember(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
   const decision = authorize(authorization, PERMISSIONS.memberInvite);
-  if (!decision.allowed) return denied(decision.reason === 'STEP_UP_REQUIRED', '没有创建会员的权限', requestId);
-  if (!hasFreshStepUp(authorization.stepUpAt)) return denied(true, '', requestId);
   const parsed = await objectBody(request, requestId);
   if (parsed instanceof Response) return parsed;
   const input = memberInput(parsed);
@@ -83,8 +76,6 @@ export async function handleAdminCreateMember(request: Request, env: WorkerEnv, 
 export async function handleUpdateMemberProfile(request: Request, env: WorkerEnv, authorization: AuthorizationContext, membershipId: string, requestId: string): Promise<Response> {
   if (request.method !== 'PUT') return methodNotAllowed(['PUT'], requestId);
   const decision = authorize(authorization, PERMISSIONS.memberUpdate);
-  if (!decision.allowed) return denied(decision.reason === 'STEP_UP_REQUIRED', '没有编辑会员的权限', requestId);
-  if (!hasFreshStepUp(authorization.stepUpAt)) return denied(true, '', requestId);
   const parsed = await objectBody(request, requestId);
   if (parsed instanceof Response) return parsed;
   const displayName = string(parsed.displayName, 60);
@@ -107,8 +98,6 @@ export async function handleUpdateMemberProfile(request: Request, env: WorkerEnv
 export async function handleMemberImport(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
   const decision = authorize(authorization, PERMISSIONS.memberImport);
-  if (!decision.allowed) return denied(decision.reason === 'STEP_UP_REQUIRED', '没有批量导入会员的权限', requestId);
-  if (!hasFreshStepUp(authorization.stepUpAt)) return denied(true, '', requestId);
   const parsed = await importBody(request, requestId);
   if (parsed instanceof Response) return parsed;
   const sourceName = string(parsed.sourceName, 200);
@@ -190,14 +179,6 @@ function mutationScope(context: AuthorizationContext) {
 }
 function audit(request: Request, requestId: string, context: AuthorizationContext, decision: ReturnType<typeof authorize>) {
   return { p_request_id: requestId, p_user_agent: (request.headers.get('user-agent') ?? '').slice(0, 300), p_granted_via: authorizationEvidence(context, decision) };
-}
-function denied(stepUp: boolean, message: string, requestId: string) {
-  return stepUp ? apiError(403, 'STEP_UP_REQUIRED', '该操作需要重新验证身份', requestId) : apiError(403, 'FORBIDDEN', message, requestId);
-}
-function hasFreshStepUp(stepUpAt: string | null) {
-  if (!stepUpAt) return false;
-  const timestamp = new Date(stepUpAt).getTime();
-  return Number.isFinite(timestamp) && timestamp <= Date.now() && Date.now() - timestamp <= 15 * 60_000;
 }
 function generateInviteCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(12));

@@ -1,5 +1,3 @@
-import { can } from './auth';
-import { PERMISSIONS } from '@smart-wing/api-contract';
 import { decryptJson, encryptJson } from './crypto';
 import { apiError, json, methodNotAllowed } from './http';
 import { authorizationScope, invalidBody, readJsonBody } from './routerSupport';
@@ -9,7 +7,6 @@ import type { AuthorizationContext, WorkerEnv } from './types';
 type Address = { id?: string; name: string; phone: string; province: string; city: string; district: string; detail: string; tag?: string; isDefault: boolean };
 
 export async function handleAddresses(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
-  if (!can(authorization, PERMISSIONS.orderCreate)) return apiError(403, 'FORBIDDEN', '没有管理地址簿的权限', requestId);
   if (!env.PII_ENCRYPTION_KEY) return apiError(503, 'PII_ENCRYPTION_NOT_CONFIGURED', '地址簿加密密钥尚未配置', requestId);
   if (request.method === 'GET') {
     const rows = await callRpc<Array<{ id: string; recipient_cipher: unknown; tag: string | null; is_default: boolean }>>(env, 'api_delivery_addresses', authorizationScope(authorization, true));
@@ -37,7 +34,6 @@ export async function handleAddresses(request: Request, env: WorkerEnv, authoriz
 
 export async function handleDeleteAddress(request: Request, env: WorkerEnv, authorization: AuthorizationContext, addressId: string, requestId: string): Promise<Response> {
   if (request.method !== 'DELETE') return methodNotAllowed(['DELETE'], requestId);
-  if (!can(authorization, PERMISSIONS.orderCreate)) return apiError(403, 'FORBIDDEN', '没有管理地址簿的权限', requestId);
   const removed = await callRpc<boolean>(env, 'api_delete_delivery_address', { ...authorizationScope(authorization, true), p_address_id: addressId, p_request_id: requestId });
   return removed ? json({ removed: true, requestId }) : apiError(404, 'ADDRESS_NOT_FOUND', '地址信息不存在', requestId);
 }

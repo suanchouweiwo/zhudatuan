@@ -22,10 +22,6 @@ export function authorize(context: AuthorizationContext, permission: Permission,
   return decide(context.membership, permission, resourceScope, { stepUpAt: context.stepUpAt });
 }
 
-export function can(context: AuthorizationContext, permission: Permission, resourceScope?: ResourceScope): boolean {
-  return authorize(context, permission, resourceScope).allowed;
-}
-
 export function contextResourceScope(context: AuthorizationContext): ResourceScope {
   return {
     tenantId: context.tenantId,

@@ -1,4 +1,4 @@
-import { MEMBER_CODE_PROTOCOL, PERMISSIONS, type Permission } from '@smart-wing/api-contract';
+import { MEMBER_CODE_PROTOCOL } from '@smart-wing/api-contract';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleMemberCodeChallenge, handleRevokeMemberCodeChallenge, handleVerifyMemberCodeChallenge } from './memberCodeRoutes';
 import type { AuthorizationContext, WorkerEnv } from './types';
@@ -59,14 +59,6 @@ describe('dynamic member-code contract', () => {
     expect(body.matrix).toEqual(expect.arrayContaining([expect.any(Array)]));
   });
 
-  it('rejects verifier accounts without the dedicated permission', async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-    const response = await handleVerifyMemberCodeChallenge(jsonRequest('/api/v1/admin/member-code/verify', { payload: `${MEMBER_CODE_PROTOCOL}${'a'.repeat(64)}` }), env, authorization, 'verify-forbidden');
-    expect(response.status).toBe(403);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
   it('hashes the scanned credential before one-time verification', async () => {
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const rpcBody = JSON.parse(String(init?.body));
@@ -75,8 +67,7 @@ describe('dynamic member-code contract', () => {
       return jsonResponse({ verified: true, challengeId: '11111111-1111-4111-8111-111111111111', memberId: 'member-one' });
     });
     vi.stubGlobal('fetch', fetchMock);
-    const adminAuthorization = withPermission(authorization, PERMISSIONS.memberCodeVerify);
-    const response = await handleVerifyMemberCodeChallenge(jsonRequest('/api/v1/admin/member-code/verify', { payload: `${MEMBER_CODE_PROTOCOL}${'b'.repeat(64)}` }), env, adminAuthorization, 'verify-code');
+    const response = await handleVerifyMemberCodeChallenge(jsonRequest('/api/v1/admin/member-code/verify', { payload: `${MEMBER_CODE_PROTOCOL}${'b'.repeat(64)}` }), env, authorization, 'verify-code');
     await expect(response.json()).resolves.toMatchObject({ verified: true, memberId: 'member-one' });
   });
 
@@ -97,12 +88,4 @@ function jsonRequest(path: string, body: unknown): Request {
 
 function jsonResponse(value: unknown): Response {
   return new Response(JSON.stringify(value), { status: 200, headers: { 'content-type': 'application/json' } });
-}
-
-function withPermission(context: AuthorizationContext, permission: Permission): AuthorizationContext {
-  return {
-    ...context,
-    permissions: [...context.permissions, permission],
-    membership: { ...context.membership, permissions: [...context.membership.permissions, permission] },
-  };
 }

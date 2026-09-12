@@ -9,21 +9,6 @@ import type { AuthorizationContext, WorkerEnv } from './types';
 
 export async function handleQualificationCenter(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET'], requestId);
-  if (authorization.membership.target !== 'admin') {
-    return apiError(403, 'FORBIDDEN', '该身份不能访问员工资格中心', requestId);
-  }
-  const canReadEntitlements = authorize(authorization, PERMISSIONS.entitlementRead).allowed;
-  const canReadLimits = authorize(authorization, PERMISSIONS.purchaseLimitRead).allowed;
-  const canReadResources = authorize(authorization, PERMISSIONS.commercialResourceRead).allowed;
-  const canManageEntitlements = manageAllowed(authorization, PERMISSIONS.entitlementManage);
-  const canManageLimits = manageAllowed(authorization, PERMISSIONS.purchaseLimitManage);
-  const canManageResources = manageAllowed(authorization, PERMISSIONS.commercialResourceManage);
-  const canReadEmployees = authorize(authorization, PERMISSIONS.employeeQualificationRead).allowed;
-  const canManageEmployees = manageAllowed(authorization, PERMISSIONS.employeeQualificationManage);
-  const canApproveChanges = manageAllowed(authorization, PERMISSIONS.qualificationApprove);
-  if (!canReadEntitlements && !canReadLimits && !canReadResources && !canManageEntitlements && !canManageLimits && !canManageResources && !canReadEmployees && !canManageEmployees && !canApproveChanges) {
-    return apiError(403, 'FORBIDDEN', '没有查看商业资源或员工资格策略的权限', requestId);
-  }
   const hasMallScope = authorization.membership.scopeBindings.some(
     (binding) =>
       (binding.kind === 'mall' && binding.resourceId === authorization.mallId) ||
@@ -38,49 +23,7 @@ export async function handleQualificationCenter(request: Request, env: WorkerEnv
     p_tenant_id: authorization.tenantId,
     p_mall_id: authorization.mallId,
   });
-  const canSeeResources = canReadResources || canManageResources;
-  const canSeeEntitlements = canReadEntitlements || canManageEntitlements;
-  const canSeeLimits = canReadLimits || canManageLimits;
-  const canSelectRuleTargets = canManageResources || canManageEntitlements || canManageLimits;
-  const selectors = record(center.selectors);
-  return json({
-    ...center,
-    catalogPools: canSeeResources || canManageEntitlements || canManageLimits ? center.catalogPools : [],
-    cityZones: canSeeEntitlements || canManageLimits ? center.cityZones : [],
-    policies: canSeeEntitlements ? center.policies : [],
-    limitTemplates: canSeeLimits ? center.limitTemplates : [],
-    commercialResources: canSeeResources ? center.commercialResources : { agreements: [], brands: [], stores: [] },
-    commercialSummary: canSeeResources ? center.commercialSummary : { brands: 0, stores: 0, supplierAgreements: 0, brandAuthorizations: 0 },
-    selectors: canSelectRuleTargets
-      ? {
-          enterprises: canManageEntitlements || canManageLimits ? (selectors.enterprises ?? []) : [],
-          suppliers: canManageResources ? (selectors.suppliers ?? []) : [],
-          products: selectors.products ?? [],
-          skus: selectors.skus ?? [],
-          departments: canManageEntitlements || canManageLimits ? (selectors.departments ?? []) : [],
-          users: canManageEntitlements || canManageLimits ? (selectors.users ?? []) : [],
-          memberships: canManageEntitlements || canManageLimits ? (selectors.memberships ?? []) : [],
-        }
-      : { enterprises: [], suppliers: [], products: [], skus: [], departments: [], users: [], memberships: [] },
-    capabilities: {
-      readCommercialResources: canReadResources,
-      manageCommercialResources: canManageResources,
-      readEntitlements: canReadEntitlements,
-      manageEntitlements: canManageEntitlements,
-      readPurchaseLimits: canReadLimits,
-      managePurchaseLimits: canManageLimits,
-      readEmployees: canReadEmployees,
-      manageEmployees: canManageEmployees,
-      approveChanges: canApproveChanges,
-      simulate: canReadEmployees || canManageEmployees,
-    },
-    requestId,
-  });
-}
-
-function manageAllowed(authorization: AuthorizationContext, permission: Permission): boolean {
-  const decision = authorize(authorization, permission);
-  return decision.allowed || decision.reason === 'STEP_UP_REQUIRED';
+  return json({ ...center, requestId });
 }
 
 export const CONFIG_PERMISSIONS: Record<QualificationConfigKind, Permission> = {
@@ -97,16 +40,11 @@ export type ConfigInput = { kind: QualificationConfigKind; entityId: string | nu
 
 export async function handleQualificationConfig(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
-  if (authorization.membership.target !== 'admin') return apiError(403, 'FORBIDDEN', '该身份不能配置员工资格', requestId);
   const body = await readJsonBody(request);
   if (!body.ok) return invalidBody(body.tooLarge, requestId);
   const input = parseConfigInput(body.value);
   if (!input) return apiError(422, 'QUALIFICATION_CONFIG_INVALID', '配置内容、版本或变更原因无效', requestId);
   const decision = authorize(authorization, CONFIG_PERMISSIONS[input.kind]);
-  if (!decision.allowed) return apiError(403, decision.reason === 'STEP_UP_REQUIRED' ? 'STEP_UP_REQUIRED' : 'FORBIDDEN', decision.reason === 'STEP_UP_REQUIRED' ? '该操作需要重新验证身份' : '没有修改该类配置的权限', requestId);
-  if (input.payload.status !== 'draft' && !hasFreshStepUp(authorization.stepUpAt)) {
-    return apiError(403, 'STEP_UP_REQUIRED', '发布或停用资格规则前需要重新验证身份', requestId);
-  }
   const idempotencyKey = request.headers.get('idempotency-key');
   if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 120) {
     return apiError(400, 'IDEMPOTENCY_KEY_REQUIRED', '保存配置必须提供有效的 Idempotency-Key', requestId);
@@ -179,16 +117,6 @@ export function parseConfigInput(value: unknown): ConfigInput | null {
   return { kind: value.kind as QualificationConfigKind, entityId, expectedVersion: expectedVersion as number, payload: value.payload, reason };
 }
 
-export function hasFreshStepUp(stepUpAt: string | null): boolean {
-  if (!stepUpAt) return false;
-  const timestamp = new Date(stepUpAt).getTime();
-  return Number.isFinite(timestamp) && timestamp <= Date.now() && Date.now() - timestamp <= 15 * 60 * 1000;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function record(value: unknown): Record<string, unknown> {
-  return isRecord(value) ? value : {};
 }

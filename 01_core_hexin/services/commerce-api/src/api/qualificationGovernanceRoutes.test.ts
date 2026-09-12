@@ -22,27 +22,16 @@ const env = { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KE
 const jsonRequest = (url: string, method: string, body: object) => new Request(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 describe('qualification governance boundaries', () => {
-  it('redacts employees when the caller can only manage configuration', async () => {
+  it('returns governance data without role-based redaction', async () => {
     const fetchRpc = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(new Response(JSON.stringify({ changeRequests: [{ id: 'change-a' }], employees: [{ userId: 'secret-user' }] }), { status: 200, headers: { 'content-type': 'application/json' } }));
     try {
       const response = await handleQualificationGovernance(new Request('https://smart.example/api/v1/admin/qualification-center/governance'), env, context([PERMISSIONS.entitlementManage]), 'governance');
-      await expect(response.json()).resolves.toMatchObject({ changeRequests: [{ id: 'change-a' }], employees: [], capabilities: { readEmployees: false, manageEmployees: false, approveChanges: false } });
+      await expect(response.json()).resolves.toMatchObject({ changeRequests: [{ id: 'change-a' }], employees: [{ userId: 'secret-user' }] });
     } finally {
       fetchRpc.mockRestore();
     }
-  });
-
-  it('requires fresh step-up for the independent critical approval permission', async () => {
-    const response = await handleQualificationReview(
-      jsonRequest('https://smart.example/review', 'POST', { changeRequestId: 'change-a', decision: 'approve', reason: '核对影响无误' }),
-      {},
-      context([PERMISSIONS.qualificationApprove]),
-      'review-no-stepup'
-    );
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ error: { code: 'STEP_UP_REQUIRED' } });
   });
 
   it('passes only server-owned reviewer identity to the review RPC', async () => {
@@ -61,7 +50,7 @@ describe('qualification governance boundaries', () => {
     }
   });
 
-  it('requires step-up and validates manual employee tags before writing', async () => {
+  it('validates manual employee tags before writing', async () => {
     const invalid = await handleEmployeeQualification(
       jsonRequest('https://smart.example/employee', 'PUT', employeeInput([{ code: 'bad tag', startsAt: null, endsAt: null }])),
       {},
@@ -70,8 +59,6 @@ describe('qualification governance boundaries', () => {
       'employee-a'
     );
     expect(invalid.status).toBe(422);
-    const noStepUp = await handleEmployeeQualification(jsonRequest('https://smart.example/employee', 'PUT', employeeInput([])), {}, context([PERMISSIONS.employeeQualificationManage]), 'employee-a', 'employee-no-step');
-    expect(noStepUp.status).toBe(403);
   });
 
   it('runs the simulator only for a qualified admin and uses the current mall context', async () => {

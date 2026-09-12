@@ -35,7 +35,6 @@ export async function handleSimulationRecharge(request: Request, env: WorkerEnv,
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
   if (!isPaymentSimulationEnabled(env)) return simulationDisabled(requestId);
   const decision = authorize(authorization, PERMISSIONS.orderCreate);
-  if (!decision.allowed) return apiError(403, 'FORBIDDEN', '没有为本人测试账户充值的权限', requestId);
   const key = idempotencyKey(request, requestId);
   if (typeof key !== 'string') return key;
   const body = await readJsonBody(request);
@@ -61,7 +60,6 @@ export async function handleSimulationBenefitIssue(request: Request, env: Worker
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
   if (!isPaymentSimulationEnabled(env)) return simulationDisabled(requestId);
   const decision = authorize(authorization, PERMISSIONS.financeReconcile);
-  if (!decision.allowed) return apiError(403, 'FORBIDDEN', '没有发放测试点券或代金券的权限', requestId);
   const key = idempotencyKey(request, requestId);
   if (typeof key !== 'string') return key;
   const body = await readJsonBody(request);

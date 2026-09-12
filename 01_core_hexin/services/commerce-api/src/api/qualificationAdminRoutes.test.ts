@@ -31,16 +31,6 @@ function context(permissions: Membership['permissions'], target: Membership['tar
 }
 
 describe('qualification center read boundary', () => {
-  it('rejects a storefront membership before querying', async () => {
-    const response = await handleQualificationCenter(new Request('https://smart.example/api/v1/admin/qualification-center'), {}, context([PERMISSIONS.entitlementRead], 'storefront'), 'wrong-target');
-    expect(response.status).toBe(403);
-  });
-
-  it('requires at least one dedicated read permission', async () => {
-    const response = await handleQualificationCenter(new Request('https://smart.example/api/v1/admin/qualification-center'), {}, context([PERMISSIONS.catalogRead]), 'missing-permission');
-    expect(response.status).toBe(403);
-  });
-
   it('rejects a membership whose scope does not include the current mall', async () => {
     const authorization = context([PERMISSIONS.entitlementRead]);
     authorization.membership.scopeBindings = [{ kind: 'mall', resourceId: 'mall-other' }];
@@ -48,7 +38,7 @@ describe('qualification center read boundary', () => {
     expect(response.status).toBe(403);
   });
 
-  it('returns capabilities derived from the current membership', async () => {
+  it('returns the complete center without deriving role capabilities', async () => {
     const fetchRpc = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(JSON.stringify({ catalogPools: [], cityZones: [], policies: [], limitTemplates: [], commercialSummary: {} }), {
         status: 200,
@@ -63,20 +53,13 @@ describe('qualification center read boundary', () => {
         'qualified'
       );
       expect(response.status).toBe(200);
-      await expect(response.json()).resolves.toMatchObject({
-        capabilities: {
-          readEntitlements: true,
-          manageEntitlements: false,
-          readPurchaseLimits: false,
-          managePurchaseLimits: true,
-        },
-      });
+      await expect(response.json()).resolves.toMatchObject({ catalogPools: [], cityZones: [], policies: [], limitTemplates: [] });
     } finally {
       fetchRpc.mockRestore();
     }
   });
 
-  it('removes commercial, limit and employee-selector data on the server for an entitlement-only reader', async () => {
+  it('does not redact center data according to legacy role permissions', async () => {
     const fetchRpc = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -99,13 +82,13 @@ describe('qualification center read boundary', () => {
         'redaction'
       );
       await expect(response.json()).resolves.toMatchObject({
-        catalogPools: [],
+        catalogPools: [{ id: 'pool-a' }],
         cityZones: [{ id: 'zone-a' }],
         policies: [{ id: 'policy-a' }],
-        limitTemplates: [],
-        commercialResources: { agreements: [], brands: [], stores: [] },
-        commercialSummary: { brands: 0 },
-        selectors: { users: [], products: [] },
+        limitTemplates: [{ id: 'limit-a' }],
+        commercialResources: { agreements: [{ id: 'agreement-a' }], brands: [], stores: [] },
+        commercialSummary: { brands: 1 },
+        selectors: { users: [{ id: 'user-secret' }], products: [{ id: 'product-a' }] },
       });
     } finally {
       fetchRpc.mockRestore();
@@ -114,13 +97,6 @@ describe('qualification center read boundary', () => {
 });
 
 describe('qualification center write boundary', () => {
-  it('rejects storefront and missing manage permission before querying', async () => {
-    const storefront = await handleQualificationConfig(configRequest(draftPool()), {}, context([PERMISSIONS.commercialResourceManage], 'storefront'), 'storefront-write');
-    expect(storefront.status).toBe(403);
-    const missing = await handleQualificationConfig(configRequest(draftPool()), {}, context([PERMISSIONS.commercialResourceRead]), 'missing-manage');
-    expect(missing.status).toBe(403);
-  });
-
   it('requires an idempotency key for every write', async () => {
     const response = await handleQualificationConfig(configRequest(draftPool(), false), {}, context([PERMISSIONS.commercialResourceManage]), 'missing-key');
     expect(response.status).toBe(400);
@@ -138,12 +114,6 @@ describe('qualification center write boundary', () => {
     } finally {
       fetchRpc.mockRestore();
     }
-  });
-
-  it('requires fresh step-up before publishing or disabling', async () => {
-    const response = await handleQualificationConfig(configRequest({ ...draftPool(), payload: { ...draftPool().payload, status: 'active' } }), {}, context([PERMISSIONS.commercialResourceManage]), 'publish-no-step-up');
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ error: { code: 'STEP_UP_REQUIRED' } });
   });
 
   it('publishes with fresh step-up and the permission dedicated to its kind', async () => {

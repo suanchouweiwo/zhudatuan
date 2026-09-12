@@ -31,28 +31,7 @@ function context(overrides: Partial<AuthorizationContext> = {}): AuthorizationCo
   };
 }
 
-describe('admin routes: authorization guardrails', () => {
-  it('does not query data when catalogue permission is absent', async () => {
-    const authorization = context({ permissions: [], membership: { ...context().membership, permissions: [] } });
-    const response = await handleAdminCatalog(new Request('https://smart.example/api/v1/admin/products'), {}, authorization, 'catalog-denied');
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ error: { code: 'FORBIDDEN', requestId: 'catalog-denied' } });
-  });
-
-  it('rejects a storefront membership before loading the admin overview', async () => {
-    const authorization = context({ membership: { ...context().membership, target: 'storefront' } });
-    const response = await handleAdminOverview(new Request('https://smart.example/api/v1/admin/overview'), {}, authorization, 'wrong-target');
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ error: { code: 'FORBIDDEN', requestId: 'wrong-target' } });
-  });
-
-  it('rejects a product status mutation without publish permission before any write', async () => {
-    const authorization = context();
-    const response = await handleSetProductStatus(new Request('https://smart.example/api/v1/admin/products/product-a/status', { method: 'POST' }), {}, authorization, 'product-a', 'publish-denied');
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ error: { code: 'FORBIDDEN', requestId: 'publish-denied' } });
-  });
-
+describe('admin routes', () => {
   it('returns the server-resolved employee number used by the admin profile', async () => {
     const responses = [
       new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }),

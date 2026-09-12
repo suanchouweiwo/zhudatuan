@@ -14,12 +14,9 @@ type AccessInput = { roleIds: string[]; scopes: ScopeInput[]; deniedPermissions:
 
 export async function handlePermissionCommandCenter(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET'], requestId);
-  if (!authorize(authorization, PERMISSIONS.memberRead).allowed || !authorize(authorization, PERMISSIONS.roleRead).allowed) {
-    return apiError(403, 'FORBIDDEN', '没有查看会员权限中心的权限', requestId);
-  }
   const data = await callRpc<Record<string, unknown> | null>(env, 'api_permission_command_center', {
     ...commandScope(authorization),
-    p_include_pii: authorize(authorization, PERMISSIONS.memberPiiRead).allowed,
+    p_include_pii: true,
   });
   return data ? json({ ...data, requestId }) : apiError(403, 'FORBIDDEN', '当前身份不能查看该会员范围', requestId);
 }
@@ -27,8 +24,6 @@ export async function handlePermissionCommandCenter(request: Request, env: Worke
 export async function handleMembershipAccess(request: Request, env: WorkerEnv, authorization: AuthorizationContext, membershipId: string, requestId: string): Promise<Response> {
   if (request.method !== 'PUT') return methodNotAllowed(['PUT'], requestId);
   const roleDecision = authorize(authorization, PERMISSIONS.roleGrant);
-  const scopeDecision = authorize(authorization, PERMISSIONS.scopeGrant);
-  if (!roleDecision.allowed || !scopeDecision.allowed) return decisionError(roleDecision.reason === 'STEP_UP_REQUIRED' || scopeDecision.reason === 'STEP_UP_REQUIRED', requestId);
   if (membershipId === authorization.membership.id) return apiError(409, 'SELF_ACCESS_MUTATION_FORBIDDEN', '不能修改自己的角色或数据范围', requestId);
   const body = await readJsonBody(request);
   if (!body.ok) return invalidBody(body.tooLarge, requestId);
@@ -57,7 +52,6 @@ export async function handleMembershipStatus(request: Request, env: WorkerEnv, a
   if (!input) return apiError(422, 'INVALID_MEMBERSHIP_STATUS_INPUT', '会员状态或变更原因无效', requestId);
   const permission = input.status === 'offboarded' ? PERMISSIONS.memberOffboard : PERMISSIONS.memberDisable;
   const decision = authorize(authorization, permission);
-  if (!decision.allowed) return decisionError(decision.reason === 'STEP_UP_REQUIRED', requestId);
   const result = await callRpc<Record<string, unknown>>(env, 'api_update_membership_status', {
     ...mutationScope(authorization),
     p_target_membership_id: membershipId,
@@ -96,10 +90,6 @@ function commandScope(context: AuthorizationContext) {
 
 function mutationScope(context: AuthorizationContext) {
   return { ...commandScope(context), p_actor_user_id: context.userId };
-}
-
-function decisionError(stepUp: boolean, requestId: string) {
-  return stepUp ? apiError(403, 'STEP_UP_REQUIRED', '该操作需要重新验证身份', requestId) : apiError(403, 'FORBIDDEN', '没有变更会员权限的权限', requestId);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

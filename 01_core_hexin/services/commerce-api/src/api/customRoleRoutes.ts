@@ -9,7 +9,6 @@ type RoleInput = { code: string; name: string; description: string; permissionCo
 
 export async function handleCustomRoleCenter(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET'], requestId);
-  if (!authorize(authorization, PERMISSIONS.roleRead).allowed) return apiError(403, 'FORBIDDEN', '没有查看角色中心的权限', requestId);
   const result = await callRpc<Record<string, unknown> | null>(env, 'api_custom_role_center', {
     p_actor_membership_id: authorization.membership.id,
     p_tenant_id: authorization.tenantId,
@@ -20,8 +19,6 @@ export async function handleCustomRoleCenter(request: Request, env: WorkerEnv, a
 export async function handleCreateCustomRole(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
   const decision = authorize(authorization, PERMISSIONS.roleCreate);
-  if (!decision.allowed) return decisionError(decision.reason === 'STEP_UP_REQUIRED', '没有创建角色的权限', requestId);
-  if (!hasFreshStepUp(authorization.stepUpAt)) return decisionError(true, '', requestId);
   const input = await roleBody(request, true, requestId);
   if (input instanceof Response) return input;
   const result = await callRpc<Record<string, unknown>>(env, 'api_create_custom_role', {
@@ -40,8 +37,6 @@ export async function handleCreateCustomRole(request: Request, env: WorkerEnv, a
 export async function handleUpdateCustomRole(request: Request, env: WorkerEnv, authorization: AuthorizationContext, roleId: string, requestId: string): Promise<Response> {
   if (request.method !== 'PUT') return methodNotAllowed(['PUT'], requestId);
   const decision = authorize(authorization, PERMISSIONS.roleUpdate);
-  if (!decision.allowed) return decisionError(decision.reason === 'STEP_UP_REQUIRED', '没有编辑角色的权限', requestId);
-  if (!hasFreshStepUp(authorization.stepUpAt)) return decisionError(true, '', requestId);
   const input = await roleBody(request, false, requestId);
   if (input instanceof Response) return input;
   const result = await callRpc<Record<string, unknown>>(env, 'api_update_custom_role', {
@@ -66,8 +61,6 @@ export async function handleSetCustomRoleStatus(request: Request, env: WorkerEnv
   if (!status || !reason || reason.length < 4) return apiError(422, 'CUSTOM_ROLE_STATUS_INVALID', '角色状态或变更原因无效', requestId);
   const permission = status === 'disabled' ? PERMISSIONS.roleDelete : PERMISSIONS.roleUpdate;
   const decision = authorize(authorization, permission);
-  if (!decision.allowed) return decisionError(decision.reason === 'STEP_UP_REQUIRED', '没有变更角色状态的权限', requestId);
-  if (!hasFreshStepUp(authorization.stepUpAt)) return decisionError(true, '', requestId);
   const result = await callRpc<Record<string, unknown>>(env, 'api_set_custom_role_status', {
     ...mutationScope(authorization),
     p_role_id: roleId,
@@ -99,14 +92,6 @@ function mutationScope(context: AuthorizationContext) {
 }
 function audit(request: Request, requestId: string, context: AuthorizationContext, decision: ReturnType<typeof authorize>) {
   return { p_request_id: requestId, p_user_agent: (request.headers.get('user-agent') ?? '').slice(0, 300), p_granted_via: authorizationEvidence(context, decision) };
-}
-function decisionError(stepUp: boolean, message: string, requestId: string) {
-  return stepUp ? apiError(403, 'STEP_UP_REQUIRED', '该操作需要重新验证身份', requestId) : apiError(403, 'FORBIDDEN', message, requestId);
-}
-function hasFreshStepUp(stepUpAt: string | null) {
-  if (!stepUpAt) return false;
-  const timestamp = new Date(stepUpAt).getTime();
-  return Number.isFinite(timestamp) && timestamp <= Date.now() && Date.now() - timestamp <= 15 * 60_000;
 }
 function text(value: unknown, maximum: number) {
   const result = typeof value === 'string' ? value.trim() : '';

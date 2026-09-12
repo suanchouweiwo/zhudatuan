@@ -1,8 +1,7 @@
 import { PAYMENT_STATUS, PERMISSIONS, toPaymentStatus } from '@smart-wing/api-contract';
-import { authorize, can } from './auth';
+import { authorize } from './auth';
 import { sha256 } from './crypto';
 import { apiError, json, methodNotAllowed } from './http';
-import { requirePhoneVerified } from './identityAssurance';
 import { authorizationEvidence, authorizationScope, loadResourceScope } from './routerSupport';
 import { callRpc } from './supabase';
 import type { AuthorizationContext, WorkerEnv } from './types';
@@ -37,9 +36,6 @@ interface StoredPaymentStatus extends Record<string, unknown> {
 
 export async function handleOrderByNumber(request: Request, env: WorkerEnv, authorization: AuthorizationContext, orderNo: string, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET'], requestId);
-  if (!can(authorization, PERMISSIONS.orderRead)) {
-    return apiError(403, 'FORBIDDEN', '没有查看订单的权限', requestId);
-  }
   if (!isOrderNumber(orderNo)) return apiError(422, 'INVALID_ORDER_NO', '订单编号无效', requestId);
   const detail = await callRpc<Record<string, unknown> | null>(env, 'api_order_detail_by_no', {
     ...authorizationScope(authorization, true),
@@ -59,8 +55,6 @@ export async function handleOrderByNumber(request: Request, env: WorkerEnv, auth
 
 export async function handleWechatPrepay(request: Request, env: WorkerEnv, authorization: AuthorizationContext, orderId: string, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
-  const assuranceError = await requirePhoneVerified(env, authorization, requestId);
-  if (assuranceError) return assuranceError;
   const idempotencyKey = request.headers.get('idempotency-key')?.trim() ?? '';
   if (idempotencyKey.length < 8 || idempotencyKey.length > 120) {
     return apiError(400, 'IDEMPOTENCY_KEY_REQUIRED', '支付必须提供有效的 Idempotency-Key', requestId);
@@ -139,9 +133,6 @@ export async function handleWechatPrepay(request: Request, env: WorkerEnv, autho
 
 export async function handleWechatPaymentStatus(request: Request, env: WorkerEnv, authorization: AuthorizationContext, orderId: string, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET'], requestId);
-  if (!can(authorization, PERMISSIONS.orderRead)) {
-    return apiError(403, 'FORBIDDEN', '没有查看订单支付状态的权限', requestId);
-  }
   let state = await loadPaymentStatus(env, authorization, orderId);
   if (!state) return apiError(404, 'ORDER_NOT_FOUND', '订单不存在', requestId);
 

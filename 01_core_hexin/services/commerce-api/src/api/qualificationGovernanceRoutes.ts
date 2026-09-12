@@ -1,34 +1,17 @@
-import { PERMISSIONS, type Permission } from '@smart-wing/api-contract';
+import { PERMISSIONS } from '@smart-wing/api-contract';
 import { authorize } from './auth';
 import { apiError, json, methodNotAllowed } from './http';
 import { authorizationEvidence, invalidBody, readJsonBody } from './routerSupport';
 import { callRpc } from './supabase';
 import type { AuthorizationContext, WorkerEnv } from './types';
-import { CONFIG_PERMISSIONS, hasFreshStepUp, parseConfigInput, persistQualificationConfig, type QualificationConfigKind } from './qualificationAdminRoutes';
-
-const READ_PERMISSIONS: Record<QualificationConfigKind, Permission> = {
-  catalog_pool: PERMISSIONS.commercialResourceRead,
-  supplier_agreement: PERMISSIONS.commercialResourceRead,
-  brand: PERMISSIONS.commercialResourceRead,
-  store: PERMISSIONS.commercialResourceRead,
-  city_zone: PERMISSIONS.entitlementRead,
-  entitlement_policy: PERMISSIONS.entitlementRead,
-  purchase_limit: PERMISSIONS.purchaseLimitRead,
-};
+import { CONFIG_PERMISSIONS, parseConfigInput, persistQualificationConfig, type QualificationConfigKind } from './qualificationAdminRoutes';
 
 export async function handleQualificationGovernance(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET'], requestId);
-  if (!isAdmin(authorization)) return forbidden(requestId);
-  const canReadEmployees = permitted(authorization, PERMISSIONS.employeeQualificationRead) || manageable(authorization, PERMISSIONS.employeeQualificationManage);
-  const canManageEmployees = manageable(authorization, PERMISSIONS.employeeQualificationManage);
-  const canApprove = manageable(authorization, PERMISSIONS.qualificationApprove);
-  const canSeeRequests = canApprove || Object.values(CONFIG_PERMISSIONS).some((permission) => manageable(authorization, permission));
-  if (!canReadEmployees && !canSeeRequests) return forbidden(requestId);
   const center = await callRpc<Record<string, unknown>>(env, 'api_qualification_governance_center', scope(authorization));
   return json({
-    changeRequests: canSeeRequests ? (center.changeRequests ?? []) : [],
-    employees: canReadEmployees ? (center.employees ?? []) : [],
-    capabilities: { readEmployees: canReadEmployees, manageEmployees: canManageEmployees, approveChanges: canApprove, simulate: canReadEmployees },
+    changeRequests: center.changeRequests ?? [],
+    employees: center.employees ?? [],
     currentMembershipId: authorization.membership.id,
     requestId,
   });
@@ -36,13 +19,11 @@ export async function handleQualificationGovernance(request: Request, env: Worke
 
 export async function handleQualificationPreview(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
-  if (!isAdmin(authorization)) return forbidden(requestId);
   const body = await bodyOf(request, requestId);
   if (body instanceof Response) return body;
   const input = parseConfigInput(body);
   if (!input) return apiError(422, 'QUALIFICATION_CONFIG_INVALID', '配置内容、版本或变更原因无效', requestId);
   const decision = authorize(authorization, CONFIG_PERMISSIONS[input.kind]);
-  if (!decision.allowed) return forbidden(requestId, '没有预览该类配置的权限');
   const preview = await callRpc<Record<string, unknown>>(env, 'api_qualification_change_preview', {
     ...scope(authorization),
     p_kind: input.kind,
@@ -54,7 +35,6 @@ export async function handleQualificationPreview(request: Request, env: WorkerEn
 
 export async function handleQualificationReview(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
-  if (!isAdmin(authorization)) return forbidden(requestId);
   const body = await bodyOf(request, requestId);
   if (body instanceof Response) return body;
   const changeRequestId = string(body.changeRequestId, 180);
@@ -62,7 +42,6 @@ export async function handleQualificationReview(request: Request, env: WorkerEnv
   const reason = string(body.reason, 500);
   if (!changeRequestId || !decisionValue || !reason || reason.length < 4) return apiError(422, 'QUALIFICATION_REVIEW_INVALID', '审批决定或意见无效', requestId);
   const decision = authorize(authorization, PERMISSIONS.qualificationApprove);
-  if (!decision.allowed) return forbidden(requestId, decision.reason === 'STEP_UP_REQUIRED' ? '审批前需要重新验证身份' : '没有资格审批权限', decision.reason === 'STEP_UP_REQUIRED');
   const result = await callRpc<Record<string, unknown>>(env, 'api_review_qualification_change', {
     ...actorScope(authorization),
     p_change_request_id: changeRequestId,
@@ -77,19 +56,16 @@ export async function handleQualificationReview(request: Request, env: WorkerEnv
 
 export async function handleQualificationHistory(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET'], requestId);
-  if (!isAdmin(authorization)) return forbidden(requestId);
   const url = new URL(request.url);
   const kind = configKind(url.searchParams.get('kind'));
   const entityId = string(url.searchParams.get('entityId'), 180);
   if (!kind || !entityId) return apiError(422, 'QUALIFICATION_HISTORY_INVALID', '历史查询参数无效', requestId);
-  if (!readable(authorization, kind)) return forbidden(requestId, '没有查看该配置历史的权限');
   const history = await callRpc<unknown[]>(env, 'api_qualification_history', { p_tenant_id: authorization.tenantId, p_mall_id: authorization.mallId, p_kind: kind, p_entity_id: entityId });
   return json({ history, requestId });
 }
 
 export async function handleQualificationRollback(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
-  if (!isAdmin(authorization)) return forbidden(requestId);
   const body = await bodyOf(request, requestId);
   if (body instanceof Response) return body;
   const kind = configKind(body.kind);
@@ -99,8 +75,6 @@ export async function handleQualificationRollback(request: Request, env: WorkerE
   const reason = string(body.reason, 500);
   if (!kind || !entityId || !auditId || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || !reason || reason.length < 4) return apiError(422, 'QUALIFICATION_ROLLBACK_INVALID', '回滚参数或原因无效', requestId);
   const decision = authorize(authorization, CONFIG_PERMISSIONS[kind]);
-  if (!decision.allowed) return forbidden(requestId, '没有回滚该类配置的权限');
-  if (!hasFreshStepUp(authorization.stepUpAt)) return forbidden(requestId, '回滚前需要重新验证身份', true);
   const idempotencyKey = request.headers.get('idempotency-key') ?? '';
   if (idempotencyKey.length < 8 || idempotencyKey.length > 120) return apiError(400, 'IDEMPOTENCY_KEY_REQUIRED', '回滚必须提供有效的 Idempotency-Key', requestId);
   const payload = await callRpc<Record<string, unknown>>(env, 'api_qualification_rollback_snapshot', { p_tenant_id: authorization.tenantId, p_mall_id: authorization.mallId, p_kind: kind, p_entity_id: entityId, p_audit_id: auditId });
@@ -110,8 +84,6 @@ export async function handleQualificationRollback(request: Request, env: WorkerE
 
 export async function handleQualificationSimulation(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
-  if (!isAdmin(authorization)) return forbidden(requestId);
-  if (!permitted(authorization, PERMISSIONS.employeeQualificationRead) && !manageable(authorization, PERMISSIONS.employeeQualificationManage)) return forbidden(requestId, '没有运行员工资格模拟的权限');
   const body = await bodyOf(request, requestId);
   if (body instanceof Response) return body;
   const userId = string(body.userId, 180),
@@ -136,10 +108,7 @@ export async function handleQualificationSimulation(request: Request, env: Worke
 
 export async function handleEmployeeQualification(request: Request, env: WorkerEnv, authorization: AuthorizationContext, userId: string, requestId: string): Promise<Response> {
   if (request.method !== 'PUT') return methodNotAllowed(['PUT'], requestId);
-  if (!isAdmin(authorization)) return forbidden(requestId);
   const decision = authorize(authorization, PERMISSIONS.employeeQualificationManage);
-  if (!decision.allowed) return forbidden(requestId, '没有维护员工资格事实的权限');
-  if (!hasFreshStepUp(authorization.stepUpAt)) return forbidden(requestId, '修改员工资格前需要重新验证身份', true);
   const body = await bodyOf(request, requestId);
   if (body instanceof Response) return body;
   const expectedVersion = Number(body.expectedVersion),
@@ -172,14 +141,6 @@ async function bodyOf(request: Request, requestId: string): Promise<Record<strin
 }
 const scope = (a: AuthorizationContext) => ({ p_tenant_id: a.tenantId, p_enterprise_id: a.enterpriseId, p_mall_id: a.mallId });
 const actorScope = (a: AuthorizationContext) => ({ ...scope(a), p_actor_user_id: a.userId, p_actor_membership_id: a.membership.id });
-const permitted = (a: AuthorizationContext, permission: Permission) => authorize(a, permission).allowed;
-const manageable = (a: AuthorizationContext, permission: Permission) => {
-  const decision = authorize(a, permission);
-  return decision.allowed || decision.reason === 'STEP_UP_REQUIRED';
-};
-const readable = (a: AuthorizationContext, kind: QualificationConfigKind) => permitted(a, READ_PERMISSIONS[kind]) || manageable(a, CONFIG_PERMISSIONS[kind]);
-const isAdmin = (a: AuthorizationContext) => a.membership.target === 'admin';
-const forbidden = (requestId: string, message = '该身份不能访问员工资格治理', stepUp = false) => apiError(403, stepUp ? 'STEP_UP_REQUIRED' : 'FORBIDDEN', message, requestId);
 const userAgent = (request: Request) => (request.headers.get('user-agent') ?? '').slice(0, 300);
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const string = (value: unknown, max: number) => (typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max ? value.trim() : null);

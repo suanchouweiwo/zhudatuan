@@ -1,8 +1,7 @@
-import { authorize, can } from './auth';
+import { authorize } from './auth';
 import { PERMISSIONS } from '@smart-wing/api-contract';
 import { encryptJson, sha256 } from './crypto';
 import { apiError, json, methodNotAllowed } from './http';
-import { requirePhoneVerified } from './identityAssurance';
 import { authorizationEvidence, authorizationScope, invalidBody, loadResourceScope, readJsonBody } from './routerSupport';
 import { callRpc } from './supabase';
 import type { AuthorizationContext, WorkerEnv } from './types';
@@ -10,17 +9,11 @@ import { parseCreateAfterSaleInput, parseCreateOrderInput, parseExecuteRefundInp
 
 export async function handleAfterSales(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET', 'POST'], requestId);
-  if (!can(authorization, PERMISSIONS.orderRead)) {
-    return apiError(403, 'FORBIDDEN', '没有查看售后记录的权限', requestId);
-  }
   const rows = await callRpc<Array<Record<string, unknown>>>(env, 'api_after_sales', authorizationScope(authorization, true));
   return json({ items: rows, requestId });
 }
 
 export async function handleCreateAfterSale(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
-  if (!can(authorization, PERMISSIONS.orderCreate)) {
-    return apiError(403, 'FORBIDDEN', '没有提交售后的权限', requestId);
-  }
   const body = await readJsonBody(request);
   if (!body.ok) return invalidBody(body.tooLarge, requestId);
   const input = parseCreateAfterSaleInput(body.value);
@@ -45,9 +38,6 @@ export async function handleCreateAfterSale(request: Request, env: WorkerEnv, au
 
 export async function handleOrders(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET', 'POST'], requestId);
-  if (!can(authorization, PERMISSIONS.orderRead)) {
-    return apiError(403, 'FORBIDDEN', '没有查看订单的权限', requestId);
-  }
   const hasAdministrativeScope = authorization.membership.scopeBindings.some((binding) => binding.kind !== 'self');
   const rows = await callRpc<Array<Record<string, unknown>>>(env, 'api_order_views_scoped', {
     ...authorizationScope(authorization),
@@ -58,9 +48,6 @@ export async function handleOrders(request: Request, env: WorkerEnv, authorizati
 
 export async function handleShipOrder(request: Request, env: WorkerEnv, authorization: AuthorizationContext, orderId: string, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
-  // Reject principals without the coarse grant before the resource lookup;
-  // the exact server-derived order scope is validated immediately afterwards.
-  if (!authorize(authorization, PERMISSIONS.orderShip).allowed) return apiError(403, 'FORBIDDEN', '没有订单发货权限', requestId);
   const scope = await loadResourceScope(env, 'api_order_authorization_scope', orderId);
   const decision = scope ? authorize(authorization, PERMISSIONS.orderShip, scope) : null;
   if (!decision?.allowed) return apiError(403, 'FORBIDDEN', '没有发货该订单的权限', requestId);
@@ -82,11 +69,6 @@ export async function handleShipOrder(request: Request, env: WorkerEnv, authoriz
 
 export async function handleCreateOrder(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   const decision = authorize(authorization, PERMISSIONS.orderCreate);
-  if (!decision.allowed) {
-    return apiError(403, 'FORBIDDEN', '没有创建订单的权限', requestId);
-  }
-  const assuranceError = await requirePhoneVerified(env, authorization, requestId);
-  if (assuranceError) return assuranceError;
   if (!env.PII_ENCRYPTION_KEY) {
     return apiError(503, 'PII_ENCRYPTION_NOT_CONFIGURED', '收货信息加密密钥尚未配置，系统已阻止订单写入', requestId);
   }
@@ -118,8 +100,6 @@ export async function handleCreateOrder(request: Request, env: WorkerEnv, author
 
 export async function handleInternalPayment(request: Request, env: WorkerEnv, authorization: AuthorizationContext, orderId: string, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
-  const assuranceError = await requirePhoneVerified(env, authorization, requestId);
-  if (assuranceError) return assuranceError;
   const orderScope = await loadResourceScope(env, 'api_order_authorization_scope', orderId);
   const decision = orderScope ? authorize(authorization, PERMISSIONS.orderCreate, orderScope) : null;
   if (!decision?.allowed) {
@@ -179,9 +159,6 @@ export async function handleExecuteRefund(request: Request, env: WorkerEnv, auth
 
 export async function handleFinanceReconciliation(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET'], requestId);
-  if (!can(authorization, PERMISSIONS.financeReconcile)) {
-    return apiError(403, 'FORBIDDEN', '没有查看财务对账的权限', requestId);
-  }
   const report = await callRpc<Record<string, unknown>>(env, 'api_finance_reconciliation', authorizationScope(authorization));
   return json({ report, requestId });
 }
