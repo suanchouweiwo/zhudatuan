@@ -5,7 +5,7 @@ export {
   type ImportedMembership,
   type InvitedRegistrationMembership,
   type OperatorRegistrationMembership,
-  type OwnershipTransferSnapshot,
+  type OwnershipProofSnapshot,
   type OwnershipTransferInput,
   type RegistrationMembership,
 } from './01_public_gongkai/AccessPort';

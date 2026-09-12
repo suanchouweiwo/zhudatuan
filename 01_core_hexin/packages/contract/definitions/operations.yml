@@ -288,6 +288,32 @@ operations:
     controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
     handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
     sdk: 01_core_hexin/packages/sdk/src/operations/identity.ts
+  - id: identity.stepup.start
+    owner: identity
+    method: POST
+    path: /api/v1/identity/stepup/challenges
+    audience: member
+    idempotent: false
+    schema: named
+    requestFields: ["action","bindingToken","challenge","code","destination","mobile"]
+    responseFields: ["access","actionProof","code","destinationHash","envelope","expectedVersion","expires_at","id","idempotencyKey","mobile","operation","purpose","recipient","requestHash","resource","wechat"]
+    requirements: *a1
+    controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
+    handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
+    sdk: 01_core_hexin/packages/sdk/src/operations/identity.ts
+  - id: identity.stepup.complete
+    owner: identity
+    method: POST
+    path: /api/v1/identity/stepup/verifications
+    audience: member
+    idempotent: false
+    schema: named
+    requestFields: ["action","bindingToken","challenge","code","destination","mobile"]
+    responseFields: ["access","actionProof","assurance_level","code","destinationHash","envelope","expectedVersion","id","idempotencyKey","mobile","operation","recipient","requestHash","resource","wechat"]
+    requirements: *a1
+    controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
+    handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
+    sdk: 01_core_hexin/packages/sdk/src/operations/identity.ts
   - id: identity.wechat.session
     owner: identity
     method: POST
@@ -3085,6 +3111,19 @@ operations:
     controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
     handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
     sdk: 01_core_hexin/packages/sdk/src/operations/access.ts
+  - id: access.ownership.transfers.preview
+    owner: access
+    method: POST
+    path: /api/v1/access/ownership/transfers/preview
+    audience: operator
+    idempotent: true
+    schema: named
+    requirements:
+      - MVP13
+      - MVP22
+    controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
+    handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
+    sdk: 01_core_hexin/packages/sdk/src/operations/access.ts
   - id: access.ownership.transfers.create
     owner: access
     method: POST
@@ -3094,6 +3133,19 @@ operations:
     schema: named
     requestFields: ["action","effect","expiresAt","formerOwnerMode","formerOwnerRole","kind","membership","name","scope","scopeSource","targetMembership"]
     responseFields: ["id","kind","path","transfer"]
+    requirements:
+      - MVP13
+      - MVP22
+    controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
+    handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
+    sdk: 01_core_hexin/packages/sdk/src/operations/access.ts
+  - id: access.ownership.transfers.accept.preview
+    owner: access
+    method: POST
+    path: /api/v1/access/ownership/transfers/{transferid}/accept/preview
+    audience: operator
+    idempotent: true
+    schema: named
     requirements:
       - MVP13
       - MVP22
@@ -3124,6 +3176,19 @@ operations:
     schema: named
     requestFields: ["action","effect","expiresAt","formerOwnerMode","formerOwnerRole","kind","membership","name","scope","scopeSource","targetMembership"]
     responseFields: ["id","kind","path","transfer"]
+    requirements:
+      - MVP13
+      - MVP22
+    controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
+    handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
+    sdk: 01_core_hexin/packages/sdk/src/operations/access.ts
+  - id: access.ownership.transfers.cancel.preview
+    owner: access
+    method: POST
+    path: /api/v1/access/ownership/transfers/{transferid}/cancel/preview
+    audience: operator
+    idempotent: true
+    schema: named
     requirements:
       - MVP13
       - MVP22

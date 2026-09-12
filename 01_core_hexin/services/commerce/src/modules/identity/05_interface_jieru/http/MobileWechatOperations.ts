@@ -14,6 +14,8 @@ import { maskMobile, type RealmOperationContext } from './RealmOperationContext'
 export const MOBILE_WECHAT_OPERATION_IDS = Object.freeze([
   'identity.mobile.challenge',
   'identity.mobile.manage',
+  'identity.stepup.start',
+  'identity.stepup.complete',
 ] as const satisfies readonly OperationId[]);
 
 export function mobileWechatOperations(runtime: RealmOperationContext): OperationActions {
@@ -111,5 +113,70 @@ export function mobileWechatOperations(runtime: RealmOperationContext): Operatio
           return { status: 200, body: result, headers: { ...sessionCookies('', '', 0), etag: `\"${String(result.version)}\"` } };
         },
       }),
+      'identity.stepup.start': operationLifecycle({
+        prepare: async (request) => {
+          const access = requireAccess(request);
+          const id = `challenge:${randomUUID()}`;
+          const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+          if (Object.hasOwn(bodyRecord(request), 'destination')) reject(400, 'STEP_UP_DESTINATION_FORBIDDEN');
+          return { access, id, code };
+        },
+        execute: async (request, database, { access, id, code }) => {
+          const account = await currentRealmAccount(database, access.membership.id, access.actor.id);
+          const accountState = await database.query<{ mobile_ciphertext: string | null }>(
+            `select mobile_ciphertext from identity.account where id=$1 and realm_id=$2 and status='active'`, [account.accountId, account.realmId]);
+          const ciphertext = accountState.rows[0]?.mobile_ciphertext;
+          if (!ciphertext) throw new Error('STEP_UP_DESTINATION_MISSING');
+          const destination = await kms.decrypt('identity/mobile', ciphertext, { principal: access.actor.id });
+          const [envelope, recipient] = await Promise.all([kms.encrypt('identity/challenge', code, { challenge: id, purpose: 'stepup' }), kms.encrypt('identity/destination', destination, { challenge: id, purpose: 'stepup' })]);
+          const result = await database.query(
+            `with challenge as (insert into identity.challenge(id,principal_id,purpose,destination_hash,code_hash,session_hash,attempts,expires_at,created_at,realm_id,account_id)
+        values($1,$2,'stepup',$3,$4,$5,0,clock_timestamp()+interval '5 minutes',clock_timestamp(),$10,$11) returning id,purpose,expires_at),
+        secret as (insert into identity.challengesecret(challenge_id,code_ciphertext,code_key_version,destination_ciphertext,destination_key_version,created_at)
+          values($1,$6,$7,$8,$9,clock_timestamp())) select * from challenge`,
+            [id, access.actor.id, digest(destination), codeDigest(id, code), sessionDigest(access.actor.session),
+              envelope.ciphertext, envelope.keyVersion, recipient.ciphertext, recipient.keyVersion, account.realmId, account.accountId]
+          );
+          await database.query(
+            `insert into runtime.job(id,kind,owner,scope_id,payload,state,priority,available_at,created_at,updated_at)
+          values($1,'identitynotification','identity',$2,jsonb_build_object('challenge',$3::text),'queued',1,clock_timestamp(),clock_timestamp(),clock_timestamp())`,
+            [`job:notify:${id}`, notificationScope ?? access.scope.id, id]
+          );
+          await publishIdentityEvent(database, 'identity.challenge.started', id, access.scope.id, request.input.idempotency!, { challenge: id, purpose: 'stepup' });
+          return rowResult(result, 202);
+        },
+      }),
+      'identity.stepup.complete': async (request, database) => {
+        const access = requireAccess(request);
+        const body = bodyRecord(request);
+        const account = await currentRealmAccount(database, access.membership.id, access.actor.id);
+        const challenge = textField(body, 'challenge');
+        const accountState = await database.query<{ mobile_ciphertext: string | null }>(
+          `select mobile_ciphertext from identity.account where id=$1 and realm_id=$2 and status='active' for update`, [account.accountId, account.realmId]);
+        const ciphertext = accountState.rows[0]?.mobile_ciphertext;
+        if (!ciphertext) throw new Error('STEP_UP_DESTINATION_MISSING');
+        const destination = await kms.decrypt('identity/mobile', ciphertext, { principal: access.actor.id });
+        await consumeChallenge(database, challenge, textField(body, 'code'), codeDigest, access.actor.id,
+          { purpose: 'stepup', destinationHash: digest(destination), sessionHash: sessionDigest(access.actor.session),
+            realmId: account.realmId, accountId: account.accountId });
+        await database.query(
+          `insert into identity.assurance(id,principal_id,method,level,evidence_hash,verified_at,expires_at,realm_id,account_id)
+          values($1,$2,'phone_otp',2,$3,clock_timestamp(),clock_timestamp()+interval '365 days',$4,$5)`,
+          [`assurance:${randomUUID()}`, access.actor.id, digest(destination), account.realmId, account.accountId]
+        );
+        await database.query(
+          `insert into identity.assurance(id,principal_id,session_id,method,level,evidence_hash,verified_at,expires_at,realm_id,account_id)
+          values($1,$2,$3,'otp',3,$4,clock_timestamp(),clock_timestamp()+interval '15 minutes',$5,$6)`,
+          [`assurance:${randomUUID()}`, access.actor.id, access.actor.session, sessionDigest(access.actor.session), account.realmId, account.accountId]
+        );
+        const result = await database.query(
+          `update identity.session set assurance_level=3,last_seen_at=clock_timestamp()
+        where id=$1 and principal_id=$2 and account_id=$3 and realm_id=$4 and revoked_at is null returning id,assurance_level`,
+          [access.actor.session, access.actor.id, account.accountId, account.realmId]
+        );
+        const session = result.rows[0];
+        if (!session) throw new Error('AUTHENTICATION_REQUIRED');
+        return rowResult(result);
+      },
   };
 }

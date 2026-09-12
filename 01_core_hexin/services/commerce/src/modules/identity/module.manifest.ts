@@ -28,6 +28,8 @@ export const identityManifest = defineModuleManifest({
     'identity.password.reset',
     'identity.mobile.challenge',
     'identity.mobile.manage',
+    'identity.stepup.start',
+    'identity.stepup.complete',
     'identity.wechat.session',
     'identity.wechat.bind',
   ],
