@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import type { AuthenticatedActor } from '../../src/foundation/security/AccessContext';
 import { AccessPipeline } from '../../src/foundation/security/AccessPipeline';
 import {
-  PgCapabilityResolver,
   PgMembershipResolver,
   PgScopeResolver,
 } from '../../src/foundation/security/PgAccessResolvers';
@@ -83,7 +82,6 @@ describe.runIf(endpointAvailable)('PostgreSQL repository contract', () => {
         { resolve: async () => actor },
         new PgMembershipResolver(database),
         new PgScopeResolver(database),
-        new PgCapabilityResolver(database),
       );
 
       await expect(new PgScopeResolver(database).resolve(actor, 'member.profile.read')).resolves.toMatchObject({

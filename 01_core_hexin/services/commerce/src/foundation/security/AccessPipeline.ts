@@ -16,10 +16,6 @@ export interface MembershipSnapshot {
   readonly evaluatedAt: Date;
 }
 
-export interface CapabilityResolver {
-  resolve(membership: string, context?: MembershipConsumptionContext): Promise<readonly string[]>;
-}
-
 export class AccessPipeline {
   private readonly mallContexts = new ResolveMallContext();
 
@@ -27,7 +23,6 @@ export class AccessPipeline {
     private readonly sessions: SessionResolver,
     private readonly memberships: MembershipResolver,
     private readonly scopes: ScopeResolver,
-    private readonly capabilities: CapabilityResolver,
     private readonly governance?: GovernanceResolver
   ) {}
 
@@ -45,7 +40,6 @@ export class AccessPipeline {
     const scope = await this.scopes.resolve(actor, operation, resource, scopeHint);
     const governance = await this.governance?.resolve(actor, membership, scope);
     const mallContext = this.mallContexts.resolve(scope, membership, scopeHint);
-    const capabilities = await this.capabilities.resolve(membership.id, consumptionContext);
     return {
       actor,
       membership,
@@ -53,7 +47,7 @@ export class AccessPipeline {
       ...(governance === undefined ? {} : { governance }),
       ...(mallContext === null ? {} : { mallContext, mall_id: mallContext.mall_id }),
       accessVersion: membership.accessVersion,
-      capabilities,
+      capabilities: Object.freeze([]),
       assurance: actor.assurance,
       trace,
     };

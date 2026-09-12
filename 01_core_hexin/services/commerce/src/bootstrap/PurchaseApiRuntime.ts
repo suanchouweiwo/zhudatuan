@@ -21,7 +21,6 @@ import { OPERATION_AUTHORIZER, OPERATION_HANDLERS } from '../foundation/interfac
 import { createPool, DATABASE_POOL, type DatabasePool } from '../foundation/persistence/Pool';
 import { AccessPipeline } from '../foundation/security/AccessPipeline';
 import {
-  PgCapabilityResolver,
   PgMembershipResolver,
   PgSessionResolver,
 } from '../foundation/security/PgAccessResolvers';
@@ -115,7 +114,6 @@ export async function createPurchaseApiRuntime(environment: PurchaseApiEnvironme
     new PgSessionResolver(pool),
     new PgMembershipResolver(pool),
     new WebBusinessScopeResolver(pool),
-    new PgCapabilityResolver(pool),
     new PgGovernanceResolver(pool),
   );
   const handlers = new Map<OperationId, OperationHandler>();
@@ -181,7 +179,7 @@ export async function purchaseRuntimeCompatibility(
       to_regprocedure('identity.resolve_session(text,text)'),to_regprocedure('access.resolve_membership(text)'),
       to_regprocedure('access.membership_version(text)'),to_regprocedure('access.resolve_scope(text,text,text)'),
       to_regprocedure('access.resolve_scope(text,text,text,text)'),
-      to_regprocedure('capability.membership_operations(text)'),to_regprocedure('access.purchase_session_context(text,text,boolean)'),
+      to_regprocedure('access.purchase_session_context(text,text,boolean)'),
       to_regprocedure('access.purchase_member_scope(text,text)'),to_regprocedure('access.purchase_checkout_context(text,text,text,text)'),
       to_regprocedure('access.purchase_order_quote(text,text,text)'),
       to_regprocedure('access.purchase_payment_intent_context(text,text,text,text,text)'),

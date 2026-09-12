@@ -15,7 +15,6 @@ function fixture(resolvedMembership: MembershipAccess = membership) {
     { resolve: vi.fn().mockResolvedValue(actor) },
     { resolve: vi.fn().mockResolvedValue(resolvedMembership) },
     { resolve: vi.fn().mockResolvedValue(scope) },
-    { resolve: vi.fn().mockResolvedValue([]) },
   );
   return { pipeline };
 }

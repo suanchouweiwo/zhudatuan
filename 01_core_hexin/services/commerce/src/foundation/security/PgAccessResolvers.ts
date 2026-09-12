@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { MembershipAccess, Scope, ScopeGrant } from '@shop/authz';
 import type { NodeProfile, SignedLevel } from '@shop/config/sfl-node-kernel';
 import type { DatabasePool } from '../persistence/Pool';
-import type { CapabilityResolver, MembershipResolver, MembershipSnapshot } from './AccessPipeline';
+import type { MembershipResolver, MembershipSnapshot } from './AccessPipeline';
 import {
   bindScopeNodeContext,
   requireActorNodeContext,
@@ -127,16 +127,6 @@ export class PgScopeResolver implements ScopeResolver {
     const row = result.rows[0];
     if (!row?.scope) throw new Error('SCOPE_DENIED');
     return actor.nodeContext === undefined ? row.scope : bindScopeNodeContext(row.scope, requireActorNodeContext(actor));
-  }
-}
-
-export class PgCapabilityResolver implements CapabilityResolver {
-  constructor(private readonly pool: DatabasePool) {}
-  async resolve(membership: string, context?: MembershipConsumptionContext): Promise<readonly string[]> {
-    if (!context) throw new Error('AUTH_MEMBERSHIP_CONTEXT_MISSING');
-    const result = await this.pool.query<{ operation_id: string }>('select operation_id from capability.session_membership_operations($1,$2,$3,$4)',
-      [membership, context.realmId, context.client, context.organizationId]);
-    return Object.freeze(result.rows.map((row) => row.operation_id));
   }
 }
 

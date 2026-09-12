@@ -13,7 +13,6 @@ import { OPERATION_AUTHORIZER, OPERATION_HANDLERS } from '../foundation/interfac
 import { createPool, DATABASE_POOL, type DatabasePool } from '../foundation/persistence/Pool';
 import { AccessPipeline } from '../foundation/security/AccessPipeline';
 import {
-  PgCapabilityResolver,
   PgMembershipResolver,
   PgScopeResolver,
   PgSessionResolver,
@@ -74,7 +73,6 @@ export async function createMallProvisioningApiRuntime(
     new PgSessionResolver(pool),
     new PgMembershipResolver(pool),
     new PgScopeResolver(pool),
-    new PgCapabilityResolver(pool),
     new PgGovernanceResolver(pool),
   );
   const handlers = new Map<OperationId, OperationHandler>();
@@ -124,7 +122,6 @@ export async function mallProvisioningRuntimeCompatibility(
     array_position(array[
       to_regprocedure('identity.resolve_session(text,text)'),to_regprocedure('access.resolve_membership(text)'),
       to_regprocedure('access.membership_version(text)'),to_regprocedure('access.resolve_scope(text,text,text,text)'),
-      to_regprocedure('capability.membership_operations(text)'),
       to_regprocedure('access.provision_mall_owner(text,text,text,text,text,text)'),
       to_regprocedure('access.read_provisioned_mall(text)')
     ],null) is null
@@ -132,7 +129,6 @@ export async function mallProvisioningRuntimeCompatibility(
       and has_function_privilege(current_user,'access.resolve_membership(text)','EXECUTE')
       and has_function_privilege(current_user,'access.membership_version(text)','EXECUTE')
       and has_function_privilege(current_user,'access.resolve_scope(text,text,text,text)','EXECUTE')
-      and has_function_privilege(current_user,'capability.membership_operations(text)','EXECUTE')
       and has_function_privilege(current_user,'access.provision_mall_owner(text,text,text,text,text,text)','EXECUTE')
       and has_function_privilege(current_user,'access.read_provisioned_mall(text)','EXECUTE') functions,
     has_table_privilege(current_user,'runtime.schemaversion','SELECT')

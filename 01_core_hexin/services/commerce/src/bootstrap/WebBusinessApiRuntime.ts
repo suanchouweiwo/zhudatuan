@@ -22,7 +22,6 @@ import { AccessPipeline } from '../foundation/security/AccessPipeline';
 import { requireActorNodeContext } from '../foundation/security/AccessContext';
 import { NodeBoundScopeResolver } from '../foundation/security/NodeBoundScopeResolver';
 import {
-  PgCapabilityResolver,
   PgMembershipResolver,
   PgSessionResolver,
 } from '../foundation/security/PgAccessResolvers';
@@ -98,7 +97,6 @@ export async function createWebBusinessApiRuntime(
       manifest.signed_level === 'L0' ? (actor) => requireActorNodeContext(actor).scope.ref : manifest.data_scope_ref.ref,
       (actor) => scopeResolver.resolveStorefrontScope(actor),
     ),
-    new PgCapabilityResolver(pool),
     new PgGovernanceResolver(pool),
   );
   const handlers = new Map<OperationId, OperationHandler>();
@@ -162,7 +160,7 @@ export async function webBusinessRuntimeCompatibility(
       to_regprocedure('access.membership_version(text)'),to_regprocedure('access.resolve_scope(text,text,text)'),
       to_regprocedure('access.resolve_scope(text,text,text,text)'),
       to_regprocedure('access.resource_scope(text,text,text)'),to_regprocedure('access.scope_object(text)'),
-      to_regprocedure('access.scope_allowed(text)'),to_regprocedure('capability.membership_operations(text)'),
+      to_regprocedure('access.scope_allowed(text)'),
       to_regprocedure('risk.scope_allowed(text)'),to_regprocedure('audit.scope_allowed(text)'),
       to_regprocedure('reporting.cockpit(text)'),to_regprocedure('benefit.web_account_balance(text,text)'),
       to_regprocedure('benefit.web_ledger(text,text)'),

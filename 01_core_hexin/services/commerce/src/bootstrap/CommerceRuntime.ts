@@ -2,7 +2,7 @@ import type { Telemetry } from '@shop/telemetry';
 import type { OperationId } from '@shop/contract';
 import { WechatApplicationCatalog, type ApiEnvironment, type JobsEnvironment } from '@shop/config/server';
 import { AccessPipeline } from '../foundation/security/AccessPipeline';
-import { PgCapabilityResolver, PgMembershipResolver, PgScopeResolver, PgSessionResolver } from '../foundation/security/PgAccessResolvers';
+import { PgMembershipResolver, PgScopeResolver, PgSessionResolver } from '../foundation/security/PgAccessResolvers';
 import { PgGovernanceResolver } from '../foundation/security/GovernanceResolver';
 import { PipelineAuthorizer } from '../foundation/security/PipelineAuthorizer';
 import type { OperationHandler } from '../foundation/application/OperationHandler';
@@ -110,7 +110,6 @@ export async function createRuntime(environment: ApiEnvironment | JobsEnvironmen
     new PgSessionResolver(pool),
     new PgMembershipResolver(pool),
     new PgScopeResolver(pool),
-    new PgCapabilityResolver(pool),
     new PgGovernanceResolver(pool),
   );
   const handlers = new Map<OperationId, OperationHandler>();

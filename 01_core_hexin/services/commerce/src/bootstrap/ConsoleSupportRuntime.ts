@@ -3,7 +3,7 @@ import { CONTRACT_SCHEMA_HEAD, RUNTIME_CONTRACT_CHECKSUM, TARGET_SCHEMA_HEAD, ty
 import type { OperationId } from '@shop/contract';
 import { AccessPipeline } from '../foundation/security/AccessPipeline';
 import { PgGovernanceResolver } from '../foundation/security/GovernanceResolver';
-import { PgCapabilityResolver, PgMembershipResolver, PgScopeResolver, PgSessionResolver } from '../foundation/security/PgAccessResolvers';
+import { PgMembershipResolver, PgScopeResolver, PgSessionResolver } from '../foundation/security/PgAccessResolvers';
 import { PipelineAuthorizer } from '../foundation/security/PipelineAuthorizer';
 import type { OperationHandler } from '../foundation/application/OperationHandler';
 import { createPool, DATABASE_POOL, type DatabasePool } from '../foundation/persistence/Pool';
@@ -60,7 +60,7 @@ export async function createConsoleSupportRuntime(environment: ApiEnvironment): 
   const telemetry = commerceTelemetry();
   const audit = new RecordAudit(new PgAuditRepository());
   const access = new AccessPipeline(new PgSessionResolver(pool), new PgMembershipResolver(pool),
-    new PgScopeResolver(pool), new PgCapabilityResolver(pool), new PgGovernanceResolver(pool));
+    new PgScopeResolver(pool), new PgGovernanceResolver(pool));
   const handlers = new Map<OperationId, OperationHandler>();
   const kms = new KmsClient(
     required(environment.KMS_ENDPOINT, 'KMS_ENDPOINT_MISSING'),
@@ -103,7 +103,7 @@ export async function consoleSupportRuntimeCompatibility(pool: DatabasePool): Pr
       to_regprocedure('access.resolve_governance(text,text,text,text)'),
       to_regprocedure('access.resolve_authoritative_governance(text,text,text,text)'),
       to_regprocedure('access.resource_scope(text,text,text)'),to_regprocedure('access.scope_object(text)'),
-      to_regprocedure('access.scope_allowed(text)'),to_regprocedure('capability.membership_operations(text)'),
+      to_regprocedure('access.scope_allowed(text)'),
       to_regprocedure('audit.scope_allowed(text)'),to_regprocedure('risk.scope_allowed(text)')
     ],null) is null
       and has_function_privilege(current_user,'identity.resolve_session(text,text)','EXECUTE')
@@ -115,7 +115,6 @@ export async function consoleSupportRuntimeCompatibility(pool: DatabasePool): Pr
       and has_function_privilege(current_user,'access.resource_scope(text,text,text)','EXECUTE')
       and has_function_privilege(current_user,'access.scope_object(text)','EXECUTE')
       and has_function_privilege(current_user,'access.scope_allowed(text)','EXECUTE')
-      and has_function_privilege(current_user,'capability.membership_operations(text)','EXECUTE')
       and has_function_privilege(current_user,'audit.scope_allowed(text)','EXECUTE')
       and has_function_privilege(current_user,'risk.scope_allowed(text)','EXECUTE') functions,
     has_table_privilege(current_user,'runtime.schemaversion','SELECT')

@@ -21,7 +21,7 @@ import { createPool, DATABASE_POOL, type DatabasePool } from '../foundation/pers
 import { AccessPipeline } from '../foundation/security/AccessPipeline';
 import { requireActorNodeContext } from '../foundation/security/AccessContext';
 import { NodeBoundScopeResolver } from '../foundation/security/NodeBoundScopeResolver';
-import { PgCapabilityResolver, PgMembershipResolver, PgScopeResolver, PgSessionResolver } from '../foundation/security/PgAccessResolvers';
+import { PgMembershipResolver, PgScopeResolver, PgSessionResolver } from '../foundation/security/PgAccessResolvers';
 import { PgGovernanceResolver } from '../foundation/security/GovernanceResolver';
 import { PipelineAuthorizer } from '../foundation/security/PipelineAuthorizer';
 import { RecordAudit } from '../modules/audit/03_application_yingyong/command/RecordAudit';
@@ -90,7 +90,6 @@ export async function createCatalogOperatorApiRuntime(
     new PgMembershipResolver(pool),
     new NodeBoundScopeResolver(new PgScopeResolver(pool),
       manifest.signed_level === 'L0' ? (actor) => requireActorNodeContext(actor).scope.ref : manifest.data_scope_ref.ref),
-    new PgCapabilityResolver(pool),
     new PgGovernanceResolver(pool),
   );
   const handlers = new Map<OperationId, OperationHandler>();
