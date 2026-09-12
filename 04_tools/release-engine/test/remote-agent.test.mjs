@@ -665,7 +665,6 @@ test('keeps source provenance distinct when two commits produce the same tree', 
 test('seeds the immutable rollback baseline once without activating a candidate', async () => {
   const fixture = await createFixture();
   const sourceSha = '3'.repeat(40);
-  fixture.policy.nodes.local.deployments.app.allowFirstActivation = false;
   fixture.policy.nodes.local.deployments.app.seedDependencyLayer = {
     source: 'node_modules',
     runtime: 'node22-linux-x64-test',
@@ -711,10 +710,8 @@ test('candidate lookup tolerates an unmanaged current directory without replacin
   assert.equal(await readFile(join(fixture.pointerRoot, 'current', 'legacy.txt'), 'utf8'), 'legacy-current\n');
 });
 
-test('imports an explicitly allowed candidate as a rollback baseline without restarting', async () => {
+test('imports a matching candidate as a rollback baseline without restarting', async () => {
   const fixture = await createFixture();
-  fixture.policy.nodes.local.deployments.app.allowBaselineImport = true;
-  await writePolicy(fixture);
   const artifact = await createArtifact(fixture, 'imported-baseline', 'e'.repeat(40));
   await invoke(fixture, 'stage', artifact);
   const args = [agent, 'baseline', '--project', 'fixture', '--node', 'local', '--target', 'app', '--source-sha', artifact.sourceSha];
@@ -768,7 +765,6 @@ async function createFixture() {
           deployments: {
             app: {
               pointerRoot,
-              allowFirstActivation: true,
               seedInputs: [{ source: 'app.txt', destination: 'app.txt' }],
               restart: { kind: 'none', name: 'none' },
               candidateChecks: [{ argv: ['test', '-f', '{{candidateDir}}/app.txt'] }],
@@ -780,7 +776,6 @@ async function createFixture() {
           deployments: {
             app: {
               pointerRoot: peerPointerRoot,
-              allowFirstActivation: true,
               restart: { kind: 'none', name: 'none' },
               candidateChecks: [{ argv: ['test', '-f', '{{candidateDir}}/app.txt'] }],
               healthChecks: [{ argv: [process.execPath, '-e', 'process.exit(0)'] }],
@@ -817,7 +812,6 @@ async function createArtifact(fixture, contents, sourceSha, dependencyLayer = nu
 function migrationDeployment(fixture, environmentFile) {
   return {
     pointerRoot: fixture.pointerRoot,
-    allowFirstActivation: true,
     restart: { kind: 'none', name: 'none' },
     candidateChecks: [
       { argv: ['test', '-f', '{{candidateDir}}/executor/DatabaseMigrationExecutor.js'] },

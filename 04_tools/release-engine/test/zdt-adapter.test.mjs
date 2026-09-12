@@ -66,7 +66,6 @@ test('every restartable fast target has a one-time legacy seed and production ro
     for (const [target, deployment] of Object.entries(node.deployments)) {
       if (target === 'core' || deployment.restart.kind === 'none') continue;
       assert.ok(Array.isArray(deployment.seedInputs) && deployment.seedInputs.length > 0, `${nodeKey}/${target} seed inputs`);
-      assert.notEqual(deployment.allowFirstActivation, true, `${nodeKey}/${target} cannot skip a rollback baseline`);
     }
   }
 });
@@ -252,23 +251,4 @@ test('runtime installer uses the same L0 pointers and support unit as the releas
   }
   assert.match(installer, /\/opt\/zhudatuan\/targets\/support-api\/current/);
   assert.match(installer, /zhudatuan-console-support\.service/);
-});
-
-test('first activation is limited to pointer-only content and migration evidence targets', () => {
-  const firstActivations = [];
-  for (const [node, nodePolicy] of Object.entries(policy.nodes)) {
-    for (const [target, deployment] of Object.entries(nodePolicy.deployments)) {
-      if (deployment.allowFirstActivation === true) firstActivations.push(`${node}/${target}`);
-    }
-  }
-  assert.deepEqual(firstActivations.sort(), [
-    'hbbtzn-l1/catalog-media',
-    'zhudatuan-l0/auth-web',
-    'zhudatuan-l0/catalog-media',
-    'zhudatuan-l0/console',
-    'zhudatuan-l0/database-migration',
-  ]);
-  assert.equal(policy.nodes['zhudatuan-l0'].deployments['auth-web'].restart.kind, 'none');
-  assert.equal(policy.nodes['zhudatuan-l0'].deployments.console.restart.kind, 'none');
-  assert.equal(policy.nodes['zhudatuan-l0'].deployments['support-api'].allowBaselineImport, true);
 });

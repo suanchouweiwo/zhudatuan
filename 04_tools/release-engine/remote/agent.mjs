@@ -150,7 +150,6 @@ async function seed(context, options) {
 }
 
 async function importBaseline(context, options) {
-  assert(context.deployment.allowBaselineImport === true, 'BASELINE_IMPORT_NOT_ALLOWED');
   const sourceSha = required(options.sourceSha, 'BASELINE_SOURCE_SHA_REQUIRED');
   assert(/^[a-f0-9]{40}$/.test(sourceSha), 'BASELINE_SOURCE_SHA_INVALID');
   const root = context.deployment.pointerRoot;
@@ -397,7 +396,6 @@ async function activate(context, options) {
   const previousCurrent = await pointer(root, 'current');
   const expectedCurrent = options.expectedCurrent === 'none' ? null : required(options.expectedCurrent, 'EXPECTED_CURRENT_REQUIRED');
   assert(previousCurrent === expectedCurrent, 'CURRENT_POINTER_CHANGED', { expected: expectedCurrent, actual: previousCurrent });
-  assert(previousCurrent || context.deployment.allowFirstActivation === true, 'CURRENT_POINTER_REQUIRED_FOR_ROLLBACK', { root });
   const targetProcessBefore = await processId(context.deployment.restart);
   const previousRuntime = await pointer(root, 'runtime');
   const candidateRuntime = await dependencyLayerPath(context, manifest.dependencyLayer);
@@ -1520,7 +1518,6 @@ function validatePolicy(policy, project) {
         assert(migration.recovery?.mode === 'forward-only' && typeof migration.recovery.snapshot === 'string',
           'POLICY_DATABASE_MIGRATION_RECOVERY_INVALID', { node, target });
       }
-      if (deployment.allowBaselineImport !== undefined) assert(typeof deployment.allowBaselineImport === 'boolean', 'POLICY_BASELINE_IMPORT_INVALID', { node, target });
       for (const input of deployment.seedInputs ?? []) {
         assert(safeRelative(input.source) && safeRelative(input.destination), 'POLICY_SEED_PATH_INVALID', { node, target, input });
       }
