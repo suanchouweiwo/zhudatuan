@@ -30,7 +30,7 @@ describe('NodeServer NodeContext ingress', () => {
         },
       }),
     } as unknown as RouteRegistry;
-    const httpApp = new HttpApp(routes, [], undefined, undefined, undefined, undefined, resolver);
+    const httpApp = new HttpApp(routes, [], undefined, undefined, undefined, resolver);
     const outerHandler = {
       handle(request: Request) {
         ingress = requireRequestNodeContext(request.headers);

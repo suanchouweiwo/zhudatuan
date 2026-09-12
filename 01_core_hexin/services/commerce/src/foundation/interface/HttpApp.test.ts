@@ -34,7 +34,7 @@ describe('HttpApp contract handshake', () => {
     const app = new HttpApp(routes(async (request) => {
       observed = requireRequestNodeContext(request.headers);
       return { status: 200, body: { node: observed.node_id } };
-    }), [], undefined, undefined, undefined, undefined, resolver);
+    }), [], undefined, undefined, undefined, resolver);
 
     const response = await app.handle(new Request('https://api.hbbtzn.com/api/v1/identity/sessions', {
       method: 'POST',
@@ -70,7 +70,7 @@ describe('HttpApp contract handshake', () => {
       },
     };
 
-    const response = await new HttpApp(healthRoutes, [], undefined, undefined, undefined, undefined, resolver)
+    const response = await new HttpApp(healthRoutes, [], undefined, undefined, undefined, resolver)
       .handle(new Request('http://127.0.0.1/health/ready'));
 
     expect(response.status).toBe(200);

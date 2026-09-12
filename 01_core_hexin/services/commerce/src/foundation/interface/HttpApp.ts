@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { OperationCatalog, type OperationGateDeclaration } from '@shop/contract';
+import { OperationCatalog } from '@shop/contract';
 import { RUNTIME_LIMITS } from '@shop/config/runtime';
 import type { NodeContextResolver, ResolvedNodeContext } from '@shop/config/sfl-node-kernel';
 import type { RouteRegistry } from '../../bootstrap/RouteRegistry';
 import { Deadline } from '../performance/Deadline';
 import { bindRequestNodeContext, requestNodeContext } from '../security/AccessContext';
-import type { GateEngine } from '../security/gate_menjin';
 import type { OperationMetrics } from '../telemetry/OperationMetrics';
 import { ErrorMapper } from './ErrorMapper';
 
@@ -24,7 +23,7 @@ export class HttpApp {
   private readonly origins: ReadonlySet<string>;
   constructor(private readonly routes: RouteRegistry, origins: readonly string[], private readonly errors = new ErrorMapper(),
     private readonly deadlineMilliseconds: number = RUNTIME_LIMITS.http.totalDeadlineMilliseconds, private readonly metrics?: OperationMetrics,
-    private readonly gateEngine?: GateEngine, private readonly nodeContexts?: NodeContextResolver) {
+    private readonly nodeContexts?: NodeContextResolver) {
     if (!Number.isSafeInteger(deadlineMilliseconds) || deadlineMilliseconds < 1) throw new Error('HTTP_DEADLINE_INVALID');
     this.origins = new Set(origins);
   }
@@ -59,8 +58,6 @@ export class HttpApp {
       deadline.throwIfExpired();
       const requestHeaders = Object.freeze(Object.fromEntries(request.headers.entries()));
       const headers = nodeContext === undefined ? requestHeaders : bindRequestNodeContext(requestHeaders, nodeContext);
-      observedPhase = 'gate';
-      await observeOperationGates(this.gateEngine, operation.id, operation.gates, requestId, traceId);
       observedPhase = 'handler';
       const result = await deadline.run((signal) => route.handler({ method: request.method, path: url.pathname, headers, parameters: route.parameters,
         query: url.searchParams, body: payload.body, rawBody: payload.raw, deadline: deadline.expiresAt, signal }));
@@ -99,34 +96,6 @@ function internalErrorCode(cause: unknown): string | undefined {
   if (!(cause instanceof Error)) return undefined;
   const code = cause.message.split(':', 1)[0]?.trim();
   return code === '' ? undefined : code;
-}
-
-async function observeOperationGates(
-  engine: GateEngine | undefined,
-  operationId: string,
-  gates: readonly OperationGateDeclaration[] | undefined,
-  requestId: string,
-  traceId: string,
-): Promise<void> {
-  if (engine === undefined || gates === undefined) return;
-  const slots = gates.filter((gate) => gate.mode === 'observe').map((gate) => gate.slot);
-  if (slots.length === 0) return;
-  try {
-    await engine.execute({
-      operation_id: operationId,
-      gate_slots: Object.freeze(slots),
-      execution_phase: 'before',
-      mode: 'observe',
-      failure_behavior: 'continue',
-    }, {
-      operation_id: operationId,
-      execution_phase: 'before',
-      trace_id: traceId,
-      attributes: Object.freeze({ request_id: requestId }),
-    });
-  } catch {
-    // Observe mode cannot alter the original HTTP operation.
-  }
 }
 
 function bodyCode(value: unknown): string | undefined {

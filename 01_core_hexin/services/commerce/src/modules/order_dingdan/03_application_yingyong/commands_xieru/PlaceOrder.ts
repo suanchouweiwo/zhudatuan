@@ -104,7 +104,6 @@ export class PlaceOrder {
   async execute(request: OperationRequest, database: OperationDatabase): Promise<OperationResult> {
     const access = request.access;
     if (!access) throw new Error('AUTHENTICATION_REQUIRED');
-    if (access.assurance.level < 2) throw new Error('MOBILE_ASSURANCE_REQUIRED');
     const quoteid = text(bodyRecord(request).quote, 'quote');
     const stored = await this.quotes.load(database, quoteid, access.membership.id);
     if (!this.checkout.verify(stored.signed_payload, stored.signature) || stored.signature !== stored.quote_hash) throw new Error('QUOTE_SIGNATURE_INVALID');

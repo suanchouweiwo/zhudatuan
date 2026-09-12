@@ -30,7 +30,6 @@ const bootstrapped = await bootstrapApi({
   configure: runtime.configure,
   allowedOrigins,
   telemetry: runtime.telemetry,
-  gateEngine: runtime.gateEngine,
 });
 const app = new PublicCatalogHttpHandler(
   bootstrapped.app, runtime.pool, webBusinessApiPublicMallSlug(environment), allowedOrigins,

@@ -19,7 +19,6 @@ import type { CommerceModule } from './ModuleRegistry';
 import { ModuleRegistry } from './ModuleRegistry';
 import { RouteRegistry } from './RouteRegistry';
 import type { OperationId } from '@shop/contract';
-import type { GateEngine } from '../foundation/security/gate_menjin';
 
 export const NODE_MANIFEST_REGISTRY = token<NodeManifestRegistry>('foundation.node-manifest-registry');
 export const SERVER_NODE_MANIFEST_REGISTRY = await materializeNodeManifestRegistryDeclaration(
@@ -53,7 +52,6 @@ export interface ApiBootstrapOptions {
   readonly allowedOrigins: readonly string[];
   readonly telemetry: Telemetry;
   readonly operationIds?: readonly OperationId[];
-  readonly gateEngine?: GateEngine;
   readonly nodeManifestRegistry?: NodeManifestRegistry;
 }
 
@@ -85,7 +83,7 @@ export async function bootstrapApi(options: ApiBootstrapOptions): Promise<Readon
     ? options.allowedOrigins
     : expandRuntimeOrigins(options.allowedOrigins, nodeManifestRegistry);
   return Object.freeze({ app: new HttpApp(routes, allowedOrigins, undefined, undefined, new OperationMetrics(options.telemetry),
-    options.gateEngine, nodeContextResolver),
+    nodeContextResolver),
     modules: modules.catalog(), routes, nodeContextResolver });
 }
 
