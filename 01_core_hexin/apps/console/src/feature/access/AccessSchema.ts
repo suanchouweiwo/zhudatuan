@@ -20,8 +20,6 @@ export const AccessMembershipSchema = z.object({
   roles: z.array(AccessRoleAssignmentSchema),
   scopes: z.array(z.object({ id: z.string().min(1), kind: ScopeSchema.shape.kind, scope: z.string().min(1),
     effect: z.enum(['allow', 'deny']), expires: z.string().nullable() })),
-  denies: z.array(z.string().min(1)),
-  effective_permissions: z.array(z.string().min(1)),
 }).passthrough();
 export const AccessRoleMemberSchema = AccessRoleAssignmentSchema.omit({ role: true, name: true }).extend({
   membership: z.string().min(1), member_id: z.string().min(1), display_name: z.string().min(1),
@@ -33,7 +31,6 @@ export const AccessRoleSchema = z.object({
   name: z.string().min(1),
   status: z.enum(['active', 'disabled']),
   version: DatabaseIntegerSchema,
-  permissions: z.array(z.string().min(1)),
   member_count: DatabaseIntegerSchema,
   governance: z.boolean(),
   editable: z.boolean(),

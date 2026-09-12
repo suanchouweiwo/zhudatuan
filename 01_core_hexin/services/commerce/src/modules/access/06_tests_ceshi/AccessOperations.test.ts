@@ -10,7 +10,7 @@ import type { AccessContext } from '../../../foundation/security/AccessContext';
 import { accessOperations } from '../03_application_yingyong/AccessOperations';
 
 describe('access scope management boundary', () => {
-  it('reads scoped identity assignments and authoritative effective permissions without a reserved alias', async () => {
+  it('reads scoped identity assignments without resolving permission catalogs', async () => {
     const harness = operationHarness();
 
     await expect(accessOperations(context(harness.pool)).invoke(centerRequest())).resolves.toMatchObject({ status: 200 });
@@ -18,23 +18,24 @@ describe('access scope management boundary', () => {
     expect(query).toContain('from access.scopegrant scopegrant');
     expect(query).toContain('assignment.assigned_scope_id');
     expect(query).toContain("coalesce(assignment.scope_source,'inherited')");
-    expect(query).toContain('access.resolve_membership(membership.id)');
+    expect(query).not.toContain('access.resolve_membership(membership.id)');
+    expect(query).not.toContain('effective_permissions');
     expect(query).toContain('from organization.unitclosure boundary');
     expect(query).toContain('boundary.ancestor_id=$1 and boundary.descendant_id=membership.organization_id');
     expect(query).not.toContain('membership.organization_id=$1');
     expect(query).not.toMatch(/\baccess\.scopegrant\s+grant\b/);
   });
 
-  it('returns the current-scope role directory with permissions, governance metadata, member count and version', async () => {
+  it('returns the current-scope role directory with governance metadata, member count and version', async () => {
     const role = { id: 'role:finance', name: '财务', status: 'active', version: 4,
-      permissions: ['finance.overview.read', 'order.read'], member_count: 3, governance: false, editable: true };
+      member_count: 3, governance: false, editable: true };
     const harness = operationHarness({ roleRows: [role] });
 
     const response = await accessOperations(context(harness.pool)).invoke(centerRequest());
 
     expect(response).toMatchObject({ status: 200, body: { roles: [role] } });
     const query = harness.queries.find((text) => text.includes('from access.role role where role.scope_id=$1'));
-    expect(query).toContain("mapping.effect='allow'");
+    expect(query).not.toContain('access.rolepermission');
     expect(query).toContain('count(distinct assignment.membership_id)');
   });
 

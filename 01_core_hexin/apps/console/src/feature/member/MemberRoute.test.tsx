@@ -358,8 +358,6 @@ function accessMembership(id: string, displayName: string, roleName?: string, ro
       expires: null,
     }],
     scopes: [],
-    denies: [],
-    effective_permissions: [],
   };
 }
 

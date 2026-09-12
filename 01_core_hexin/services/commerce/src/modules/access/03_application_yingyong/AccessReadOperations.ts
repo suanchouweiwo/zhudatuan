@@ -38,25 +38,13 @@ export function accessOperatorReadActions(): OperationActions {
           where scopegrant.membership_id=membership.id and scopegrant.effective_at<=clock_timestamp()
             and (scopegrant.expires_at is null or scopegrant.expires_at>clock_timestamp())
             and (scopegrant.scope_id=$1 or exists(select 1 from organization.unitclosure grantboundary
-              where grantboundary.ancestor_id=$1 and grantboundary.descendant_id=scopegrant.scope_id))),'[]') scopes,
-        coalesce(resolved.denies,array[]::text[]) denies,
-        coalesce((select jsonb_agg(effective.code order by effective.code) from (
-          select distinct permission.value code
-          from jsonb_array_elements(coalesce(resolved.grants,'[]'::jsonb)) resolvedgrant
-          cross join lateral jsonb_array_elements_text(coalesce(resolvedgrant->'permissions','[]'::jsonb)) permission(value)
-          where not(permission.value=any(coalesce(resolved.denies,array[]::text[])))
-            and ((resolvedgrant->'scope'->>'id')=$1 or exists(select 1 from organization.unitclosure effectiveboundary
-              where effectiveboundary.ancestor_id=$1 and effectiveboundary.descendant_id=(resolvedgrant->'scope'->>'id')))) effective),'[]') effective_permissions
+              where grantboundary.ancestor_id=$1 and grantboundary.descendant_id=scopegrant.scope_id))),'[]') scopes
         from access.membership membership join member.profile profile on profile.id=membership.member_id
-        left join lateral access.resolve_membership(membership.id) resolved on true
         where exists(select 1 from organization.unitclosure boundary
           where boundary.ancestor_id=$1 and boundary.descendant_id=membership.organization_id)
         and ($2::text is null or membership.id>$2)
         order by membership.id limit $3`, [access.scope.id, page.id, page.fetch]),
         database.query(`select role.id,role.name,role.status,role.version,
-          coalesce((select jsonb_agg(permission.code order by permission.code)
-            from access.rolepermission mapping join access.permission permission on permission.id=mapping.permission_id
-            where mapping.role_id=role.id and mapping.effect='allow'),'[]') permissions,
           (select count(distinct assignment.membership_id) from access.membershiprole assignment
             join access.membership membership on membership.id=assignment.membership_id and membership.status='active'
             where assignment.role_id=role.id and assignment.effective_at<=clock_timestamp()

@@ -136,8 +136,6 @@ function accessMembership(id: string, displayName: string, managementRole: boole
       expires: null,
     }] : [],
     scopes: [{ id: `scope:${id}`, kind: scope.kind, scope: scope.id, effect: 'allow', expires: null }],
-    denies: [],
-    effective_permissions: ['member.members.read'],
   };
 }
 

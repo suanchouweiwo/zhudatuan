@@ -24,8 +24,6 @@ const server = setupServer(
       scopes: [{
         id: 'scope:merchant', kind: 'tenant', scope: 'tenant-zhudatuan', effect: 'allow', expires: null,
       }],
-      denies: [],
-      effective_permissions: ['access.center.read', 'order.read'],
     }],
     roles: [],
     count: 1,
