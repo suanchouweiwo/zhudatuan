@@ -95,7 +95,6 @@ function request(body: Record<string, unknown>): OperationRequest {
       membership: { id: 'membership:l0', active: true, accessVersion: 1, denies: [], grants: [] },
       scope,
       accessVersion: 1,
-      capabilities: ['identity.loginintents.create'],
       assurance: { level: 1 },
       trace: 'trace:login-intent',
     },

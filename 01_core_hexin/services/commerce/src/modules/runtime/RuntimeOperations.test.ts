@@ -65,7 +65,7 @@ function ownerAccess(): AccessContext {
     actor: { id: 'principal:owner', session: 'session:owner', membership: 'membership:owner', credentialVersion: 1,
       accessVersion: 1, target: 'console', assurance: { level: 2 } },
     membership: { id: 'membership:owner', active: true, accessVersion: 1, denies: [], grants: [] },
-    scope, accessVersion: 1, capabilities: ['runtime.health.dependency'], assurance: { level: 2 }, trace: 'trace:health',
+    scope, accessVersion: 1, assurance: { level: 2 }, trace: 'trace:health',
   };
 }
 

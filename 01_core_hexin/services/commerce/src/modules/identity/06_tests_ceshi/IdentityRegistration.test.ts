@@ -1038,7 +1038,7 @@ function stepupRequest(body: Readonly<Record<string, unknown>>): OperationReques
         accessVersion: 1, target: 'console', assurance: { level: 2 } },
       membership: { id: 'membership:stepup', active: true, accessVersion: 1, denies: [], grants: [] },
       scope: { id: 'tenant-zhudatuan', kind: 'tenant', tenant: 'tenant-zhudatuan', path: [] },
-      accessVersion: 1, capabilities: ['identity.stepup.start'], assurance: { level: 2 }, trace: 'trace:stepup',
+      accessVersion: 1, assurance: { level: 2 }, trace: 'trace:stepup',
     },
     input: {
       path: {}, query: {}, headers: { host: 'api.zhudatuan.com', 'x-device-id': 'device:stepup-test' }, body, rawBody: JSON.stringify(body),
@@ -1088,8 +1088,7 @@ function authenticatedRequest(type: OperationRequest['type'], body: Readonly<Rec
         actorMembershipId: 'membership:stepup', actorPrincipalId: 'principal:stepup', organizationId: 'tenant-zhudatuan',
         ownerMembershipId: isExactOwner ? 'membership:stepup' : 'membership:owner',
         scope: { kind: 'self', semanticId: 'principal:stepup', storageId: 'self:principal:stepup' },
-        resolvedAt: new Date('2026-09-02T00:00:00.000Z') },
-      capabilities: [type], assurance: { level: 2 }, trace: `trace:${idempotency}`,
+        resolvedAt: new Date('2026-09-02T00:00:00.000Z') }, assurance: { level: 2 }, trace: `trace:${idempotency}`,
     },
     input: {
       path: {}, query: {}, headers: { host: 'api.zhudatuan.com', 'x-device-id': `device:${idempotency}` }, body, rawBody: JSON.stringify(body),

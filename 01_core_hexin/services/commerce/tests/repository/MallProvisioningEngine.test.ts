@@ -378,7 +378,6 @@ function ownerAccess(fixture: FixtureIdentity): AccessContext {
       resolvedAt: new Date(),
     },
     accessVersion: 1,
-    capabilities: [...MALL_PROVISIONING_OPERATION_IDS],
     assurance: { level: 2 },
     trace: `trace:${fixture.testBatchId}`,
   };

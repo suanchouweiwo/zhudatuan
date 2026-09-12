@@ -113,7 +113,7 @@ describe('ModuleOperations lifecycle', () => {
       actor:{ id:'owner:1', session:'session:1', membership:'membership:owner', credentialVersion:1, accessVersion:1,
         target:'console', assurance:{ level:2 } },
       membership:{ id:'membership:owner', active:true, accessVersion:1, denies:[], grants:[] },
-      scope:{ kind:'enterprise', id:'organization:1', tenant:'tenant:1', path:[] }, accessVersion:1, capabilities:[],
+      scope:{ kind:'enterprise', id:'organization:1', tenant:'tenant:1', path:[] }, accessVersion:1,
       assurance:{ level:2 }, trace:'private-client-trace' }, input:{ path:{ membershipid:'new' }, query:{}, headers:{},
       body:{ action:'create', username:'private-username', password:'Private-Password-1!', reason:'otp 123456',
         unknown:{ ticket:'private-ticket' } }, rawBody:'', deadline:Date.now()+1_000, signal:new AbortController().signal,
@@ -208,7 +208,7 @@ describe('ModuleOperations lifecycle', () => {
         accessVersion: 1, target: 'storefront', assurance: { level: 1 } },
       membership: { id: 'membership:one', active: true, accessVersion: 1, denies: [], grants: [] },
       scope: { kind: 'self', id: 'member:one', tenant: 'tenant:one', path: [] },
-      accessVersion: 1, capabilities: [], assurance: { level: 1 }, trace: 'trace:first',
+      accessVersion: 1, assurance: { level: 1 }, trace: 'trace:first',
     } as const;
     const first: OperationRequest = {
       type: 'cart.items.put', access,

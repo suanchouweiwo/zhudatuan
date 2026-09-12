@@ -346,7 +346,7 @@ function accessContext(scope: AccessContext['scope'], grantScope = scope): Acces
     membership: { id: 'membership:manager', active: true, accessVersion: 2, denies: [], grants: [{
       scope: grantScope, permissions: ['access.scope.manage'], effective: '2026-08-29T00:00:00.000Z', expires: null,
     }] },
-    scope, accessVersion: 2, capabilities: ['access.scopes.manage'], assurance: { level: 2 }, trace: 'trace:scope-deny',
+    scope, accessVersion: 2, assurance: { level: 2 }, trace: 'trace:scope-deny',
   };
 }
 

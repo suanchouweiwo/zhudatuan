@@ -291,8 +291,6 @@ describe.runIf(endpointAvailable)('public Mall Core checkout on PostgreSQL', () 
         mallContext: { mall_id: fixture.mall },
         mall_id: fixture.mall,
         accessVersion: 1,
-        capabilities: ['catalog.listings.read', 'pricing.offers.read', 'inventory.availability.read',
-          'cart.items.put', 'checkout.quote.create', 'order.orders.create', 'payment.intents.create'],
         assurance: { level: 2 },
         trace: `trace:${suffix}`,
       },

@@ -125,8 +125,7 @@ function access(): NonNullable<OperationRequest['access']> {
     governance: { governanceLevel: 'owner', isExactOwner: true, actorMembershipId: 'membership:one', actorPrincipalId: 'actor:one',
       organizationId: 'organization:one', ownerMembershipId: 'membership:one',
       scope: { kind: 'platform', semanticId: 'organization:one', storageId: 'organization:one' },
-      resolvedAt: new Date('2026-09-02T00:00:00.000Z') },
-    capabilities: ['identity.members.reset'], assurance: { level: 1 }, trace: 'trace:one',
+      resolvedAt: new Date('2026-09-02T00:00:00.000Z') }, assurance: { level: 1 }, trace: 'trace:one',
   };
 }
 

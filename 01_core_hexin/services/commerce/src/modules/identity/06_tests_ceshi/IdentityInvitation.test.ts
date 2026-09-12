@@ -129,16 +129,6 @@ describe('operator invitation security boundary', () => {
     expect(inserted?.values[1]).toBe('tenant-zhudatuan');
   });
 
-  it('does not repeat the invitation capability check inside the handler', async () => {
-    const harness = invitationHarness();
-    const access = managerAccess({ capabilities: [] });
-
-    const response = await identityRegistrationOperations(context(harness.pool)).invoke(createRequest(access));
-
-    expect(response).toMatchObject({ status: 201, body: { target: 'console' } });
-    expect(harness.queries.some(({ text }) => text.includes('insert into member.invite'))).toBe(true);
-  });
-
   it('does not gate invitation creation by owner status', async () => {
     const harness = invitationHarness({ exactOwner: false });
     const access = managerAccess({ actor: 'principal:legacy-manager', membership: 'membership:legacy-manager', isExactOwner: false });
@@ -261,7 +251,7 @@ describe('operator invitation security boundary', () => {
       id: 'invite:storefront', label: '商城邀请', target_client: 'storefront', max_uses: 10, use_count: 0,
       status: 'disabled', version: 1,
     }] });
-    const access = managerAccess({ capabilities: ['identity.invitations.revoke'], scope: mallScope() });
+    const access = managerAccess({ scope: mallScope() });
 
     const response = await identityOperations(context(harness.pool)).invoke(revokeRequest(access));
 
@@ -273,21 +263,15 @@ describe('operator invitation security boundary', () => {
 
   it('does not fake success when a scoped storefront invitation was not updated', async () => {
     const harness = invitationHarness({ currentRows: [{ status: 'active', version: 0 }] });
-    const access = managerAccess({ capabilities: ['identity.invitations.revoke'], scope: mallScope() });
+    const access = managerAccess({ scope: mallScope() });
 
     await expect(identityOperations(context(harness.pool)).invoke(revokeRequest(access)))
       .rejects.toThrow('VERSION_CONFLICT');
   });
 
-  it('does not use capability as a revoke gate while preserving the database scope boundary', async () => {
-    const unauthorized = invitationHarness({ revokeRows: [{ id: 'invite:storefront', status: 'disabled', version: 1 }] });
-    const denied = managerAccess({ capabilities: [], scope: mallScope() });
-    await expect(identityOperations(context(unauthorized.pool)).invoke(revokeRequest(denied)))
-      .resolves.toMatchObject({ status: 200, body: { status: 'disabled' } });
-    expect(unauthorized.queries.some(({ text }) => text.includes("update member.invite set status='disabled'"))).toBe(true);
-
+  it('preserves the database scope boundary when revoking an invitation', async () => {
     const outOfScope = invitationHarness();
-    const wrongScope = managerAccess({ capabilities: ['identity.invitations.revoke'], scope: {
+    const wrongScope = managerAccess({ scope: {
       kind: 'mall', id: 'mall-demo', tenant: 'tenant-demo', path: [],
     } });
     await expect(identityOperations(context(outOfScope.pool)).invoke(revokeRequest(wrongScope)))
@@ -296,7 +280,7 @@ describe('operator invitation security boundary', () => {
 
   it('keeps registration-only revoke constrained to operator invitations in the fixed tenant', async () => {
     const harness = invitationHarness();
-    const access = managerAccess({ capabilities: ['identity.invitations.revoke'] });
+    const access = managerAccess();
 
     await expect(identityRegistrationOperations(context(harness.pool)).invoke(revokeRequest(access)))
       .rejects.toThrow('INVITATION_NOT_FOUND');
@@ -310,7 +294,7 @@ describe('operator invitation security boundary', () => {
       revokeRows: [{ id: 'invite:storefront', status: 'disabled', version: 1 }] });
     const access = managerAccess({
       actor: 'principal:tenant-manager', membership: 'membership:tenant-manager',
-      capabilities: ['identity.invitations.revoke'], isExactOwner: false,
+      isExactOwner: false,
     });
 
     await expect(identityOperations(context(harness.pool)).invoke(revokeRequest(access)))
@@ -322,7 +306,7 @@ describe('operator invitation security boundary', () => {
     const harness = invitationHarness({ revokeRows: [{ id: 'invite:storefront', status: 'disabled', version: 2 }] });
     const access = managerAccess({
       actor: 'principal:senior-administrator', membership: 'membership:senior-administrator',
-      capabilities: ['identity.invitations.revoke'], isExactOwner: false,
+      isExactOwner: false,
       governanceLevel: 'senior_administrator',
     });
 
@@ -374,7 +358,6 @@ function revokeRequest(access: AccessContext): OperationRequest {
 }
 
 function managerAccess(overrides: Readonly<{
-  capabilities?: readonly string[];
   actor?: string;
   membership?: string;
   isExactOwner?: boolean;
@@ -400,7 +383,6 @@ function managerAccess(overrides: Readonly<{
       resolvedAt: new Date('2026-09-02T00:00:00.000Z'),
     },
     scope, accessVersion: 1,
-    capabilities: overrides.capabilities ?? ['identity.invitations.create'],
     assurance: { level: 2 }, trace: 'trace:owner-invitation',
   };
 }

@@ -23,7 +23,7 @@ describe('AccessPipeline authenticated scope', () => {
   it('keeps session membership and tenant scope without permission gates', async () => {
     const current = fixture();
     const access = await current.pipeline.authorize({}, 'finance.withdrawals.create');
-    expect(access).toMatchObject({ actor, membership, scope, accessVersion: membership.accessVersion, capabilities: [] });
+    expect(access).toMatchObject({ actor, membership, scope, accessVersion: membership.accessVersion });
   });
 
   it('still rejects an inactive membership', async () => {

@@ -165,7 +165,7 @@ function request(level: number, target: 'console' | 'storefront' | 'store' | 'su
       membership: { id: 'membership:one', active: true, accessVersion: 1, denies: [], grants: [] },
       scope: { id: 'member:one', kind: 'owner', tenant: 'mall:one', path: [] },
       mall_id: 'mall:one', mallContext: { mall_id: 'mall:one' },
-      accessVersion: 1, capabilities: ['payment.intents.create'], assurance: { level }, trace: 'trace:one',
+      accessVersion: 1, assurance: { level }, trace: 'trace:one',
     },
     input: { path: {}, query: {}, headers: {}, body: { order: 'order:one', scene: 'jsapi' }, rawBody: '{}',
       deadline: Date.now() + 10_000, signal: new AbortController().signal, idempotency: 'payment-key' },

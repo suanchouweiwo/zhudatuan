@@ -45,7 +45,7 @@ describe('identity session projection', () => {
     const baseAccess = access();
     const response = await identityOperations(context(pool)).invoke({
       type: 'identity.session.read',
-      access: { ...baseAccess, capabilities: ['identity.session.read'], governance: {
+      access: { ...baseAccess, governance: {
         ...baseAccess.governance!, governanceLevel: 'senior_administrator', isExactOwner: false,
         ownerMembershipId: 'membership:owner',
       } },
@@ -89,7 +89,7 @@ describe('identity session projection', () => {
     const baseAccess = access();
     const response = await identityOperations(context(pool)).invoke({
       type: 'identity.sessions.revoke',
-      access: { ...baseAccess, capabilities: ['identity.sessions.revoke'] },
+      access: baseAccess,
       input: { path: { sessionid: 'others' }, query: {}, headers: {}, body: {}, rawBody: '',
         deadline: Date.now() + 1_000, signal: new AbortController().signal, idempotency: 'sessions:realm:l11' },
     });
@@ -219,7 +219,6 @@ describe('administrator invitation issuance', () => {
       type: 'identity.invitations.create',
       access: { ...access(),
         scope: { kind: 'tenant', id: 'tenant:one', tenant: 'tenant:one', path: [] },
-        capabilities: ['identity.invitations.create'],
         membership: { ...access().membership, grants: [{
           scope: { kind: 'tenant', id: 'tenant:one', tenant: 'tenant:one', path: [] },
           permissions: ['identity.invitation.manage'], effective: '2026-08-30T00:00:00Z', expires: null,
@@ -338,7 +337,6 @@ function access(): NonNullable<OperationRequest['access']> {
       scope: { kind: 'platform', semanticId: 'organization:one', storageId: 'organization:one' },
       resolvedAt: new Date('2026-09-02T00:00:00.000Z') },
     accessVersion: 1,
-    capabilities: ['identity.stepup.complete'],
     assurance: { level: 1 },
     trace: 'trace:one',
   };
@@ -361,7 +359,6 @@ function governanceAccess(
       ownerMembershipId: isExactOwner ? base.membership.id : 'membership:owner',
       scope: { kind: 'tenant', semanticId: 'tenant:one', storageId: 'tenant:one' },
     },
-    capabilities: ['identity.members.manage'],
   };
 }
 

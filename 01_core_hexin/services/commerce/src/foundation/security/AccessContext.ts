@@ -72,7 +72,6 @@ export interface AccessContext {
   readonly mallContext?: MallContext;
   readonly mall_id?: string;
   readonly accessVersion: number;
-  readonly capabilities: readonly string[];
   readonly assurance: Actor['assurance'];
   readonly trace: string;
 }

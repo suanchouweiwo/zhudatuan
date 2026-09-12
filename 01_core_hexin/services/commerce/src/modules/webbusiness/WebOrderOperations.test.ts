@@ -53,8 +53,7 @@ function request(): OperationRequest {
         accessVersion: 1, target: 'console', assurance: { level: 1 } },
       membership: { id: 'membership:operator', active: true, accessVersion: 1, denies: [], grants: [] },
       scope: { id: 'mall:test', kind: 'mall', path: [] },
-      mallContext: { mall_id: 'mall:test' }, mall_id: 'mall:test', accessVersion: 1,
-      capabilities: ['order.orders.read'], assurance: { level: 1 }, trace: 'trace:orders',
+      mallContext: { mall_id: 'mall:test' }, mall_id: 'mall:test', accessVersion: 1, assurance: { level: 1 }, trace: 'trace:orders',
     },
     input: {
       path: {},

@@ -149,8 +149,7 @@ function request(): OperationRequest {
         accessVersion: 1, target: 'storefront', assurance: { level: 2 } },
       membership: { id: 'membership:one', active: true, accessVersion: 1, denies: [], grants: [] },
       scope: { id: 'member:one', kind: 'owner', tenant: 'mall:one', path: [] },
-      mallContext: { mall_id: 'mall:one' }, mall_id: 'mall:one', accessVersion: 1,
-      capabilities: ['payment.intents.create'], assurance: { level: 2 }, trace: 'trace:one',
+      mallContext: { mall_id: 'mall:one' }, mall_id: 'mall:one', accessVersion: 1, assurance: { level: 2 }, trace: 'trace:one',
     },
     input: {
       path: {}, query: {}, headers: {}, body: { order: 'order:one', scene: 'jsapi' }, rawBody: '{}',

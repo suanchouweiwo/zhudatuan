@@ -624,7 +624,6 @@ function invoiceReadRequest(scope: string): OperationRequest {
       membership: { id: 'membership:reader', active: true, accessVersion: 1, denies: [], grants: [] },
       scope: { kind: 'mall', id: scope, path: [] },
       accessVersion: 1,
-      capabilities: ['invoice.requests.read'],
       assurance: { level: 1 },
       trace: 'trace:invoice-read',
     },

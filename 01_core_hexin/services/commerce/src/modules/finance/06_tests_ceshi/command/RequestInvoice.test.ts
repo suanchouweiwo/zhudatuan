@@ -54,7 +54,7 @@ function operatorAccess(): AccessContext {
     membership: { id: 'membership:finance', active: true, accessVersion: 1, denies: [], grants: [{
       scope, permissions: ['invoice.request.create'], effective: '2026-08-30T00:00:00.000Z', expires: null,
     }] },
-    scope, accessVersion: 1, capabilities: ['invoice.requests.create'], assurance: { level: 2 }, trace: 'trace:invoice-request',
+    scope, accessVersion: 1, assurance: { level: 2 }, trace: 'trace:invoice-request',
   };
 }
 

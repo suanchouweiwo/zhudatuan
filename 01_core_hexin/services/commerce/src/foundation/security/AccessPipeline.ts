@@ -46,7 +46,6 @@ export class AccessPipeline {
       ...(governance === undefined ? {} : { governance }),
       ...(mallContext === null ? {} : { mallContext, mall_id: mallContext.mall_id }),
       accessVersion: membership.accessVersion,
-      capabilities: Object.freeze([]),
       assurance: actor.assurance,
       trace,
     };

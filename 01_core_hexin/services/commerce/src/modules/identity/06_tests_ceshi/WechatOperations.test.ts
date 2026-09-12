@@ -248,7 +248,6 @@ function authenticatedAccess(): NonNullable<OperationRequest['access']> {
       actorPrincipalId: 'principal:current', organizationId: 'mall:one',
       scope: { kind: 'mall', semanticId: 'mall:one', storageId: 'mall:one' }, resolvedAt: new Date('2026-09-06T00:00:00.000Z') },
     accessVersion: 1,
-    capabilities: ['identity.credential.manage'],
     assurance: { level: 1 },
     trace: 'trace:current',
   };

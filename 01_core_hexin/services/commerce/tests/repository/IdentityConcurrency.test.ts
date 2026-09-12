@@ -366,7 +366,7 @@ function invitationManagerAccess(manager: Readonly<{ membership: string; princip
       ownerMembershipId: 'membership-platform-owner-ethan-v1',
       scope: { kind: 'mall', semanticId: nodes[0]!.organization, storageId: nodes[0]!.organization },
       resolvedAt: new Date() },
-    scope, accessVersion: 1, capabilities: ['identity.invitations.create'], assurance: { level: 2 }, trace: 'sfl95:invite-owner',
+    scope, accessVersion: 1, assurance: { level: 2 }, trace: 'sfl95:invite-owner',
   };
 }
 

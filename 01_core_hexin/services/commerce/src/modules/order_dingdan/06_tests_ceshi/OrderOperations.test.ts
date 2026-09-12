@@ -63,8 +63,7 @@ function approvalRequest(): OperationRequest {
         accessVersion: 1, target: 'console', assurance: { level: 2 } },
       membership: { id: 'membership:reviewer', active: true, accessVersion: 1, denies: [], grants: [] },
       scope: { id: 'mall:test', kind: 'mall', tenant: 'tenant:test', path: [] },
-      mallContext: { mall_id: 'mall:test' }, mall_id: 'mall:test', accessVersion: 1,
-      capabilities: ['order.aftersales.approve'], assurance: { level: 2 }, trace: 'trace:aftersale-approval',
+      mallContext: { mall_id: 'mall:test' }, mall_id: 'mall:test', accessVersion: 1, assurance: { level: 2 }, trace: 'trace:aftersale-approval',
     },
     input: {
       path: { aftersaleid: 'aftersale:test' }, query: {}, headers: {},

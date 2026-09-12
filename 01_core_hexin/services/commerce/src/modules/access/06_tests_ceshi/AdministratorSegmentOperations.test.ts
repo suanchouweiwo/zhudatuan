@@ -76,8 +76,7 @@ function access(): AccessContext {
     actor: { id: 'principal:a', account: 'account:a', realm: 'realm:a', session: 'session:a',
       membership: 'membership:administrator', credentialVersion: 1, accessVersion: 2, target: 'console', assurance: { level: 2 } },
     membership: { id: 'membership:administrator', active: true, accessVersion: 2, denies: [], grants: [] },
-    scope: { kind: 'tenant', id: 'tenant:a', path: [] }, accessVersion: 2,
-    capabilities: ['member.read', 'member.manage'], assurance: { level: 2 }, trace: 'trace:test',
+    scope: { kind: 'tenant', id: 'tenant:a', path: [] }, accessVersion: 2, assurance: { level: 2 }, trace: 'trace:test',
   };
 }
 
