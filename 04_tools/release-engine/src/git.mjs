@@ -32,13 +32,6 @@ export async function assertBuildRefIsCheckedOut(projectRoot, toSha) {
   invariant(head === toSha, 'BUILD_REF_NOT_CHECKED_OUT', 'Build once requires the target commit to be checked out', { head, toSha });
 }
 
-export async function assertWorktreeClean(projectRoot) {
-  const status = await git(projectRoot, ['status', '--porcelain=v1', '--untracked-files=all']);
-  invariant(status.trim() === '', 'WORKTREE_NOT_CLEAN', 'Installation requires a clean committed worktree', {
-    paths: status.trimEnd().split('\n').filter(Boolean).slice(0, 20),
-  });
-}
-
 export async function git(projectRoot, args) {
   try {
     const { stdout } = await execFileAsync('git', args, { cwd: projectRoot, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });

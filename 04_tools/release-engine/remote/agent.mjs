@@ -394,12 +394,11 @@ async function activate(context, options) {
   const targetProcessBefore = await processId(context.deployment.restart);
   const previousRuntime = await pointer(root, 'runtime');
   const candidateRuntime = await dependencyLayerPath(context, manifest.dependencyLayer);
-  const caddyBefore = await caddySemanticEvidence(context.policy);
   const rollbackPoint = context.deployment.databaseMigration
     ? { status: 'not-applicable', reason: 'database-migrations-are-forward-only', recovery: databaseRecoveryEvidence(context.deployment.databaseMigration), pointers: pointersBefore }
     : previousCurrent === candidate
       ? { status: 'not-required', reason: 'candidate-is-already-current', pointers: pointersBefore }
-      : await recordRollbackPoint(context, manifest, pointersBefore, caddyBefore);
+      : await recordRollbackPoint(context, manifest, pointersBefore);
   await ensureTraversablePointerRoot(context);
   timings.snapshot = Date.now() - snapshotStarted;
   let activationRestart = restartEvidence(context.deployment.restart, false);
@@ -408,14 +407,11 @@ async function activate(context, options) {
     try {
       databaseMigration = await executeDatabaseMigration(context, candidate, manifest);
     } catch (migrationError) {
-      const caddyAfter = await caddySemanticEvidence(context.policy);
       const readiness = { status: 'not-run', attempts: 0, durationMs: 0, checks: [] };
       const receipt = await deploymentReceipt(context, manifest, {
         pointersBefore,
         rollbackPoint,
         capacity,
-        caddyBefore,
-        caddyAfter,
         readiness,
         targetProcessBefore,
         targetProcessAfter: await processId(context.deployment.restart),
@@ -428,7 +424,6 @@ async function activate(context, options) {
   if (previousCurrent === candidate) {
     const readiness = await waitForReadiness(context, { candidateDir: candidate, currentDir: candidate, ...contextSummary(context) });
     timings.health = readiness.durationMs;
-    const caddyAfter = await caddySemanticEvidence(context.policy);
     timings.total = Date.now() - started;
     return {
       mode: 'verify-only',
@@ -442,7 +437,7 @@ async function activate(context, options) {
       targetProcess: { before: targetProcessBefore, after: await processId(context.deployment.restart) },
       cutoverMs: timings.health,
       timings,
-      receipt: await deploymentReceipt(context, manifest, { pointersBefore, rollbackPoint, capacity, caddyBefore, caddyAfter, readiness, targetProcessBefore, targetProcessAfter: await processId(context.deployment.restart), databaseMigration, finalStatus: 'success' }),
+      receipt: await deploymentReceipt(context, manifest, { pointersBefore, rollbackPoint, capacity, readiness, targetProcessBefore, targetProcessAfter: await processId(context.deployment.restart), databaseMigration, finalStatus: 'success' }),
     };
   }
   let readiness;
@@ -462,7 +457,6 @@ async function activate(context, options) {
     if (context.deployment.restart?.kind !== 'none') {
       assert(targetProcessAfter !== '0' && targetProcessAfter !== targetProcessBefore, 'TARGET_PROCESS_NOT_RESTARTED', { before: targetProcessBefore, after: targetProcessAfter });
     }
-    const caddyAfter = await caddySemanticEvidence(context.policy);
   } catch (candidateError) {
     if (databaseMigration) {
       let pointerRecovery = { status: 'restored', error: null };
@@ -474,13 +468,10 @@ async function activate(context, options) {
       } catch (error) {
         pointerRecovery = { status: 'failed', error: errorEvidence(error) };
       }
-      const caddyAfter = await caddySemanticEvidence(context.policy).catch((error) => ({ status: 'capture-failed', digest: null, error: errorEvidence(error) }));
       const receipt = await deploymentReceipt(context, manifest, {
         pointersBefore,
         rollbackPoint,
         capacity,
-        caddyBefore,
-        caddyAfter,
         readiness: candidateError?.details?.readiness ?? { status: 'failed', error: errorEvidence(candidateError) },
         targetProcessBefore,
         targetProcessAfter: await processId(context.deployment.restart),
@@ -561,8 +552,6 @@ async function activate(context, options) {
       pointersBefore,
       rollbackPoint,
       capacity,
-      caddyBefore,
-      caddyAfter: await caddySemanticEvidence(context.policy).catch((error) => ({ status: 'capture-failed', digest: null, error: errorEvidence(error) })),
       readiness: candidateError?.details?.readiness ?? { status: 'failed', error: errorEvidence(candidateError) },
       targetProcessBefore,
       targetProcessAfter: details.targetProcess.after,
@@ -584,7 +573,7 @@ async function activate(context, options) {
     cutoverMs: timings.cutover + timings.restart + timings.health,
     timings,
     targetProcess: { before: targetProcessBefore, after: await processId(context.deployment.restart) },
-    receipt: await deploymentReceipt(context, manifest, { pointersBefore, rollbackPoint, capacity, caddyBefore, caddyAfter: await caddySemanticEvidence(context.policy), readiness, targetProcessBefore, targetProcessAfter: await processId(context.deployment.restart), databaseMigration, finalStatus: 'success' }),
+    receipt: await deploymentReceipt(context, manifest, { pointersBefore, rollbackPoint, capacity, readiness, targetProcessBefore, targetProcessAfter: await processId(context.deployment.restart), databaseMigration, finalStatus: 'success' }),
   };
 }
 
@@ -601,7 +590,6 @@ async function preflight(context) {
     artifact: artifactSummary(manifest),
     capacity: await capacityEvidence(context, manifest.archive?.bytes ?? manifest.totalBytes ?? 0),
     rollbackPoint: { pointers: await pointerSnapshot(root), targetProcess: await processId(context.deployment.restart) },
-    caddySemantic: await caddySemanticEvidence(context.policy),
     durationMs: elapsedMs(started),
   };
 }
@@ -897,25 +885,13 @@ async function capacityEvidence(context, artifactBytes) {
   return { status: 'passed', freeBytes, artifactBytes, minimumFreeBytes };
 }
 
-async function caddySemanticEvidence(policy) {
-  if (!policy.caddyConfig) return { status: 'not-configured', digest: null, config: null };
-  const adapted = await command(['caddy', 'adapt', '--config', policy.caddyConfig, '--adapter', 'caddyfile'], { timeoutMs: 30_000 });
-  return { status: 'unchanged', digest: digest(adapted.stdout), config: policy.caddyConfig };
-}
-
-async function recordRollbackPoint(context, manifest, pointers, caddySemantic) {
+async function recordRollbackPoint(context, manifest, pointers) {
   const root = context.policy.rollbackRoot ?? join(context.deployment.pointerRoot, 'rollback-points');
   assertAbsolutePath(root);
   const id = `${Date.now()}-${safeName(context.node)}-${safeName(context.target)}-${manifest.sourceSha.slice(0, 12)}`;
   const directory = join(root, safeName(context.project), id);
   await mkdir(directory, { recursive: true, mode: 0o700 });
-  let caddyBackup = null;
-  if (context.policy.caddyConfig) {
-    caddyBackup = join(directory, 'Caddyfile');
-    await copyFile(context.policy.caddyConfig, caddyBackup);
-    await chmod(caddyBackup, 0o600);
-  }
-  const evidence = { id, directory, pointers, caddyBackup, caddySemantic, createdAt: new Date().toISOString() };
+  const evidence = { id, directory, pointers, createdAt: new Date().toISOString() };
   await writeFile(join(directory, 'rollback-point.json'), `${JSON.stringify(evidence, null, 2)}\n`, { mode: 0o600 });
   return evidence;
 }
@@ -926,7 +902,6 @@ function artifactSummary(manifest) {
 
 async function deploymentReceipt(context, manifest, evidence) {
   const pointersAfter = await pointerSnapshot(context.deployment.pointerRoot);
-  const lifecycle = await lifecycleEvidence(context.policy);
   return {
     schema: 'ai.delivery.receipt.v1',
     version: `${manifest.sourceSha}-${manifest.treeDigest.slice(7, 19)}`,
@@ -938,25 +913,12 @@ async function deploymentReceipt(context, manifest, evidence) {
     targetProcess: { before: evidence.targetProcessBefore, after: evidence.targetProcessAfter },
     capacity: evidence.capacity,
     ready: evidence.readiness,
-    caddySemantic: { before: evidence.caddyBefore, after: evidence.caddyAfter, unchanged: evidence.caddyBefore?.digest === evidence.caddyAfter?.digest },
-    automaticCleanup: lifecycle,
     databaseMigration: evidence.databaseMigration ?? null,
     databaseRecovery: context.deployment.databaseMigration ? databaseRecoveryEvidence(context.deployment.databaseMigration) : null,
     restart: context.deployment.databaseMigration ? restartEvidence(context.deployment.restart, false) : undefined,
     finalStatus: evidence.finalStatus,
     completedAt: new Date().toISOString(),
   };
-}
-
-async function lifecycleEvidence(policy) {
-  const units = policy.lifecycleUnits ?? [];
-  if (units.length === 0) return { mode: 'existing-lifecycle', status: 'not-configured', units: [] };
-  const states = [];
-  for (const unit of units) {
-    const active = await command(['systemctl', 'is-active', unit], { timeoutMs: 10_000, acceptExitCodes: [0, 3] });
-    states.push({ unit, active: active.stdout.trim() });
-  }
-  return { mode: 'existing-lifecycle', status: states.every((item) => item.active === 'active') ? 'armed' : 'degraded', units: states };
 }
 
 async function acquireDirectoryLock(path, context, details) {
