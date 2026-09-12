@@ -365,7 +365,7 @@ function ownerAccess(fixture: FixtureIdentity): AccessContext {
       target: 'console',
       assurance: { level: 2 },
     },
-    membership: { id: fixture.l0Membership, active: true, accessVersion: 1, denies: [], grants: [] },
+    membership: { id: fixture.l0Membership, active: true, accessVersion: 1, grants: [] },
     scope: { id: fixture.root, kind: 'platform', tenant: fixture.root, path: [] },
     governance: {
       governanceLevel: 'owner',

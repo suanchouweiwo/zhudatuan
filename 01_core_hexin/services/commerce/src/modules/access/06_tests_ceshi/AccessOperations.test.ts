@@ -343,8 +343,8 @@ function accessContext(scope: AccessContext['scope'], grantScope = scope): Acces
   return {
     actor: { id: 'principal:manager', session: 'session:manager', membership: 'membership:manager', credentialVersion: 1,
       accessVersion: 2, target: 'console', assurance: { level: 2 } },
-    membership: { id: 'membership:manager', active: true, accessVersion: 2, denies: [], grants: [{
-      scope: grantScope, permissions: ['access.scope.manage'], effective: '2026-08-29T00:00:00.000Z', expires: null,
+    membership: { id: 'membership:manager', active: true, accessVersion: 2, grants: [{
+      scope: grantScope,
     }] },
     scope, accessVersion: 2, assurance: { level: 2 }, trace: 'trace:scope-deny',
   };

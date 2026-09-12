@@ -358,8 +358,8 @@ function invitationManagerAccess(manager: Readonly<{ membership: string; princip
   return {
     actor: { id: manager.principal, session: 'session:sfl95-invitation-manager', membership: manager.membership,
       credentialVersion: 1, accessVersion: manager.accessVersion, target: 'console', assurance: { level: 2 } },
-    membership: { id: manager.membership, active: true, accessVersion: manager.accessVersion, denies: [], grants: [{
-      scope, permissions: ['identity.invitation.manage'], effective: new Date(0).toISOString(), expires: null,
+    membership: { id: manager.membership, active: true, accessVersion: manager.accessVersion, grants: [{
+      scope,
     }] },
     governance: { governanceLevel: 'senior_administrator', isExactOwner: false, actorMembershipId: manager.membership,
       actorPrincipalId: manager.principal, organizationId: nodes[0]!.organization,

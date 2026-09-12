@@ -61,7 +61,7 @@ function approvalRequest(): OperationRequest {
     access: {
       actor: { id: 'principal:reviewer', session: 'session:reviewer', membership: 'membership:reviewer', credentialVersion: 1,
         accessVersion: 1, target: 'console', assurance: { level: 2 } },
-      membership: { id: 'membership:reviewer', active: true, accessVersion: 1, denies: [], grants: [] },
+      membership: { id: 'membership:reviewer', active: true, accessVersion: 1, grants: [] },
       scope: { id: 'mall:test', kind: 'mall', tenant: 'tenant:test', path: [] },
       mallContext: { mall_id: 'mall:test' }, mall_id: 'mall:test', accessVersion: 1, assurance: { level: 2 }, trace: 'trace:aftersale-approval',
     },

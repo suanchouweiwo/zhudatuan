@@ -92,7 +92,7 @@ function request(body: Record<string, unknown>): OperationRequest {
         target: 'console',
         assurance: { level: 1 },
       },
-      membership: { id: 'membership:l0', active: true, accessVersion: 1, denies: [], grants: [] },
+      membership: { id: 'membership:l0', active: true, accessVersion: 1, grants: [] },
       scope,
       accessVersion: 1,
       assurance: { level: 1 },

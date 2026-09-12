@@ -51,8 +51,8 @@ function operatorAccess(): AccessContext {
   return {
     actor: { id: 'principal:finance', session: 'session:finance', membership: 'membership:finance', credentialVersion: 1,
       accessVersion: 1, target: 'console', assurance: { level: 2 } },
-    membership: { id: 'membership:finance', active: true, accessVersion: 1, denies: [], grants: [{
-      scope, permissions: ['invoice.request.create'], effective: '2026-08-30T00:00:00.000Z', expires: null,
+    membership: { id: 'membership:finance', active: true, accessVersion: 1, grants: [{
+      scope,
     }] },
     scope, accessVersion: 1, assurance: { level: 2 }, trace: 'trace:invoice-request',
   };

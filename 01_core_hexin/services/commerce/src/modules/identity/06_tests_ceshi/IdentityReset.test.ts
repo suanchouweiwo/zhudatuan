@@ -120,7 +120,7 @@ function context(pool: DatabasePool): ModuleContext {
 function access(): NonNullable<OperationRequest['access']> {
   return {
     actor: { id: 'actor:one', session: 'session:one', membership: 'membership:one', credentialVersion: 1, accessVersion: 1, target: 'console', assurance: { level: 1 } },
-    membership: { id: 'membership:one', active: true, accessVersion: 1, denies: [], grants: [] },
+    membership: { id: 'membership:one', active: true, accessVersion: 1, grants: [] },
     scope: { kind: 'platform', id: 'organization:one', path: [] }, accessVersion: 1,
     governance: { governanceLevel: 'owner', isExactOwner: true, actorMembershipId: 'membership:one', actorPrincipalId: 'actor:one',
       organizationId: 'organization:one', ownerMembershipId: 'membership:one',

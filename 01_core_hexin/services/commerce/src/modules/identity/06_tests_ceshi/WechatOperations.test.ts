@@ -242,7 +242,7 @@ function authenticatedAccess(): NonNullable<OperationRequest['access']> {
   return {
     actor: { id: 'principal:current', session: 'session:current', membership: 'membership:current', credentialVersion: 1,
       accessVersion: 1, target: 'storefront', assurance: { level: 1 } },
-    membership: { id: 'membership:current', active: true, accessVersion: 1, denies: [], grants: [] },
+    membership: { id: 'membership:current', active: true, accessVersion: 1, grants: [] },
     scope: { kind: 'mall', id: 'mall:one', path: [] },
     governance: { governanceLevel: 'member', isExactOwner: false, actorMembershipId: 'membership:current',
       actorPrincipalId: 'principal:current', organizationId: 'mall:one',

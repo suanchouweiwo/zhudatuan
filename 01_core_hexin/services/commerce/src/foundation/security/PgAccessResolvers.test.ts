@@ -179,7 +179,7 @@ describe('PgMembershipResolver authorization time snapshot', () => {
   it('returns the database evaluation time with the resolved membership', async () => {
     const evaluatedAt = new Date('2026-08-30T00:00:00.501Z');
     const query = vi.fn().mockResolvedValue({
-      rows: [{ id: 'membership:one', active: true, access_version: 7, denies: [], grants: [], evaluated_at: evaluatedAt }],
+      rows: [{ id: 'membership:one', active: true, access_version: 7, grants: [], evaluated_at: evaluatedAt }],
     });
     const resolver = new PgMembershipResolver({ query } as never);
 
@@ -189,6 +189,8 @@ describe('PgMembershipResolver authorization time snapshot', () => {
     });
     expect(query.mock.calls[0]?.[0]).toContain('clock_timestamp() evaluated_at');
     expect(query.mock.calls[0]?.[0]).toContain('access.resolve_session_membership($1,$2,$3,$4)');
+    expect(query.mock.calls[0]?.[0]).not.toContain('resolved.denies');
+    expect(query.mock.calls[0]?.[0]).toContain("jsonb_build_object('scope',grantrow->'scope')");
     expect(query.mock.calls[0]?.[1]).toEqual([
       'membership:one', 'realm:one', 'operator', 'organization:one',
     ]);
@@ -196,7 +198,7 @@ describe('PgMembershipResolver authorization time snapshot', () => {
 
   it('fails closed when PostgreSQL does not return a valid decision time', async () => {
     const query = vi.fn().mockResolvedValue({
-      rows: [{ id: 'membership:one', active: true, access_version: 1, denies: [], grants: [], evaluated_at: 'invalid' }],
+      rows: [{ id: 'membership:one', active: true, access_version: 1, grants: [], evaluated_at: 'invalid' }],
     });
     const resolver = new PgMembershipResolver({ query } as never);
 

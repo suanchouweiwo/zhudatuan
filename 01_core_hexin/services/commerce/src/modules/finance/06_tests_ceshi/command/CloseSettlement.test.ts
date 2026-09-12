@@ -151,7 +151,7 @@ async function invoke(database: PGlite, operation: 'finance.settlements.adjust' 
         target: 'console',
         assurance: { level: assurance, verified: new Date() },
       },
-      membership: { id: 'membership:finance', active: true, accessVersion: 1, grants: [], denies: [] },
+      membership: { id: 'membership:finance', active: true, accessVersion: 1, grants: [] },
       scope: { kind: 'mall', id: 'scope:finance', path: [] },
       accessVersion: 1,
       assurance: { level: assurance, verified: new Date() },

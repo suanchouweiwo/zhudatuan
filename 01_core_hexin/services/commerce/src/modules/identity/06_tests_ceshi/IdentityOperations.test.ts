@@ -221,7 +221,6 @@ describe('administrator invitation issuance', () => {
         scope: { kind: 'tenant', id: 'tenant:one', tenant: 'tenant:one', path: [] },
         membership: { ...access().membership, grants: [{
           scope: { kind: 'tenant', id: 'tenant:one', tenant: 'tenant:one', path: [] },
-          permissions: ['identity.invitation.manage'], effective: '2026-08-30T00:00:00Z', expires: null,
         }] } },
       input: {
         path: {},
@@ -330,7 +329,7 @@ function access(): NonNullable<OperationRequest['access']> {
       target: 'console',
       assurance: { level: 1 },
     },
-    membership: { id: 'membership:one', active: true, accessVersion: 1, denies: [], grants: [] },
+    membership: { id: 'membership:one', active: true, accessVersion: 1, grants: [] },
     scope: { kind: 'platform', id: 'organization:one', path: [] },
     governance: { governanceLevel: 'owner', isExactOwner: true, actorMembershipId: 'membership:one', actorPrincipalId: 'actor:one',
       organizationId: 'organization:one', ownerMembershipId: 'membership:one',
@@ -352,7 +351,7 @@ function governanceAccess(
     ...base,
     scope,
     membership: { ...base.membership, grants: [{
-      scope, permissions: ['member.manage'], effective: '2026-09-02T00:00:00.000Z', expires: null,
+      scope,
     }] },
     governance: {
       ...base.governance!, governanceLevel, isExactOwner, organizationId: 'tenant:one',

@@ -621,7 +621,7 @@ function invoiceReadRequest(scope: string): OperationRequest {
         target: 'console',
         assurance: { level: 1 },
       },
-      membership: { id: 'membership:reader', active: true, accessVersion: 1, denies: [], grants: [] },
+      membership: { id: 'membership:reader', active: true, accessVersion: 1, grants: [] },
       scope: { kind: 'mall', id: scope, path: [] },
       accessVersion: 1,
       assurance: { level: 1 },

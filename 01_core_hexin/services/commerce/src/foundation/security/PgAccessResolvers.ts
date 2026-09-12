@@ -40,7 +40,6 @@ interface MembershipRow {
   readonly id: string;
   readonly active: boolean;
   readonly access_version: number;
-  readonly denies: string[];
   readonly grants: ScopeGrant[];
   readonly evaluated_at: Date;
 }
@@ -104,7 +103,10 @@ export class PgMembershipResolver implements MembershipResolver {
         cross join lateral access.resolve_session_membership($1,$2,$3,$4) membership
         where snapshot.evaluated_at is not null
       )
-      select resolved.id,resolved.active,resolved.access_version,resolved.denies,resolved.grants,snapshot.evaluated_at
+      select resolved.id,resolved.active,resolved.access_version,
+        coalesce((select jsonb_agg(jsonb_build_object('scope',grantrow->'scope'))
+          from jsonb_array_elements(resolved.grants) grantrow),'[]'::jsonb) grants,
+        snapshot.evaluated_at
       from resolved cross join snapshot`,
       [membership, context.realmId, context.client, context.organizationId]
     );
@@ -112,7 +114,7 @@ export class PgMembershipResolver implements MembershipResolver {
     if (!row) throw new Error('MEMBERSHIP_INACTIVE');
     if (!(row.evaluated_at instanceof Date) || !Number.isFinite(row.evaluated_at.getTime())) throw new Error('AUTHORIZATION_TIME_INVALID');
     return Object.freeze({
-      access: Object.freeze({ id: row.id, active: row.active, accessVersion: row.access_version, denies: row.denies, grants: row.grants }),
+      access: Object.freeze({ id: row.id, active: row.active, accessVersion: row.access_version, grants: row.grants }),
       evaluatedAt: row.evaluated_at,
     });
   }

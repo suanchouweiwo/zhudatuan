@@ -45,7 +45,7 @@ describe('Owner action credential persistence', () => {
       access: {
         actor: { id: 'principal:owner', session: 'session:owner', membership: 'membership:owner',
           credentialVersion: 1, accessVersion: 1, target: 'console', assurance: { level: 3 } },
-        membership: { id: 'membership:owner', active: true, accessVersion: 1, denies: [], grants: [] },
+        membership: { id: 'membership:owner', active: true, accessVersion: 1, grants: [] },
         scope: { kind: 'platform', id: 'organization-platform-root', tenant: 'tenant-zhudatuan', path: [] },
         accessVersion: 1, assurance: { level: 3 },
         trace: 'trace:owner-proof',

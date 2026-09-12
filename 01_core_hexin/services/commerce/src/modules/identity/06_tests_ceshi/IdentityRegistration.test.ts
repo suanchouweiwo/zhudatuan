@@ -1036,7 +1036,7 @@ function stepupRequest(body: Readonly<Record<string, unknown>>): OperationReques
     access: {
       actor: { id: 'principal:stepup', session: 'session:stepup', membership: 'membership:stepup', credentialVersion: 1,
         accessVersion: 1, target: 'console', assurance: { level: 2 } },
-      membership: { id: 'membership:stepup', active: true, accessVersion: 1, denies: [], grants: [] },
+      membership: { id: 'membership:stepup', active: true, accessVersion: 1, grants: [] },
       scope: { id: 'tenant-zhudatuan', kind: 'tenant', tenant: 'tenant-zhudatuan', path: [] },
       accessVersion: 1, assurance: { level: 2 }, trace: 'trace:stepup',
     },
@@ -1082,7 +1082,7 @@ function authenticatedRequest(type: OperationRequest['type'], body: Readonly<Rec
     access: {
       actor: { id: 'principal:stepup', session: 'session:stepup', membership: 'membership:stepup', credentialVersion: 1,
         accessVersion: 1, target: 'console', assurance: { level: 2 } },
-      membership: { id: 'membership:stepup', active: true, accessVersion: 1, denies: [], grants: [] },
+      membership: { id: 'membership:stepup', active: true, accessVersion: 1, grants: [] },
       scope: { id: 'principal:stepup', kind: 'self', path: [] }, accessVersion: 1,
       governance: { governanceLevel: isExactOwner ? 'owner' : 'administrator', isExactOwner,
         actorMembershipId: 'membership:stepup', actorPrincipalId: 'principal:stepup', organizationId: 'tenant-zhudatuan',

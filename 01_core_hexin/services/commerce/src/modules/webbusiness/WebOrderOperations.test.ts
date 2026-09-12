@@ -51,7 +51,7 @@ function request(): OperationRequest {
     access: {
       actor: { id: 'principal:operator', session: 'session:operator', membership: 'membership:operator', credentialVersion: 1,
         accessVersion: 1, target: 'console', assurance: { level: 1 } },
-      membership: { id: 'membership:operator', active: true, accessVersion: 1, denies: [], grants: [] },
+      membership: { id: 'membership:operator', active: true, accessVersion: 1, grants: [] },
       scope: { id: 'mall:test', kind: 'mall', path: [] },
       mallContext: { mall_id: 'mall:test' }, mall_id: 'mall:test', accessVersion: 1, assurance: { level: 1 }, trace: 'trace:orders',
     },

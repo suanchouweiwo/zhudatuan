@@ -57,7 +57,6 @@ function membership(...scopes: readonly Scope[]): MembershipAccess {
     id: 'membership:a',
     active: true,
     accessVersion: 1,
-    denies: Object.freeze([]),
     grants: Object.freeze(scopes.map((scope) => Object.freeze({
       scope,
       permissions: Object.freeze(['mall.context.read']),

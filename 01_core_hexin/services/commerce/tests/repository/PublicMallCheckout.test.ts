@@ -284,7 +284,7 @@ describe.runIf(endpointAvailable)('public Mall Core checkout on PostgreSQL', () 
       access: {
         actor: { id: fixture.principal, session: fixture.session, membership: fixture.membership, credentialVersion: 1,
           accessVersion: 1, target: 'storefront', assurance: { level: 2 } },
-        membership: { id: fixture.membership, active: true, accessVersion: 1, denies: [], grants: [] },
+        membership: { id: fixture.membership, active: true, accessVersion: 1, grants: [] },
         scope: browsing
           ? { id: fixture.mall, kind: 'mall', tenant: fixture.enterprise, path: [] }
           : { id: fixture.member, kind: 'owner', tenant: fixture.mall, path: [] },

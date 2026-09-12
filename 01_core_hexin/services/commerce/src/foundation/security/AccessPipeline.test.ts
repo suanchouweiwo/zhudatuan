@@ -8,7 +8,7 @@ const actor = Object.freeze({
   credentialVersion: 1, accessVersion: 9, target: 'console' as const, assurance: { level: 1 },
 });
 const scope: Scope = Object.freeze({ kind: 'tenant', id: 'tenant:one', tenant: 'tenant:one', path: [] });
-const membership: MembershipAccess = Object.freeze({ id: actor.membership, active: true, accessVersion: 3, denies: [], grants: [] });
+const membership: MembershipAccess = Object.freeze({ id: actor.membership, active: true, accessVersion: 3, grants: [] });
 
 function fixture(resolvedMembership: MembershipAccess = membership) {
   const pipeline = new AccessPipeline(

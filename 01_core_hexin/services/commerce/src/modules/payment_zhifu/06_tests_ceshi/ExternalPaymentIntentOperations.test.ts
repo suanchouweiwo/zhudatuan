@@ -147,7 +147,7 @@ function request(): OperationRequest {
     access: {
       actor: { id: 'principal:one', session: 'session:one', membership: 'membership:one', credentialVersion: 1,
         accessVersion: 1, target: 'storefront', assurance: { level: 2 } },
-      membership: { id: 'membership:one', active: true, accessVersion: 1, denies: [], grants: [] },
+      membership: { id: 'membership:one', active: true, accessVersion: 1, grants: [] },
       scope: { id: 'member:one', kind: 'owner', tenant: 'mall:one', path: [] },
       mallContext: { mall_id: 'mall:one' }, mall_id: 'mall:one', accessVersion: 1, assurance: { level: 2 }, trace: 'trace:one',
     },

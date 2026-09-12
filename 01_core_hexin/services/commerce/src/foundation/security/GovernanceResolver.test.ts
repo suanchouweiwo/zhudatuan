@@ -10,7 +10,7 @@ const ACTOR: Actor = Object.freeze({
   id: 'principal:successor-owner', session: 'session:owner', membership: 'membership:successor-owner',
   credentialVersion: 3, accessVersion: 7, target: 'console', assurance: { level: 2 },
 });
-const MEMBERSHIP = Object.freeze({ id: ACTOR.membership, active: true, accessVersion: 7, denies: [], grants: [] });
+const MEMBERSHIP = Object.freeze({ id: ACTOR.membership, active: true, accessVersion: 7, grants: [] });
 
 describe('PgGovernanceResolver canonical Owner identity', () => {
   it.each([

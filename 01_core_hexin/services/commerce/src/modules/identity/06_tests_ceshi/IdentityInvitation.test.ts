@@ -369,8 +369,8 @@ function managerAccess(overrides: Readonly<{
   return {
     actor: { id: overrides.actor ?? 'principal:zhudatuan:owner:ethan:v1', session: 'session:owner', membership, credentialVersion: 1,
       accessVersion: 1, target: 'console', assurance: { level: 2 } },
-    membership: { id: membership, active: true, accessVersion: 1, denies: [], grants: [{
-      scope, permissions: ['identity.invitation.manage'], effective: '2026-08-29T00:00:00.000Z', expires: null,
+    membership: { id: membership, active: true, accessVersion: 1, grants: [{
+      scope,
     }] },
     governance: {
       governanceLevel: overrides.governanceLevel ?? (overrides.isExactOwner === false ? 'administrator' : 'owner'),
