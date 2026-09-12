@@ -9,7 +9,7 @@ import type { IdentityNodeRegistry } from '@shop/sdk/identity-node';
 
 const DEVICE_KEY = 'zhudatuan:identity:device:v1';
 
-const InvitationSchema = z.strictObject({
+const InvitationSchema = z.object({
   terms_title: z.string().min(1),
   terms_body: z.string().min(1),
   privacy_title: z.string().min(1),
@@ -23,7 +23,7 @@ const InvitationSchema = z.strictObject({
   expires_at: z.iso.datetime(),
 });
 
-const StorefrontRegistrationSchema = z.strictObject({
+const StorefrontRegistrationSchema = z.object({
   terms_title: z.string().min(1),
   terms_body: z.string().min(1),
   privacy_title: z.string().min(1),
@@ -36,20 +36,20 @@ const StorefrontRegistrationSchema = z.strictObject({
   target_client: z.literal('storefront'),
 });
 
-const ChallengeSchema = z.strictObject({
+const ChallengeSchema = z.object({
   id: z.string().min(1),
   purpose: z.literal('registration'),
   expires_at: z.iso.datetime(),
   identity_exists: z.boolean(),
 });
 
-const RegistrationAuthenticationSchema = z.strictObject({
+const RegistrationAuthenticationSchema = z.object({
   session: z.string().min(1),
   csrf: z.string().min(16),
   expiresIn: z.number().int().positive(),
   membership: z.string().min(1),
   target: z.literal('storefront'),
-  callback: z.strictObject({
+  callback: z.object({
     ticket: z.string().min(64).max(128),
     state: z.string().min(32).max(128),
   }),

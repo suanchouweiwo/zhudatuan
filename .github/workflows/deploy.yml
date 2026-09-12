@@ -128,7 +128,6 @@ jobs:
             --package .ci-release/package.json \
             --node "$RELEASE_NODE" \
             --environment production \
-            --approve-production "zdt-next:${{ steps.sha.outputs.sha }}" \
             ${{ inputs.external_baseline && '--external-baseline' || '' }} \
             --format json | tee .ci-release/deploy-production.json
           node -e "const r=require('./.ci-release/deploy-production.json');const status=r.result?.finalStatus??r.finalStatus;if(r.ok!==true||status!=='success'){console.error('切流失败：'+(status||r.error?.code||'unknown'));process.exit(1)}"

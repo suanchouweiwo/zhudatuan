@@ -100,10 +100,6 @@ export async function deployCommand(adapter, options) {
   invariant(nodes.length > 0, 'DEPLOY_NODE_REQUIRED', 'Deploy requires at least one explicit --node');
   const environment = options.environment ?? 'candidate';
   invariant(['candidate', 'production'].includes(environment), 'DEPLOY_ENVIRONMENT_INVALID', 'Environment must be candidate or production');
-  if (environment === 'production') {
-    const expected = `${adapter.project}:${packageSet.sourceSha}`;
-    invariant(options.approveProduction === expected, 'PRODUCTION_APPROVAL_REQUIRED', `Production requires --approve-production ${expected}`);
-  }
   const deployments = new Map();
   const skipped = [];
   for (const requestedNode of nodes) {

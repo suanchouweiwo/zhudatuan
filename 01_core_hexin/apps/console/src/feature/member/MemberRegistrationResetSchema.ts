@@ -8,12 +8,12 @@ export const MemberRegistrationResetDraftSchema = z.strictObject({
   ownerPassword: z.string().min(1).max(128),
 });
 
-export const MemberPasswordVerificationReceiptSchema = z.strictObject({
+export const MemberPasswordVerificationReceiptSchema = z.object({
   verified: z.literal(true),
   verifiedAt: z.iso.datetime(),
 });
 
-export const MemberRegistrationResetReceiptSchema = z.strictObject({
+export const MemberRegistrationResetReceiptSchema = z.object({
   principal_id: z.string().min(1),
   status: z.literal('reset'),
   login_identity_released: z.literal(true),

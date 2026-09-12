@@ -14,9 +14,9 @@ const storefrontSessionCache = createResourceCache<string | null>({
   validate: (value): value is string | null => value === null || typeof value === 'string',
 });
 
-const MembershipSelectionSchema = z.strictObject({
+const MembershipSelectionSchema = z.object({
   principal: z.string().min(1),
-  memberships: z.array(z.strictObject({
+  memberships: z.array(z.object({
     id: z.string().min(1),
     client: z.enum(['console', 'storefront', 'store', 'supplier']),
   })),
@@ -28,7 +28,7 @@ const SessionCreatedSchema = z.object({
   expiresIn: z.number().int().positive(),
   membership: z.string().min(1),
   target: z.enum(['console', 'storefront', 'store', 'supplier']),
-  callback: z.strictObject({
+  callback: z.object({
     ticket: z.string().min(64).max(128),
     state: z.string().min(32).max(128),
   }),
@@ -36,8 +36,8 @@ const SessionCreatedSchema = z.object({
 
 const LoginResultSchema = z.union([MembershipSelectionSchema, SessionCreatedSchema]);
 
-const TicketExchangeSchema = z.strictObject({
-  returnTarget: z.strictObject({
+const TicketExchangeSchema = z.object({
+  returnTarget: z.object({
     url: z.url(),
     proof: z.string().min(16),
     expiresAt: z.iso.datetime(),
@@ -45,13 +45,13 @@ const TicketExchangeSchema = z.strictObject({
   expiresIn: z.number().int().positive(),
 });
 
-const LoginChallengeSchema = z.strictObject({
+const LoginChallengeSchema = z.object({
   id: z.string().min(1),
   purpose: z.literal('login'),
   expires_at: z.iso.datetime(),
 });
 
-const PasswordResetChallengeSchema = z.strictObject({
+const PasswordResetChallengeSchema = z.object({
   id: z.string().min(1),
   purpose: z.literal('password_reset'),
   expires_at: z.iso.datetime(),
