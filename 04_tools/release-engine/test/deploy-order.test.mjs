@@ -12,7 +12,6 @@ test('failed production database migration blocks consumer activation without af
     package: production.packagePath,
     nodes: ['local'],
     environment: 'production',
-    approveProduction: `fixture:${production.sourceSha}`,
   }), (error) => {
     assert.equal(error.code, 'DEPLOYMENT_OBJECTS_FAILED');
     assert.equal(error.details.results[0].target, 'database-migration');

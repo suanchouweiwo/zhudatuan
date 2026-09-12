@@ -120,7 +120,6 @@ async function executeFixture() {
 
   await atomicPointer(join(pointerRoot, 'candidate'), eventual);
   const delayed = await agentAction('activate', [
-    '--approval', `${project}:${'b'.repeat(40)}`,
     '--expected-current', baseline,
   ]);
   assert.equal(delayed.result.readiness.status, 'ready');
@@ -134,7 +133,6 @@ async function executeFixture() {
   assertSentinelsUnchanged(isolatedInitial, isolatedAfterActivation);
 
   const verified = await agentAction('activate', [
-    '--approval', `${project}:${'b'.repeat(40)}`,
     '--expected-current', eventual,
   ]);
   assert.equal(verified.result.mode, 'verify-only');
@@ -155,7 +153,6 @@ async function executeFixture() {
 
   await atomicPointer(join(pointerRoot, 'candidate'), hardFailure);
   const hard = await failedAgentAction('activate', [
-    '--approval', `${project}:${'c'.repeat(40)}`,
     '--expected-current', baseline,
   ]);
   assert.equal(hard.code, 'CUTOVER_FAILED_AND_ROLLED_BACK', JSON.stringify(hard, null, 2));
@@ -171,7 +168,6 @@ async function executeFixture() {
 
   await atomicPointer(join(pointerRoot, 'candidate'), timeout);
   const timedOut = await failedAgentAction('activate', [
-    '--approval', `${project}:${'d'.repeat(40)}`,
     '--expected-current', baseline,
   ]);
   assert.equal(timedOut.code, 'CUTOVER_FAILED_AND_ROLLED_BACK', JSON.stringify(timedOut, null, 2));

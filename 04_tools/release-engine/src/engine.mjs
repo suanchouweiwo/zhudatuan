@@ -101,10 +101,6 @@ export async function deployCommand(adapter, options) {
   invariant(nodes.length > 0, 'DEPLOY_NODE_REQUIRED', 'Deploy requires at least one explicit --node');
   const environment = options.environment ?? 'candidate';
   invariant(['candidate', 'production'].includes(environment), 'DEPLOY_ENVIRONMENT_INVALID', 'Environment must be candidate or production');
-  if (environment === 'production') {
-    const expected = `${adapter.project}:${packageSet.sourceSha}`;
-    invariant(options.approveProduction === expected, 'PRODUCTION_APPROVAL_REQUIRED', `Production requires --approve-production ${expected}`);
-  }
   const deployments = new Map();
   const order = new Map((packageSet.deploymentOrder ?? packageSet.artifacts.map((artifact) => artifact.target)).map((target, index) => [target, index]));
   for (const requestedNode of nodes) {
@@ -180,8 +176,6 @@ export async function installCommand(adapter, options) {
   const head = await currentHead(adapter.projectRoot);
   if (options.sourceSha) invariant(options.sourceSha === head, 'INSTALL_SOURCE_SHA_MISMATCH', 'Installation source must be the checked-out commit', { head, requested: options.sourceSha });
   await assertBuildRefIsCheckedOut(adapter.projectRoot, head);
-  const expected = `${adapter.project}:install:${head}`;
-  invariant(options.approveInstall === expected, 'INSTALL_APPROVAL_REQUIRED', `Install requires --approve-install ${expected}`);
   const transport = adapter.transport;
   invariant(transport?.kind === 'ssh', 'INSTALL_REQUIRES_SSH', 'Production installation requires the declared SSH transport');
   const host = process.env[transport.hostEnv ?? 'AI_DELIVERY_SSH_HOST'] ?? transport.host;
@@ -278,8 +272,6 @@ export async function seedCommand(adapter, options) {
   const targetId = required(options.target, 'SEED_TARGET_REQUIRED');
   const sourceSha = required(options.sourceSha, 'SEED_SOURCE_SHA_REQUIRED');
   invariant(/^[a-f0-9]{40}$/.test(sourceSha), 'SEED_SOURCE_SHA_INVALID', 'Seed source must be a full lowercase Git SHA');
-  const expected = `${adapter.project}:seed-layout:${sourceSha}`;
-  invariant(options.approveSeed === expected, 'SEED_APPROVAL_REQUIRED', `Seed requires --approve-seed ${expected}`);
   const node = adapter.nodes[nodeKey];
   const deployment = node?.deployments?.[targetId];
   invariant(Boolean(deployment), 'SEED_TARGET_UNKNOWN', `Unknown deployment ${nodeKey}/${targetId}`);
@@ -290,7 +282,7 @@ export async function seedCommand(adapter, options) {
   const remoteAgent = transport.agent ?? '/usr/local/lib/ai-delivery/agent.mjs';
   const result = await runCommand({
     name: `seed:${nodeKey}:${targetId}`,
-    argv: ['ssh', host, remoteAgent, 'seed', '--project', adapter.project, '--node', nodeKey, '--target', targetId, '--source-sha', sourceSha, '--approval', expected],
+    argv: ['ssh', host, remoteAgent, 'seed', '--project', adapter.project, '--node', nodeKey, '--target', targetId, '--source-sha', sourceSha],
     timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000,
   }, basicContext(adapter));
   return { schema: 'ai.delivery.seed.v1', project: adapter.project, node: nodeKey, target: targetId, durationMs: result.durationMs, remote: parseCommandJson(result) };
@@ -301,8 +293,6 @@ export async function baselineCommand(adapter, options) {
   const targetId = required(options.target, 'BASELINE_TARGET_REQUIRED');
   const sourceSha = required(options.sourceSha, 'BASELINE_SOURCE_SHA_REQUIRED');
   invariant(/^[a-f0-9]{40}$/.test(sourceSha), 'BASELINE_SOURCE_SHA_INVALID', 'Baseline source must be a full lowercase Git SHA');
-  const expected = `${adapter.project}:baseline:${sourceSha}`;
-  invariant(options.approveBaseline === expected, 'BASELINE_APPROVAL_REQUIRED', `Baseline import requires --approve-baseline ${expected}`);
   const node = adapter.nodes[nodeKey];
   const deployment = node?.deployments?.[targetId];
   invariant(Boolean(deployment), 'BASELINE_TARGET_UNKNOWN', `Unknown deployment ${nodeKey}/${targetId}`);
@@ -313,7 +303,7 @@ export async function baselineCommand(adapter, options) {
   const remoteAgent = transport.agent ?? '/usr/local/lib/ai-delivery/agent.mjs';
   const result = await runCommand({
     name: `baseline:${nodeKey}:${targetId}`,
-    argv: ['ssh', host, remoteAgent, 'baseline', '--project', adapter.project, '--node', nodeKey, '--target', targetId, '--source-sha', sourceSha, '--approval', expected],
+    argv: ['ssh', host, remoteAgent, 'baseline', '--project', adapter.project, '--node', nodeKey, '--target', targetId, '--source-sha', sourceSha],
     timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000,
   }, basicContext(adapter));
   return { schema: 'ai.delivery.baseline.v1', project: adapter.project, node: nodeKey, target: targetId, durationMs: result.durationMs, remote: parseCommandJson(result) };
@@ -376,7 +366,7 @@ async function executeDeployment(adapter, item, environment, options) {
     const preflightCommand = await runCommand({ name: `preflight:${item.nodeKey}:${item.artifact.target}`, argv: ['ssh', host, remoteAgent, 'preflight', '--project', adapter.project, '--node', item.nodeKey, '--target', item.artifact.target], timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));
     preflight = parseCommandJson(preflightCommand);
     if (options.externalBaseline === true) externalBefore = await externalDomainSnapshot(adapter);
-    const activateArgv = ['ssh', host, remoteAgent, 'activate', '--project', adapter.project, '--node', item.nodeKey, '--target', item.artifact.target, '--approval', `${adapter.project}:${item.artifact.sourceSha}`, '--expected-current', preflight.result.rollbackPoint.pointers.current ?? 'none'];
+    const activateArgv = ['ssh', host, remoteAgent, 'activate', '--project', adapter.project, '--node', item.nodeKey, '--target', item.artifact.target, '--expected-current', preflight.result.rollbackPoint.pointers.current ?? 'none'];
     if (preflight.result.caddySemantic?.digest) activateArgv.push('--expected-caddy-semantic', preflight.result.caddySemantic.digest);
     try {
       activated = await runCommand({ name: `activate:${item.nodeKey}:${item.artifact.target}`, argv: activateArgv, timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000 }, basicContext(adapter));

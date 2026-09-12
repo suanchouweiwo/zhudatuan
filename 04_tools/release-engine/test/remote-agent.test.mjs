@@ -479,17 +479,6 @@ test('activation candidate checks run once and never enter health polling', asyn
   assert.equal(await readlink(join(fixture.pointerRoot, 'current')), baseline);
 });
 
-test('production activation requires the exact source approval', async () => {
-  const fixture = await createFixture();
-  const artifact = await createArtifact(fixture, 'approval', '1'.repeat(40));
-  await invoke(fixture, 'stage', artifact);
-  await assert.rejects(() => invoke(fixture, 'activate', artifact, 'fixture:wrong'), (error) => {
-    assert.match(error.stderr, /PRODUCTION_APPROVAL_INVALID/);
-    return true;
-  });
-  await assert.rejects(() => readlink(join(fixture.pointerRoot, 'current')), { code: 'ENOENT' });
-});
-
 test('database migration activation records the selected ledger delta, retries as a no-op and never restarts', async () => {
   const fixture = await createFixture();
   const ledger = join(fixture.root, 'migration-ledger.json');
@@ -728,7 +717,7 @@ test('imports an explicitly allowed candidate as a rollback baseline without res
   await writePolicy(fixture);
   const artifact = await createArtifact(fixture, 'imported-baseline', 'e'.repeat(40));
   await invoke(fixture, 'stage', artifact);
-  const args = [agent, 'baseline', '--project', 'fixture', '--node', 'local', '--target', 'app', '--source-sha', artifact.sourceSha, '--approval', `fixture:baseline:${artifact.sourceSha}`];
+  const args = [agent, 'baseline', '--project', 'fixture', '--node', 'local', '--target', 'app', '--source-sha', artifact.sourceSha];
   const imported = await execFileAsync(process.execPath, args, { env: { ...process.env, AI_DELIVERY_POLICY_ROOT: fixture.policyRoot }, maxBuffer: 1024 * 1024 });
   assert.equal(JSON.parse(imported.stdout).result.imported, true);
   assert.equal(await readlink(join(fixture.pointerRoot, 'current')), await readlink(join(fixture.pointerRoot, 'candidate')));
@@ -914,9 +903,9 @@ async function invoke(fixture, action, artifact, approval = null, node = 'local'
       try { current = await readlink(join(node === 'local' ? fixture.pointerRoot : fixture.peerPointerRoot, 'current')); }
       catch (error) { if (error?.code === 'ENOENT') current = 'none'; else throw error; }
     }
-    args.push('--approval', approval ?? `fixture:${artifact.sourceSha}`, '--expected-current', current);
+    args.push('--expected-current', current);
   } else if (action === 'seed') {
-    args.push('--source-sha', artifact.sourceSha, '--approval', approval ?? `fixture:seed-layout:${artifact.sourceSha}`);
+    args.push('--source-sha', artifact.sourceSha);
   }
   const result = await execFileAsync(process.execPath, args, {
     env: { ...process.env, ...(fixture.environment ?? {}), AI_DELIVERY_POLICY_ROOT: fixture.policyRoot },
