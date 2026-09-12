@@ -13,3 +13,11 @@ export interface ScopeGrant {
   readonly effective: string;
   readonly expires: string | null;
 }
+
+export interface MembershipAccess {
+  readonly id: string;
+  readonly active: boolean;
+  readonly accessVersion: number;
+  readonly denies: readonly string[];
+  readonly grants: readonly ScopeGrant[];
+}

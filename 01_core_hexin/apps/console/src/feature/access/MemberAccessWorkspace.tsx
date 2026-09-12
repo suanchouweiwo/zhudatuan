@@ -1,13 +1,12 @@
 import { Empty, ResourceState, type ResourceCondition } from '@shop/design';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useConsoleContext } from '../../entity/session/ConsoleContext';
 import type { ConsoleContext } from '../../entity/session/ConsoleSession';
 import { safeQueryError } from '../../shared/api/QueryState';
 import { formatDate } from '../../shared/ui/Format';
 import { pageCursor } from '../../shared/url/PageCursor';
-import { scopePath } from '../../shared/url/ScopePath';
 import { MemberInvitationDialog } from '../member/MemberInvitationDialog';
 import { memberInvitationAvailable } from '../member/MemberInvitationCommand';
 import { memberKey, readMembers } from '../member/MemberQuery';
@@ -37,7 +36,6 @@ interface MemberAccessRow {
 
 export function MemberAccessWorkspace({ primary }: { readonly primary: MemberAccessPrimary }) {
   const context = useConsoleContext();
-  const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const [draft, setDraft] = useState('');
   const [filter, setFilter] = useState('');
@@ -111,19 +109,16 @@ export function MemberAccessWorkspace({ primary }: { readonly primary: MemberAcc
 
   return (
     <>
-      <section className="storefrontmembersworkspace memberaccessworkspace" aria-label="管理与权限">
+      <section className="storefrontmembersworkspace memberaccessworkspace" aria-label="成员管理">
         <div className="storefrontmemberstage" data-detail-open={detailOpen}>
           <section className="storefrontmemberpanel" aria-labelledby="memberdirectorytitle">
             <header className="storefrontmemberpanelheading">
               <div>
                 <h2 id="memberdirectorytitle">管理员目录</h2>
                 <span>{total}</span>
-                <small>点击管理员查看资料、身份与权限及邀请记录</small>
+                <small>点击管理员查看资料、组织身份与邀请记录</small>
               </div>
               <div className="storefrontmemberpanelactions memberaccessdirectoryactions">
-                <button type="button" onClick={() => void navigate(scopePath(context.scope, 'settings/access'))}>
-                  角色模板
-                </button>
                 {invitationWritable ? (
                   <button type="button" data-tone="primary" onClick={() => setInvitationOpen(true)}>
                     邀请管理员
@@ -224,13 +219,6 @@ export function MemberAccessWorkspace({ primary }: { readonly primary: MemberAcc
             resetAvailable={resetAvailable}
             onClose={closeDetail}
             onReset={setResetTarget}
-            onManage={(roleId, view) => {
-              const path = scopePath(context.scope, 'settings/access');
-              const params = new URLSearchParams();
-              if (roleId !== undefined) params.set('role', roleId);
-              if (view !== undefined) params.set('view', view);
-              void navigate(params.size === 0 ? path : `${path}?${params.toString()}`);
-            }}
           />
         </div>
       </section>
@@ -297,7 +285,6 @@ function MemberDetail({
   resetAvailable,
   onClose,
   onReset,
-  onManage,
 }: Readonly<{
   row: MemberAccessRow | undefined;
   open: boolean;
@@ -305,7 +292,6 @@ function MemberDetail({
   resetAvailable: boolean;
   onClose: () => void;
   onReset: (member: Member) => void;
-  onManage: (roleId?: string, view?: 'permissions' | 'members') => void;
 }>) {
   const detailRef = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<MemberDetailTab>('profile');
@@ -317,7 +303,6 @@ function MemberDetail({
   const roles = row?.managementRoles ?? [];
   const scopes = row?.access?.scopes ?? [];
   const allowScopes = scopes.filter((scope) => scope.effect === 'allow');
-  const denyScopes = scopes.filter((scope) => scope.effect === 'deny');
   const invitationReadable = invitationRecordsAvailable(context);
   const invitationQuery = useInfiniteQuery({
     queryKey: invitationRecordsKey(context),
@@ -366,7 +351,7 @@ function MemberDetail({
                   基本资料
                 </DetailTab>
                 <DetailTab selected={tab === 'roles'} onPress={() => setTab('roles')}>
-                  身份与权限
+                  身份与范围
                 </DetailTab>
                 <DetailTab selected={tab === 'invitations'} onPress={() => setTab('invitations')}>
                   邀请记录
@@ -374,7 +359,7 @@ function MemberDetail({
               </nav>
               <div className="storefrontmembertabcontent" key={tab}>
                 {tab === 'profile' ? <ProfileTab row={row} version={version} /> : null}
-                {tab === 'roles' ? <RolesTab row={row} roles={roles} scopes={allowScopes} denyCount={denyScopes.length} onManage={onManage} /> : null}
+                {tab === 'roles' ? <RolesTab roles={roles} scopes={allowScopes} /> : null}
                 {tab === 'invitations' ? (
                   <MemberInvitationRecordsTab
                     readable={invitationReadable}
@@ -394,10 +379,7 @@ function MemberDetail({
               <ProfileTab row={row} version={version} />
               <section className="memberaccessordinary">
                 <strong>非管理员</strong>
-                <p>该成员当前没有管理员身份，不会获得后台管理能力。</p>
-                <button type="button" onClick={() => onManage()}>
-                  授予管理权限
-                </button>
+                <p>该成员当前没有管理员组织身份。</p>
               </section>
             </>
           )}
@@ -409,7 +391,7 @@ function MemberDetail({
             </footer>
           ) : null}
           {row.member?.reset_block_reason === null || row.member?.reset_block_reason === undefined ? null : <div className="storefrontmemberemptyline">注册重置限制：{row.member.reset_block_reason}</div>}
-          <p className="storefrontmembernotice">成员与授权关系来自当前范围真实数据，管理操作按当前权限开放</p>
+          <p className="storefrontmembernotice">成员与组织关系来自当前工作范围真实数据</p>
         </div>
       )}
     </aside>
@@ -429,7 +411,7 @@ function ProfileTab({ row, version }: Readonly<{ row: MemberAccessRow; version: 
         <Fact label="登录身份" value={row.member === undefined ? '待补充' : row.member.login_identity_bound ? '已绑定' : '未绑定'} tone={row.member?.login_identity_bound ? 'success' : 'muted'} />
         <Fact label="档案状态" value={row.member?.status ?? '待补充'} />
         <Fact label="成员状态" value={statusLabel(rowStatus(row))} tone={rowStatus(row) === 'active' ? 'success' : 'muted'} />
-        <Fact label="权限版本" value={version === undefined ? '待补充' : `v${version}`} />
+        <Fact label="数据版本" value={version === undefined ? '待补充' : `v${version}`} />
         <Fact label="治理邀请人" value={row.member?.governance_parent_name ?? (isOwner(row) ? '治理根节点' : '未记录')} />
         <Fact label="加入时间" value={formatDate(row.member?.joined_at ?? null)} />
       </dl>
@@ -439,8 +421,7 @@ function ProfileTab({ row, version }: Readonly<{ row: MemberAccessRow; version: 
 
 type MemberScope = NonNullable<MemberAccessRow['access']>['scopes'][number];
 
-function RolesTab({ row, roles, scopes, denyCount, onManage }: Readonly<{ row: MemberAccessRow; roles: readonly MemberRole[]; scopes: readonly MemberScope[]; denyCount: number; onManage: (roleId?: string, view?: 'permissions' | 'members') => void }>) {
-  const primaryRoleId = roles[0]?.role;
+function RolesTab({ roles, scopes }: Readonly<{ roles: readonly MemberRole[]; scopes: readonly MemberScope[] }>) {
   return (
     <>
       <section className="storefrontmemberorderoverview">
@@ -448,15 +429,11 @@ function RolesTab({ row, roles, scopes, denyCount, onManage }: Readonly<{ row: M
           <span>管理身份</span>
           <strong>{roles.length}</strong>
         </div>
-        <div>
-          <span>当前有效权限</span>
-          <strong>{row.access?.effective_permissions.length ?? 0}</strong>
-        </div>
       </section>
       <section className="storefrontmemberdetailsection">
         <header>
           <h3>已分配身份</h3>
-          <span>{denyCount > 0 ? `${denyCount} 项明确禁止` : '无明确禁止'}</span>
+          <span>组织分工</span>
         </header>
         {roles.length === 0 ? (
           <div className="storefrontmemberemptyline">该成员尚未分配管理身份</div>
@@ -476,15 +453,7 @@ function RolesTab({ row, roles, scopes, denyCount, onManage }: Readonly<{ row: M
           </div>
         )}
       </section>
-      <ScopesTab scopes={scopes} denyCount={denyCount} />
-      <footer className="memberaccessdetailactions">
-        <button type="button" onClick={() => onManage(primaryRoleId, 'permissions')}>
-          查看角色权限
-        </button>
-        <button type="button" data-tone="primary" onClick={() => onManage(primaryRoleId, 'members')}>
-          选择与调度角色
-        </button>
-      </footer>
+      <ScopesTab scopes={scopes} />
     </>
   );
 }
@@ -563,12 +532,12 @@ function MemberInvitationRecordsTab({
   );
 }
 
-function ScopesTab({ scopes, denyCount }: Readonly<{ scopes: readonly MemberScope[]; denyCount: number }>) {
+function ScopesTab({ scopes }: Readonly<{ scopes: readonly MemberScope[] }>) {
   return (
     <section className="storefrontmemberdetailsection">
       <header>
         <h3>当前管理范围</h3>
-        <span>{denyCount > 0 ? `${denyCount} 项明确禁止优先` : '按身份授权生效'}</span>
+        <span>数据隔离范围</span>
       </header>
       {scopes.length === 0 ? (
         <div className="storefrontmemberemptyline">当前没有返回允许范围</div>
@@ -579,7 +548,7 @@ function ScopesTab({ scopes, denyCount }: Readonly<{ scopes: readonly MemberScop
               <i>{scopeKindLabel(scope.kind).slice(0, 1)}</i>
               <div>
                 <strong>{scopeKindLabel(scope.kind)}</strong>
-                <span>当前授权范围</span>
+                <span>当前工作范围</span>
               </div>
               <time>{scope.expires === null ? '长期有效' : formatDate(scope.expires)}</time>
               <span>允许</span>

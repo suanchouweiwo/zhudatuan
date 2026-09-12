@@ -1,5 +1,4 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { permissionDefinition } from '@shop/authz';
 import { OperationCatalog, type OperationId } from '@shop/contract';
 import { Redactor } from '@shop/telemetry';
 import type { QueryResult, QueryResultRow } from 'pg';
@@ -122,13 +121,6 @@ export class ModuleOperations implements OperationUsecase {
   private read(request: OperationRequest, action: OperationAction): Promise<OperationResult> {
     return this.query.run(transactionContext(request, this.module, 'query'), async (client) => {
       const result = await action(request, client);
-      const operation = OperationCatalog.get(request.type);
-      if (request.access && operation.permission && ['high','critical'].includes(permissionDefinition(operation.permission).risk)) {
-        await this.audit.access(client, { scope:request.access.scope.id, actor:request.access.actor.id, actorType:request.access.actor.target,
-          resourceType:this.module, resource:Object.values(request.input.path)[0] ?? request.access.scope.id,
-          fields:{ operation:request.type, permission:operation.permission, projection:projection(result.body) }, purpose:request.type,
-          trace:request.access.trace });
-      }
       return result;
     });
   }
@@ -253,10 +245,4 @@ function idempotencyReplayResponse(request: OperationRequest, result: OperationR
     return { status: 409, body: { code: 'IDEMPOTENCY_KEY_REUSED', message: 'IDENTITY_INVITATION_RESPONSE_ONE_TIME' } };
   }
   return result;
-}
-
-function projection(value: unknown): readonly string[] {
-  if (!value || typeof value!=='object') return [];
-  if (Array.isArray(value)) return value.length===0 ? [] : projection(value[0]);
-  return Object.keys(value as Record<string, unknown>).sort().slice(0,100);
 }

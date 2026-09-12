@@ -40,7 +40,7 @@ afterEach(() => {
 afterAll(() => server.close());
 
 describe('personal profile workspace', () => {
-  it('renders real account, identity, permission, scope, path, and session data without legacy product copy', async () => {
+  it('renders real account, identity, scope, path, and session data without permission codes', async () => {
     renderProfile(context);
 
     expect(screen.getByRole('heading', { level: 1, name: '个人信息' })).toBeTruthy();
@@ -50,8 +50,8 @@ describe('personal profile workspace', () => {
     expect(await screen.findByRole('status', { name: '当前治理身份：平台 Owner' })).toBeTruthy();
     expect(screen.getAllByText('平台 Owner').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText('财务').length).toBeGreaterThan(0);
-    expect(screen.getByText('access.center.read')).toBeTruthy();
-    expect(screen.getByText('order.read')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('access.center.read');
+    expect(document.body.textContent).not.toContain('order.read');
     expect(screen.getAllByText(/主打团商户/).length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain('租户');
     expect(document.body.textContent).not.toContain('Smart Wing');
@@ -71,15 +71,14 @@ describe('personal profile workspace', () => {
     expect(screen.getByRole('heading', { level: 1, name: '个人信息' })).toBeTruthy();
   });
 
-  it('explains the pending authorization state without exposing unavailable business modules', () => {
+  it('does not turn an empty permission list into a pending-authorization blocker', () => {
     renderProfile({
       ...context,
       session: { ...context.session, permissions: [], capabilities: [] },
       profile: { display_name: '张三', employee_no: null },
     });
 
-    expect(screen.getByText('待授权管理员')).toBeTruthy();
-    expect(screen.getByText(/正在等待 Owner 或高级管理员分配业务身份/)).toBeTruthy();
+    expect(screen.queryByText('待授权管理员')).toBeNull();
     expect(screen.getAllByText('张三').length).toBeGreaterThan(0);
   });
 

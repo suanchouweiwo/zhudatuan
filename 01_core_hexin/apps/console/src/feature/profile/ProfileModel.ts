@@ -1,4 +1,3 @@
-import { PERMISSION_CATALOG } from '@shop/authz';
 import type { ConsoleContext, ConsoleScope } from '../../entity/session/ConsoleSession';
 import {
   normalizeConsoleCopy,
@@ -10,12 +9,6 @@ import type { AccessMembership, AccessRole } from '../access/AccessSchema';
 
 type AssignedRole = Pick<AccessMembership['roles'][number], 'role' | 'name'>;
 type RoleDefinition = Pick<AccessRole, 'id' | 'name' | 'governance'>;
-
-export interface PermissionGroup {
-  readonly category: string;
-  readonly label: string;
-  readonly permissions: readonly string[];
-}
 
 export interface PresentedRole {
   readonly id: string;
@@ -33,70 +26,11 @@ export interface ScopeTrailItem {
   readonly name: string;
 }
 
-const categoryLabels = Object.freeze({
-  runtime: '平台运行',
-  identity: '身份与登录',
-  organization: '组织治理',
-  access: '管理与权限',
-  capability: '功能授权',
-  partner: '商户生态',
-  member: '会员管理',
-  qualification: '资质治理',
-  channel: '渠道管理',
-  catalog: '商品目录',
-  pricing: '定价',
-  inventory: '库存',
-  marketing: '营销',
-  referral: '分销返佣',
-  reporting: '数据报表',
-  experience: '商城与装修',
-  cart: '购物车',
-  checkout: '结算',
-  order: '订单与售后',
-  fulfillment: '履约',
-  payment: '支付',
-  verification: '核销',
-  voucher: '卡券',
-  benefit: '福利资产',
-  finance: '财务',
-  invoice: '发票',
-  support: '客户服务',
-  notification: '通知',
-  risk: '风险',
-  observability: '运行观测',
-  audit: '审计',
-  extension: '插件生态',
-} satisfies Record<string, string>);
-
-const permissionByCode = new Map(PERMISSION_CATALOG.map((permission) => [permission.code, permission]));
-const categoryOrder = new Map(
-  [...new Set(PERMISSION_CATALOG.map((permission) => permission.category))]
-    .map((category, index) => [category, index] as const),
-);
-
 const canonicalGovernanceRoles = new Set([
   'role-platform-owner-v2',
   'role-platform-owner-successor-v1',
   'role-zhudatuan-pending-operator',
 ]);
-
-export function permissionGroupsOf(permissions: readonly string[]): readonly PermissionGroup[] {
-  const grouped = new Map<string, string[]>();
-  for (const code of new Set(permissions)) {
-    const category = permissionByCode.get(code)?.category ?? code.split('.')[0] ?? 'other';
-    const values = grouped.get(category) ?? [];
-    values.push(code);
-    grouped.set(category, values);
-  }
-  return [...grouped.entries()]
-    .sort(([left], [right]) => (categoryOrder.get(left) ?? Number.MAX_SAFE_INTEGER)
-      - (categoryOrder.get(right) ?? Number.MAX_SAFE_INTEGER) || left.localeCompare(right))
-    .map(([category, values]) => Object.freeze({
-      category,
-      label: categoryLabels[category as keyof typeof categoryLabels] ?? normalizeConsoleCopy(category),
-      permissions: Object.freeze([...values].sort((left, right) => left.localeCompare(right))),
-    }));
-}
 
 export function partitionAssignedRoles(
   roles: readonly AssignedRole[],

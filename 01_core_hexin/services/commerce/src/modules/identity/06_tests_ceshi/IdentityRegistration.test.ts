@@ -189,39 +189,6 @@ describe('canonical member registration security boundary', () => {
     expect(assurance?.values[3]).not.toBe(subjectDigest('challenge:stepup'));
   });
 
-  it('verifies the profile mobile and completes WeChat binding in one transaction', async () => {
-    const harness = registrationHarness({ challengeAccepted: true, subjectExists: false,
-      mobileCiphertext: 'ciphertext:verified-mobile', wechatGrant: true });
-    const decrypt = vi.fn(async () => SUBJECT);
-
-    const response = await identityOperations(context(harness.pool, { decrypt } as unknown as KmsClient))
-      .invoke(stepupCompleteRequest('wechat-binding-token'));
-
-    expect(response).toMatchObject({
-      status: 200,
-      body: { id: 'session:stepup', assurance_level: 3,
-        wechat: { identity: 'identity:wechat', status: 'active' } },
-    });
-    const grant = harness.queries.find(({ text }) => text.includes('from identity.wechatgrant bindinggrant'));
-    expect(grant?.values).toEqual([createHash('sha256').update('wechat-binding-token').digest('hex'), 'realm:l0']);
-    const grantIndex = harness.queries.findIndex(({ text }) => text.includes('from identity.wechatgrant bindinggrant'));
-    const challengeIndex = harness.queries.findIndex(({ text }) => text.includes('update identity.challenge set consumed_at'));
-    const bindingIndex = harness.queries.findIndex(({ text }) => text.startsWith('update identity.federatedidentity'));
-    expect(grantIndex).toBeLessThan(challengeIndex);
-    expect(challengeIndex).toBeLessThan(bindingIndex);
-  });
-
-  it('does not consume phone verification when the WeChat binding token is invalid', async () => {
-    const harness = registrationHarness({ challengeAccepted: true, subjectExists: false,
-      mobileCiphertext: 'ciphertext:verified-mobile' });
-
-    const response = await identityOperations(context(harness.pool)).invoke(stepupCompleteRequest('invalid-token'));
-
-    expect(response).toEqual({ status: 400, body: { code: 'WECHAT_BINDING_TOKEN_INVALID' } });
-    expect(harness.queries.some(({ text }) => text.includes('update identity.challenge set consumed_at'))).toBe(false);
-    expect(harness.queries.some(({ text }) => text.includes('insert into identity.assurance'))).toBe(false);
-  });
-
   it('routes current Owner password change through the atomic rotation boundary', async () => {
     const credentialSecret = await new PasswordPolicy().hash('Current!Password1');
     const harness = registrationHarness({ challengeAccepted: false, subjectExists: false,

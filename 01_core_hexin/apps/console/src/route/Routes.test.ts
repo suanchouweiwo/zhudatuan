@@ -20,7 +20,7 @@ describe('Console route manifest', () => {
   it('publishes every Batch 6 professional deep link without pretending blocked writes exist', () => {
     expect(professionalRoutes.map(({ featureKey }) => featureKey)).toEqual([
       'applications', 'vouchers', 'reports', 'support', 'channels', 'imports', 'entries', 'statements',
-      'reconciliations', 'settlements', 'withdrawals', 'invoices', 'access', 'members', 'qualification',
+      'reconciliations', 'settlements', 'withdrawals', 'invoices', 'members', 'qualification',
       'notification', 'productdetail', 'orderdetail',
     ]);
     expect(professionalRouteFromPath('/scopes/enterprise/group%3A1/finance/settlements')?.operation)

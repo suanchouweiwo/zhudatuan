@@ -40,8 +40,6 @@ export const professionalRoutes: readonly ProfessionalRoute[] = Object.freeze([
     'finance.withdrawals.read'),
   route('invoices', 'finance/invoices', /^finance\/invoices$/, '发票', '开票申请、金额和文档状态', '财务运营', 'finance',
     'invoice.requests.read'),
-  route('access', 'settings/access', /^settings\/access$/, '权限中心', '成员角色、授权范围和 Access Version', '组织设置',
-    'access', 'access.center.read'),
   route('members', 'settings/members', /^settings\/members$/, '成员管理', '成员、员工号和入会状态', '组织设置', 'member',
     'member.members.read'),
   route('qualification', 'settings/qualification', /^settings\/qualification$/, '资格管理', '资格策略、版本和发布状态',

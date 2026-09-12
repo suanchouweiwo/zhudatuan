@@ -1,7 +1,6 @@
-import { Badge, Button, MasterDetail, Surface, WorkspaceHero } from '@shop/design';
+import { Badge, MasterDetail, Surface, WorkspaceHero } from '@shop/design';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { selectConsoleNavigationItems } from '../../entity/navigation/ConsoleNavigation';
 import { useConsoleContext } from '../../entity/session/ConsoleContext';
 import {
   normalizeConsoleCopy,
@@ -9,12 +8,10 @@ import {
   scopeIdentifierLabel,
   scopeKindLabel,
 } from '../../entity/session/ScopePresentation';
-import { consoleModules } from '../../route/ConsoleModuleRegistry';
 import { accessKey, readAccess } from '../access/AccessQuery';
 import {
   formatDateTime,
   partitionAssignedRoles,
-  permissionGroupsOf,
   profileStatusOf,
   scopeTrailOf,
 } from './ProfileModel';
@@ -24,8 +21,6 @@ import './profile-responsive.css';
 
 export function Component() {
   const context = useConsoleContext();
-  const businessWorkspaceAvailable = selectConsoleNavigationItems(consoleModules, context.scope.kind, context.session.capabilities)
-    .some(({ placement, status }) => placement === 'main' && status === 'enabled');
   const canReadAssignments = true;
   const accessQuery = useQuery({
     queryKey: accessKey(context),
@@ -34,8 +29,6 @@ export function Component() {
   });
   const membership = accessQuery.data?.items.find(({ id }) => id === context.session.membership);
   const roles = partitionAssignedRoles(membership?.roles ?? [], context.scope.kind, accessQuery.data?.roles ?? []);
-  const permissionGroups = permissionGroupsOf(context.session.permissions);
-  const permissionCount = permissionGroups.reduce((count, group) => count + group.permissions.length, 0);
   const profileStatus = profileStatusOf(context.profile.status);
   const scopeTrail = scopeTrailOf(context);
   const assignmentState = roleAssignmentState(canReadAssignments, accessQuery.isPending, accessQuery.isError, membership !== undefined);
@@ -48,12 +41,6 @@ export function Component() {
     : '';
 
   const profileMaster = <div className="profilestack">
-    {businessWorkspaceAvailable ? null : (
-      <Surface className="profiledegradednotice" depth="low" padding="compact" role="status">
-        <strong>待授权管理员</strong>
-        <span>账号已开通，正在等待 Owner 或高级管理员分配业务身份；授权后菜单、待办与业务数据会按实际权限出现。</span>
-      </Surface>
-    )}
     {context.profileState === 'unavailable' ? (
       <Surface className="profiledegradednotice" depth="low" padding="compact" role="status">
         <strong>个人资料暂不可用</strong>
@@ -92,19 +79,18 @@ export function Component() {
   </div>;
 
   const profileDetail = <Surface className="profilepanel profileauthoritypanel" depth="low" padding="spacious" role="region" aria-labelledby="profileauthoritytitle">
-    <SectionHeading eyebrow="IDENTITY & ACCESS" title="我的身份与实际权限" description="只展示当前范围内真正生效的结果。" id="profileauthoritytitle"
-      trailing={<Badge tone="info">{permissionCount} 项权限生效</Badge>} />
+    <SectionHeading eyebrow="IDENTITY & SCOPE" title="我的身份与工作范围" description="展示当前组织身份和数据范围。" id="profileauthoritytitle" />
 
     <div className="profileidentitysummary">
       <div className="profilegovernancecard">
         <span>治理级别</span>
         <RoleList roles={roles.governance} empty={assignmentState.ready ? '未分配治理级别' : assignmentState.description} />
-        <small>决定是否可以授权、管理成员与身份。</small>
+        <small>用于表达组织治理关系。</small>
       </div>
       <div className="profilebusinesscard">
         <span>自定义业务身份</span>
         <RoleList roles={roles.business} empty={assignmentState.ready ? '暂未分配自定义业务身份' : assignmentState.description} />
-        <small>身份名称只用于组织分工，不自动产生权限。</small>
+        <small>身份名称只用于组织分工。</small>
       </div>
     </div>
 
@@ -116,26 +102,13 @@ export function Component() {
           {index === scopeTrail.length - 1 ? null : <i aria-hidden="true">→</i>}
         </li>)}
       </ol>
-      <small>范围由现有授权关系确定，身份名称不能自行扩大范围。</small>
+      <small>业务数据限定在当前工作范围内。</small>
     </div>
-
-    <div className="profilepermissionsheading">
-      <div><h3 id="profilepermissiontitle">权限组合</h3><p>按权威权限目录分组；每个代码均来自当前会话。</p></div>
-      <Badge tone={assignmentState.tone}>{assignmentState.label}</Badge>
-    </div>
-    {permissionGroups.length === 0 ? <EmptyCopy>当前会话没有返回任何生效权限。</EmptyCopy> : (
-      <div className="profilepermissiongroups" aria-labelledby="profilepermissiontitle">
-        {permissionGroups.map((group) => <details key={group.category} className="profilepermissiongroup" open={permissionGroups.length <= 4}>
-          <summary><span>{group.label}</span><Badge tone="neutral">{group.permissions.length} 项权限</Badge></summary>
-          <ul>{group.permissions.map((permission) => <li key={permission}><code>{permission}</code></li>)}</ul>
-        </details>)}
-      </div>
-    )}
 
     <div className="profilegrants">
-      <h3>身份范围授权</h3>
+      <h3>工作范围</h3>
       {membership === undefined ? <EmptyCopy>{assignmentState.description}</EmptyCopy> : membership.scopes.length === 0
-        ? <EmptyCopy>当前身份没有单独返回范围授权。</EmptyCopy>
+        ? <EmptyCopy>当前身份没有单独返回工作范围。</EmptyCopy>
         : <ul>{membership.scopes.map((grant) => <li key={grant.id}>
           <Badge tone={grant.effect === 'allow' ? 'info' : 'danger'}>{grant.effect === 'allow' ? '允许' : '禁止'}</Badge>
           <span>{scopeKindLabel(grant.kind)} · {scopeIdentifierLabel(grant.kind, grant.scope)}</span>
@@ -144,15 +117,15 @@ export function Component() {
     </div>
 
     <div className="profileformula">
-      <div><span>最终工作身份</span><strong>{normalizeConsoleCopy(context.profile.display_name)} · {businessIdentity} · {scopeDisplayName(context.scope)}</strong></div>
-      <p>= 自定义身份名称 + {permissionCount} 项实际权限 × {context.scopes.length} 个可切换范围</p>
+      <div><span>当前工作身份</span><strong>{normalizeConsoleCopy(context.profile.display_name)} · {businessIdentity} · {scopeDisplayName(context.scope)}</strong></div>
+      <p>组织身份用于协作，数据仍按 {context.scopes.length} 个可切换范围隔离。</p>
     </div>
   </Surface>;
 
   return (
     <section className="profileworkspace" aria-label="个人信息工作台">
       <WorkspaceHero className="profilepagehero" eyebrow="PERSONAL CENTER · ACCOUNT & ACCESS" title="个人信息"
-        description="管理账户资料，并清楚了解“我以什么身份、在哪个范围、可以做什么”。"
+        description="管理账户资料，并了解当前组织身份与工作范围。"
         meta={governanceIdentity === '' ? undefined : (
           <div className="profileprimaryidentity" role="status" aria-label={`当前治理身份：${governanceIdentity}`}>
             <span>当前治理身份</span>
@@ -162,14 +135,11 @@ export function Component() {
 
       <Surface className="profileinfobanner" depth="flat" padding="default" radius="large">
         <span className="profileinfoicon" aria-hidden="true">i</span>
-        <div><strong>身份名称由组织自由定义</strong><p>真正生效的是权限集合与管理范围，“财务”只是便于理解与分配的名称。</p></div>
-        <Button tone="quiet" onPress={() => document.getElementById('profilepermissiontitle')?.scrollIntoView({ block: 'start' })}>
-          查看权限说明 →
-        </Button>
+        <div><strong>身份名称由组织自由定义</strong><p>身份用于表达分工，不再生成额外的页面或操作门禁。</p></div>
       </Surface>
 
       <MasterDetail className="profilemasterdetail" master={profileMaster} detail={profileDetail}
-        masterLabel="基本资料与当前工作空间" detailLabel="身份、范围与实际权限" />
+        masterLabel="基本资料与当前工作空间" detailLabel="身份与工作范围" />
     </section>
   );
 }
@@ -206,7 +176,7 @@ function roleAssignmentState(canRead: boolean, pending: boolean, failed: boolean
   if (pending) return { ready: false, label: '正在读取', description: '正在读取当前身份分配。', tone: 'neutral' as const };
   if (failed) return { ready: false, label: '读取失败', description: '身份分配暂时无法读取，请稍后重试。', tone: 'warning' as const };
   if (!found) return { ready: false, label: '未找到', description: '当前会员未出现在此范围的身份列表中。', tone: 'warning' as const };
-  return { ready: true, label: '已同步', description: '来自管理与权限中心。', tone: 'success' as const };
+  return { ready: true, label: '已同步', description: '来自成员与组织目录。', tone: 'success' as const };
 }
 
 function phoneLabel(masked: string | null | undefined, bound: boolean | undefined): string {

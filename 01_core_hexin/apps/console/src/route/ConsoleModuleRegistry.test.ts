@@ -95,7 +95,7 @@ describe('registered Console modules', () => {
     }
   });
 
-  it('records 32 lazy routes with unique ids and paths', () => {
+  it('records one compatibility redirect and 33 lazy routes with unique ids and paths', () => {
     const routes: ConsoleModuleRoute<ConsoleModuleId>[] = [];
     for (const module of consoleModules) {
       for (const route of module.routes) routes.push(route as ConsoleModuleRoute<ConsoleModuleId>);
@@ -103,8 +103,8 @@ describe('registered Console modules', () => {
     const routeIds = routes.map(({ id }) => id);
     const paths = routes.map(({ path }) => path);
 
-    expect(routes.filter(({ kind }) => kind === 'redirect')).toHaveLength(0);
-    expect(routes.filter(({ kind }) => kind !== 'redirect')).toHaveLength(34);
+    expect(routes.filter(({ kind }) => kind === 'redirect')).toHaveLength(1);
+    expect(routes.filter(({ kind }) => kind !== 'redirect')).toHaveLength(33);
     expect(new Set(routeIds).size).toBe(routeIds.length);
     expect(new Set(paths).size).toBe(paths.length);
   });
@@ -151,7 +151,7 @@ describe('registered Console modules', () => {
     const transitionEdges = literalEdges.filter(({ target }) => target?.startsWith('../'))
       .sort((left, right) => `${left.source}:${left.target}`.localeCompare(`${right.source}:${right.target}`));
 
-    expect(literalEdges).toHaveLength(33);
+    expect(literalEdges).toHaveLength(32);
     expect(transitionEdges).toEqual([
       { source: 'src/feature/access/manifest.ts', target: '../importing/ImportRoute' },
       { source: 'src/feature/access/manifest.ts', target: '../member/MemberRoute' },

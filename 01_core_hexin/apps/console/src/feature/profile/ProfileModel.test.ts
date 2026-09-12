@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { partitionAssignedRoles, permissionGroupsOf } from './ProfileModel';
+import { partitionAssignedRoles } from './ProfileModel';
 
 describe('personal profile presentation model', () => {
   it('keeps governance and custom business identities separate without deriving permissions from names', () => {
@@ -49,11 +49,4 @@ describe('personal profile presentation model', () => {
     expect(roles.business).toEqual([{ id: 'role-custom-administrator', label: '管理员' }]);
   });
 
-  it('groups and deduplicates the actual session permissions by authoritative catalog domain', () => {
-    const groups = permissionGroupsOf(['finance.overview.read', 'order.read', 'finance.overview.read']);
-    expect(groups).toEqual([
-      { category: 'order', label: '订单与售后', permissions: ['order.read'] },
-      { category: 'finance', label: '财务', permissions: ['finance.overview.read'] },
-    ]);
-  });
 });

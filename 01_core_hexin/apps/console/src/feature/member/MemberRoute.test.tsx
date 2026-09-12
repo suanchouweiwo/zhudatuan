@@ -7,7 +7,6 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ConsoleContextProvider } from '../../entity/session/ConsoleContext';
 import type { ConsoleContext } from '../../entity/session/ConsoleSession';
-import { Component as AccessComponent } from '../access/AccessRoute';
 import { MemberInvitationDialog } from './MemberInvitationDialog';
 import { Component } from './MemberRoute';
 
@@ -303,7 +302,7 @@ function renderRoute(context: ConsoleContext) {
         <ConsoleContextProvider value={context}>
           <Routes>
             <Route path="/scopes/:scopeKind/:scopeId/settings/members" element={<Component />} />
-            <Route path="/scopes/:scopeKind/:scopeId/settings/access" element={<AccessComponent />} />
+            <Route path="/scopes/:scopeKind/:scopeId/settings/access" element={<Component />} />
           </Routes>
         </ConsoleContextProvider>
       </QueryClientProvider>
