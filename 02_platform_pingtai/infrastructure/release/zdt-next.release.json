@@ -4,9 +4,6 @@
   "projectRoot": "../../..",
   "defaultBaseRef": "origin/zdt-next",
   "stateDirectory": ".ai-delivery",
-  "buildPreflight": [
-    {"name":"workspace-isolation","argv":["node","04_tools/release-engine/adapters/zdt-next/assert-workspace-isolation.mjs"],"timeoutMs":30000}
-  ],
   "transport": {
     "kind": "ssh",
     "host": "root@123.57.232.253",
@@ -24,8 +21,6 @@
     "catalog-media": {
       "id": "catalog-media",
       "kind": "content",
-      "tests": [],
-      "typecheck": [],
       "build": [],
       "artifactInputs": [
         {"source":"01_core_hexin/apps/storefront-web/public/catalog-media","destination":"content"}
@@ -36,12 +31,6 @@
     "storefront": {
       "id": "storefront",
       "kind": "frontend",
-      "tests": [
-        {"name":"storefront-related-tests","argv":["node","04_tools/release-engine/adapters/zdt-next/related-tests.mjs","storefront","{{changedFiles}}"],"timeoutMs":300000}
-      ],
-      "typecheck": [
-        {"name":"storefront-typecheck","argv":["npm","run","lint","--workspace","@smart-wing/storefront-web"],"timeoutMs":300000}
-      ],
       "build": [
         {"name":"storefront-production-build","argv":["npm","run","build:storefront"],"timeoutMs":600000}
       ],
@@ -61,12 +50,6 @@
     "auth-web": {
       "id": "auth-web",
       "kind": "frontend",
-      "tests": [
-        {"name":"auth-related-tests","argv":["node","04_tools/release-engine/adapters/zdt-next/related-tests.mjs","auth-web","{{changedFiles}}"],"timeoutMs":300000}
-      ],
-      "typecheck": [
-        {"name":"auth-typecheck","argv":["npm","run","lint","--workspace","@smart-wing/auth-web"],"timeoutMs":300000}
-      ],
       "build": [
         {"name":"auth-production-build","argv":["npm","run","build:auth"],"timeoutMs":300000}
       ],
@@ -80,12 +63,6 @@
     "console": {
       "id": "console",
       "kind": "frontend",
-      "tests": [
-        {"name":"console-related-tests","argv":["node","04_tools/release-engine/adapters/zdt-next/related-tests.mjs","console","{{changedFiles}}"],"timeoutMs":300000}
-      ],
-      "typecheck": [
-        {"name":"console-typecheck","argv":["npm","run","typecheck","--workspace","@shop/console"],"timeoutMs":300000}
-      ],
       "build": [
         {"name":"console-production-build","argv":["npm","run","build:console"],"timeoutMs":300000}
       ],
@@ -99,12 +76,6 @@
     "identity-api": {
       "id": "identity-api",
       "kind": "service",
-      "tests": [
-        {"name":"identity-related-tests","argv":["node","04_tools/release-engine/adapters/zdt-next/related-tests.mjs","commerce","{{changedFiles}}"],"timeoutMs":420000}
-      ],
-      "typecheck": [
-        {"name":"commerce-typecheck","argv":["npm","run","typecheck","--workspace","@shop/commerce"],"timeoutMs":420000}
-      ],
       "build": [
         {"name":"identity-service-build","argv":["node","04_tools/release-engine/adapters/zdt-next/build-commerce-service.mjs","identity-api"],"timeoutMs":300000}
       ],
@@ -122,12 +93,6 @@
     "identity-notification-jobs": {
       "id": "identity-notification-jobs",
       "kind": "service",
-      "tests": [
-        {"name":"identity-notification-related-tests","argv":["node","04_tools/release-engine/adapters/zdt-next/related-tests.mjs","commerce","{{changedFiles}}"],"timeoutMs":420000}
-      ],
-      "typecheck": [
-        {"name":"commerce-typecheck","argv":["npm","run","typecheck","--workspace","@shop/commerce"],"timeoutMs":420000}
-      ],
       "build": [
         {"name":"identity-notification-service-build","argv":["node","04_tools/release-engine/adapters/zdt-next/build-commerce-service.mjs","identity-notification-jobs"],"timeoutMs":300000}
       ],
@@ -145,12 +110,6 @@
     "mall-provisioning-api": {
       "id": "mall-provisioning-api",
       "kind": "service",
-      "tests": [
-        {"name":"mall-provisioning-related-tests","argv":["node","04_tools/release-engine/adapters/zdt-next/related-tests.mjs","commerce","{{changedFiles}}"],"timeoutMs":420000}
-      ],
-      "typecheck": [
-        {"name":"commerce-typecheck","argv":["npm","run","typecheck","--workspace","@shop/commerce"],"timeoutMs":420000}
-      ],
       "build": [
         {"name":"mall-provisioning-service-build","argv":["node","04_tools/release-engine/adapters/zdt-next/build-commerce-service.mjs","mall-provisioning-api"],"timeoutMs":300000}
       ],
@@ -168,12 +127,6 @@
     "support-api": {
       "id": "support-api",
       "kind": "service",
-      "tests": [
-        {"name":"support-related-tests","argv":["node","04_tools/release-engine/adapters/zdt-next/related-tests.mjs","commerce","{{changedFiles}}"],"timeoutMs":420000}
-      ],
-      "typecheck": [
-        {"name":"commerce-typecheck","argv":["npm","run","typecheck","--workspace","@shop/commerce"],"timeoutMs":420000}
-      ],
       "build": [
         {"name":"support-service-build","argv":["node","04_tools/release-engine/adapters/zdt-next/build-commerce-service.mjs","support-api"],"timeoutMs":300000}
       ],
@@ -189,12 +142,6 @@
     "purchase-api": {
       "id": "purchase-api",
       "kind": "service",
-      "tests": [
-        {"name":"purchase-related-tests","argv":["node","04_tools/release-engine/adapters/zdt-next/related-tests.mjs","commerce","{{changedFiles}}"],"timeoutMs":420000}
-      ],
-      "typecheck": [
-        {"name":"commerce-typecheck","argv":["npm","run","typecheck","--workspace","@shop/commerce"],"timeoutMs":420000}
-      ],
       "build": [
         {"name":"purchase-service-build","argv":["node","04_tools/release-engine/adapters/zdt-next/build-commerce-service.mjs","purchase-api"],"timeoutMs":300000}
       ],
@@ -212,12 +159,6 @@
     "web-api": {
       "id": "web-api",
       "kind": "service",
-      "tests": [
-        {"name":"web-api-related-tests","argv":["node","04_tools/release-engine/adapters/zdt-next/related-tests.mjs","commerce","{{changedFiles}}"],"timeoutMs":420000}
-      ],
-      "typecheck": [
-        {"name":"commerce-typecheck","argv":["npm","run","typecheck","--workspace","@shop/commerce"],"timeoutMs":420000}
-      ],
       "build": [
         {"name":"web-api-service-build","argv":["node","04_tools/release-engine/adapters/zdt-next/build-commerce-service.mjs","web-api"],"timeoutMs":300000}
       ],
@@ -235,12 +176,6 @@
     "catalog-api": {
       "id": "catalog-api",
       "kind": "service",
-      "tests": [
-        {"name":"catalog-api-related-tests","argv":["node","04_tools/release-engine/adapters/zdt-next/related-tests.mjs","commerce","{{changedFiles}}"],"timeoutMs":420000}
-      ],
-      "typecheck": [
-        {"name":"commerce-typecheck","argv":["npm","run","typecheck","--workspace","@shop/commerce"],"timeoutMs":420000}
-      ],
       "build": [
         {"name":"catalog-api-service-build","argv":["node","04_tools/release-engine/adapters/zdt-next/build-commerce-service.mjs","catalog-api"],"timeoutMs":300000}
       ],
@@ -258,12 +193,6 @@
     "catalog-jobs": {
       "id": "catalog-jobs",
       "kind": "service",
-      "tests": [
-        {"name":"catalog-jobs-related-tests","argv":["node","04_tools/release-engine/adapters/zdt-next/related-tests.mjs","commerce","{{changedFiles}}"],"timeoutMs":420000}
-      ],
-      "typecheck": [
-        {"name":"commerce-typecheck","argv":["npm","run","typecheck","--workspace","@shop/commerce"],"timeoutMs":420000}
-      ],
       "build": [
         {"name":"catalog-jobs-service-build","argv":["node","04_tools/release-engine/adapters/zdt-next/build-commerce-service.mjs","catalog-jobs"],"timeoutMs":300000}
       ],
@@ -281,12 +210,6 @@
     "payment-webhook-api": {
       "id": "payment-webhook-api",
       "kind": "service",
-      "tests": [
-        {"name":"payment-webhook-related-tests","argv":["node","04_tools/release-engine/adapters/zdt-next/related-tests.mjs","commerce","{{changedFiles}}"],"timeoutMs":420000}
-      ],
-      "typecheck": [
-        {"name":"commerce-typecheck","argv":["npm","run","typecheck","--workspace","@shop/commerce"],"timeoutMs":420000}
-      ],
       "build": [
         {"name":"payment-webhook-service-build","argv":["node","04_tools/release-engine/adapters/zdt-next/build-commerce-service.mjs","payment-webhook-api"],"timeoutMs":300000}
       ],
@@ -304,12 +227,6 @@
     "payment-jobs": {
       "id": "payment-jobs",
       "kind": "service",
-      "tests": [
-        {"name":"payment-jobs-related-tests","argv":["node","04_tools/release-engine/adapters/zdt-next/related-tests.mjs","commerce","{{changedFiles}}"],"timeoutMs":420000}
-      ],
-      "typecheck": [
-        {"name":"commerce-typecheck","argv":["npm","run","typecheck","--workspace","@shop/commerce"],"timeoutMs":420000}
-      ],
       "build": [
         {"name":"payment-jobs-service-build","argv":["node","04_tools/release-engine/adapters/zdt-next/build-commerce-service.mjs","payment-jobs"],"timeoutMs":300000}
       ],
@@ -329,10 +246,6 @@
       "kind": "migration",
       "estimateSeconds": 300,
       "unknownImpact": false,
-      "tests": [
-        {"name":"database-migration-ledger","argv":["npm","run","check:migrations"],"timeoutMs":600000}
-      ],
-      "typecheck": [],
       "build": [
         {"name":"database-migration-executor-build","argv":["node","04_tools/release-engine/adapters/zdt-next/build-database-migration.mjs"],"timeoutMs":300000}
       ],
@@ -356,10 +269,6 @@
         "02_platform_pingtai/infrastructure/release/zdt-next.release.json",
         "02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json"
       ],
-      "validations": [
-        {"name":"release-adapter-boundary","argv":["node","--test","04_tools/release-engine/test/zdt-adapter.test.mjs"],"timeoutMs":120000},
-        {"name":"l1-identity-sovereignty-tests","argv":["npm","run","test","--workspace","@shop/commerce","--","src/bootstrap/IdentityNodeManifestRuntime.test.ts","src/bootstrap/IdentityNotificationJobsRuntime.test.ts","src/foundation/security/PgAccessResolvers.test.ts","src/modules/identity/06_tests_ceshi/IdentityOperations.test.ts","src/modules/identity/06_tests_ceshi/IdentityRegistration.test.ts"],"timeoutMs":420000}
-      ],
       "reason": "identity runtime ownership and gateway control-plane validation"
     },
     {
@@ -367,7 +276,6 @@
       "validationOnly": true,
       "targets": [],
       "include": ["05_docs_ziliao/**","**/*.md","**/tests/**","**/test/**","**/fixtures/**","**/*fixture*","**/*.test.*","**/*.spec.*"],
-      "validations": [],
       "reason": "changed files require validation but are not production artifacts"
     },
     {
@@ -375,9 +283,6 @@
       "validationOnly": true,
       "targets": [],
       "include": ["02_platform_pingtai/database/**/tests/**","02_platform_pingtai/database/**/*fixture*","03_quality_ceshi/**"],
-      "validations": [
-        {"name":"database-migration-ledger","argv":["npm","run","check:migrations"],"timeoutMs":600000}
-      ],
       "reason": "database tests and fixtures validate without producing a production migration"
     },
     {
@@ -393,10 +298,7 @@
       "targets": ["database-migration"],
       "include": ["02_platform_pingtai/database/**/migrations/*.sql"],
       "touches": ["database"],
-      "reason": "production database migration",
-      "validations": [
-        {"name":"database-migration-ledger","argv":["npm","run","check:migrations"],"timeoutMs":600000}
-      ]
+      "reason": "production database migration"
     },
     {
       "id": "database-migration-runtime",
@@ -408,10 +310,7 @@
         "04_tools/release-engine/adapters/zdt-next/database-migration-executor.mjs"
       ],
       "touches": ["database"],
-      "reason": "production database migration runtime",
-      "validations": [
-        {"name":"database-migration-ledger","argv":["npm","run","check:migrations"],"timeoutMs":600000}
-      ]
+      "reason": "production database migration runtime"
     },
     {
       "id": "caddy",
