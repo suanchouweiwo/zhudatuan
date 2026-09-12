@@ -22,8 +22,6 @@ export const IDENTITY_OPERATION_IDS = /* @__PURE__ */ Object.freeze([
   "identity.password.verify",
   "identity.password.reset",
   "identity.mobile.manage",
-  "identity.stepup.start",
-  "identity.stepup.complete",
   "identity.wechat.session",
   "identity.wechat.bind",
   "identity.storefronts.read",
@@ -49,8 +47,6 @@ export interface IdentityOperations {
   readonly passwordVerify: OperationMethod<"identity.password.verify">;
   readonly passwordReset: OperationMethod<"identity.password.reset">;
   readonly mobileManage: OperationMethod<"identity.mobile.manage">;
-  readonly stepupStart: OperationMethod<"identity.stepup.start">;
-  readonly stepupComplete: OperationMethod<"identity.stepup.complete">;
   readonly wechatSession: OperationMethod<"identity.wechat.session">;
   readonly wechatBind: OperationMethod<"identity.wechat.bind">;
   readonly storefrontsRead: OperationMethod<"identity.storefronts.read">;
@@ -81,8 +77,6 @@ export function createIdentityOperations(client: OperationExecutor): IdentityOpe
     passwordVerify: bindPasswordVerify(client),
     passwordReset: bindPasswordReset(client),
     mobileManage: bindMobileManage(client),
-    stepupStart: bindStepupStart(client),
-    stepupComplete: bindStepupComplete(client),
     wechatSession: bindWechatSession(client),
     wechatBind: bindWechatBind(client),
     storefrontsRead: bindStorefrontsRead(client),
@@ -225,22 +219,6 @@ export function createFetchIdentityMobileManage(baseUrl: string): OperationMetho
 
 function bindMobileManage(client: OperationExecutor): OperationMethod<"identity.mobile.manage"> {
   return bindOperation(client, defineContractOperation({"id":"identity.mobile.manage","method":"PUT","path":"/api/v1/identity/mobile","audience":"member","idempotent":true,"idempotency":"required","expectedVersion":"optional","execution":"sync","availability":"runtime"}));
-}
-
-export function createFetchIdentityStepupStart(baseUrl: string): OperationMethod<"identity.stepup.start"> {
-  return bindStepupStart(new ApiClient(baseUrl, new FetchTransport()));
-}
-
-function bindStepupStart(client: OperationExecutor): OperationMethod<"identity.stepup.start"> {
-  return bindOperation(client, defineContractOperation({"id":"identity.stepup.start","method":"POST","path":"/api/v1/identity/stepup/challenges","audience":"member","idempotent":false,"idempotency":"required","expectedVersion":"optional","execution":"sync","availability":"runtime"}));
-}
-
-export function createFetchIdentityStepupComplete(baseUrl: string): OperationMethod<"identity.stepup.complete"> {
-  return bindStepupComplete(new ApiClient(baseUrl, new FetchTransport()));
-}
-
-function bindStepupComplete(client: OperationExecutor): OperationMethod<"identity.stepup.complete"> {
-  return bindOperation(client, defineContractOperation({"id":"identity.stepup.complete","method":"POST","path":"/api/v1/identity/stepup/verifications","audience":"member","idempotent":false,"idempotency":"required","expectedVersion":"optional","execution":"sync","availability":"runtime"}));
 }
 
 export function createFetchIdentityWechatSession(baseUrl: string): OperationMethod<"identity.wechat.session"> {

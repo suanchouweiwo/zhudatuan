@@ -78,8 +78,6 @@ describe('identity registration API entrypoint', () => {
       'identity.password.verify',
       'identity.mobile.challenge',
       'identity.mobile.manage',
-      'identity.stepup.start',
-      'identity.stepup.complete',
       'identity.wechat.session',
       'identity.wechat.bind',
       'member.members.read',
@@ -204,8 +202,6 @@ describe('identity registration API entrypoint', () => {
     expect(bootstrapped.routes.match('POST', '/api/v1/identity/password/verify')?.operation).toBe('identity.password.verify');
     expect(bootstrapped.routes.match('POST', '/api/v1/identity/mobile/challenges')?.operation).toBe('identity.mobile.challenge');
     expect(bootstrapped.routes.match('PUT', '/api/v1/identity/mobile')?.operation).toBe('identity.mobile.manage');
-    expect(bootstrapped.routes.match('POST', '/api/v1/identity/stepup/challenges')?.operation).toBe('identity.stepup.start');
-    expect(bootstrapped.routes.match('POST', '/api/v1/identity/stepup/verifications')?.operation).toBe('identity.stepup.complete');
     expect(bootstrapped.routes.match('POST', '/api/v1/identity/wechat/sessions')?.operation).toBe('identity.wechat.session');
     expect(bootstrapped.routes.match('POST', '/api/v1/identity/wechat/bindings')?.operation).toBe('identity.wechat.bind');
     expect(bootstrapped.routes.match('GET', '/api/v1/identity/sessions')).toBeNull();

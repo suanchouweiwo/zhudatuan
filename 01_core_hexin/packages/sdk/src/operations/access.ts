@@ -11,12 +11,9 @@ export const ACCESS_OPERATION_IDS = /* @__PURE__ */ Object.freeze([
   "access.administrators.scopes.manage",
   "access.administrators.members.note",
   "access.ownership.read",
-  "access.ownership.transfers.preview",
   "access.ownership.transfers.create",
-  "access.ownership.transfers.accept.preview",
   "access.ownership.transfers.accept",
   "access.ownership.transfers.cancel",
-  "access.ownership.transfers.cancel.preview",
 ] as const satisfies readonly OperationId[]);
 
 export interface AccessOperations {
@@ -26,12 +23,9 @@ export interface AccessOperations {
   readonly administratorsScopesManage: OperationMethod<"access.administrators.scopes.manage">;
   readonly administratorsMembersNote: OperationMethod<"access.administrators.members.note">;
   readonly ownershipRead: OperationMethod<"access.ownership.read">;
-  readonly ownershipTransfersPreview: OperationMethod<"access.ownership.transfers.preview">;
   readonly ownershipTransfersCreate: OperationMethod<"access.ownership.transfers.create">;
-  readonly ownershipTransfersAcceptPreview: OperationMethod<"access.ownership.transfers.accept.preview">;
   readonly ownershipTransfersAccept: OperationMethod<"access.ownership.transfers.accept">;
   readonly ownershipTransfersCancel: OperationMethod<"access.ownership.transfers.cancel">;
-  readonly ownershipTransfersCancelPreview: OperationMethod<"access.ownership.transfers.cancel.preview">;
 }
 
 export function createFetchAccess(baseUrl: string): AccessOperations {
@@ -46,12 +40,9 @@ export function createAccessOperations(client: OperationExecutor): AccessOperati
     administratorsScopesManage: bindAdministratorsScopesManage(client),
     administratorsMembersNote: bindAdministratorsMembersNote(client),
     ownershipRead: bindOwnershipRead(client),
-    ownershipTransfersPreview: bindOwnershipTransfersPreview(client),
     ownershipTransfersCreate: bindOwnershipTransfersCreate(client),
-    ownershipTransfersAcceptPreview: bindOwnershipTransfersAcceptPreview(client),
     ownershipTransfersAccept: bindOwnershipTransfersAccept(client),
     ownershipTransfersCancel: bindOwnershipTransfersCancel(client),
-    ownershipTransfersCancelPreview: bindOwnershipTransfersCancelPreview(client),
   });
 }
 
@@ -103,28 +94,12 @@ function bindOwnershipRead(client: OperationExecutor): OperationMethod<"access.o
   return bindOperation(client, defineContractOperation({"id":"access.ownership.read","method":"GET","path":"/api/v1/access/ownership","audience":"operator","idempotent":true,"idempotency":"none","expectedVersion":"none","execution":"sync","availability":"runtime"}));
 }
 
-export function createFetchAccessOwnershipTransfersPreview(baseUrl: string): OperationMethod<"access.ownership.transfers.preview"> {
-  return bindOwnershipTransfersPreview(new ApiClient(baseUrl, new FetchTransport()));
-}
-
-function bindOwnershipTransfersPreview(client: OperationExecutor): OperationMethod<"access.ownership.transfers.preview"> {
-  return bindOperation(client, defineContractOperation({"id":"access.ownership.transfers.preview","method":"POST","path":"/api/v1/access/ownership/transfers/preview","audience":"operator","idempotent":true,"idempotency":"required","expectedVersion":"optional","execution":"sync","availability":"runtime"}));
-}
-
 export function createFetchAccessOwnershipTransfersCreate(baseUrl: string): OperationMethod<"access.ownership.transfers.create"> {
   return bindOwnershipTransfersCreate(new ApiClient(baseUrl, new FetchTransport()));
 }
 
 function bindOwnershipTransfersCreate(client: OperationExecutor): OperationMethod<"access.ownership.transfers.create"> {
   return bindOperation(client, defineContractOperation({"id":"access.ownership.transfers.create","method":"POST","path":"/api/v1/access/ownership/transfers","audience":"operator","idempotent":true,"idempotency":"required","expectedVersion":"optional","execution":"sync","availability":"runtime"}));
-}
-
-export function createFetchAccessOwnershipTransfersAcceptPreview(baseUrl: string): OperationMethod<"access.ownership.transfers.accept.preview"> {
-  return bindOwnershipTransfersAcceptPreview(new ApiClient(baseUrl, new FetchTransport()));
-}
-
-function bindOwnershipTransfersAcceptPreview(client: OperationExecutor): OperationMethod<"access.ownership.transfers.accept.preview"> {
-  return bindOperation(client, defineContractOperation({"id":"access.ownership.transfers.accept.preview","method":"POST","path":"/api/v1/access/ownership/transfers/{transferid}/accept/preview","audience":"operator","idempotent":true,"idempotency":"required","expectedVersion":"optional","execution":"sync","availability":"runtime"}));
 }
 
 export function createFetchAccessOwnershipTransfersAccept(baseUrl: string): OperationMethod<"access.ownership.transfers.accept"> {
@@ -141,12 +116,4 @@ export function createFetchAccessOwnershipTransfersCancel(baseUrl: string): Oper
 
 function bindOwnershipTransfersCancel(client: OperationExecutor): OperationMethod<"access.ownership.transfers.cancel"> {
   return bindOperation(client, defineContractOperation({"id":"access.ownership.transfers.cancel","method":"POST","path":"/api/v1/access/ownership/transfers/{transferid}/cancel","audience":"operator","idempotent":true,"idempotency":"required","expectedVersion":"optional","execution":"sync","availability":"runtime"}));
-}
-
-export function createFetchAccessOwnershipTransfersCancelPreview(baseUrl: string): OperationMethod<"access.ownership.transfers.cancel.preview"> {
-  return bindOwnershipTransfersCancelPreview(new ApiClient(baseUrl, new FetchTransport()));
-}
-
-function bindOwnershipTransfersCancelPreview(client: OperationExecutor): OperationMethod<"access.ownership.transfers.cancel.preview"> {
-  return bindOperation(client, defineContractOperation({"id":"access.ownership.transfers.cancel.preview","method":"POST","path":"/api/v1/access/ownership/transfers/{transferid}/cancel/preview","audience":"operator","idempotent":true,"idempotency":"required","expectedVersion":"optional","execution":"sync","availability":"runtime"}));
 }

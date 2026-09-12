@@ -72,14 +72,6 @@ capabilities:
     kind: operation
     owner: identity
     audience: member
-  - code: identity.stepup.start
-    kind: operation
-    owner: identity
-    audience: member
-  - code: identity.stepup.complete
-    kind: operation
-    owner: identity
-    audience: member
   - code: organization.layers.read
     kind: operation
     owner: organization

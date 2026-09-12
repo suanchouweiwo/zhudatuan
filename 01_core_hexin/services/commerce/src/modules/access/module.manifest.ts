@@ -14,11 +14,8 @@ export const accessManifest = defineModuleManifest({
     'access.administrators.scopes.manage',
     'access.administrators.members.note',
     'access.ownership.read',
-    'access.ownership.transfers.preview',
     'access.ownership.transfers.create',
-    'access.ownership.transfers.accept.preview',
     'access.ownership.transfers.accept',
-    'access.ownership.transfers.cancel.preview',
     'access.ownership.transfers.cancel',
   ],
   publishes: [

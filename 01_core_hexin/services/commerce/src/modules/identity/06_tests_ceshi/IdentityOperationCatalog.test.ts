@@ -31,8 +31,6 @@ const CORE_CHARACTERISTICS = [
   ['identity.password.reset', 'POST', '/api/v1/identity/password/reset'],
   ['identity.mobile.challenge', 'POST', '/api/v1/identity/mobile/challenges'],
   ['identity.mobile.manage', 'PUT', '/api/v1/identity/mobile'],
-  ['identity.stepup.start', 'POST', '/api/v1/identity/stepup/challenges'],
-  ['identity.stepup.complete', 'POST', '/api/v1/identity/stepup/verifications'],
 ] as const;
 
 describe('identity operation catalog characterization', () => {
@@ -70,8 +68,6 @@ describe('identity operation catalog characterization', () => {
       'identity.password.verify',
       'identity.mobile.challenge',
       'identity.mobile.manage',
-      'identity.stepup.start',
-      'identity.stepup.complete',
       'identity.wechat.session',
       'identity.wechat.bind',
     ]);

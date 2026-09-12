@@ -33,8 +33,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - organization.layers.read
       - member.profile.read
       - member.malls.open
@@ -169,8 +167,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -317,8 +313,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -435,8 +429,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - provisioning.malls.create
       - provisioning.malls.read
       - member.profile.read
@@ -570,8 +562,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -702,8 +692,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -836,8 +824,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -1056,8 +1042,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -1212,8 +1196,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -1341,8 +1323,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -1490,8 +1470,6 @@ requirements:
       - identity.password.verify
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - access.center.read
       - access.administrators.members.read
       - access.administrators.member.read
@@ -1566,12 +1544,9 @@ requirements:
       - identity.members.reset
       - identity.mobile.challenge
       - access.ownership.read
-      - access.ownership.transfers.preview
       - access.ownership.transfers.create
-      - access.ownership.transfers.accept.preview
       - access.ownership.transfers.accept
       - access.ownership.transfers.cancel
-      - access.ownership.transfers.cancel.preview
     modules:
       - access
       - audit
@@ -1657,8 +1632,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -1775,8 +1748,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - provisioning.malls.create
       - provisioning.malls.read
       - member.profile.read
@@ -1910,8 +1881,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -2041,8 +2010,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -2178,8 +2145,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -2397,8 +2362,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -2552,8 +2515,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -2683,8 +2644,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - member.profile.read
       - member.malls.open
       - member.sovereignty.upgrade
@@ -2833,8 +2792,6 @@ requirements:
       - identity.password.verify
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - access.center.read
       - access.administrators.members.read
       - access.administrators.member.read
@@ -2911,12 +2868,9 @@ requirements:
       - identity.members.reset
       - identity.mobile.challenge
       - access.ownership.read
-      - access.ownership.transfers.preview
       - access.ownership.transfers.create
-      - access.ownership.transfers.accept.preview
       - access.ownership.transfers.accept
       - access.ownership.transfers.cancel
-      - access.ownership.transfers.cancel.preview
     modules:
       - access
       - audit
@@ -3002,8 +2956,6 @@ requirements:
       - identity.password.change
       - identity.password.reset
       - identity.mobile.manage
-      - identity.stepup.start
-      - identity.stepup.complete
       - identity.wechat.session
       - identity.wechat.bind
       - member.profile.read

@@ -123,7 +123,7 @@ objects:
   - id: access.cancel_owner_transfer
     kind: function
     owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260829211000_platform_owner_transfer.sql
+    source: 02_platform_pingtai/database/supabase/migrations/20260913020000_remove_owner_transfer_permission_gates.sql
     operationalOwner: access
   - id: access.canonical_governance_scope
     kind: function
@@ -138,7 +138,7 @@ objects:
   - id: access.commit_owner_transfer
     kind: function
     owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260829211000_platform_owner_transfer.sql
+    source: 02_platform_pingtai/database/supabase/migrations/20260913020000_remove_owner_transfer_permission_gates.sql
     operationalOwner: access
   - id: access.consume_action_proof
     kind: function
@@ -148,12 +148,7 @@ objects:
   - id: access.create_owner_transfer
     kind: function
     owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260829211000_platform_owner_transfer.sql
-    operationalOwner: access
-  - id: access.enforce_platform_owner_operator_coverage
-    kind: function
-    owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260829210000_owner_operator_coverage.sql
+    source: 02_platform_pingtai/database/supabase/migrations/20260913020000_remove_owner_transfer_permission_gates.sql
     operationalOwner: access
   - id: access.enforce_platform_owner_singleton
     kind: function
@@ -164,11 +159,6 @@ objects:
     kind: function
     owner: access
     source: 02_platform_pingtai/database/supabase/migrations/20260829212000_owner_runtime_boundary_hardening.sql
-    operationalOwner: access
-  - id: access.expire_owner_transfers
-    kind: function
-    owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260829211000_platform_owner_transfer.sql
     operationalOwner: access
   - id: access.initialize_storefront_qualification
     kind: function
@@ -2279,14 +2269,6 @@ objects:
     objectType: table
     target: access.membershiprole
     privilege: update
-  - id: shopapp:table:access.owneractionproof:insert
-    kind: grant
-    owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260829211000_platform_owner_transfer.sql
-    role: shopapp
-    objectType: table
-    target: access.owneractionproof
-    privilege: insert
   - id: shopapp:table:access.ownertransfer:select
     kind: grant
     owner: access
@@ -18391,13 +18373,13 @@ objects:
     objectType: function
     target: access.resolve_administrator_context(text)
     privilege: execute
-  - id: zhudatuanidentityapi:function:access.cancel_owner_transfer(text,text,text,text,bigint,bigint,bigint,text):execute
+  - id: zhudatuanidentityapi:function:access.cancel_owner_transfer(text,text,bigint,bigint,bigint,text):execute
     kind: grant
     owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260902135000_owner_identity_runtime_boundary.sql
+    source: 02_platform_pingtai/database/supabase/migrations/20260913020000_remove_owner_transfer_permission_gates.sql
     role: zhudatuanidentityapi
     objectType: function
-    target: access.cancel_owner_transfer(text,text,text,text,bigint,bigint,bigint,text)
+    target: access.cancel_owner_transfer(text,text,bigint,bigint,bigint,text)
     privilege: execute
   - id: zhudatuanidentityapi:function:access.change_zhudatuan_owner_mobile(text,text,text,text,text,text,text,text,text):execute
     kind: grant
@@ -18407,29 +18389,21 @@ objects:
     objectType: function
     target: access.change_zhudatuan_owner_mobile(text,text,text,text,text,text,text,text,text)
     privilege: execute
-  - id: zhudatuanidentityapi:function:access.commit_owner_transfer(text,text,text,text,bigint,bigint,bigint):execute
+  - id: zhudatuanidentityapi:function:access.commit_owner_transfer(text,text,text,bigint,bigint,bigint):execute
     kind: grant
     owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260902135000_owner_identity_runtime_boundary.sql
+    source: 02_platform_pingtai/database/supabase/migrations/20260913020000_remove_owner_transfer_permission_gates.sql
     role: zhudatuanidentityapi
     objectType: function
-    target: access.commit_owner_transfer(text,text,text,text,bigint,bigint,bigint)
+    target: access.commit_owner_transfer(text,text,text,bigint,bigint,bigint)
     privilege: execute
-  - id: zhudatuanidentityapi:function:access.create_owner_transfer(text,text,text,text,bigint,bigint):execute
+  - id: zhudatuanidentityapi:function:access.create_owner_transfer(text,text,text,text,text,text,bigint,bigint,bigint):execute
     kind: grant
     owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260902135000_owner_identity_runtime_boundary.sql
+    source: 02_platform_pingtai/database/supabase/migrations/20260913020000_remove_owner_transfer_permission_gates.sql
     role: zhudatuanidentityapi
     objectType: function
-    target: access.create_owner_transfer(text,text,text,text,bigint,bigint)
-    privilege: execute
-  - id: zhudatuanidentityapi:function:access.expire_owner_transfers():execute
-    kind: grant
-    owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260902135000_owner_identity_runtime_boundary.sql
-    role: zhudatuanidentityapi
-    objectType: function
-    target: access.expire_owner_transfers()
+    target: access.create_owner_transfer(text,text,text,text,text,text,bigint,bigint,bigint)
     privilege: execute
   - id: zhudatuanidentityapi:function:access.membership_version(text):execute
     kind: grant
@@ -23427,10 +23401,6 @@ objects:
     kind: policy
     owner: access
     source: 02_platform_pingtai/database/supabase/migrations/20260911190000_bind_operator_registration_to_realm_console.sql
-  - id: access.owneractionproof.owneractionproof_shopapp
-    kind: policy
-    owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260829211000_platform_owner_transfer.sql
   - id: access.ownertransfer.ownertransfer_shopapp
     kind: policy
     owner: access
@@ -27173,11 +27143,6 @@ objects:
     owner: access
     source: 02_platform_pingtai/database/supabase/migrations/20260821013000_create_identity_access.sql
     rls: true
-  - id: access.owneractionproof
-    kind: table
-    owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260829211000_platform_owner_transfer.sql
-    rls: true
   - id: access.ownertransfer
     kind: table
     owner: access
@@ -28718,11 +28683,6 @@ objects:
     owner: access
     source: 02_platform_pingtai/database/supabase/migrations/20260829212000_owner_runtime_boundary_hardening.sql
     operationalOwner: access
-  - id: access.permission.platform_owner_operator_coverage_permission
-    kind: trigger
-    owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260829210000_owner_operator_coverage.sql
-    operationalOwner: access
   - id: access.platformowner.platform_owner_lifecycle
     kind: trigger
     owner: access
@@ -28732,11 +28692,6 @@ objects:
     kind: trigger
     owner: access
     source: 02_platform_pingtai/database/supabase/migrations/20260829211000_platform_owner_transfer.sql
-    operationalOwner: access
-  - id: access.role.platform_owner_operator_coverage_role
-    kind: trigger
-    owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260829210000_owner_operator_coverage.sql
     operationalOwner: access
   - id: access.role.platform_owner_singleton_role_definition
     kind: trigger
@@ -28752,11 +28707,6 @@ objects:
     kind: trigger
     owner: access
     source: 02_platform_pingtai/database/supabase/migrations/20260829060000_zhudatuan_operator_invitation_registration.sql
-    operationalOwner: access
-  - id: access.rolepermission.platform_owner_operator_coverage_rolepermission
-    kind: trigger
-    owner: access
-    source: 02_platform_pingtai/database/supabase/migrations/20260829210000_owner_operator_coverage.sql
     operationalOwner: access
   - id: access.rolepermission.protect_zhudatuan_owner_rolepermission
     kind: trigger
@@ -28808,21 +28758,6 @@ objects:
     owner: audit
     source: 02_platform_pingtai/database/supabase/migrations/20260821050000_audit_lifecycle.sql
     operationalOwner: audit
-  - id: capability.capability.platform_owner_operator_coverage_capability
-    kind: trigger
-    owner: capability
-    source: 02_platform_pingtai/database/supabase/migrations/20260829210000_owner_operator_coverage.sql
-    operationalOwner: capability
-  - id: capability.entitlement.platform_owner_operator_coverage_entitlement
-    kind: trigger
-    owner: capability
-    source: 02_platform_pingtai/database/supabase/migrations/20260829210000_owner_operator_coverage.sql
-    operationalOwner: capability
-  - id: capability.operation.platform_owner_operator_coverage_operation
-    kind: trigger
-    owner: capability
-    source: 02_platform_pingtai/database/supabase/migrations/20260829210000_owner_operator_coverage.sql
-    operationalOwner: capability
   - id: finance.accountingeventrule.finance_accountingeventrule_immutable
     kind: trigger
     owner: finance

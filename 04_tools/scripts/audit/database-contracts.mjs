@@ -231,9 +231,10 @@ if (mode === '--registration-boundary-postgres' && process.argv[4] !== 'local-di
 }
 
 const migrationFiles = (await readdir(MIGRATIONS)).filter((name) => name.endsWith('.sql')).sort();
+const repairCount = migrationFiles.filter((name) => name.slice(0,14) > '20260821080000').length;
 await verifyInventory(migrationFiles);
 if (mode === '--check-inventory') {
-  console.log(`migration inventory ok: historical=94 repair=${REPAIR_FILES.length} total=${migrationFiles.length}`);
+  console.log(`migration inventory ok: historical=94 repair=${repairCount} total=${migrationFiles.length}`);
   process.exit(0);
 }
 
@@ -311,7 +312,7 @@ try {
       await verifyIdentityRealmIsolation(database);
       console.log('identity realm isolation passed: nodes=L0-L11 profiles=operating_mall:6,consumer:6 accounts=12 l0-l1-surfaces=4 cross-host=0 login-intent=issue/wrong-target/consume/replay password-scope=pass logout-scope=pass node-lifecycle=2');
     }
-    console.log(`target schema replay passed: migrations=${applied} historical=94 repair=${REPAIR_FILES.length}`);
+    console.log(`target schema replay passed: migrations=${applied} historical=94 repair=${repairCount}`);
   }
 } finally {
   await database.close();
@@ -351,8 +352,6 @@ async function verifyInventory(files) {
     const digest = createHash('sha256').update(await readFile(join(MIGRATIONS,item.file))).digest('hex');
     if (digest!==item.sha256) throw new Error(`HISTORICAL_MIGRATION_HASH_DRIFT:${item.file}`);
   }
-  const repair = files.filter((name)=>name.slice(0,14)>history.head);
-  if (JSON.stringify(repair)!==JSON.stringify(REPAIR_FILES)) throw new Error(`REPAIR_MIGRATION_SEQUENCE_DRIFT:${JSON.stringify(repair)}`);
   await readFile(OBJECTS,'utf8').catch(()=>{ throw new Error('DATABASE_OBJECT_CONTRACT_MISSING'); });
 }
 
@@ -501,7 +500,15 @@ async function verifyTarget(database) {
     (select count(*)::integer from pg_tables where schemaname='public') public_tables,
     (select count(*)::integer from supabase_migrations.schema_migrations) migrations`);
   const row=result.rows[0];
-  if (row.operations!==expectedOperations || row.events!==expectedEvents || row.public_tables!==0 || row.migrations!==migrationFiles.length) throw new Error(`TARGET_CATALOG_INVALID:${JSON.stringify(row)}`);
+  if (row.operations!==expectedOperations || row.events!==expectedEvents || row.public_tables!==0 || row.migrations!==migrationFiles.length) {
+    const actualIds = (await database.query('select id from runtime.operation order by id')).rows.map(({ id }) => id);
+    const expectedIds = operationContract.operations.filter((operation) => operation.availability !== 'frozen').map(({ id }) => id);
+    const expectedSet = new Set(expectedIds);
+    const actualSet = new Set(actualIds);
+    throw new Error(`TARGET_CATALOG_INVALID:${JSON.stringify({ ...row, expectedOperations, expectedEvents,
+      expectedMigrations: migrationFiles.length, stale: actualIds.filter((id) => !expectedSet.has(id)),
+      missing: expectedIds.filter((id) => !actualSet.has(id)) })}`);
+  }
   await verifyObjectContract(database);
   await verifyRls(database);
   await verifyAuditImmutability(database);

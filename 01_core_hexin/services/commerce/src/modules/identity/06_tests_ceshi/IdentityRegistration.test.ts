@@ -22,35 +22,6 @@ describe('canonical member registration security boundary', () => {
     expect(authTarget('operator')).toBe('console');
   });
 
-  it('rejects a caller-selected Step-Up destination before opening a database transaction', async () => {
-    const harness = registrationHarness({ challengeAccepted: false, subjectExists: false });
-
-    await expect(identityOperations(context(harness.pool)).invoke(stepupRequest({ destination: '+8613900139000' })))
-      .rejects.toMatchObject({ result: { status: 400, body: { code: 'STEP_UP_DESTINATION_FORBIDDEN' } } });
-    expect(harness.queries).toHaveLength(0);
-  });
-
-  it('sends Step-Up only to the verified mobile stored on the active profile', async () => {
-    const harness = registrationHarness({ challengeAccepted: false, subjectExists: false, mobileCiphertext: 'ciphertext:verified-mobile' });
-    const encrypt = vi.fn(async (key: string, plaintext: string) => ({
-      ciphertext: `encrypted:${plaintext}`, fingerprint: 'a'.repeat(64), keyVersion: `${key}:v1`,
-    }));
-    const decrypt = vi.fn(async () => SUBJECT);
-
-    const response = await identityOperations(context(harness.pool, { encrypt, decrypt } as unknown as KmsClient, 'node:hbbtzn:l1'))
-      .invoke(stepupRequest({}));
-
-    expect(response.status).toBe(202);
-    expect(decrypt).toHaveBeenCalledWith('identity/mobile', 'ciphertext:verified-mobile', { principal: 'principal:stepup' });
-    expect(encrypt.mock.calls.find(([key]) => key === 'identity/destination')?.[1]).toBe(SUBJECT);
-    const challenge = harness.queries.find(({ text }) => text.includes("values($1,$2,'stepup'"));
-    expect(challenge?.values[2]).toBe(subjectDigest(SUBJECT));
-    const notification = harness.queries.find(({ text }) => text.includes('insert into runtime.job'));
-    expect(notification?.text).toContain("'identitynotification','identity'");
-    expect(notification?.text).not.toContain("'notification','identity'");
-    expect(notification?.values[1]).toBe('node:hbbtzn:l1');
-  });
-
   it('rejects public phone-change and Step-Up challenge purposes before opening a transaction', async () => {
     const harness = registrationHarness({ challengeAccepted: false, subjectExists: false });
 
@@ -147,46 +118,6 @@ describe('canonical member registration security boundary', () => {
     expect(harness.queries.some(({ text }) => text.includes('select id from identity.credential'))).toBe(false);
     expect(harness.queries.findIndex(({ text }) => text.includes('platform-owner-transfer:v1')))
       .toBeLessThan(harness.queries.findIndex(({ text }) => text.includes('select mobile_ciphertext from identity.account')));
-  });
-
-  it('binds Step-Up completion to the verified profile mobile', async () => {
-    const harness = registrationHarness({ challengeAccepted: false, subjectExists: false,
-      mobileCiphertext: 'ciphertext:verified-mobile' });
-    const decrypt = vi.fn(async () => SUBJECT);
-
-    const result = await identityOperations(context(harness.pool, { decrypt } as unknown as KmsClient))
-      .invoke(stepupCompleteRequest());
-
-    expect(result).toEqual({ status: 400, body: { code: 'CHALLENGE_INVALID' } });
-    const challenge = harness.queries.find(({ text }) => text.includes('update identity.challenge set consumed_at'));
-    expect(challenge?.text).toContain('destination_hash=$5');
-    expect(challenge?.text).toContain('session_hash=$6');
-    expect(challenge?.values.slice(2)).toEqual([
-      'principal:stepup', 'stepup', subjectDigest(SUBJECT), sessionEvidenceDigest('session:stepup'),
-      'realm:l0', 'account:stepup:l0',
-    ]);
-  });
-
-  it('binds successful Level-3 assurance to the current session', async () => {
-    const harness = registrationHarness({ challengeAccepted: true, subjectExists: false,
-      mobileCiphertext: 'ciphertext:verified-mobile' });
-    const decrypt = vi.fn(async () => SUBJECT);
-
-    const response = await identityOperations(context(harness.pool, { decrypt } as unknown as KmsClient))
-      .invoke(stepupCompleteRequest());
-
-    expect(response.status).toBe(200);
-    const phoneAssurance = harness.queries.find(({ text }) => text.includes("'phone_otp',2"));
-    expect(phoneAssurance?.values).toEqual([
-      expect.stringMatching(/^assurance:/), 'principal:stepup', subjectDigest(SUBJECT),
-      'realm:l0', 'account:stepup:l0',
-    ]);
-    const assurance = harness.queries.find(({ text }) => text.includes("'otp',3"));
-    expect(assurance?.values).toEqual([
-      expect.stringMatching(/^assurance:/), 'principal:stepup', 'session:stepup', sessionEvidenceDigest('session:stepup'),
-      'realm:l0', 'account:stepup:l0',
-    ]);
-    expect(assurance?.values[3]).not.toBe(subjectDigest('challenge:stepup'));
   });
 
   it('routes current Owner password change through the atomic rotation boundary', async () => {
@@ -1030,23 +961,6 @@ function authorizationRequest(): Readonly<Record<string, string>> {
   };
 }
 
-function stepupRequest(body: Readonly<Record<string, unknown>>): OperationRequest {
-  return {
-    type: 'identity.stepup.start',
-    access: {
-      actor: { id: 'principal:stepup', session: 'session:stepup', membership: 'membership:stepup', credentialVersion: 1,
-        accessVersion: 1, target: 'console', assurance: { level: 2 } },
-      membership: { id: 'membership:stepup', active: true, accessVersion: 1, grants: [] },
-      scope: { id: 'tenant-zhudatuan', kind: 'tenant', tenant: 'tenant-zhudatuan', path: [] },
-      accessVersion: 1, assurance: { level: 2 }, trace: 'trace:stepup',
-    },
-    input: {
-      path: {}, query: {}, headers: { host: 'api.zhudatuan.com', 'x-device-id': 'device:stepup-test' }, body, rawBody: JSON.stringify(body),
-      deadline: Date.now() + 5_000, signal: new AbortController().signal, idempotency: 'stepup:start',
-    },
-  };
-}
-
 function mobileChallengeRequest(body: Readonly<Record<string, unknown>>): OperationRequest {
   return authenticatedRequest('identity.mobile.challenge', body, 'mobile:challenge');
 }
@@ -1055,12 +969,6 @@ function mobileManageRequest(isExactOwner = false): OperationRequest {
   return authenticatedRequest('identity.mobile.manage', {
     mobile: SUBJECT, challenge: 'challenge:phone-change', code: '123456',
   }, 'mobile:manage', isExactOwner);
-}
-
-function stepupCompleteRequest(bindingToken?: string): OperationRequest {
-  return authenticatedRequest('identity.stepup.complete', {
-    challenge: 'challenge:stepup', code: '123456', ...(bindingToken === undefined ? {} : { bindingToken }),
-  }, 'stepup:complete');
 }
 
 function passwordResetRequest(): OperationRequest {

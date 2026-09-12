@@ -30,8 +30,6 @@ export const IDENTITY_CORE_OPERATION_IDS = Object.freeze([
   'identity.password.reset',
   'identity.mobile.challenge',
   'identity.mobile.manage',
-  'identity.stepup.start',
-  'identity.stepup.complete',
 ] as const satisfies readonly OperationId[]);
 
 export const IDENTITY_REGISTRATION_CORE_OPERATION_IDS = Object.freeze([
@@ -50,8 +48,6 @@ export const IDENTITY_REGISTRATION_CORE_OPERATION_IDS = Object.freeze([
   'identity.password.verify',
   'identity.mobile.challenge',
   'identity.mobile.manage',
-  'identity.stepup.start',
-  'identity.stepup.complete',
 ] as const satisfies readonly OperationId[]);
 
 export const IDENTITY_REGISTRATION_OPERATION_IDS = Object.freeze([

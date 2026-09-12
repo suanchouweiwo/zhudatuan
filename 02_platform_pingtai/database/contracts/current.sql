@@ -24,8 +24,6 @@ insert into runtime.operation(id,owner,method,path,contract_version) values
   ('identity.password.verify','identity','POST','/api/v1/identity/password/verify','1.0.0'),
   ('identity.password.reset','identity','POST','/api/v1/identity/password/reset','1.0.0'),
   ('identity.mobile.manage','identity','PUT','/api/v1/identity/mobile','1.0.0'),
-  ('identity.stepup.start','identity','POST','/api/v1/identity/stepup/challenges','1.0.0'),
-  ('identity.stepup.complete','identity','POST','/api/v1/identity/stepup/verifications','1.0.0'),
   ('identity.wechat.session','identity','POST','/api/v1/identity/wechat/sessions','1.0.0'),
   ('identity.wechat.bind','identity','POST','/api/v1/identity/wechat/bindings','1.0.0'),
   ('organization.layers.read','organization','GET','/api/v1/organizations/layers','1.0.0'),
@@ -239,12 +237,9 @@ insert into runtime.operation(id,owner,method,path,contract_version) values
   ('identity.members.reset','identity','PUT','/api/v1/identity/members/{membershipid}/registration','1.0.0'),
   ('identity.mobile.challenge','identity','POST','/api/v1/identity/mobile/challenges','1.0.0'),
   ('access.ownership.read','access','GET','/api/v1/access/ownership','1.0.0'),
-  ('access.ownership.transfers.preview','access','POST','/api/v1/access/ownership/transfers/preview','1.0.0'),
   ('access.ownership.transfers.create','access','POST','/api/v1/access/ownership/transfers','1.0.0'),
-  ('access.ownership.transfers.accept.preview','access','POST','/api/v1/access/ownership/transfers/{transferid}/accept/preview','1.0.0'),
   ('access.ownership.transfers.accept','access','POST','/api/v1/access/ownership/transfers/{transferid}/accept','1.0.0'),
   ('access.ownership.transfers.cancel','access','POST','/api/v1/access/ownership/transfers/{transferid}/cancel','1.0.0'),
-  ('access.ownership.transfers.cancel.preview','access','POST','/api/v1/access/ownership/transfers/{transferid}/cancel/preview','1.0.0'),
   ('referral.settings.read','referral','GET','/api/v1/referral/settings','1.0.0'),
   ('referral.settings.manage','referral','PUT','/api/v1/referral/settings','1.0.0'),
   ('referral.products.read','referral','GET','/api/v1/referral/products','1.0.0'),
@@ -364,8 +359,6 @@ insert into capability.capability(id,kind,name,version,status) values
   ('identity.password.verify','operation','identity.password.verify',1,'active'),
   ('identity.password.reset','operation','identity.password.reset',1,'active'),
   ('identity.mobile.manage','operation','identity.mobile.manage',1,'active'),
-  ('identity.stepup.start','operation','identity.stepup.start',1,'active'),
-  ('identity.stepup.complete','operation','identity.stepup.complete',1,'active'),
   ('identity.wechat.session','operation','identity.wechat.session',1,'active'),
   ('identity.wechat.bind','operation','identity.wechat.bind',1,'active'),
   ('organization.layers.read','operation','organization.layers.read',1,'active'),
@@ -579,12 +572,9 @@ insert into capability.capability(id,kind,name,version,status) values
   ('identity.members.reset','operation','identity.members.reset',1,'active'),
   ('identity.mobile.challenge','operation','identity.mobile.challenge',1,'active'),
   ('access.ownership.read','operation','access.ownership.read',1,'active'),
-  ('access.ownership.transfers.preview','operation','access.ownership.transfers.preview',1,'active'),
   ('access.ownership.transfers.create','operation','access.ownership.transfers.create',1,'active'),
-  ('access.ownership.transfers.accept.preview','operation','access.ownership.transfers.accept.preview',1,'active'),
   ('access.ownership.transfers.accept','operation','access.ownership.transfers.accept',1,'active'),
   ('access.ownership.transfers.cancel','operation','access.ownership.transfers.cancel',1,'active'),
-  ('access.ownership.transfers.cancel.preview','operation','access.ownership.transfers.cancel.preview',1,'active'),
   ('referral.settings.read','operation','referral.settings.read',1,'active'),
   ('referral.settings.manage','operation','referral.settings.manage',1,'active'),
   ('referral.products.read','operation','referral.products.read',1,'active'),
@@ -632,8 +622,6 @@ insert into capability.operation(operation_id,capability_id,audience) values
   ('identity.password.verify','identity.password.verify','member'),
   ('identity.password.reset','identity.password.reset','public'),
   ('identity.mobile.manage','identity.mobile.manage','member'),
-  ('identity.stepup.start','identity.stepup.start','member'),
-  ('identity.stepup.complete','identity.stepup.complete','member'),
   ('identity.wechat.session','identity.wechat.session','public'),
   ('identity.wechat.bind','identity.wechat.bind','member'),
   ('organization.layers.read','organization.layers.read','operator'),
@@ -847,12 +835,9 @@ insert into capability.operation(operation_id,capability_id,audience) values
   ('identity.members.reset','identity.members.reset','operator'),
   ('identity.mobile.challenge','identity.mobile.challenge','member'),
   ('access.ownership.read','access.ownership.read','operator'),
-  ('access.ownership.transfers.preview','access.ownership.transfers.preview','operator'),
   ('access.ownership.transfers.create','access.ownership.transfers.create','operator'),
-  ('access.ownership.transfers.accept.preview','access.ownership.transfers.accept.preview','operator'),
   ('access.ownership.transfers.accept','access.ownership.transfers.accept','operator'),
   ('access.ownership.transfers.cancel','access.ownership.transfers.cancel','operator'),
-  ('access.ownership.transfers.cancel.preview','access.ownership.transfers.cancel.preview','operator'),
   ('referral.settings.read','referral.settings.read','operator'),
   ('referral.settings.manage','referral.settings.manage','operator'),
   ('referral.products.read','referral.products.read','operator'),
@@ -1151,6 +1136,6 @@ returns jsonb language sql stable security definer set search_path=channel,pg_te
   where statement.provider='private' and statement.period_start=(p_period->>'start')::date and statement.period_end=(p_period->>'end')::date
 $function$;
 
-insert into runtime.schemaversion(version,checksum) values('20260821032000','5d5e8ccc8cf5e7565b1adf1b53b163e5e94655c3c778152cfe40b1b4b323e442');
+insert into runtime.schemaversion(version,checksum) values('20260821032000','0551e27986aaf94b3c613e46744654bc38548c9eef3702a8ffdae39dab7e278a');
 
 commit;
