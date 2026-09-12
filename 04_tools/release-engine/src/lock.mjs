@@ -14,7 +14,7 @@ export async function acquireLocks(lockDirectories, metadata = {}) {
       } catch (error) {
         if (error?.code !== 'EEXIST') throw error;
         const owner = await readOwner(directory);
-        if (owner.host === hostname() && Number.isInteger(owner.pid) && !isAlive(owner.pid)) {
+        if (owner.host !== hostname() || !Number.isInteger(owner.pid) || !isAlive(owner.pid)) {
           await rm(directory, { recursive: true, force: true });
           await mkdir(directory);
         } else {

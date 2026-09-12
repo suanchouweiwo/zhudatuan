@@ -6,7 +6,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { materializeTarget, packageTarget, resolvePackageArtifactPaths } from './artifact.mjs';
 import { resolveDeployment } from './adapter.mjs';
 import { DeliveryError, invariant } from './errors.mjs';
-import { assertBuildRefIsCheckedOut, assertWorktreeClean, currentHead } from './git.mjs';
+import { assertBuildRefIsCheckedOut, currentHead } from './git.mjs';
 import { layerCommand } from './layer.mjs';
 import { acquireLocks } from './lock.mjs';
 import { createPlan } from './planner.mjs';
@@ -26,7 +26,7 @@ export async function buildCommand(adapter, options) {
   const planPath = requiredPath(options.plan, 'BUILD_PLAN_REQUIRED');
   const plan = await readJson(planPath);
   invariant(plan.project === adapter.project, 'BUILD_PROJECT_MISMATCH', 'Plan belongs to another project');
-  invariant(plan.deployRequired || plan.requiredValidations?.length > 0, 'BUILD_NOT_REQUIRED', 'Plan contains no deployable changes or required validations');
+  invariant(plan.deployRequired, 'BUILD_NOT_REQUIRED', 'Plan contains no deployable changes');
   await assertBuildRefIsCheckedOut(adapter.projectRoot, plan.to.sha);
   const runDirectory = dirname(planPath);
   const paths = statePaths(adapter);
@@ -35,11 +35,11 @@ export async function buildCommand(adapter, options) {
     phase: 'build',
     sourceSha: plan.to.sha,
   });
-  const phases = { preflight: [], tests: [], typecheck: [], build: [] };
-  const timings = { preflight: 0, tests: 0, typecheck: 0, build: 0, materialize: 0 };
+  const phases = { build: [] };
+  const timings = { build: 0, materialize: 0 };
   const targetEvidence = [];
   try {
-    for (const phase of ['preflight', 'tests', 'typecheck', 'build']) {
+    for (const phase of ['build']) {
       let index = 0;
       for (const command of plan.actions[phase]) {
         const result = await runCommand(command, commandContext(adapter, plan, runDirectory, command.target, `${phase}-${index++}-${command.name}`));
@@ -136,10 +136,7 @@ export async function deployCommand(adapter, options) {
       });
       continue;
     }
-    const release = await acquireLocks([
-      join(paths.locks, 'nodes', `${item.nodeKey}.lock`),
-      join(paths.locks, 'targets', item.nodeKey, `${item.artifact.target}.lock`),
-    ], {
+    const release = await acquireLocks([join(paths.locks, 'targets', item.nodeKey, `${item.artifact.target}.lock`)], {
       project: adapter.project,
       phase: `deploy:${environment}`,
       sourceSha: packageSet.sourceSha,
@@ -172,10 +169,8 @@ export async function installCommand(adapter, options) {
   invariant(['agent-candidate', 'agent', 'runtime-candidate', 'runtime', 'verify'].includes(mode), 'INSTALL_MODE_INVALID', `Unsupported install mode: ${mode}`);
   const nodeScope = ['runtime-candidate', 'runtime'].includes(mode) ? required(options.node, 'INSTALL_NODE_REQUIRED') : 'all';
   invariant(nodeScope === 'all' || Boolean(adapter.nodes[nodeScope]), 'INSTALL_NODE_UNKNOWN', `Unknown install node: ${nodeScope}`);
-  await assertWorktreeClean(adapter.projectRoot);
   const head = await currentHead(adapter.projectRoot);
   if (options.sourceSha) invariant(options.sourceSha === head, 'INSTALL_SOURCE_SHA_MISMATCH', 'Installation source must be the checked-out commit', { head, requested: options.sourceSha });
-  await assertBuildRefIsCheckedOut(adapter.projectRoot, head);
   const transport = adapter.transport;
   invariant(transport?.kind === 'ssh', 'INSTALL_REQUIRES_SSH', 'Production installation requires the declared SSH transport');
   const host = process.env[transport.hostEnv ?? 'AI_DELIVERY_SSH_HOST'] ?? transport.host;

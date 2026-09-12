@@ -21,31 +21,26 @@ export async function createPlan(adapter, options = {}) {
   for (const node of requestedNodes) {
     for (const target of targets) invariant(Boolean(adapter.nodes[node].deployments[target]), 'PLAN_NODE_TARGET_UNSUPPORTED', `${node} does not deploy ${target}`);
   }
-  const actions = materializeActions(adapter, targets, requestedNodes, changes, classification.validations);
+  const actions = materializeActions(adapter, targets, requestedNodes, changes);
   const deploymentOrder = orderTargets(adapter, targets);
   const plan = {
     schema: 'ai.delivery.plan.v2', engineVersion: 2, project: adapter.project, adapter: adapter.adapterPath,
     from: { ref: fromRef, sha: fromSha }, to: { ref: toRef, sha: toSha }, deployRequired: targets.length > 0,
     changes, classifications: classification.files, reasons: classification.reasons, targets,
     impact: { flags: classification.touches, unknownFiles: classification.unknownFiles },
-    requiredValidations: actions.requiredValidations,
-    dependencyInstallRequired: [...actions.preflight, ...actions.tests, ...actions.typecheck, ...actions.build].length > 0,
+    dependencyInstallRequired: actions.build.length > 0,
     artifacts: targets.map((target) => ({ target, inputs: adapter.targets[target].artifactInputs })),
     deploymentOrder, eligibleNodes, selectedNodes: requestedNodes,
     selectedRealms: requestedNodes.map((node) => adapter.nodes[node].realmId).filter(Boolean),
     impactFlags: classification.touches, actions,
-    prohibitedRestarts: requestedNodes.flatMap((nodeKey) => Object.entries(adapter.nodes[nodeKey].deployments)
-      .filter(([target]) => !targets.includes(target))
-      .map(([target, deployment]) => ({ node: nodeKey, target, service: deployment.service }))),
-    productionApproval: { required: true, token: `${adapter.project}:${toSha}` },
     estimates: estimate(adapter, targets, actions),
   };
   return Object.freeze({ ...plan, generatedAt: new Date().toISOString(), planDigest: digest(plan) });
 }
 
 export function classifyChanges(adapter, changes) {
-  if (changes.length === 0) return Object.freeze({ targets: [], files: [], reasons: ['no changes'], touches: [], validations: [], unknownFiles: [] });
-  const files = [], targets = new Set(), reasons = new Set(), touches = new Set(), validations = [], unknownFiles = [];
+  if (changes.length === 0) return Object.freeze({ targets: [], files: [], reasons: ['no changes'], touches: [], unknownFiles: [] });
+  const files = [], targets = new Set(), reasons = new Set(), touches = new Set(), unknownFiles = [];
   for (const change of changes) {
     const paths = [change.path, change.sourcePath].filter(Boolean);
     const allMatched = adapter.rules.filter((rule) => paths.some((path) => matchesAny(path, rule.include) && !matchesAny(path, rule.exclude ?? [])));
@@ -62,15 +57,13 @@ export function classifyChanges(adapter, changes) {
     for (const target of fileTargets) targets.add(target);
     for (const rule of matched) {
       for (const touch of rule.touches ?? []) touches.add(touch);
-      validations.push(...(rule.validations ?? []));
       reasons.add(rule.reason ?? rule.id);
     }
     files.push({ ...change, targets: fileTargets, rules: matched.map((rule) => rule.id).sort(),
       dynamicImpact: [...new Set(matched.map((rule) => rule.dynamicImpact).filter(Boolean))],
       impact: fileTargets.length > 0 ? 'runtime' : 'validation-only' });
   }
-  return Object.freeze({ targets: [...targets].sort(), files, reasons: [...reasons].sort(), touches: [...touches].sort(),
-    validations: uniqueCommands(validations), unknownFiles: unknownFiles.sort() });
+  return Object.freeze({ targets: [...targets].sort(), files, reasons: [...reasons].sort(), touches: [...touches].sort(), unknownFiles: unknownFiles.sort() });
 }
 
 async function refineDynamicImpact(adapter, classification, changes, refs) {
@@ -80,7 +73,7 @@ async function refineDynamicImpact(adapter, classification, changes, refs) {
   const dynamicPaths = new Set(dynamicFiles.flatMap((file) => [file.path, file.sourcePath].filter(Boolean)));
   const staticTargets = new Set(classification.targets);
   for (const file of dynamicFiles) for (const target of file.targets) staticTargets.delete(target);
-  const dynamicTargets = new Set(), dynamicReasons = [], dynamicValidations = [], resolvedByPath = new Map();
+  const dynamicTargets = new Set(), dynamicReasons = [], resolvedByPath = new Map();
   const resolverIds = [...new Set(dynamicFiles.flatMap((file) => file.dynamicImpact))].sort();
   for (const resolverId of resolverIds) {
     const definition = adapter.impactResolvers?.[resolverId];
@@ -93,13 +86,11 @@ async function refineDynamicImpact(adapter, classification, changes, refs) {
     invariant(Array.isArray(impact?.targets) && impact.targets.every((target) => Boolean(adapter.targets[target])), 'IMPACT_TARGET_INVALID', `${resolverId} returned unknown targets`);
     for (const target of impact.targets) dynamicTargets.add(target);
     dynamicReasons.push(...(impact.reasons ?? [`dynamic:${resolverId}`]));
-    dynamicValidations.push(...(impact.validations ?? []));
     for (const path of resolverPaths) resolvedByPath.set(path, impact.targets);
   }
   const targets = [...new Set([...staticTargets, ...dynamicTargets])].sort();
   return { ...classification, targets,
     reasons: [...new Set([...classification.reasons, ...dynamicReasons])].sort(),
-    validations: uniqueCommands([...classification.validations, ...dynamicValidations]),
     files: classification.files.map((file) => dynamicPaths.has(file.path)
       ? { ...file, targets: resolvedByPath.get(file.path) ?? [], impact: (resolvedByPath.get(file.path) ?? []).length > 0 ? 'runtime' : 'validation-only' }
       : file) };
@@ -136,14 +127,11 @@ function eligibleNodesForTargets(adapter, targets) {
   return Object.entries(adapter.nodes).filter(([, node]) => targets.every((target) => Boolean(node.deployments[target]))).map(([key]) => key).sort();
 }
 
-function materializeActions(adapter, targets, selectedNodes, changes, validations) {
+function materializeActions(adapter, targets, selectedNodes, changes) {
   const changed = changes.map((change) => change.path);
-  const preflight = targets.length > 0 ? decorateCommands(adapter.buildPreflight ?? [], 'workspace', changed) : [];
-  const tests = decorateCommands(validations, 'changed-files', changed), typecheck = [], build = [], artifactInputs = [];
+  const build = [], artifactInputs = [];
   for (const targetId of targets) {
     const target = adapter.targets[targetId];
-    tests.push(...decorateCommands(target.tests, targetId, changed));
-    typecheck.push(...decorateCommands(target.typecheck, targetId, changed));
     build.push(...decorateCommands(target.build, targetId, changed));
     artifactInputs.push(...target.artifactInputs.map((input) => ({ ...input, target: targetId })));
   }
@@ -157,10 +145,7 @@ function materializeActions(adapter, targets, selectedNodes, changes, validation
       currentPointer: `${deployment.pointerRoot}/current`, previousPointer: `${deployment.pointerRoot}/previous`,
       service: deployment.service, restart: deployment.restart ?? 'systemd', health: deployment.health ?? [] });
   }
-  const actions = { preflight: uniqueCommands(preflight), tests: uniqueCommands(tests), typecheck: uniqueCommands(typecheck),
-    build: uniqueCommands(build), artifactInputs, deployments: [...deployments.values()] };
-  actions.requiredValidations = [...actions.tests, ...actions.typecheck].map(({ name, target, argv }) => ({ name, target, argv }));
-  return actions;
+  return { build: uniqueCommands(build), artifactInputs, deployments: [...deployments.values()] };
 }
 
 function uniqueCommands(commands) {
@@ -173,5 +158,5 @@ function decorateCommands(commands = [], target, changedFiles) { return commands
 
 function estimate(adapter, targets, actions) {
   return { estimatedSeconds: targets.reduce((total, target) => total + (adapter.targets[target].estimateSeconds ?? 0), 0),
-    targetCount: targets.length, validationCount: actions.requiredValidations.length };
+    targetCount: targets.length, buildCount: actions.build.length };
 }

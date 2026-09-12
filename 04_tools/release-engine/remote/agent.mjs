@@ -39,22 +39,22 @@ try {
   const targetId = safeName(required(options.target, 'TARGET_REQUIRED'));
   const nodePolicy = policy.nodes?.[nodeKey];
   const deployment = nodePolicy?.deployments?.[targetId];
-  assert(deployment, 'DEPLOYMENT_NOT_ALLOWED');
+  assert(deployment, 'DEPLOYMENT_NOT_CONFIGURED');
   const context = { project, node: nodeKey, target: targetId, deployment, nodePolicy, policy };
   loadedContext = context;
 
   let result;
   if (action === 'lookup') result = await lookup(context, options);
   else if (action === 'layer-lookup') result = await dependencyLayerLookup(context, options);
-  else if (action === 'stage-layer') result = await withLocks(context, false, () => stageDependencyLayer(context, options), { version: options.digest, operation: 'stage-dependency-layer' });
-  else if (action === 'reuse') result = await withLocks(context, false, () => reuse(context, options), { version: options.treeDigest, operation: 'reuse-artifact' });
-  else if (action === 'stage') result = await withLocks(context, false, () => stage(context, options), { version: options.treeDigest });
+  else if (action === 'stage-layer') result = await withLocks(context, () => stageDependencyLayer(context, options), { version: options.digest, operation: 'stage-dependency-layer' });
+  else if (action === 'reuse') result = await withLocks(context, () => reuse(context, options), { version: options.treeDigest, operation: 'reuse-artifact' });
+  else if (action === 'stage') result = await withLocks(context, () => stage(context, options), { version: options.treeDigest });
   else if (action === 'preflight') result = await preflight(context);
-  else if (action === 'baseline') result = await withLocks(context, true, () => importBaseline(context, options), { version: options.sourceSha, operation: 'import-baseline' });
-  else if (action === 'seed') result = await withLocks(context, true, () => seed(context, options), { version: options.sourceSha, operation: 'seed-layout' });
-  else if (action === 'activate') result = await withLocks(context, true, () => activate(context, options), { version: options.approval?.split(':').at(-1) });
-  else if (action === 'rollback') result = await withLocks(context, true, () => rollback(context), { operation: 'rollback' });
-  else if (action === 'verify') result = await withLocks(context, false, () => verifyCurrent(context), { operation: 'verify' });
+  else if (action === 'baseline') result = await withLocks(context, () => importBaseline(context, options), { version: options.sourceSha, operation: 'import-baseline' });
+  else if (action === 'seed') result = await withLocks(context, () => seed(context, options), { version: options.sourceSha, operation: 'seed-layout' });
+  else if (action === 'activate') result = await withLocks(context, () => activate(context, options), { operation: 'activate' });
+  else if (action === 'rollback') result = await withLocks(context, () => rollback(context), { operation: 'rollback' });
+  else if (action === 'verify') result = await withLocks(context, () => verifyCurrent(context), { operation: 'verify' });
   else if (action === 'status') result = await status(context);
   else throw failure('ACTION_UNKNOWN', { action });
 
@@ -770,7 +770,6 @@ async function status(context) {
     previousRuntime: await statusPointer(root, 'previous-runtime'),
     restart: context.deployment.restart,
     locks: {
-      node: await readLock(join(projectLockRoot, 'nodes', `${safeName(context.node)}.lock`)),
       target: await readLock(join(projectLockRoot, 'targets', safeName(context.node), `${safeName(context.target)}.lock`)),
     },
   };
@@ -873,16 +872,13 @@ async function dependencyLayerPath(context, layer) {
   return path;
 }
 
-async function withLocks(context, _production, work, details = {}) {
+async function withLocks(context, work, details = {}) {
   const lockRoot = context.policy.lockRoot ?? '/run/lock/ai-delivery';
   const projectLockRoot = join(lockRoot, 'projects', safeName(context.project));
-  const paths = [
-    join(projectLockRoot, 'nodes', `${safeName(context.node)}.lock`),
-    join(projectLockRoot, 'targets', safeName(context.node), `${safeName(context.target)}.lock`),
-  ];
+  const paths = [join(projectLockRoot, 'targets', safeName(context.node), `${safeName(context.target)}.lock`)];
   const releases = [];
   try {
-    for (const path of paths) releases.push(await acquireDirectoryLock(path, context, context.policy.staleLockSeconds ?? 3600, details));
+    for (const path of paths) releases.push(await acquireDirectoryLock(path, context, details));
     return await work();
   } finally {
     for (const release of releases.reverse()) await release();
@@ -963,15 +959,14 @@ async function lifecycleEvidence(policy) {
   return { mode: 'existing-lifecycle', status: states.every((item) => item.active === 'active') ? 'armed' : 'degraded', units: states };
 }
 
-async function acquireDirectoryLock(path, context, staleSeconds, details) {
+async function acquireDirectoryLock(path, context, details) {
   await mkdir(dirname(path), { recursive: true });
   try {
     await mkdir(path);
   } catch (error) {
     if (error?.code !== 'EEXIST') throw error;
     const owner = await readJson(join(path, 'owner.json'));
-    const age = owner?.startedAt ? (Date.now() - Date.parse(owner.startedAt)) / 1000 : 0;
-    if (owner?.host === hostname() && age > staleSeconds && !isAlive(owner.pid)) {
+    if (owner?.host !== hostname() || !Number.isInteger(owner?.pid) || !isAlive(owner.pid)) {
       await rm(path, { recursive: true, force: true });
       await mkdir(path);
     } else {

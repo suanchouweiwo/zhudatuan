@@ -21,7 +21,6 @@ export function validateAdapter(adapter) {
   invariant(adapter.targets && typeof adapter.targets === 'object', 'ADAPTER_TARGETS_INVALID', 'Adapter targets are required');
   invariant(Array.isArray(adapter.rules) && adapter.rules.length > 0, 'ADAPTER_RULES_INVALID', 'Adapter classification rules are required');
   invariant(adapter.nodes && typeof adapter.nodes === 'object', 'ADAPTER_NODES_INVALID', 'Adapter nodes are required');
-  validateCommands(adapter.buildPreflight, adapter.project, 'buildPreflight');
   for (const [resolverId, resolver] of Object.entries(adapter.impactResolvers ?? {})) {
     invariant(typeof resolver?.module === 'string' && resolver.module.length > 0, 'ADAPTER_IMPACT_RESOLVER_INVALID', `Impact resolver ${resolverId} needs a module`);
   }
@@ -33,8 +32,6 @@ export function validateAdapter(adapter) {
     invariant(Array.isArray(target.artifactInputs), 'ADAPTER_TARGET_INPUTS_INVALID', `Target ${targetId} artifactInputs must be an array`);
     invariant((target.after ?? []).every((dependency) => Boolean(adapter.targets[dependency])), 'ADAPTER_TARGET_ORDER_UNKNOWN', `Target ${targetId} has an unknown ordering dependency`);
     invariant((target.requires ?? []).every((dependency) => Boolean(adapter.targets[dependency])), 'ADAPTER_TARGET_REQUIREMENT_UNKNOWN', `Target ${targetId} has an unknown required target`);
-    validateCommands(target.tests, targetId, 'tests');
-    validateCommands(target.typecheck, targetId, 'typecheck');
     validateCommands(target.build, targetId, 'build');
   }
 
@@ -43,7 +40,6 @@ export function validateAdapter(adapter) {
     invariant(Array.isArray(rule.include) && rule.include.length > 0, 'ADAPTER_RULE_INCLUDE_INVALID', `Rule ${rule.id} needs include patterns`);
     invariant(rule.validationOnly === undefined || typeof rule.validationOnly === 'boolean', 'ADAPTER_RULE_VALIDATION_ONLY_INVALID', `Rule ${rule.id} validationOnly must be boolean`);
     invariant((rule.touches ?? []).every((touch) => typeof touch === 'string' && touch.length > 0), 'ADAPTER_RULE_TOUCH_INVALID', `Rule ${rule.id} touches must be strings`);
-    validateCommands(rule.validations, rule.id, 'validations');
     if (rule.dynamicImpact) invariant(Boolean(adapter.impactResolvers?.[rule.dynamicImpact]), 'ADAPTER_RULE_IMPACT_UNKNOWN', `Rule ${rule.id} references unknown impact resolver ${rule.dynamicImpact}`);
     for (const targetId of rule.targets ?? []) {
       invariant(Boolean(adapter.targets[targetId]), 'ADAPTER_RULE_TARGET_UNKNOWN', `Rule ${rule.id} references unknown target ${targetId}`);

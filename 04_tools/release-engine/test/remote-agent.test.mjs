@@ -60,10 +60,10 @@ test('stages, activates, rolls back and reports status with immutable releases',
   assert.equal(verified.result.checks.length, 1);
 });
 
-test('server locks are scoped by project, node and target without a production-wide lock', async () => {
+test('server locks are scoped to one target without node-wide or production-wide locks', async () => {
   const source = await readFile(agent, 'utf8');
   assert.doesNotMatch(source, /production\.lock/);
-  assert.match(source, /join\(lockRoot, 'projects', safeName\(context\.project\)\)/);
+  assert.doesNotMatch(source, /projectLockRoot, 'nodes'/);
   assert.match(source, /join\(projectLockRoot, 'targets', safeName\(context\.node\), `\$\{safeName\(context\.target\)\}\.lock`\)/);
 });
 
@@ -115,7 +115,7 @@ test('stops safely when current changes after artifact lookup', async () => {
   const fixture = await createFixture();
   const artifact = await createArtifact(fixture, 'compare-and-swap', 'a'.repeat(40));
   await invoke(fixture, 'stage', artifact);
-  await assert.rejects(() => invoke(fixture, 'activate', artifact, null, 'local', '/unexpected/current'), (error) => {
+  await assert.rejects(() => invoke(fixture, 'activate', artifact, 'local', '/unexpected/current'), (error) => {
     assert.match(error.stderr, /CURRENT_POINTER_CHANGED/);
     return true;
   });
@@ -669,11 +669,11 @@ test('seeds the immutable rollback baseline once without activating a candidate'
   await mkdir(join(fixture.policy.nodes.local.legacyRoot, 'node_modules', 'fixture'), { recursive: true });
   await writeFile(join(fixture.policy.nodes.local.legacyRoot, 'node_modules', 'fixture', 'index.js'), 'export {};\n');
   await writePolicy(fixture);
-  const seeded = await invoke(fixture, 'seed', { sourceSha }, `fixture:seed-layout:${sourceSha}`);
+  const seeded = await invoke(fixture, 'seed', { sourceSha });
   assert.equal(seeded.result.seeded, true);
   assert.match(await readlink(join(fixture.pointerRoot, 'current')), /seed-/);
   assert.match(await readlink(join(fixture.pointerRoot, 'runtime')), /\/layers\/[a-f0-9]{64}$/);
-  await assert.rejects(() => invoke(fixture, 'seed', { sourceSha }, `fixture:seed-layout:${sourceSha}`), (error) => {
+  await assert.rejects(() => invoke(fixture, 'seed', { sourceSha }), (error) => {
     assert.match(error.stderr, /CURRENT_POINTER_ALREADY_EXISTS/);
     return true;
   });
@@ -686,7 +686,7 @@ test('adopts an unmanaged current directory as the immutable rollback baseline',
   await mkdir(unmanagedCurrent, { recursive: true });
   await writeFile(join(unmanagedCurrent, 'app.txt'), 'existing runtime\n');
 
-  const seeded = await invoke(fixture, 'seed', { sourceSha }, `fixture:seed-layout:${sourceSha}`);
+  const seeded = await invoke(fixture, 'seed', { sourceSha });
 
   const current = await readlink(join(fixture.pointerRoot, 'current'));
   assert.equal(seeded.result.seeded, true);
@@ -717,14 +717,14 @@ test('imports a matching candidate as a rollback baseline without restarting', a
 test('L0 and L1 target pointers remain independent in both directions', async () => {
   const fixture = await createFixture();
   const l0 = await createArtifact(fixture, 'l0', '5'.repeat(40));
-  await invoke(fixture, 'stage', l0, null, 'local');
-  await invoke(fixture, 'activate', l0, null, 'local');
+  await invoke(fixture, 'stage', l0, 'local');
+  await invoke(fixture, 'activate', l0, 'local');
   const l0Current = await readlink(join(fixture.pointerRoot, 'current'));
   await assert.rejects(() => readlink(join(fixture.peerPointerRoot, 'current')), { code: 'ENOENT' });
 
   const l1 = await createArtifact(fixture, 'l1', '6'.repeat(40));
-  await invoke(fixture, 'stage', l1, null, 'peer');
-  await invoke(fixture, 'activate', l1, null, 'peer');
+  await invoke(fixture, 'stage', l1, 'peer');
+  await invoke(fixture, 'activate', l1, 'peer');
   assert.equal(await readlink(join(fixture.pointerRoot, 'current')), l0Current);
   assert.match(await readlink(join(fixture.peerPointerRoot, 'current')), new RegExp(l1.treeDigest.slice(7)));
 });
@@ -876,7 +876,7 @@ async function captureAgentFailure(action) {
   assert.fail('Expected remote agent action to fail');
 }
 
-async function invoke(fixture, action, artifact, approval = null, node = 'local', expectedCurrent = undefined) {
+async function invoke(fixture, action, artifact, node = 'local', expectedCurrent = undefined) {
   const args = [agent, action, '--project', 'fixture', '--node', node, '--target', 'app'];
   if (action === 'stage') {
     args.push('--archive', artifact.archive.path, '--manifest', artifact.manifestPath, '--sha256', artifact.archive.sha256.slice(7), '--tree-digest', artifact.treeDigest);

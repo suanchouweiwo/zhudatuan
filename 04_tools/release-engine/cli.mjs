@@ -74,7 +74,6 @@ function printResult(result, format) {
   if (result.selectedNodes) lines.push(`节点：${result.selectedNodes.join(', ') || '尚未选择（部署前必须显式指定）'}`);
   if (result.selectedRealms?.length) lines.push(`身份域：${result.selectedRealms.join(', ')}`);
   if (result.impactFlags?.length) lines.push(`核心影响：${result.impactFlags.join(', ')}`);
-  if (result.requiredValidations) lines.push(`必需验证：${result.requiredValidations.map((item) => item.name).join(', ') || '无'}`);
   if (result.deploymentOrder) lines.push(`部署顺序：${result.deploymentOrder.join(' → ') || '无'}`);
   if (result.estimates) lines.push(`预计：${result.estimates.estimatedSeconds} 秒`);
   if (result.planPath) lines.push(`计划：${resolve(result.planPath)}`);

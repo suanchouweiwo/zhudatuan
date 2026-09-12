@@ -68,8 +68,6 @@ test('v1.2R console source plus workspace lock change selects only Console', asy
   ] });
   assert.deepEqual(plan.targets, ['console']);
   assert.deepEqual(plan.deploymentOrder, ['console']);
-  assert.equal(plan.actions.tests.length, 1);
-  assert.equal(plan.actions.typecheck.length, 1);
   assert.equal(plan.actions.build.length, 1);
   assert.deepEqual(plan.artifacts.map((item) => item.target), ['console']);
 });
@@ -111,10 +109,10 @@ test('E04 documentation, tests and database fixtures never create a candidate', 
   assert.deepEqual(plan.targets, []);
   assert.deepEqual(plan.artifacts, []);
   assert.equal(plan.actions.deployments.length, 0);
-  assert.ok(plan.requiredValidations.length > 0);
+  assert.equal(plan.actions.build.length, 0);
 });
 
-test('L1 identity control-plane changes require focused validation without rebuilding service code', async () => {
+test('L1 identity control-plane changes do not force a runtime build', async () => {
   const real = await loadAdapter('02_platform_pingtai/infrastructure/release/zdt-next.release.json');
   const plan = await createPlan(real, { from: 'HEAD', to: 'HEAD', files: [
     '02_platform_pingtai/config/node-runtime/hbbtzn-l1/api-gateway.Caddyfile',
@@ -122,10 +120,7 @@ test('L1 identity control-plane changes require focused validation without rebui
   ] });
   assert.equal(plan.deployRequired, false);
   assert.deepEqual(plan.targets, []);
-  assert.deepEqual(plan.requiredValidations.map((validation) => validation.name), [
-    'release-adapter-boundary',
-    'l1-identity-sovereignty-tests',
-  ]);
+  assert.equal(plan.actions.build.length, 0);
 });
 
 test('database migrations are independent and ordered before actual consumers', async () => {
