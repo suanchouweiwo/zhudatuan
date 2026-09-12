@@ -1,9 +1,9 @@
-import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { canonicalFinancialActionRequest, requiresFinancialActionProof, requiresFinancialExpectedVersion, type OperationId } from '@shop/contract';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
+import type { OperationId } from '@shop/contract';
 import { operationLifecycle, reject, requireAccess, rowResult, type OperationActions } from '../../../../foundation/application/ModuleOperations';
 import { bodyRecord, textField } from '../../../../foundation/interface/Validation';
 import { requireGovernanceContext } from '../../../../foundation/security/AccessContext';
-import { completeWechatBinding, prepareWechatBinding, publishIdentityEvent, tokenHash } from '../../04_adapters_shixian/persistence_cunchu/IdentityPersistence';
+import { publishIdentityEvent } from '../../04_adapters_shixian/persistence_cunchu/IdentityPersistence';
 import { consumeChallenge, sessionCookies } from './IdentitySecurity';
 import { memberPort } from '../../../member';
 import { canonicalMobile } from '../../02_domain_yewu/models_moxing/IdentitySubject';
@@ -150,11 +150,6 @@ export function mobileWechatOperations(runtime: RealmOperationContext): Operatio
         const access = requireAccess(request);
         const body = bodyRecord(request);
         const account = await currentRealmAccount(database, access.membership.id, access.actor.id);
-        const action = financialActionRequest(body.action);
-        const bindingToken = body.bindingToken === undefined ? null : textField(body, 'bindingToken', 1024);
-        if (action !== null && bindingToken !== null) reject(400, 'OPERATION_INPUT_INVALID');
-        const wechatBinding = bindingToken === null ? null
-          : await prepareWechatBinding(database, tokenHash(bindingToken), access.actor.id, account.realmId, account.accountId);
         const challenge = textField(body, 'challenge');
         const accountState = await database.query<{ mobile_ciphertext: string | null }>(
           `select mobile_ciphertext from identity.account where id=$1 and realm_id=$2 and status='active' for update`, [account.accountId, account.realmId]);
@@ -169,20 +164,11 @@ export function mobileWechatOperations(runtime: RealmOperationContext): Operatio
           values($1,$2,'phone_otp',2,$3,clock_timestamp(),clock_timestamp()+interval '365 days',$4,$5)`,
           [`assurance:${randomUUID()}`, access.actor.id, digest(destination), account.realmId, account.accountId]
         );
-        const assurance = `assurance:${randomUUID()}`;
-        if (action === null) {
-          await database.query(
-            `insert into identity.assurance(id,principal_id,session_id,method,level,evidence_hash,verified_at,expires_at,realm_id,account_id)
+        await database.query(
+          `insert into identity.assurance(id,principal_id,session_id,method,level,evidence_hash,verified_at,expires_at,realm_id,account_id)
           values($1,$2,$3,'otp',3,$4,clock_timestamp(),clock_timestamp()+interval '15 minutes',$5,$6)`,
-            [assurance, access.actor.id, access.actor.session, sessionDigest(access.actor.session), account.realmId, account.accountId]
-          );
-        } else {
-          await database.query(
-            `insert into identity.assurance(id,principal_id,session_id,method,level,evidence_hash,verified_at,expires_at,realm_id,account_id)
-          values($1,$2,$3,'otp',3,$4,clock_timestamp(),clock_timestamp()+interval '15 minutes',$5,$6)`,
-            [assurance, access.actor.id, access.actor.session, digest(challenge), account.realmId, account.accountId]
-          );
-        }
+          [`assurance:${randomUUID()}`, access.actor.id, access.actor.session, sessionDigest(access.actor.session), account.realmId, account.accountId]
+        );
         const result = await database.query(
           `update identity.session set assurance_level=3,last_seen_at=clock_timestamp()
         where id=$1 and principal_id=$2 and account_id=$3 and realm_id=$4 and revoked_at is null returning id,assurance_level`,
@@ -190,98 +176,7 @@ export function mobileWechatOperations(runtime: RealmOperationContext): Operatio
         );
         const session = result.rows[0];
         if (!session) throw new Error('AUTHENTICATION_REQUIRED');
-        if (wechatBinding !== null) {
-          const identity = await completeWechatBinding(database, wechatBinding, access.actor.id, access.membership.id, account.realmId, account.accountId);
-          return { status: 200, body: { ...session, wechat: { identity, status: 'active' } } };
-        }
-        if (action === null) return rowResult(result);
-        const proof = randomBytes(48).toString('base64url');
-        const issued = await database.query<{ scope_id: string; resource_id: string; expires_at: Date }>('select scope_id,resource_id,expires_at from access.issue_action_proof($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
-          createHash('sha256').update(proof).digest('hex'),
-          access.actor.id,
-          access.actor.session,
-          access.membership.id,
-          assurance,
-          action.operation,
-          action.resource,
-          action.idempotencyKey,
-          action.expectedVersion,
-          action.requestHash,
-        ]);
-        const binding = issued.rows[0];
-        if (!binding) throw new Error('ACTION_PROOF_REQUIRED');
-        return {
-          status: 200,
-          body: {
-            ...session,
-            actionProof: {
-              proof,
-              operation: action.operation,
-              resource: binding.resource_id,
-              scope: binding.scope_id,
-              idempotencyKey: action.idempotencyKey,
-              expectedVersion: action.expectedVersion,
-              requestHash: action.requestHash,
-              expiresAt: binding.expires_at.toISOString(),
-            },
-          },
-        };
+        return rowResult(result);
       },
-  };
-}
-
-interface FinancialActionRequest {
-  readonly operation: string;
-  readonly resource: string | null;
-  readonly idempotencyKey: string;
-  readonly expectedVersion: number | null;
-  readonly requestHash: string;
-}
-
-function financialActionRequest(value: unknown): FinancialActionRequest | null {
-  if (value === undefined) return null;
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('ACTION_PROOF_REQUIRED');
-  const operation = Reflect.get(value, 'operation');
-  const resourceValue = Reflect.get(value, 'resource');
-  const idempotencyValue = Reflect.get(value, 'idempotencyKey');
-  const expectedValue = Reflect.get(value, 'expectedVersion');
-  const requestHashValue = Reflect.get(value, 'requestHash');
-  const requestValue = Reflect.get(value, 'request');
-  if (typeof operation !== 'string' || !requiresFinancialActionProof(operation)) throw new Error('ACTION_PROOF_REQUIRED');
-  if (resourceValue !== undefined && (typeof resourceValue !== 'string' || resourceValue.length === 0 || resourceValue.length > 255)) {
-    throw new Error('ACTION_PROOF_REQUIRED');
-  }
-  if (typeof idempotencyValue !== 'string' || idempotencyValue.length === 0 || idempotencyValue.length > 255) {
-    throw new Error('IDEMPOTENCY_KEY_REQUIRED');
-  }
-  if (expectedValue !== undefined && (!Number.isSafeInteger(expectedValue) || (expectedValue as number) < 0)) {
-    throw new Error('EXPECTED_VERSION_INVALID');
-  }
-  if (requiresFinancialExpectedVersion(operation) && expectedValue === undefined) throw new Error('EXPECTED_VERSION_REQUIRED');
-  if (typeof requestHashValue !== 'string' || !/^[0-9a-f]{64}$/.test(requestHashValue) || requestValue === null || typeof requestValue !== 'object' || Array.isArray(requestValue)) {
-    throw new Error('ACTION_PROOF_REQUIRED');
-  }
-  let authoritativeHash: string;
-  try {
-    authoritativeHash = createHash('sha256')
-      .update(
-        canonicalFinancialActionRequest({
-          operation,
-          path: Reflect.get(requestValue, 'path'),
-          query: Reflect.get(requestValue, 'query'),
-          body: Reflect.get(requestValue, 'body'),
-        })
-      )
-      .digest('hex');
-  } catch {
-    throw new Error('ACTION_PROOF_REQUIRED');
-  }
-  if (requestHashValue !== authoritativeHash) throw new Error('ACTION_PROOF_REQUIRED');
-  return {
-    operation,
-    resource: typeof resourceValue === 'string' ? resourceValue : null,
-    idempotencyKey: idempotencyValue,
-    expectedVersion: typeof expectedValue === 'number' ? expectedValue : null,
-    requestHash: authoritativeHash,
   };
 }

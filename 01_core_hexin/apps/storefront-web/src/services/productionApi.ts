@@ -259,27 +259,6 @@ export const productionApi = {
     return { removed: true };
   },
 
-  async startPaymentPhoneVerification(): Promise<{ challengeId: string; expiresAt: string }> {
-    const value = record(await canonicalCall(() => canonicalClient().identity.stepupStart({ body: {} }, sessionContext({
-      write: true,
-      idempotencyKey: createSecureId(),
-    }))), 'identity.stepup.start');
-    return {
-      challengeId: text(value.id, 'identity.stepup.start.id'),
-      expiresAt: text(value.expires_at, 'identity.stepup.start.expires_at'),
-    };
-  },
-
-  async completePaymentPhoneVerification(challengeId: string, code: string, bindingToken?: string): Promise<{ verified: true }> {
-    await canonicalCall(() => canonicalClient().identity.stepupComplete({
-      body: { challenge: challengeId, code, ...(bindingToken === undefined ? {} : { bindingToken }) },
-    }, sessionContext({
-      write: true,
-      idempotencyKey: createSecureId(),
-    })));
-    return { verified: true };
-  },
-
   checkout: checkoutWithCanonicalPayment,
   continuePayment: continueWithCanonicalPayment,
   readPaymentResult: readCanonicalPaymentResult,

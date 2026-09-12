@@ -67,8 +67,8 @@ export function mapCanonicalBootstrap(
         phoneVerified,
         phoneVerifiedAt: phoneVerified ? session.syncedAt : null,
         phoneVerificationMethod: phoneVerified ? 'session_assurance' : null,
-        paymentEligible: phoneVerified,
-        restrictedCapabilities: phoneVerified ? [] : ['order.create', 'payment.execute'],
+        paymentEligible: true,
+        restrictedCapabilities: [],
       },
     },
     scope: {

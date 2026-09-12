@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MOCK_ADDRESSES, MOCK_USER } from '../mock/base';
 import type { CartItem, DeliveryAddress } from '../types';
-import { checkoutDeliveryAddress, checkoutSelectedCartRequest, PaymentPhoneVerificationRequired, refreshRejectedCheckoutCart } from './checkoutSelectedCart';
+import { checkoutDeliveryAddress, prepareCheckoutSelection, refreshRejectedCheckoutCart } from './checkoutSelectedCart';
 
 const contextRoot = dirname(fileURLToPath(import.meta.url));
 
@@ -19,9 +19,7 @@ describe('checkout identity assurance', () => {
     expect(checkoutDeliveryAddress(addresses)?.id).toBe('address:default');
   });
 
-  it('explains the phone restriction before any order request leaves the browser', async () => {
-    const network = vi.fn();
-    vi.stubGlobal('fetch', network);
+  it('does not block checkout selection when the phone is not verified', () => {
     const cart: CartItem[] = [
       {
         id: 'cart-one',
@@ -56,26 +54,15 @@ describe('checkout identity assurance', () => {
       },
     ];
 
-    const checkout = checkoutSelectedCartRequest(cart, MOCK_ADDRESSES, {
+    const selection = prepareCheckoutSelection(cart, MOCK_ADDRESSES, {
         ...MOCK_USER,
         assuranceLevel: 'account',
         phoneVerified: false,
         paymentEligible: false,
       });
 
-    await expect(checkout).rejects.toBeInstanceOf(PaymentPhoneVerificationRequired);
-    expect(network).not.toHaveBeenCalled();
-  });
-
-  it('routes payment verification through the existing OTP modal before retrying checkout', () => {
-    const context = readFileSync(resolve(contextRoot, 'MallContext.tsx'), 'utf8');
-    const verification = readFileSync(resolve(contextRoot, '../components/mobile/PaymentPhoneVerificationModal.tsx'), 'utf8');
-
-    expect(context).toContain('error instanceof PaymentPhoneVerificationRequired');
-    expect(context).toContain('<PaymentPhoneVerificationModal');
-    expect(context).toContain('await submitSelectedCart(verifiedUser)');
-    expect(verification).toContain('验证码请求已提交');
-    expect(verification).not.toContain('验证码已发送至');
+    expect(selection.selectedItems).toHaveLength(1);
+    expect(selection.amountMinor).toBe(1000);
   });
 
   it('routes a missing delivery address into the real server-backed address flow', () => {

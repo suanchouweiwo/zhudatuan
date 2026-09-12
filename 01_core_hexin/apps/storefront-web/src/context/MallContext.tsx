@@ -5,7 +5,7 @@ import { loadProductionApi } from '../services/productionApiLoader';
 import { toFrontendCategories, toFrontendOrders, toFrontendProducts } from '../adapters/frontendData';
 import type { AndroidAppPage, AppMode, LaptopPage, LoginCredentials, MallContextType, MiniProgramPage, MobileFulfillmentStage, PageRoute, PendingFeatureInfo, RouteParams, SessionStatus, TabletOrientation, TabletPage, ViewportMode } from './MallContext.types';
 import { useDeviceNavigation } from './useDeviceNavigation';
-import { checkoutSelectedCartRequest, PaymentPhoneVerificationRequired, prepareCheckoutSelection, refreshRejectedCheckoutCart } from './checkoutSelectedCart';
+import { checkoutSelectedCartRequest, prepareCheckoutSelection, refreshRejectedCheckoutCart } from './checkoutSelectedCart';
 import { useProductionSync } from './useProductionSync';
 import { useToasts } from './useToasts';
 import { guestStorefrontProfile } from './guestStorefrontProfile';
@@ -31,7 +31,6 @@ import {
 } from '../services/paymentRecovery';
 export type * from './MallContext.types';
 const MallContext = createContext<MallContextType | undefined>(undefined);
-const PaymentPhoneVerificationModal = React.lazy(() => import('../components/mobile/PaymentPhoneVerificationModal').then(({ PaymentPhoneVerificationModal }) => ({ default: PaymentPhoneVerificationModal })));
 
 type ShowcaseService = {
   getUserProfile: () => UserProfile;
@@ -78,7 +77,6 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
   const [catalogSyncStatus, setCatalogSyncStatus] = useState<'idle' | 'syncing' | 'ready' | 'error'>(isShowcase ? 'ready' : 'idle');
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
-  const [paymentPhoneVerificationOpen, setPaymentPhoneVerificationOpen] = useState(false);
   const [activePaymentSession, setActivePaymentSession] = useState<PaymentRecoveryRecord | null>(null);
   const activePaymentId = activePaymentSession?.paymentId ?? null;
   const [favorites, setFavorites] = useState<string[]>(() => (showcaseService ? showcaseService.getFavorites() : []));
@@ -632,12 +630,6 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       else await applyWechatOutcome(checkout.wechatOutcome, checkout.paymentId);
       return true;
     } catch (error) {
-      if (error instanceof PaymentPhoneVerificationRequired) {
-        activatePaymentSession(null);
-        clearPaymentRecovery(currentPaymentScope);
-        setPaymentPhoneVerificationOpen(true);
-        return false;
-      }
       const current = activePaymentSessionRef.current;
       if (error instanceof ProductionApiError && error.code === 'CHECKOUT_REJECTED' && current?.orderId === null) {
         const selectedItems = cart.filter((item) => current.cartItemIds.includes(item.id));
@@ -719,18 +711,6 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
   };
 
   const checkoutSelectedCart = (): Promise<boolean> => submitSelectedCart(user);
-
-  const completePaymentPhoneVerification = async (): Promise<void> => {
-    const verifiedUser: UserProfile = {
-      ...user,
-      assuranceLevel: 'phone',
-      phoneVerified: true,
-      paymentEligible: true,
-    };
-    setUser(verifiedUser);
-    setPaymentPhoneVerificationOpen(false);
-    await submitSelectedCart(verifiedUser);
-  };
 
   const handleToggleFavorite = (productId: string) => {
     if (sessionStatus === 'authenticated') return void showToast('收藏功能即将开放', 'info');
@@ -852,15 +832,6 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       }}
     >
       {children}
-      {paymentPhoneVerificationOpen && sessionStatus === 'authenticated' && (
-        <React.Suspense fallback={null}>
-          <PaymentPhoneVerificationModal
-            phone={user.phone}
-            onClose={() => setPaymentPhoneVerificationOpen(false)}
-            onVerified={completePaymentPhoneVerification}
-          />
-        </React.Suspense>
-      )}
     </MallContext.Provider>
   );
 };

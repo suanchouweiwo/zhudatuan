@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-import { canonicalFinancialActionRequest } from '@shop/contract';
 import type { PoolClient, QueryResult } from 'pg';
 import { describe, expect, it } from 'vitest';
 import { Container } from '../../../bootstrap/Container';
@@ -163,102 +161,6 @@ describe('governance-aware member management', () => {
     expect(harness.queries.some(({ text }) => text.includes('update access.membershipoverride set revoked_at'))).toBe(true);
     expect(harness.queries.some(({ text }) => text.includes("update member.invite set status='disabled'"))).toBe(true);
     expect(harness.queries.some(({ text }) => /delete from (member\.profile|identity\.principal)/.test(text))).toBe(false);
-  });
-});
-
-describe('identity financial action proof issuance', () => {
-  it('binds the proof to the assurance created for this exact session and the canonical request hash', async () => {
-    let storedHash = '';
-    let assuranceId = '';
-    let assuranceSession = '';
-    let phoneEvidence = '';
-    let issueValues: readonly unknown[] | undefined;
-    let persisted = '';
-    const client = {
-      query: async (text: string, values: readonly unknown[] = []) => {
-        if (text.includes('from access.membership membership join identity.account account')) {
-          return { rows: [{ account_id: 'account:one', realm_id: 'realm:l0', principal_id: 'actor:one', credential_version: 1 }],
-            rowCount: 1 } as unknown as QueryResult;
-        }
-        if (text.includes('insert into runtime.idempotency')) storedHash = String(values[3]);
-      if (text.includes("update runtime.idempotency set state='completed'")) return { rows: [], rowCount: 1 } as unknown as QueryResult;
-        if (text.startsWith('select request_hash,state,response')) {
-          return { rows: [{ request_hash: storedHash, state: 'started', response: null }], rowCount: 1 } as unknown as QueryResult;
-        }
-        if (text.includes('update identity.challenge set consumed_at')) {
-          return { rows: [{ principal_id: 'actor:one', account_id: 'account:one', realm_id: 'realm:l0' }], rowCount: 1 } as unknown as QueryResult;
-        }
-        if (text.includes('select mobile_ciphertext from identity.account')) {
-          return { rows: [{ mobile_ciphertext: 'ciphertext:verified-mobile' }], rowCount: 1 } as unknown as QueryResult;
-        }
-        if (text.includes("'phone_otp',2")) phoneEvidence = String(values[2]);
-        if (text.includes("'otp',3")) {
-          assuranceId = String(values[0]);
-          assuranceSession = String(values[2]);
-        }
-        if (text.includes('update identity.session set assurance_level=3')) {
-          return { rows: [{ id: 'session:one', assurance_level: 3 }], rowCount: 1 } as unknown as QueryResult;
-        }
-        if (text.includes('access.issue_action_proof')) {
-          issueValues = values;
-          return {
-            rows: [{ scope_id: 'organization:one', resource_id: 'settlement:one', expires_at: new Date('2026-08-28T04:00:00Z') }],
-            rowCount: 1,
-          } as unknown as QueryResult;
-        }
-        if (text.includes("update runtime.idempotency set state='completed'")) persisted = String(values[3]);
-        return { rows: [], rowCount: 0 } as unknown as QueryResult;
-      },
-      release: () => undefined,
-    } as unknown as PoolClient;
-    const pool: DatabasePool = {
-      connect: async () => client,
-      query: async () => ({ rows: [], rowCount: 0 }) as unknown as QueryResult,
-      workload: () => pool,
-      end: async () => undefined,
-    };
-    const target = {
-      path: { settlementid: 'settlement:one' },
-      query: { view: 'full' },
-      body: { decision: 'approved', reason: 'verified' },
-    };
-    const requestHash = createHash('sha256')
-      .update(canonicalFinancialActionRequest({ operation: 'finance.settlements.decide', ...target }))
-      .digest('hex');
-    const operations = identityOperations(context(pool));
-
-    const result = await operations.invoke({
-      type: 'identity.stepup.complete',
-      access: access(),
-      input: {
-        path: {},
-        query: {},
-        headers: {},
-        body: {
-          challenge: 'challenge:one',
-          code: '123456',
-          action: {
-            operation: 'finance.settlements.decide',
-            resource: 'settlement:one',
-            idempotencyKey: 'decision:one',
-            expectedVersion: 7,
-            requestHash,
-            request: target,
-          },
-        },
-        rawBody: '',
-        deadline: Date.now() + 1_000,
-        signal: new AbortController().signal,
-        idempotency: 'stepup:one',
-      },
-    });
-
-    expect(result).toMatchObject({ status: 200, body: { actionProof: { requestHash } } });
-    expect(assuranceId).toMatch(/^assurance:/);
-    expect(assuranceSession).toBe('session:one');
-    expect(phoneEvidence).toMatch(/^[0-9a-f]{64}$/);
-    expect(issueValues).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/), 'actor:one', 'session:one', 'membership:one', assuranceId, 'finance.settlements.decide', 'settlement:one', 'decision:one', 7, requestHash]);
-    expect(persisted).not.toContain(String((result.body as { actionProof: { proof: string } }).actionProof.proof));
   });
 });
 
