@@ -12,7 +12,7 @@ describe('Console navigation selector', () => {
       { moduleId: 'cockpit', label: '经营驾驶舱', icon: 'trend', order: 10 },
       { moduleId: 'reports', label: '数据报表', icon: 'trend', order: 15 },
       { moduleId: 'applications', label: '築店 · 商城管理', icon: 'building', order: 30 },
-      { moduleId: 'products', label: '商品治理台', icon: 'products', order: 40 },
+      { moduleId: 'products', label: '商品管理', icon: 'products', order: 40 },
       { moduleId: 'orders', label: '订单管理系统', icon: 'orders', order: 50 },
       { moduleId: 'referral', label: '分销返佣系统', icon: 'channel', order: 60 },
       { moduleId: 'channels', label: '渠道接入系统', icon: 'channel', order: 70 },
@@ -22,7 +22,7 @@ describe('Console navigation selector', () => {
       { moduleId: 'qualification', label: '系统治理台', icon: 'system', order: 110 },
     ]);
     expect(items.filter(({ placement }) => placement === 'bottom')).toEqual([
-      expect.objectContaining({ moduleId: 'support', suffix: 'support', label: '客服系统', icon: 'support', order: 130 }),
+      expect.objectContaining({ moduleId: 'support', suffix: 'support', label: '服务中心', icon: 'support', order: 130 }),
     ]);
     expect(items.find(({ moduleId }) => moduleId === 'control')).toBeUndefined();
     expect(items.find(({ moduleId }) => moduleId === 'referral')).toMatchObject({
@@ -70,6 +70,15 @@ describe('Console navigation selector', () => {
     const items = selectConsoleNavigationItems(consoleModules, 'enterprise', ['catalog.listings.read', 'support.cases.read']);
 
     expect(items.map(({ moduleId }) => moduleId)).toEqual(['products', 'support']);
+  });
+
+  it('shows the independent storefront member entry only for mall scopes with its read capability', () => {
+    expect(selectConsoleNavigationItems(consoleModules, 'mall', ['member.storefront.members.read'])
+      .find(({ moduleId }) => moduleId === 'storefront-members')).toMatchObject({
+      label: '商城会员', suffix: 'storefront-members', order: 95,
+    });
+    expect(selectConsoleNavigationItems(consoleModules, 'enterprise', ['member.storefront.members.read'])
+      .find(({ moduleId }) => moduleId === 'storefront-members')).toBeUndefined();
   });
 });
 

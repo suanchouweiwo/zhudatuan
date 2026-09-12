@@ -1,15 +1,17 @@
 /**
  * 智慧翼企业福利商城 - 统一登录 LoginPage screen
- * 消费者端（zhudatuan.com）与运营后台共用同一份账号密码登录组件
+ * 消费者商城与运营后台共用同一份节点身份登录组件
  * 技术服务方：雍彻科技
  */
 
 import React, { useState, useEffect } from 'react';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_POLICY_HINT, PASSWORD_POLICY_MESSAGE, passwordMeetsPolicy } from '@shop/contract/password-policy';
 import { ShieldCheck, Lock, QrCode, Globe, Building2, CheckCircle2, AlertCircle, Eye, EyeOff, ArrowRight, ArrowLeft, RefreshCw, UserCheck, ChevronRight, ShieldAlert, Info, Clock, Store, CreditCard, UserX, FileText, X } from 'lucide-react';
 import { useMallContext } from '../context/MallContext';
 import { Membership, PreAuthContext } from '../types';
 import { defaultTermsAccepted } from '../services/termsAcceptance';
 import { loginCanonicalConsole } from '../services/canonicalIdentity';
+import { currentIdentityNode } from '../services/identityNodeEnvironment';
 import {
   loginWithPassword,
   getLockoutState,
@@ -17,18 +19,18 @@ import {
   registerUsernameMember,
   buildCredentialLoginAction,
   requiresAuthoritativeMembershipSelection,
-  resolveAdminLoginOrigin,
-  resolveStorefrontLoginOrigin,
 } from '../services/auth';
 
 type AuthMethod = 'otp' | 'password' | 'work_weixin' | 'sso';
 
 export const LoginPage: React.FC = () => {
   const { currentDomain, acceptedTerms, setAcceptedTerms } = useMallContext();
+  const identityNode = currentIdentityNode();
+  const operatorNode = identityNode.nodeProfile === 'operating_mall' ? identityNode : null;
   const searchParams = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search);
   const isStorefrontEmbed = searchParams?.get('embed') === 'storefront';
-  const isTenantConsoleLogin = searchParams?.get('client') === 'console-hbbtzn';
-  const tenantConsoleOrigin = searchParams?.get('admin_origin')?.trim() || undefined;
+  const isTenantConsoleLogin = operatorNode !== null && searchParams?.get('client') === operatorNode.adminTarget;
+  const tenantConsoleOrigin = searchParams?.get('admin_origin')?.trim() || operatorNode?.adminOrigin;
   const registrationDeepLink = searchParams?.get('invite')?.trim() ?? '';
 
   // 三段式结构沿用确认过的 3003 VI；尚未接通的高风险验证保持关闭。
@@ -122,7 +124,7 @@ export const LoginPage: React.FC = () => {
     if (!identifier.trim()) {
       errors.identifier = '请输入登录账号或已绑定手机号';
     }
-    if (!password.trim()) {
+    if (password.length === 0) {
       errors.password = '请输入密码';
     }
 
@@ -138,6 +140,7 @@ export const LoginPage: React.FC = () => {
   const handleRegistrationSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!acceptedTerms) return setFormError('请先阅读并同意用户协议和隐私政策');
+    if (!passwordMeetsPolicy(registration.password)) return setFormError(PASSWORD_POLICY_MESSAGE);
     if (registration.password !== registration.confirmPassword) return setFormError('两次输入的密码不一致');
     setLoading(true);
     setFormError('');
@@ -180,6 +183,7 @@ export const LoginPage: React.FC = () => {
 
   const submitPasswordReset = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!passwordMeetsPolicy(resetForm.password)) return setFormError(PASSWORD_POLICY_MESSAGE);
     if (resetForm.password !== resetForm.confirm) return setFormError('两次输入的新密码不一致');
     setLoading(true);
     setFormError('');
@@ -216,9 +220,9 @@ export const LoginPage: React.FC = () => {
     setFormError('');
 
     try {
-      if (isTenantConsoleLogin) {
+      if (isTenantConsoleLogin && operatorNode !== null) {
         const result = await loginCanonicalConsole(identifier, password, undefined, undefined, {
-          target: 'console-hbbtzn',
+          target: operatorNode.adminTarget,
           ...(tenantConsoleOrigin === undefined ? {} : { expectedOrigin: tenantConsoleOrigin }),
         });
         if (result.kind === 'selection') {
@@ -282,14 +286,13 @@ export const LoginPage: React.FC = () => {
     // place that establishes the tracked, revocable HttpOnly device session.
     let storefrontOrigin: string;
     try {
-      const configuredOrigin = import.meta.env.VITE_STOREFRONT_ORIGIN || (import.meta.env.DEV ? 'http://127.0.0.1:3000' : undefined);
-      storefrontOrigin = resolveStorefrontLoginOrigin(configuredOrigin, import.meta.env.DEV);
+      storefrontOrigin = identityNode.storefrontOrigin;
     } catch (error: any) {
       setFormError(error.message || '商城登录目标配置无效');
       return;
     }
 
-    // When accounts.zhudatuan.com is the standalone shell, a relative fetch
+    // When the configured accounts host is the standalone shell, a relative fetch
     // would set a host-only cookie on the wrong host and then loop back here.
     // Transfer the browser to the storefront host before the final login.
     if (isStorefrontEmbed && window.location.origin !== storefrontOrigin) {
@@ -328,16 +331,11 @@ export const LoginPage: React.FC = () => {
     // The browser performs a top-level POST on the target host, allowing the
     // admin domain to create its own __Host- cookie before loading the app.
     // Credentials are deliberately submitted in the request body, never URL.
-    let adminOrigin: string;
-    try {
-      const configuredOrigin = import.meta.env.VITE_ADMIN_ORIGIN || (import.meta.env.DEV ? 'http://127.0.0.1:4173' : undefined);
-      adminOrigin = resolveAdminLoginOrigin(configuredOrigin, import.meta.env.DEV);
-    } catch (error: any) {
-      setFormError(error.message || '后台登录目标配置无效');
+    if (operatorNode === null) {
+      setFormError('消费者节点不提供运营后台');
       return;
     }
-
-    submitCredentialForm(adminOrigin);
+    submitCredentialForm(operatorNode.adminOrigin);
   };
 
   const processPreAuthContext = async (context: PreAuthContext) => {
@@ -381,12 +379,12 @@ export const LoginPage: React.FC = () => {
 
   // 2. 选中并确认某条会员关系
   const handleSelectMembership = async (mem: Membership) => {
-    if (isTenantConsoleLogin && mem.target === 'admin') {
+    if (isTenantConsoleLogin && operatorNode !== null && mem.target === 'admin') {
       setLoading(true);
       setFormError('');
       try {
         const result = await loginCanonicalConsole(identifier, password, mem.id, undefined, {
-          target: 'console-hbbtzn',
+          target: operatorNode.adminTarget,
           ...(tenantConsoleOrigin === undefined ? {} : { expectedOrigin: tenantConsoleOrigin }),
         });
         if (result.kind !== 'authenticated') throw new Error('后台身份选择未完成');
@@ -490,7 +488,7 @@ export const LoginPage: React.FC = () => {
     const storefrontItems = allMemberships.filter((m) => m.target === 'storefront');
     const adminItems = allMemberships.filter((m) => m.target === 'admin');
 
-    const isSmartDomain = currentDomain === 'console.zhudatuan.com';
+    const isSmartDomain = isTenantConsoleLogin;
 
     const renderStorefrontSection = () => (
       <div className="space-y-3 mb-6">
@@ -1041,7 +1039,7 @@ export const LoginPage: React.FC = () => {
                         角色：{selectedMembership.roleName}（{selectedMembership.storeName}）
                       </p>
                       <div className="border-t border-slate-800 pt-2 text-[11px] text-slate-400">
-                        目标域名：<span className="font-mono text-blue-300">console.zhudatuan.com</span>
+                        目标域名：<span className="font-mono text-blue-300">{operatorNode ? new URL(operatorNode.adminOrigin).hostname : currentDomain}</span>
                       </div>
                     </div>
 
@@ -1124,10 +1122,10 @@ export const LoginPage: React.FC = () => {
                   type="password"
                   value={registration.password}
                   onChange={(e) => updateRegistration('password', e.target.value)}
-                  minLength={10}
-                  maxLength={128}
+                  minLength={PASSWORD_MIN_LENGTH}
+                  maxLength={PASSWORD_MAX_LENGTH}
                   required
-                  placeholder="至少10位，含字母和数字"
+                  placeholder={PASSWORD_POLICY_HINT}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--sw-brand)]"
                 />
               </label>
@@ -1137,8 +1135,8 @@ export const LoginPage: React.FC = () => {
                   type="password"
                   value={registration.confirmPassword}
                   onChange={(e) => updateRegistration('confirmPassword', e.target.value)}
-                  minLength={10}
-                  maxLength={128}
+                  minLength={PASSWORD_MIN_LENGTH}
+                  maxLength={PASSWORD_MAX_LENGTH}
                   required
                   placeholder="再次输入密码"
                   aria-invalid={registration.confirmPassword.length > 0 && registration.password !== registration.confirmPassword}
@@ -1193,7 +1191,9 @@ export const LoginPage: React.FC = () => {
               type="password"
               value={resetForm.password}
               onChange={(e) => setResetForm({ ...resetForm, password: e.target.value })}
-              placeholder="新密码（至少10位，含字母和数字）"
+              minLength={PASSWORD_MIN_LENGTH}
+              maxLength={PASSWORD_MAX_LENGTH}
+              placeholder={`新密码（${PASSWORD_POLICY_HINT}）`}
               className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
             />
             <input type="password" value={resetForm.confirm} onChange={(e) => setResetForm({ ...resetForm, confirm: e.target.value })} placeholder="确认新密码" className="w-full rounded-xl border px-3.5 py-2.5 text-sm" />
@@ -1222,12 +1222,14 @@ export const LoginPage: React.FC = () => {
 
             <div className="space-y-3">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-slate-700">新密码（不少于8位）</label>
+                <label className="text-xs font-medium text-slate-700">新密码（{PASSWORD_POLICY_HINT}）</label>
                 <input
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="请输入符合复杂度的安全新密码"
+                  minLength={PASSWORD_MIN_LENGTH}
+                  maxLength={PASSWORD_MAX_LENGTH}
+                  placeholder={PASSWORD_POLICY_HINT}
                   className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-[var(--sw-brand)]"
                 />
               </div>
@@ -1239,8 +1241,8 @@ export const LoginPage: React.FC = () => {
               </button>
               <button
                 onClick={async () => {
-                  if (newPassword.length < 10 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
-                    setFormError('新密码至少10位，并同时包含字母和数字');
+                  if (!passwordMeetsPolicy(newPassword)) {
+                    setFormError(PASSWORD_POLICY_MESSAGE);
                     return;
                   }
                   setLoading(true);
@@ -1284,7 +1286,7 @@ export const LoginPage: React.FC = () => {
 
             <div className="flex-1 overflow-y-auto text-xs text-slate-600 space-y-3 pr-2 custom-scrollbar leading-relaxed">
               <p className="font-semibold text-slate-800">一、服务说明与主体定义</p>
-              <p>本《统一身份与登录服务协议》适用于筑大团消费者商城（zhudatuan.com）与运营后台（console.zhudatuan.com）。技术服务由雍彻科技提供安全合规与鉴权支持；旧项目域名不属于本系统的登录或会话边界。</p>
+              <p>本《统一身份与登录服务协议》适用于当前节点的消费者商城与运营后台。技术服务由雍彻科技提供安全合规与鉴权支持；其他节点域名不属于本次登录或会话边界。</p>
 
               <p className="font-semibold text-slate-800">二、安全与凭证红线</p>
               <p>

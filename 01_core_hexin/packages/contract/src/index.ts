@@ -1,5 +1,6 @@
 export * from './Contract';
 export * from './ContractIdentity.generated';
+export * from './StorefrontMemberContract';
 export * from './DeepLinkContract';
 export * from './ErrorContract.generated';
 export * from './EventContract';
@@ -8,6 +9,7 @@ export * from './ExperienceContract';
 export * from './FinancialActionPolicy';
 export * from './Operation';
 export * from './OperationCatalog';
+export * from './PasswordPolicyContract';
 export * from './RequirementCatalog.generated';
 export * from './schema';
 export * from './VerificationContract';
