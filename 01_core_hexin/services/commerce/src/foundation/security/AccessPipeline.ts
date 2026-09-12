@@ -1,4 +1,5 @@
-import type { MembershipAccess } from '@shop/authz';
+import type { MembershipAccess, Scope } from '@shop/authz';
+import { OperationCatalog } from '@shop/contract';
 import { DomainError } from '../domain/DomainError';
 import type { AccessContext } from './AccessContext';
 import { requireMembershipConsumptionContext, type MembershipConsumptionContext } from './AccessContext';
@@ -29,6 +30,7 @@ export class AccessPipeline {
   async authorize(headers: Readonly<Record<string, string>>, operation: string, resource?: string): Promise<AccessContext> {
     const actor = await this.sessions.resolve(headers);
     const trace = headers['x-trace-id'] ?? actor.session;
+    assertAudienceTarget(operation, actor.target);
     const consumptionContext = requireMembershipConsumptionContext(actor);
     const resolvedMembership = await this.memberships.resolve(actor.membership, consumptionContext);
     const membership = isMembershipSnapshot(resolvedMembership) ? resolvedMembership.access : resolvedMembership;
@@ -37,6 +39,9 @@ export class AccessPipeline {
     }
     const scopeHint = headers['x-scope-hint'];
     const scope = await this.scopes.resolve(actor, operation, resource, scopeHint);
+    if (!membership.grants.some((grant) => contains(grant.scope, scope))) {
+      throw new DomainError('SCOPE_DENIED');
+    }
     const governance = await this.governance?.resolve(actor, membership, scope);
     const mallContext = this.mallContexts.resolve(scope, membership, scopeHint);
     return {
@@ -50,6 +55,22 @@ export class AccessPipeline {
       trace,
     };
   }
+}
+
+function assertAudienceTarget(operation: string, target: AccessContext['actor']['target']): void {
+  const audience = OperationCatalog.get(operation).audience;
+  if (audience === 'operator' && target !== 'console') {
+    throw new DomainError('PERMISSION_DENIED', { reason: 'AUDIENCE_TARGET_MISMATCH', audience, target });
+  }
+}
+
+function contains(grant: Scope, resource: Scope): boolean {
+  if (grant.kind === 'platform') return true;
+  if (grant.kind === 'self') return resource.kind === 'self' && grant.id === resource.id;
+  if (grant.kind === 'owner') return resource.kind === 'owner' && grant.id === resource.id;
+  if (grant.tenant !== undefined && resource.tenant !== grant.tenant) return false;
+  return grant.id === resource.id
+    || resource.path.some((ancestor) => ancestor.kind === grant.kind && ancestor.id === grant.id);
 }
 
 function isMembershipSnapshot(value: MembershipAccess | MembershipSnapshot): value is MembershipSnapshot {
