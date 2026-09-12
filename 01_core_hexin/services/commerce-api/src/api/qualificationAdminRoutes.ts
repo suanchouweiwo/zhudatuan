@@ -1,5 +1,3 @@
-import { PERMISSIONS } from '@smart-wing/api-contract';
-import type { Permission } from '@smart-wing/api-contract';
 import { authorize } from './auth';
 import { sha256 } from './crypto';
 import { apiError, json, methodNotAllowed } from './http';
@@ -26,16 +24,8 @@ export async function handleQualificationCenter(request: Request, env: WorkerEnv
   return json({ ...center, requestId });
 }
 
-export const CONFIG_PERMISSIONS: Record<QualificationConfigKind, Permission> = {
-  catalog_pool: PERMISSIONS.commercialResourceManage,
-  supplier_agreement: PERMISSIONS.commercialResourceManage,
-  brand: PERMISSIONS.commercialResourceManage,
-  store: PERMISSIONS.commercialResourceManage,
-  city_zone: PERMISSIONS.entitlementManage,
-  entitlement_policy: PERMISSIONS.entitlementManage,
-  purchase_limit: PERMISSIONS.purchaseLimitManage,
-};
 export type QualificationConfigKind = 'catalog_pool' | 'supplier_agreement' | 'brand' | 'store' | 'city_zone' | 'entitlement_policy' | 'purchase_limit';
+export const QUALIFICATION_CONFIG_KINDS = new Set<QualificationConfigKind>(['catalog_pool', 'supplier_agreement', 'brand', 'store', 'city_zone', 'entitlement_policy', 'purchase_limit']);
 export type ConfigInput = { kind: QualificationConfigKind; entityId: string | null; expectedVersion: number; payload: Record<string, unknown>; reason: string };
 
 export async function handleQualificationConfig(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
@@ -44,7 +34,7 @@ export async function handleQualificationConfig(request: Request, env: WorkerEnv
   if (!body.ok) return invalidBody(body.tooLarge, requestId);
   const input = parseConfigInput(body.value);
   if (!input) return apiError(422, 'QUALIFICATION_CONFIG_INVALID', '配置内容、版本或变更原因无效', requestId);
-  const decision = authorize(authorization, CONFIG_PERMISSIONS[input.kind]);
+  const decision = authorize(authorization);
   const idempotencyKey = request.headers.get('idempotency-key');
   if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 120) {
     return apiError(400, 'IDEMPOTENCY_KEY_REQUIRED', '保存配置必须提供有效的 Idempotency-Key', requestId);
@@ -60,7 +50,7 @@ export async function persistQualificationConfig(
   authorization: AuthorizationContext,
   requestId: string,
   input: ConfigInput,
-  decision = authorize(authorization, CONFIG_PERMISSIONS[input.kind]),
+  decision = authorize(authorization),
   idempotencyKey = request.headers.get('idempotency-key') ?? ''
 ): Promise<Record<string, unknown>> {
   const shared = {
@@ -107,7 +97,7 @@ export async function persistQualificationConfig(
 }
 
 export function parseConfigInput(value: unknown): ConfigInput | null {
-  if (!isRecord(value) || typeof value.kind !== 'string' || !(value.kind in CONFIG_PERMISSIONS) || !isRecord(value.payload)) return null;
+  if (!isRecord(value) || typeof value.kind !== 'string' || !QUALIFICATION_CONFIG_KINDS.has(value.kind as QualificationConfigKind) || !isRecord(value.payload)) return null;
   const expectedVersion = value.expectedVersion;
   const entityId = value.entityId == null ? null : typeof value.entityId === 'string' ? value.entityId.trim() : '';
   const reason = typeof value.reason === 'string' ? value.reason.trim() : '';

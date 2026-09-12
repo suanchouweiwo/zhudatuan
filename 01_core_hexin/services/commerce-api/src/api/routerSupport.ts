@@ -27,7 +27,6 @@ export function authorizationEvidence(context: AuthorizationContext, decision: i
   return {
     membershipId: context.membership.id,
     roleIds: context.roles,
-    permission: decision.evidence?.permission ?? null,
     scope: decision.evidence?.scope ?? null,
   };
 }

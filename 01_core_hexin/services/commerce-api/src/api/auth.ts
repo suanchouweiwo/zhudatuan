@@ -1,5 +1,5 @@
 import { decide } from '@smart-wing/authz';
-import type { AuthorizationDecision, Permission, ResourceScope } from '@smart-wing/api-contract';
+import type { AuthorizationDecision, ResourceScope } from '@smart-wing/api-contract';
 import { resolveMembershipRuntime } from './membershipContext';
 import type { AuthorizationContext, WorkerEnv } from './types';
 
@@ -14,12 +14,11 @@ export async function resolveAuthorizationContext(request: Request, env: WorkerE
 }
 
 /**
- * Applies the pure RBAC + Scope decision to a scope projection assembled only
- * from the server-side Membership context. Resource-specific routes must load
- * their target row first and pass that row's scope to authorize().
+ * Confirms that a server-resolved resource belongs to the active membership's
+ * data boundary. Resource-specific routes load their target row first.
  */
-export function authorize(context: AuthorizationContext, permission: Permission, resourceScope: ResourceScope = contextResourceScope(context)): AuthorizationDecision {
-  return decide(context.membership, permission, resourceScope, { stepUpAt: context.stepUpAt });
+export function authorize(context: AuthorizationContext, resourceScope: ResourceScope = contextResourceScope(context)): AuthorizationDecision {
+  return decide(context.membership, resourceScope);
 }
 
 export function contextResourceScope(context: AuthorizationContext): ResourceScope {

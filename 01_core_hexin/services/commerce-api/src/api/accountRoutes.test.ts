@@ -15,7 +15,6 @@ const authorization = {
   userId: 'user-ethan',
   employeeNo: 'REG-OLD',
   roles: ['employee'],
-  permissions: ['catalog.read'],
   stepUpAt: null,
   membership: {
     id: 'membership-ethan',
@@ -23,8 +22,6 @@ const authorization = {
     target: 'storefront',
     status: 'active',
     roleIds: ['employee'],
-    permissions: ['catalog.read'],
-    deniedPermissions: [],
     expiresAt: null,
     authzVersion: 1,
     context: { tenantId: 'tenant-one', enterpriseId: 'enterprise-one', mallId: 'mall-one', userId: 'user-ethan' },

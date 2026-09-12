@@ -1,22 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PERMISSIONS, type Membership } from '@smart-wing/api-contract';
+import type { Membership } from '@smart-wing/api-contract';
 import { handleEmployeeQualification, handleQualificationGovernance, handleQualificationReview, handleQualificationSimulation } from './qualificationGovernanceRoutes';
 import type { AuthorizationContext } from './types';
 
-function context(permissions: Membership['permissions'], target: Membership['target'] = 'admin', stepUpAt: string | null = null, membershipId = 'membership-admin'): AuthorizationContext {
+function context(target: Membership['target'] = 'admin', stepUpAt: string | null = null, membershipId = 'membership-admin'): AuthorizationContext {
   const membership: Membership = {
     id: membershipId,
     memberId: 'member-admin',
     target,
     status: 'active',
     roleIds: ['role-owner'],
-    permissions,
     context: { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', userId: 'user-a' },
     scopeBindings: [{ kind: 'mall', resourceId: 'mall-a' }],
     expiresAt: null,
     authzVersion: 1,
   };
-  return { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', mallCode: 'MALL_A', userId: 'user-a', employeeNo: 'U001', roles: membership.roleIds, permissions, membership, stepUpAt };
+  return { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', mallCode: 'MALL_A', userId: 'user-a', employeeNo: 'U001', roles: membership.roleIds, membership, stepUpAt };
 }
 const env = { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'service-role' };
 const jsonRequest = (url: string, method: string, body: object) => new Request(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -27,7 +26,7 @@ describe('qualification governance boundaries', () => {
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(new Response(JSON.stringify({ changeRequests: [{ id: 'change-a' }], employees: [{ userId: 'secret-user' }] }), { status: 200, headers: { 'content-type': 'application/json' } }));
     try {
-      const response = await handleQualificationGovernance(new Request('https://smart.example/api/v1/admin/qualification-center/governance'), env, context([PERMISSIONS.entitlementManage]), 'governance');
+      const response = await handleQualificationGovernance(new Request('https://smart.example/api/v1/admin/qualification-center/governance'), env, context(), 'governance');
       await expect(response.json()).resolves.toMatchObject({ changeRequests: [{ id: 'change-a' }], employees: [{ userId: 'secret-user' }] });
     } finally {
       fetchRpc.mockRestore();
@@ -40,7 +39,7 @@ describe('qualification governance boundaries', () => {
       const response = await handleQualificationReview(
         jsonRequest('https://smart.example/review', 'POST', { changeRequestId: 'change-a', decision: 'approve', reason: '核对影响无误', actorUserId: 'forged' }),
         env,
-        context([PERMISSIONS.qualificationApprove], 'admin', new Date().toISOString(), 'membership-reviewer'),
+        context('admin', new Date().toISOString(), 'membership-reviewer'),
         'review'
       );
       expect(response.status).toBe(200);
@@ -54,7 +53,7 @@ describe('qualification governance boundaries', () => {
     const invalid = await handleEmployeeQualification(
       jsonRequest('https://smart.example/employee', 'PUT', employeeInput([{ code: 'bad tag', startsAt: null, endsAt: null }])),
       {},
-      context([PERMISSIONS.employeeQualificationManage], 'admin', new Date().toISOString()),
+      context('admin', new Date().toISOString()),
       'bad-tag',
       'employee-a'
     );
@@ -67,7 +66,7 @@ describe('qualification governance boundaries', () => {
       const response = await handleQualificationSimulation(
         jsonRequest('https://smart.example/simulate', 'POST', { userId: 'employee-a', membershipId: 'storefront-a', skuId: 'sku-a', quantity: 2 }),
         env,
-        context([PERMISSIONS.employeeQualificationRead]),
+        context(),
         'simulate'
       );
       expect(response.status).toBe(200);

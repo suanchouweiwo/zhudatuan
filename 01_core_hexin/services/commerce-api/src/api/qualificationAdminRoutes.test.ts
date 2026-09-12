@@ -1,16 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PERMISSIONS, type Membership } from '@smart-wing/api-contract';
+import type { Membership } from '@smart-wing/api-contract';
 import { handleQualificationCenter, handleQualificationConfig } from './qualificationAdminRoutes';
 import type { AuthorizationContext } from './types';
 
-function context(permissions: Membership['permissions'], target: Membership['target'] = 'admin', stepUpAt: string | null = null): AuthorizationContext {
+function context(target: Membership['target'] = 'admin', stepUpAt: string | null = null): AuthorizationContext {
   const membership: Membership = {
     id: 'membership-admin',
     memberId: 'member-admin',
     target,
     status: 'active',
     roleIds: ['role-owner'],
-    permissions,
     context: { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', userId: 'user-a' },
     scopeBindings: [{ kind: 'mall', resourceId: 'mall-a' }],
     expiresAt: null,
@@ -24,7 +23,6 @@ function context(permissions: Membership['permissions'], target: Membership['tar
     userId: 'user-a',
     employeeNo: 'U001',
     roles: membership.roleIds,
-    permissions,
     membership,
     stepUpAt,
   };
@@ -32,7 +30,7 @@ function context(permissions: Membership['permissions'], target: Membership['tar
 
 describe('qualification center read boundary', () => {
   it('rejects a membership whose scope does not include the current mall', async () => {
-    const authorization = context([PERMISSIONS.entitlementRead]);
+    const authorization = context();
     authorization.membership.scopeBindings = [{ kind: 'mall', resourceId: 'mall-other' }];
     const response = await handleQualificationCenter(new Request('https://smart.example/api/v1/admin/qualification-center'), {}, authorization, 'scope-mismatch');
     expect(response.status).toBe(403);
@@ -49,7 +47,7 @@ describe('qualification center read boundary', () => {
       const response = await handleQualificationCenter(
         new Request('https://smart.example/api/v1/admin/qualification-center'),
         { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'service-role' },
-        context([PERMISSIONS.entitlementRead, PERMISSIONS.purchaseLimitManage]),
+        context(),
         'qualified'
       );
       expect(response.status).toBe(200);
@@ -78,7 +76,7 @@ describe('qualification center read boundary', () => {
       const response = await handleQualificationCenter(
         new Request('https://smart.example/api/v1/admin/qualification-center'),
         { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'service-role' },
-        context([PERMISSIONS.entitlementRead]),
+        context(),
         'redaction'
       );
       await expect(response.json()).resolves.toMatchObject({
@@ -98,7 +96,7 @@ describe('qualification center read boundary', () => {
 
 describe('qualification center write boundary', () => {
   it('requires an idempotency key for every write', async () => {
-    const response = await handleQualificationConfig(configRequest(draftPool(), false), {}, context([PERMISSIONS.commercialResourceManage]), 'missing-key');
+    const response = await handleQualificationConfig(configRequest(draftPool(), false), {}, context(), 'missing-key');
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toMatchObject({ error: { code: 'IDEMPOTENCY_KEY_REQUIRED' } });
   });
@@ -106,7 +104,7 @@ describe('qualification center write boundary', () => {
   it('allows a draft save without step-up and supplies server-owned actor context', async () => {
     const fetchRpc = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({ id: 'pool-new', version: 1, status: 'draft' }), { status: 200, headers: { 'content-type': 'application/json' } }));
     try {
-      const response = await handleQualificationConfig(configRequest(draftPool()), { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'service-role' }, context([PERMISSIONS.commercialResourceManage]), 'draft-save');
+      const response = await handleQualificationConfig(configRequest(draftPool()), { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'service-role' }, context(), 'draft-save');
       expect(response.status).toBe(201);
       const rpcBody = JSON.parse(String(fetchRpc.mock.calls[0]?.[1]?.body));
       expect(rpcBody).toMatchObject({ p_tenant_id: 'tenant-a', p_enterprise_id: 'enterprise-a', p_mall_id: 'mall-a', p_actor_user_id: 'user-a', p_actor_membership_id: 'membership-admin', p_kind: 'catalog_pool', p_expected_version: 0 });
@@ -132,7 +130,7 @@ describe('qualification center write boundary', () => {
       const response = await handleQualificationConfig(
         configRequest(input),
         { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'service-role' },
-        context([PERMISSIONS.entitlementManage], 'admin', new Date().toISOString()),
+        context('admin', new Date().toISOString()),
         'publish'
       );
       expect(response.status).toBe(200);
@@ -153,7 +151,7 @@ describe('qualification center write boundary', () => {
       const response = await handleQualificationConfig(
         configRequest(input),
         { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'service-role' },
-        context([PERMISSIONS.commercialResourceManage], 'admin', new Date().toISOString()),
+        context('admin', new Date().toISOString()),
         'queue-high-risk'
       );
       expect(response.status).toBe(202);

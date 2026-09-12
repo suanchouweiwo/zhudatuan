@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PERMISSIONS, type Membership } from '@smart-wing/api-contract';
+import type { Membership } from '@smart-wing/api-contract';
 import { handleStepUp } from './stepUpRoutes';
 import type { AuthorizationContext, WorkerEnv } from './types';
 
@@ -10,7 +10,6 @@ const membership: Membership = {
   target: 'admin',
   status: 'active',
   roleIds: ['role-test-admin'],
-  permissions: [PERMISSIONS.roleGrant],
   context: { tenantId: 'tenant-smart-wing', enterpriseId: 'enterprise-demo', mallId: 'mall-demo', userId: 'user-test-admin-001' },
   scopeBindings: [{ kind: 'enterprise', resourceId: 'enterprise-demo' }],
   expiresAt: null,
@@ -24,7 +23,6 @@ const authorization: AuthorizationContext = {
   userId: 'user-test-admin-001',
   employeeNo: 'admin001',
   roles: membership.roleIds,
-  permissions: membership.permissions,
   membership,
   stepUpAt: null,
 };

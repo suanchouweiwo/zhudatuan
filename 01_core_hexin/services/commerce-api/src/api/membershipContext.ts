@@ -35,8 +35,7 @@ function scopeBindings(value: unknown): ScopeBinding[] | null {
 
 /**
  * Resolves the one membership referenced by the host-only signed cookie. This
- * is intentionally called on every request; permissions are never stored in a
- * cookie and a revoked membership is rejected immediately.
+ * is intentionally called on every request so a revoked membership is rejected immediately.
  */
 export async function resolveMembershipContext(request: Request, env: WorkerEnv): Promise<Membership | null> {
   const runtime = await resolveMembershipRuntime(request, env);
@@ -45,8 +44,7 @@ export async function resolveMembershipContext(request: Request, env: WorkerEnv)
 
 /**
  * Resolves the signed session to one Membership and the server-derived RPC
- * scope projection it is allowed to operate in. Neither permissions nor
- * scope IDs originate from the browser.
+ * scope projection it operates in. Scope IDs never originate from the browser.
  */
 export async function resolveMembershipRuntime(request: Request, env: WorkerEnv): Promise<MembershipRuntime | null> {
   const session = await readSession(request, env);
@@ -107,8 +105,6 @@ function parseMembership(value: unknown): Membership | null {
   const status = optionalString(value.status);
   const tenantId = optionalString(value.context.tenantId);
   const roleIds = stringList(value.roleIds);
-  const permissions = stringList(value.permissions);
-  const deniedPermissions = value.deniedPermissions === undefined ? [] : stringList(value.deniedPermissions);
   const bindings = scopeBindings(value.scopeBindings);
   if (
     !id ||
@@ -117,8 +113,6 @@ function parseMembership(value: unknown): Membership | null {
     !['invited', 'active', 'suspended', 'offboarded', 'expired'].includes(status ?? '') ||
     !tenantId ||
     !roleIds ||
-    !permissions ||
-    !deniedPermissions ||
     !bindings ||
     typeof value.authzVersion !== 'number'
   ) {
@@ -130,8 +124,6 @@ function parseMembership(value: unknown): Membership | null {
     target,
     status: status as Membership['status'],
     roleIds,
-    permissions: permissions as Membership['permissions'],
-    deniedPermissions: deniedPermissions as Membership['permissions'],
     context: {
       tenantId,
       ...(optionalString(value.context.enterpriseId) ? { enterpriseId: optionalString(value.context.enterpriseId) } : {}),
@@ -167,7 +159,6 @@ function parseAuthorizationContext(value: unknown, membership: Membership | null
     userId,
     employeeNo,
     roles: membership.roleIds,
-    permissions: membership.permissions,
     membership,
     stepUpAt: stepUpAt ? new Date(stepUpAt * 1_000).toISOString() : null,
   };

@@ -1,22 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PERMISSIONS, type Membership } from '@smart-wing/api-contract';
+import type { Membership } from '@smart-wing/api-contract';
 import { handleAdminCreateMember, handleCreateMemberInvite, handleMemberImport, handleMemberOperations } from './memberOperationsRoutes';
 import type { AuthorizationContext } from './types';
 
-function context(permissions: Membership['permissions'], stepUpAt: string | null = new Date().toISOString()): AuthorizationContext {
+function context(stepUpAt: string | null = new Date().toISOString()): AuthorizationContext {
   const membership: Membership = {
     id: 'membership-owner',
     memberId: 'member-owner',
     target: 'admin',
     status: 'active',
     roleIds: ['role-owner'],
-    permissions,
     context: { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', userId: 'user-owner' },
     scopeBindings: [{ kind: 'tenant', resourceId: 'tenant-a' }],
     expiresAt: null,
     authzVersion: 4,
   };
-  return { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', mallCode: 'MALL_A', userId: 'user-owner', employeeNo: 'OWNER', roles: membership.roleIds, permissions, membership, stepUpAt };
+  return { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', mallCode: 'MALL_A', userId: 'user-owner', employeeNo: 'OWNER', roles: membership.roleIds, membership, stepUpAt };
 }
 
 const env = { SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'key' };
@@ -25,7 +24,7 @@ describe('member operations routes', () => {
   it('asks the RPC for complete member operations data', async () => {
     const fetchRpc = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ profiles: [] }), { status: 200, headers: { 'content-type': 'application/json' } }));
     try {
-      await handleMemberOperations(new Request('https://smart.example/api/v1/admin/member-operations'), env, context([PERMISSIONS.memberRead]), 'read');
+      await handleMemberOperations(new Request('https://smart.example/api/v1/admin/member-operations'), env, context(), 'read');
       expect(JSON.parse(String(fetchRpc.mock.calls[0][1]?.body))).toMatchObject({ p_include_pii: true, p_include_history: true, p_include_import_errors: true });
     } finally {
       fetchRpc.mockRestore();
@@ -42,7 +41,7 @@ describe('member operations routes', () => {
           body: JSON.stringify({ username: 'new.user', password: 'Welcome12345', displayName: '新员工' }),
         }),
         env,
-        context([PERMISSIONS.memberInvite]),
+        context(),
         'create'
       );
       expect(response.status).toBe(201);
@@ -65,7 +64,7 @@ describe('member operations routes', () => {
           body: JSON.stringify({ sourceName: 'members.csv', rows: [{ username: 'bad', password: 'weak', displayName: '错误行' }] }),
         }),
         env,
-        context([PERMISSIONS.memberImport]),
+        context(),
         'import'
       );
       expect(response.status).toBe(207);

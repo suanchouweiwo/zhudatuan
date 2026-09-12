@@ -1,4 +1,4 @@
-import { PAYMENT_STATUS, PERMISSIONS, toPaymentStatus } from '@smart-wing/api-contract';
+import { PAYMENT_STATUS, toPaymentStatus } from '@smart-wing/api-contract';
 import { authorize } from './auth';
 import { sha256 } from './crypto';
 import { apiError, json, methodNotAllowed } from './http';
@@ -68,7 +68,7 @@ export async function handleWechatPrepay(request: Request, env: WorkerEnv, autho
   }
 
   const orderScope = await loadResourceScope(env, 'api_order_authorization_scope', orderId);
-  const decision = orderScope ? authorize(authorization, PERMISSIONS.orderCreate, orderScope) : null;
+  const decision = orderScope ? authorize(authorization, orderScope) : null;
   if (!decision?.allowed) return apiError(403, 'FORBIDDEN', '没有支付该订单的权限', requestId);
 
   const requestHash = await sha256(JSON.stringify({ orderId, appId: config.appId, mchId: config.mchId }));

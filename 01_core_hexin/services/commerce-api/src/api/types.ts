@@ -1,4 +1,4 @@
-import type { Membership, Permission } from '@smart-wing/api-contract';
+import type { Membership } from '@smart-wing/api-contract';
 
 export interface WorkerEnv {
   ASSETS?: Fetcher;
@@ -68,8 +68,7 @@ export interface WorkerEnv {
 
 /**
  * Runtime projection of one resolved Membership. It is never an
- * independently-authorized principal and never contains permissions from
- * another membership.
+ * independently-authorized principal.
  */
 export interface AuthorizationContext {
   tenantId: string;
@@ -79,7 +78,6 @@ export interface AuthorizationContext {
   userId: string;
   employeeNo: string;
   roles: string[];
-  permissions: Permission[];
   membership: Membership;
   stepUpAt: string | null;
 }

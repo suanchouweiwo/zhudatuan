@@ -25,7 +25,6 @@ const authorization = {
   userId: 'user-one',
   employeeNo: 'E-001',
   roles: ['employee'],
-  permissions: [],
   stepUpAt: null,
   membership: {
     id: 'membership-one',
@@ -33,8 +32,6 @@ const authorization = {
     target: 'storefront',
     status: 'active',
     roleIds: ['employee'],
-    permissions: [],
-    deniedPermissions: [],
     context: { tenantId: 'tenant-one', enterpriseId: 'enterprise-one', mallId: 'mall-one', userId: 'user-one' },
     scopeBindings: [{ kind: 'self', resourceId: 'user-one' }],
     expiresAt: null,

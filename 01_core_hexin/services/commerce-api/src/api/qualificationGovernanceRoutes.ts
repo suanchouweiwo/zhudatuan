@@ -1,10 +1,9 @@
-import { PERMISSIONS } from '@smart-wing/api-contract';
 import { authorize } from './auth';
 import { apiError, json, methodNotAllowed } from './http';
 import { authorizationEvidence, invalidBody, readJsonBody } from './routerSupport';
 import { callRpc } from './supabase';
 import type { AuthorizationContext, WorkerEnv } from './types';
-import { CONFIG_PERMISSIONS, parseConfigInput, persistQualificationConfig, type QualificationConfigKind } from './qualificationAdminRoutes';
+import { QUALIFICATION_CONFIG_KINDS, parseConfigInput, persistQualificationConfig, type QualificationConfigKind } from './qualificationAdminRoutes';
 
 export async function handleQualificationGovernance(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'GET') return methodNotAllowed(['GET'], requestId);
@@ -23,7 +22,7 @@ export async function handleQualificationPreview(request: Request, env: WorkerEn
   if (body instanceof Response) return body;
   const input = parseConfigInput(body);
   if (!input) return apiError(422, 'QUALIFICATION_CONFIG_INVALID', '配置内容、版本或变更原因无效', requestId);
-  const decision = authorize(authorization, CONFIG_PERMISSIONS[input.kind]);
+  const decision = authorize(authorization);
   const preview = await callRpc<Record<string, unknown>>(env, 'api_qualification_change_preview', {
     ...scope(authorization),
     p_kind: input.kind,
@@ -41,7 +40,7 @@ export async function handleQualificationReview(request: Request, env: WorkerEnv
   const decisionValue = body.decision === 'approve' || body.decision === 'reject' ? body.decision : null;
   const reason = string(body.reason, 500);
   if (!changeRequestId || !decisionValue || !reason || reason.length < 4) return apiError(422, 'QUALIFICATION_REVIEW_INVALID', '审批决定或意见无效', requestId);
-  const decision = authorize(authorization, PERMISSIONS.qualificationApprove);
+  const decision = authorize(authorization);
   const result = await callRpc<Record<string, unknown>>(env, 'api_review_qualification_change', {
     ...actorScope(authorization),
     p_change_request_id: changeRequestId,
@@ -74,7 +73,7 @@ export async function handleQualificationRollback(request: Request, env: WorkerE
   const expectedVersion = Number(body.expectedVersion);
   const reason = string(body.reason, 500);
   if (!kind || !entityId || !auditId || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || !reason || reason.length < 4) return apiError(422, 'QUALIFICATION_ROLLBACK_INVALID', '回滚参数或原因无效', requestId);
-  const decision = authorize(authorization, CONFIG_PERMISSIONS[kind]);
+  const decision = authorize(authorization);
   const idempotencyKey = request.headers.get('idempotency-key') ?? '';
   if (idempotencyKey.length < 8 || idempotencyKey.length > 120) return apiError(400, 'IDEMPOTENCY_KEY_REQUIRED', '回滚必须提供有效的 Idempotency-Key', requestId);
   const payload = await callRpc<Record<string, unknown>>(env, 'api_qualification_rollback_snapshot', { p_tenant_id: authorization.tenantId, p_mall_id: authorization.mallId, p_kind: kind, p_entity_id: entityId, p_audit_id: auditId });
@@ -108,7 +107,7 @@ export async function handleQualificationSimulation(request: Request, env: Worke
 
 export async function handleEmployeeQualification(request: Request, env: WorkerEnv, authorization: AuthorizationContext, userId: string, requestId: string): Promise<Response> {
   if (request.method !== 'PUT') return methodNotAllowed(['PUT'], requestId);
-  const decision = authorize(authorization, PERMISSIONS.employeeQualificationManage);
+  const decision = authorize(authorization);
   const body = await bodyOf(request, requestId);
   if (body instanceof Response) return body;
   const expectedVersion = Number(body.expectedVersion),
@@ -145,7 +144,7 @@ const userAgent = (request: Request) => (request.headers.get('user-agent') ?? ''
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const string = (value: unknown, max: number) => (typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max ? value.trim() : null);
 const optionalString = (value: unknown, max: number) => (value == null || value === '' ? null : string(value, max));
-const configKind = (value: unknown): QualificationConfigKind | null => (typeof value === 'string' && value in CONFIG_PERMISSIONS ? (value as QualificationConfigKind) : null);
+const configKind = (value: unknown): QualificationConfigKind | null => (typeof value === 'string' && QUALIFICATION_CONFIG_KINDS.has(value as QualificationConfigKind) ? (value as QualificationConfigKind) : null);
 function parseTags(value: unknown): Array<{ code: string; startsAt: string | null; endsAt: string | null }> | null {
   if (!Array.isArray(value) || value.length > 100) return null;
   const tags = value.map((tag) => (isRecord(tag) ? { code: string(tag.code, 64), startsAt: optionalString(tag.startsAt, 40), endsAt: optionalString(tag.endsAt, 40) } : null));

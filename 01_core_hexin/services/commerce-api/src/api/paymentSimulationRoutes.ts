@@ -4,7 +4,6 @@ import { apiError, json, methodNotAllowed } from './http';
 import { authorizationEvidence, authorizationScope, invalidBody, loadResourceScope, readJsonBody } from './routerSupport';
 import { callRpc } from './supabase';
 import { parseSimulationBenefitInput, parseSimulationMixedPaymentInput, parseSimulationRechargeInput } from './validation';
-import { PERMISSIONS } from '@smart-wing/api-contract';
 import type { AuthorizationContext, WorkerEnv } from './types';
 
 /**
@@ -34,7 +33,7 @@ export async function handleSimulationWallet(request: Request, env: WorkerEnv, a
 export async function handleSimulationRecharge(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
   if (!isPaymentSimulationEnabled(env)) return simulationDisabled(requestId);
-  const decision = authorize(authorization, PERMISSIONS.orderCreate);
+  const decision = authorize(authorization);
   const key = idempotencyKey(request, requestId);
   if (typeof key !== 'string') return key;
   const body = await readJsonBody(request);
@@ -59,7 +58,7 @@ export async function handleSimulationRecharge(request: Request, env: WorkerEnv,
 export async function handleSimulationBenefitIssue(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
   if (!isPaymentSimulationEnabled(env)) return simulationDisabled(requestId);
-  const decision = authorize(authorization, PERMISSIONS.financeReconcile);
+  const decision = authorize(authorization);
   const key = idempotencyKey(request, requestId);
   if (typeof key !== 'string') return key;
   const body = await readJsonBody(request);
@@ -86,7 +85,7 @@ export async function handleSimulationMixedPayment(request: Request, env: Worker
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
   if (!isPaymentSimulationEnabled(env)) return simulationDisabled(requestId);
   const orderScope = await loadResourceScope(env, 'api_order_authorization_scope', orderId);
-  const decision = orderScope ? authorize(authorization, PERMISSIONS.orderCreate, orderScope) : null;
+  const decision = orderScope ? authorize(authorization, orderScope) : null;
   if (!decision?.allowed) return apiError(403, 'FORBIDDEN', '没有支付该测试订单的权限', requestId);
   const key = idempotencyKey(request, requestId);
   if (typeof key !== 'string') return key;

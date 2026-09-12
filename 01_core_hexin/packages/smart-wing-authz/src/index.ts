@@ -1,4 +1,4 @@
-import type { AuthorizationDecision, Membership, Permission, ResourceScope, ScopeBinding } from '@smart-wing/api-contract';
+import type { AuthorizationDecision, Membership, ResourceScope, ScopeBinding } from '@smart-wing/api-contract';
 
 export function isActiveMembership(membership: Membership, now = new Date()): boolean {
   return membership.status === 'active' && (!membership.expiresAt || new Date(membership.expiresAt) > now);
@@ -9,8 +9,7 @@ export function isActiveMembership(membership: Membership, now = new Date()): bo
  * Historical role permissions, deny lists and step-up rules no longer decide
  * whether an authenticated member may use an application route.
  */
-export function decide(membership: Membership, permission: Permission, resourceScope: ResourceScope, options: { stepUpAt?: string | null; now?: Date; stepUpMaxAgeSeconds?: number } = {}): AuthorizationDecision {
-  const now = options.now ?? new Date();
+export function decide(membership: Membership, resourceScope: ResourceScope, now = new Date()): AuthorizationDecision {
   if (!isActiveMembership(membership, now)) return { allowed: false, reason: 'MEMBERSHIP_INACTIVE' };
   const tenantMismatch = membership.context.tenantId !== resourceScope.tenantId;
   const binding = membership.scopeBindings.find((candidate) => scopeMatches(candidate, membership, resourceScope) && (!tenantMismatch || isCrossTenantHierarchyBinding(candidate)));
@@ -22,12 +21,12 @@ export function decide(membership: Membership, permission: Permission, resourceS
   return {
     allowed: true,
     reason: 'ALLOWED',
-    evidence: { membershipId: membership.id, roleIds: membership.roleIds, permission, scope: binding },
+    evidence: { membershipId: membership.id, roleIds: membership.roleIds, scope: binding },
   };
 }
 
-export function can(membership: Membership, permission: Permission, resourceScope: ResourceScope, options?: { stepUpAt?: string | null; now?: Date; stepUpMaxAgeSeconds?: number }): boolean {
-  return decide(membership, permission, resourceScope, options).allowed;
+export function can(membership: Membership, resourceScope: ResourceScope, now?: Date): boolean {
+  return decide(membership, resourceScope, now).allowed;
 }
 
 function scopeMatches(binding: ScopeBinding, membership: Membership, resource: ResourceScope): boolean {

@@ -193,7 +193,6 @@ async function issueMiniappSession(request: Request, env: WorkerEnv, runtime: Me
       membershipId: runtime.membership.id,
       target: runtime.membership.target,
       roles: runtime.authorization.roles,
-      permissions: runtime.authorization.permissions,
     },
     requestId,
   });

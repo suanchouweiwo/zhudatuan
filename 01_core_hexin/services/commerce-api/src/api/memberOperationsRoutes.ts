@@ -1,4 +1,3 @@
-import { PERMISSIONS } from '@smart-wing/api-contract';
 import { authorize } from './auth';
 import { sha256 } from './crypto';
 import { apiError, json, methodNotAllowed } from './http';
@@ -23,7 +22,7 @@ export async function handleMemberOperations(request: Request, env: WorkerEnv, a
 
 export async function handleCreateMemberInvite(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
-  const decision = authorize(authorization, PERMISSIONS.memberInvite);
+  const decision = authorize(authorization);
   const parsed = await objectBody(request, requestId);
   if (parsed instanceof Response) return parsed;
   const label = string(parsed.label, 80);
@@ -46,7 +45,7 @@ export async function handleCreateMemberInvite(request: Request, env: WorkerEnv,
 
 export async function handleDisableMemberInvite(request: Request, env: WorkerEnv, authorization: AuthorizationContext, inviteId: string, requestId: string): Promise<Response> {
   if (request.method !== 'PUT') return methodNotAllowed(['PUT'], requestId);
-  const decision = authorize(authorization, PERMISSIONS.memberInvite);
+  const decision = authorize(authorization);
   const parsed = await objectBody(request, requestId);
   if (parsed instanceof Response) return parsed;
   const reason = string(parsed.reason, 500);
@@ -62,7 +61,7 @@ export async function handleDisableMemberInvite(request: Request, env: WorkerEnv
 
 export async function handleAdminCreateMember(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
-  const decision = authorize(authorization, PERMISSIONS.memberInvite);
+  const decision = authorize(authorization);
   const parsed = await objectBody(request, requestId);
   if (parsed instanceof Response) return parsed;
   const input = memberInput(parsed);
@@ -75,7 +74,7 @@ export async function handleAdminCreateMember(request: Request, env: WorkerEnv, 
 
 export async function handleUpdateMemberProfile(request: Request, env: WorkerEnv, authorization: AuthorizationContext, membershipId: string, requestId: string): Promise<Response> {
   if (request.method !== 'PUT') return methodNotAllowed(['PUT'], requestId);
-  const decision = authorize(authorization, PERMISSIONS.memberUpdate);
+  const decision = authorize(authorization);
   const parsed = await objectBody(request, requestId);
   if (parsed instanceof Response) return parsed;
   const displayName = string(parsed.displayName, 60);
@@ -97,7 +96,7 @@ export async function handleUpdateMemberProfile(request: Request, env: WorkerEnv
 
 export async function handleMemberImport(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
-  const decision = authorize(authorization, PERMISSIONS.memberImport);
+  const decision = authorize(authorization);
   const parsed = await importBody(request, requestId);
   if (parsed instanceof Response) return parsed;
   const sourceName = string(parsed.sourceName, 200);

@@ -3,7 +3,6 @@ import path from 'path';
 import dotenv from 'dotenv';
 import { GoogleGenAI, Type } from '@google/genai';
 import { decide } from '@smart-wing/authz';
-import { PERMISSIONS, type Permission } from '@smart-wing/api-contract';
 import { resolveMembershipRuntime } from './api/membershipContext';
 import { readSession } from './api/session';
 import type { WorkerEnv } from './api/types';
@@ -23,10 +22,9 @@ function isLocalDevelopment(): boolean {
 }
 
 /**
- * AI endpoints consume paid provider quota. A host-only admin cookie alone is
- * not authority: every endpoint declares the business permission it needs.
+ * AI endpoints consume paid provider quota and require an active admin session.
  */
-function requireAdminPermission(permission: Permission) {
+function requireAdminSession() {
   return async (request: ExpressRequest, response: ExpressResponse, next: NextFunction): Promise<void> => {
     if (isLocalDevelopment()) {
       next();
@@ -56,15 +54,13 @@ function requireAdminPermission(permission: Permission) {
       }
       const decision = decide(
         runtime.membership,
-        permission,
         {
           tenantId: runtime.membership.context.tenantId,
           enterpriseId: runtime.membership.context.enterpriseId,
           mallId: runtime.membership.context.mallId,
           supplierId: runtime.membership.context.supplierId,
           ownerUserId: runtime.membership.context.userId,
-        },
-        { stepUpAt: runtime.authorization.stepUpAt }
+        }
       );
       if (!decision.allowed) {
         response.status(403).json({ error: 'FORBIDDEN', reason: decision.reason });
@@ -102,7 +98,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 // API Route 1: AI Product Classification Copilot
-app.post('/api/ai/classify-product', requireAdminPermission(PERMISSIONS.productPublish), async (req, res) => {
+app.post('/api/ai/classify-product', requireAdminSession(), async (req, res) => {
   try {
     const { title, attributes, supplierCategory, price } = req.body;
     const ai = getGenAI();
@@ -168,7 +164,7 @@ app.post('/api/ai/classify-product', requireAdminPermission(PERMISSIONS.productP
 });
 
 // API Route 2: AI Operational Anomaly Copilot
-app.post('/api/ai/operational-copilot', requireAdminPermission(PERMISSIONS.orderRead), async (req, res) => {
+app.post('/api/ai/operational-copilot', requireAdminSession(), async (req, res) => {
   try {
     const { anomalyData } = req.body;
     const ai = getGenAI();

@@ -29,12 +29,12 @@ describe('role-based public test account roster', () => {
   });
 
   it.each([
-    ['buyer001', 'storefront', 'role-test-buyer', ['catalog.read', 'order.create', 'order.read']],
-    ['seller001', 'admin', 'role-test-seller', ['catalog.read', 'product.publish', 'order.read', 'order.ship']],
-    ['ops001', 'admin', 'role-test-operations', ['audit.read', 'catalog.read', 'order.read', 'order.ship', 'product.publish']],
-    ['cs001', 'admin', 'role-test-customer-service', ['catalog.read', 'member.read', 'order.read']],
-    ['admin001', 'admin', 'role-test-admin', ['audit.read', 'catalog.read', 'finance.reconcile', 'member.disable', 'member.invite', 'member.read', 'order.read', 'order.refund', 'order.ship', 'product.publish', 'role.read']],
-  ] as const)('binds %s to its database-backed role and permissions', async (username, target, roleId, permissions) => {
+    ['buyer001', 'storefront', 'role-test-buyer'],
+    ['seller001', 'admin', 'role-test-seller'],
+    ['ops001', 'admin', 'role-test-operations'],
+    ['cs001', 'admin', 'role-test-customer-service'],
+    ['admin001', 'admin', 'role-test-admin'],
+  ] as const)('binds %s to its database-backed membership role', async (username, target, roleId) => {
     const account = getDemoAccounts({ APP_ENV: 'test', AUTH_MODE: 'test' }).find((candidate) => candidate.username === username);
     expect(account).toBeDefined();
     const fetchRpc = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -45,7 +45,6 @@ describe('role-based public test account roster', () => {
           target,
           status: 'active',
           roleIds: [roleId],
-          permissions,
           context: { tenantId: 'tenant-smart-wing', enterpriseId: 'enterprise-demo', mallId: 'mall-demo', userId: `user-test-${username.slice(0, -3)}-${username.slice(-3)}` },
           scopeBindings:
             target === 'storefront'
@@ -67,7 +66,6 @@ describe('role-based public test account roster', () => {
     try {
       const runtime = await resolveDemoMembership({ APP_ENV: 'test', AUTH_MODE: 'test', SUPABASE_URL: 'https://supabase.example', SUPABASE_SERVICE_ROLE_KEY: 'service-role-key' }, account!, target);
       expect(runtime?.membership.roleIds).toEqual([roleId]);
-      expect(runtime?.membership.permissions).toEqual(permissions);
     } finally {
       fetchRpc.mockRestore();
     }

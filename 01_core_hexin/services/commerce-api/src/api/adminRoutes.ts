@@ -49,7 +49,7 @@ export async function handleAdminOverview(request: Request, env: WorkerEnv, auth
 export async function handleSetProductStatus(request: Request, env: WorkerEnv, authorization: AuthorizationContext, productId: string, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
   const scope = await loadResourceScope(env, 'api_product_authorization_scope', productId);
-  const decision = scope ? authorize(authorization, 'product.publish', scope) : null;
+  const decision = scope ? authorize(authorization, scope) : null;
   if (!decision?.allowed) return apiError(403, 'FORBIDDEN', '没有变更该商品发布状态的权限', requestId);
   const idempotencyKey = request.headers.get('idempotency-key');
   if (!idempotencyKey || idempotencyKey.length > 120) return apiError(400, 'IDEMPOTENCY_KEY_REQUIRED', '变更商品状态必须提供 Idempotency-Key', requestId);

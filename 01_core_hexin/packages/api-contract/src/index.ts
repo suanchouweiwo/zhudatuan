@@ -1,9 +1,4 @@
-/** Shared authorization contracts. Browser clients receive only safe projections. */
-
-import { PERMISSIONS } from './permissions';
-export { PERMISSIONS, PERMISSION_CATALOG } from './permissions';
-export type { PermissionDefinition, PermissionRisk } from './permissions';
-export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+/** Shared membership and server-resolved data-scope contracts. */
 export { ORDER_STATUS, PAYMENT_STATUS, toPaymentStatus } from './commerce';
 export type { OrderPaymentStatus, OrderStatus, PaymentStatus, WechatPaymentAttemptStatus } from './commerce';
 export { CLIENT_PLATFORM, REQUIRED_DELIVERY_PLATFORMS, RESERVED_DELIVERY_PLATFORMS } from './platform';
@@ -45,7 +40,7 @@ export interface MembershipContextScope {
   userId?: string;
 }
 
-/** A positive authorization grant. It is never inferred from client input. */
+/** A server-resolved data boundary. It is never inferred from client input. */
 export interface ScopeBinding {
   kind: ScopeKind;
   resourceId: string;
@@ -76,9 +71,6 @@ export interface Membership {
   target: MembershipTarget;
   status: MembershipStatus;
   roleIds: string[];
-  permissions: Permission[];
-  /** Discord-style explicit deny overrides every additive role grant. */
-  deniedPermissions?: Permission[];
   context: MembershipContextScope;
   scopeBindings: ScopeBinding[];
   expiresAt: string | null;
@@ -100,13 +92,12 @@ export interface SessionContext {
 export interface AuthorizationEvidence {
   membershipId: string;
   roleIds: string[];
-  permission: Permission;
   scope: ScopeBinding;
 }
 
 export interface AuthorizationDecision {
   allowed: boolean;
-  reason: 'ALLOWED' | 'MEMBERSHIP_INACTIVE' | 'PERMISSION_DENIED' | 'PERMISSION_MISSING' | 'TENANT_MISMATCH' | 'SCOPE_MISMATCH' | 'STEP_UP_REQUIRED';
+  reason: 'ALLOWED' | 'MEMBERSHIP_INACTIVE' | 'TENANT_MISMATCH' | 'SCOPE_MISMATCH';
   evidence?: AuthorizationEvidence;
 }
 

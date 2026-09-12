@@ -16,7 +16,6 @@ const authorization = {
   userId: 'user-one',
   employeeNo: 'E-001',
   roles: ['employee'],
-  permissions: ['order.create'],
   stepUpAt: null,
   membership: {
     id: 'membership-one',
@@ -24,8 +23,6 @@ const authorization = {
     target: 'storefront',
     status: 'active',
     roleIds: ['employee'],
-    permissions: ['order.create'],
-    deniedPermissions: [],
     expiresAt: null,
     authzVersion: 1,
     context: { tenantId: 'tenant-one', enterpriseId: 'enterprise-one', mallId: 'mall-one', userId: 'user-one' },

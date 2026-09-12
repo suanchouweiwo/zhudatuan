@@ -320,7 +320,6 @@ function publicAuthorization(context: import('./types').AuthorizationContext) {
     membershipId: context.membership.id,
     target: context.membership.target,
     roles: context.roles,
-    permissions: context.permissions,
   };
 }
 

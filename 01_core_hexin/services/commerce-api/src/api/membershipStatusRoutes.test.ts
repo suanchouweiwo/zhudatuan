@@ -4,13 +4,13 @@ import { handleMembershipStatus } from './membershipStatusRoutes';
 import type { AuthorizationContext } from './types';
 
 const membership: Membership = {
-  id: 'membership-owner', memberId: 'member-owner', target: 'admin', status: 'active', roleIds: ['role-owner'], permissions: [],
+  id: 'membership-owner', memberId: 'member-owner', target: 'admin', status: 'active', roleIds: ['role-owner'],
   context: { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', userId: 'user-owner' },
   scopeBindings: [{ kind: 'tenant', resourceId: 'tenant-a' }], expiresAt: null, authzVersion: 3,
 };
 const authorization: AuthorizationContext = {
   tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', mallCode: 'MALL_A', userId: 'user-owner',
-  employeeNo: 'OWNER', roles: membership.roleIds, permissions: [], membership, stepUpAt: null,
+  employeeNo: 'OWNER', roles: membership.roleIds, membership, stepUpAt: null,
 };
 
 describe('membership status routes', () => {

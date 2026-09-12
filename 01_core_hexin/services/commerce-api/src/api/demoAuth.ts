@@ -3,7 +3,7 @@ import type { SessionTarget } from './session';
 import type { WorkerEnv } from './types';
 
 /**
- * Local-only fixture. It intentionally contains no roles or permissions:
+ * Local-only fixture. Membership and data scope are resolved from the database:
  * those are always resolved from the same Member → Membership → Role → Scope
  * records used by real authentication. Production never loads this module.
  */

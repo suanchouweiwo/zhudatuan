@@ -1,5 +1,4 @@
 import { authorize } from './auth';
-import { PERMISSIONS } from '@smart-wing/api-contract';
 import { encryptJson, sha256 } from './crypto';
 import { apiError, json, methodNotAllowed } from './http';
 import { authorizationEvidence, authorizationScope, invalidBody, loadResourceScope, readJsonBody } from './routerSupport';
@@ -21,7 +20,7 @@ export async function handleCreateAfterSale(request: Request, env: WorkerEnv, au
     return apiError(422, 'INVALID_AFTER_SALE_INPUT', '售后申请信息不完整', requestId);
   }
   const orderScope = await loadResourceScope(env, 'api_order_authorization_scope', input.orderId);
-  if (!orderScope || !authorize(authorization, PERMISSIONS.orderCreate, orderScope).allowed) {
+  if (!orderScope || !authorize(authorization, orderScope).allowed) {
     return apiError(403, 'FORBIDDEN', '没有提交该订单售后的权限', requestId);
   }
   const response = await callRpc<Record<string, unknown>>(env, 'api_create_after_sale', {
@@ -49,7 +48,7 @@ export async function handleOrders(request: Request, env: WorkerEnv, authorizati
 export async function handleShipOrder(request: Request, env: WorkerEnv, authorization: AuthorizationContext, orderId: string, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
   const scope = await loadResourceScope(env, 'api_order_authorization_scope', orderId);
-  const decision = scope ? authorize(authorization, PERMISSIONS.orderShip, scope) : null;
+  const decision = scope ? authorize(authorization, scope) : null;
   if (!decision?.allowed) return apiError(403, 'FORBIDDEN', '没有发货该订单的权限', requestId);
   const idempotencyKey = request.headers.get('idempotency-key');
   if (!idempotencyKey || idempotencyKey.length > 120) return apiError(400, 'IDEMPOTENCY_KEY_REQUIRED', '发货必须提供 Idempotency-Key', requestId);
@@ -68,7 +67,7 @@ export async function handleShipOrder(request: Request, env: WorkerEnv, authoriz
 }
 
 export async function handleCreateOrder(request: Request, env: WorkerEnv, authorization: AuthorizationContext, requestId: string): Promise<Response> {
-  const decision = authorize(authorization, PERMISSIONS.orderCreate);
+  const decision = authorize(authorization);
   if (!env.PII_ENCRYPTION_KEY) {
     return apiError(503, 'PII_ENCRYPTION_NOT_CONFIGURED', '收货信息加密密钥尚未配置，系统已阻止订单写入', requestId);
   }
@@ -101,7 +100,7 @@ export async function handleCreateOrder(request: Request, env: WorkerEnv, author
 export async function handleInternalPayment(request: Request, env: WorkerEnv, authorization: AuthorizationContext, orderId: string, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
   const orderScope = await loadResourceScope(env, 'api_order_authorization_scope', orderId);
-  const decision = orderScope ? authorize(authorization, PERMISSIONS.orderCreate, orderScope) : null;
+  const decision = orderScope ? authorize(authorization, orderScope) : null;
   if (!decision?.allowed) {
     return apiError(403, 'FORBIDDEN', '没有支付订单的权限', requestId);
   }
@@ -133,7 +132,7 @@ export async function handleInternalPayment(request: Request, env: WorkerEnv, au
 export async function handleExecuteRefund(request: Request, env: WorkerEnv, authorization: AuthorizationContext, afterSaleId: string, requestId: string): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed(['POST'], requestId);
   const afterSaleScope = await loadResourceScope(env, 'api_after_sale_authorization_scope', afterSaleId);
-  if (!afterSaleScope || !authorize(authorization, PERMISSIONS.orderRefund, afterSaleScope).allowed) {
+  if (!afterSaleScope || !authorize(authorization, afterSaleScope).allowed) {
     return apiError(403, 'FORBIDDEN', '没有执行退款的权限', requestId);
   }
   const idempotencyKey = request.headers.get('idempotency-key');

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PERMISSIONS, type Membership } from '@smart-wing/api-contract';
+import type { Membership } from '@smart-wing/api-contract';
 import { handleAdminCatalog, handleAdminOverview, handleSetProductStatus } from './adminRoutes';
 import type { AuthorizationContext } from './types';
 
@@ -10,7 +10,6 @@ function context(overrides: Partial<AuthorizationContext> = {}): AuthorizationCo
     target: 'admin',
     status: 'active',
     roleIds: ['role-mall-admin'],
-    permissions: [PERMISSIONS.catalogRead, PERMISSIONS.orderRead],
     context: { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', userId: 'user-a' },
     scopeBindings: [{ kind: 'mall', resourceId: 'mall-a' }],
     expiresAt: null,
@@ -24,7 +23,6 @@ function context(overrides: Partial<AuthorizationContext> = {}): AuthorizationCo
     userId: 'user-a',
     employeeNo: 'U001',
     roles: ['role-mall-admin'],
-    permissions: membership.permissions,
     membership,
     stepUpAt: null,
     ...overrides,

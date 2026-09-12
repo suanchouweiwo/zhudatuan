@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decide } from './index';
-import { PERMISSIONS, type Membership, type ResourceScope } from '@smart-wing/api-contract';
+import type { Membership, ResourceScope } from '@smart-wing/api-contract';
 
 const employee: Membership = {
   id: 'membership-employee',
@@ -8,7 +8,6 @@ const employee: Membership = {
   target: 'storefront',
   status: 'active',
   roleIds: ['employee'],
-  permissions: [PERMISSIONS.orderRead],
   context: { tenantId: 'tenant-a', enterpriseId: 'enterprise-a', mallId: 'mall-a', userId: 'user-a' },
   scopeBindings: [{ kind: 'self', resourceId: 'user-a' }],
   expiresAt: null,
@@ -19,33 +18,28 @@ const ownOrder: ResourceScope = { tenantId: 'tenant-a', enterpriseId: 'enterpris
 
 describe('authorization decisions', () => {
   it('allows an employee to read only their own order', () => {
-    expect(decide(employee, PERMISSIONS.orderRead, ownOrder)).toMatchObject({ allowed: true, reason: 'ALLOWED' });
+    expect(decide(employee, ownOrder)).toMatchObject({ allowed: true, reason: 'ALLOWED' });
   });
 
   it('does not let enterprise context widen an employee self grant', () => {
-    expect(decide(employee, PERMISSIONS.orderRead, { ...ownOrder, ownerUserId: 'user-b' })).toMatchObject({ allowed: false, reason: 'SCOPE_MISMATCH' });
-  });
-
-  it('does not use role permissions or deny lists as application gates', () => {
-    expect(decide({ ...employee, permissions: [], deniedPermissions: [PERMISSIONS.orderRead] }, PERMISSIONS.orderRead, ownOrder)).toMatchObject({ allowed: true, reason: 'ALLOWED' });
+    expect(decide(employee, { ...ownOrder, ownerUserId: 'user-b' })).toMatchObject({ allowed: false, reason: 'SCOPE_MISMATCH' });
   });
 
   it('supports reserved store and department scopes without widening them', () => {
     const storeOperator: Membership = {
       ...employee,
       target: 'admin',
-      permissions: [PERMISSIONS.orderRead],
       scopeBindings: [
         { kind: 'store', resourceId: 'store-a' },
         { kind: 'department', resourceId: 'department-a' },
       ],
     };
-    expect(decide(storeOperator, PERMISSIONS.orderRead, { ...ownOrder, storeId: 'store-a' })).toMatchObject({ allowed: true });
-    expect(decide(storeOperator, PERMISSIONS.orderRead, { ...ownOrder, storeId: 'store-b', departmentId: 'department-b' })).toMatchObject({ allowed: false, reason: 'SCOPE_MISMATCH' });
+    expect(decide(storeOperator, { ...ownOrder, storeId: 'store-a' })).toMatchObject({ allowed: true });
+    expect(decide(storeOperator, { ...ownOrder, storeId: 'store-b', departmentId: 'department-b' })).toMatchObject({ allowed: false, reason: 'SCOPE_MISMATCH' });
   });
 
   it('rejects a resource from another tenant before scope evaluation', () => {
-    expect(decide(employee, PERMISSIONS.orderRead, { ...ownOrder, tenantId: 'tenant-b' })).toMatchObject({ allowed: false, reason: 'TENANT_MISMATCH' });
+    expect(decide(employee, { ...ownOrder, tenantId: 'tenant-b' })).toMatchObject({ allowed: false, reason: 'TENANT_MISMATCH' });
   });
 
   it('uses a server-derived organization path for ancestor scope inheritance', () => {
@@ -65,7 +59,7 @@ describe('authorization decisions', () => {
         { kind: 'mall', resourceId: 'mall-a' },
       ],
     };
-    expect(decide(enterpriseOperator, PERMISSIONS.orderRead, descendant)).toMatchObject({ allowed: true, reason: 'ALLOWED' });
+    expect(decide(enterpriseOperator, descendant)).toMatchObject({ allowed: true, reason: 'ALLOWED' });
   });
 
   it('allows an explicit global hierarchy scope across tenant boundaries', () => {
@@ -84,7 +78,7 @@ describe('authorization decisions', () => {
         { kind: 'mall', resourceId: 'mall-b' },
       ],
     };
-    expect(decide(platformOperator, PERMISSIONS.orderRead, otherTenantResource)).toMatchObject({ allowed: true, reason: 'ALLOWED' });
+    expect(decide(platformOperator, otherTenantResource)).toMatchObject({ allowed: true, reason: 'ALLOWED' });
   });
 
   it('selects the global grant when a lower grant also matches a cross-tenant path', () => {
@@ -97,7 +91,7 @@ describe('authorization decisions', () => {
       ],
     };
     expect(
-      decide(platformOperator, PERMISSIONS.orderRead, {
+      decide(platformOperator, {
         tenantId: 'tenant-b',
         orgUnitPath: [
           { kind: 'platform', resourceId: 'org-platform-smart-wing' },
@@ -115,7 +109,7 @@ describe('authorization decisions', () => {
       scopeBindings: [{ kind: 'enterprise', resourceId: 'enterprise-b' }],
     };
     expect(
-      decide(enterpriseOperator, PERMISSIONS.orderRead, {
+      decide(enterpriseOperator, {
         tenantId: 'tenant-b',
         orgUnitPath: [{ kind: 'enterprise', resourceId: 'enterprise-b' }],
       })
@@ -129,15 +123,15 @@ describe('authorization decisions', () => {
       scopeBindings: [{ kind: 'supplier', resourceId: 'supplier-a' }],
     };
     expect(
-      decide(operator, PERMISSIONS.orderRead, {
+      decide(operator, {
         tenantId: 'tenant-a',
         orgUnitPath: [{ kind: 'supplier', resourceId: 'supplier-a' }],
       })
     ).toMatchObject({ allowed: false, reason: 'SCOPE_MISMATCH' });
   });
 
-  it('does not require a secondary verification for critical operations', () => {
-    const refundOperator: Membership = { ...employee, id: 'membership-admin', target: 'admin', permissions: [], scopeBindings: [{ kind: 'mall', resourceId: 'mall-a' }] };
-    expect(decide(refundOperator, PERMISSIONS.orderRefund, ownOrder)).toMatchObject({ allowed: true, reason: 'ALLOWED' });
+  it('accepts an active admin membership inside its mall boundary', () => {
+    const operator: Membership = { ...employee, id: 'membership-admin', target: 'admin', scopeBindings: [{ kind: 'mall', resourceId: 'mall-a' }] };
+    expect(decide(operator, ownOrder)).toMatchObject({ allowed: true, reason: 'ALLOWED' });
   });
 });
