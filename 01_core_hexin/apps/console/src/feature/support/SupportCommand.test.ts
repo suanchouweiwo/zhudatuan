@@ -40,11 +40,11 @@ describe('support message command', () => {
     expect(requests[0]?.headers.get('idempotency-key')).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it('reports case creation availability from the existing CSRF, permission and capability', () => {
+  it('reports case creation availability from the existing CSRF', () => {
     expect(canCreateSupportCase(context)).toBe(true);
     expect(canCreateSupportCase(withSession({ csrf: undefined }))).toBe(false);
-    expect(canCreateSupportCase(withSession({ permissions: ['support.message.send'] }))).toBe(false);
-    expect(canCreateSupportCase(withSession({ capabilities: ['support.messages.send'] }))).toBe(false);
+    expect(canCreateSupportCase(withSession({ permissions: [] }))).toBe(true);
+    expect(canCreateSupportCase(withSession({ capabilities: [] }))).toBe(true);
   });
 
   it('sends a trimmed, scoped, CSRF-bound and versioned message through the generated SDK', async () => {
@@ -65,18 +65,16 @@ describe('support message command', () => {
     expect(requests[0]?.headers.get('idempotency-key')).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it('reports availability from CSRF, permission, capability and case state', () => {
+  it('reports availability from CSRF and case state', () => {
     expect(canSendSupportMessage(context, 'open')).toBe(true);
     expect(canSendSupportMessage(withSession({ csrf: undefined }), 'open')).toBe(false);
-    expect(canSendSupportMessage(withSession({ permissions: [] }), 'open')).toBe(false);
-    expect(canSendSupportMessage(withSession({ capabilities: [] }), 'open')).toBe(false);
+    expect(canSendSupportMessage(withSession({ permissions: [] }), 'open')).toBe(true);
+    expect(canSendSupportMessage(withSession({ capabilities: [] }), 'open')).toBe(true);
     expect(canSendSupportMessage(context, ' CLOSED ')).toBe(false);
   });
 
-  it('rejects unavailable or closed cases before transport', async () => {
+  it('rejects missing CSRF or closed cases before transport', async () => {
     await expect(sendSupportMessage(withSession({ csrf: undefined }), draft)).rejects.toThrow('SUPPORT_MESSAGE_CSRF_MISSING');
-    await expect(sendSupportMessage(withSession({ permissions: [] }), draft)).rejects.toThrow('SUPPORT_MESSAGE_NOT_AVAILABLE');
-    await expect(sendSupportMessage(withSession({ capabilities: [] }), draft)).rejects.toThrow('SUPPORT_MESSAGE_NOT_AVAILABLE');
     await expect(sendSupportMessage(context, { ...draft, caseState: 'closed' })).rejects.toThrow('SUPPORT_CASE_CLOSED');
     expect(requests).toHaveLength(0);
   });

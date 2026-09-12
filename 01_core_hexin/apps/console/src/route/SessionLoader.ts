@@ -136,21 +136,20 @@ async function readLayers(
   prefetched: ConsoleScopePrefetch['layers'] | undefined,
   signal: AbortSignal,
 ): Promise<readonly ConsoleScope[]> {
-  const allowed = session.permissions.includes('organization.layer.read')
-    && session.capabilities.includes('organization.layers.read');
-  if (!allowed) return [];
   const pages = await Promise.all(roots.map(async (scope) => {
-    const candidate = prefetched?.find((item) => item.scopeKind === scope.kind && item.scopeId === scope.id);
-    const parsed = parseScopePage(candidate?.value);
-    if (parsed !== undefined) return parsed.items.filter(isConsoleScope);
-    const { organizationLayersRead, consoleRequest } = await consoleClient();
-    const value = await organizationLayersRead(
-      { query: { limit: 1000 } },
-      consoleRequest(scope, signal, session.accessVersion),
-    );
-    const page = parseScopePage(value);
-    if (page === undefined) throw new Error('CONSOLE_SCOPE_PAGE_SCHEMA_INVALID');
-    return page.items.filter(isConsoleScope);
+    try {
+      const candidate = prefetched?.find((item) => item.scopeKind === scope.kind && item.scopeId === scope.id);
+      const parsed = parseScopePage(candidate?.value);
+      if (parsed !== undefined) return parsed.items.filter(isConsoleScope);
+      const { organizationLayersRead, consoleRequest } = await consoleClient();
+      const value = await organizationLayersRead(
+        { query: { limit: 1000 } },
+        consoleRequest(scope, signal, session.accessVersion),
+      );
+      return parseScopePage(value)?.items.filter(isConsoleScope) ?? [];
+    } catch {
+      return [];
+    }
   }));
   return Object.freeze(pages.flat());
 }

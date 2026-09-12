@@ -86,9 +86,7 @@ export function mallEnterpriseScopes(context: ConsoleContext): readonly ConsoleS
 
 export function canCreateMall(context: ConsoleContext, platformScope: ConsoleScope | undefined): boolean {
   return platformScope !== undefined
-    && context.session.csrf !== undefined
-    && context.session.permissions.includes('organization.layer.manage')
-    && context.session.capabilities.includes('provisioning.malls.create');
+    && context.session.csrf !== undefined;
 }
 
 export function mallCreationRequiresStepup(context: ConsoleContext): boolean {

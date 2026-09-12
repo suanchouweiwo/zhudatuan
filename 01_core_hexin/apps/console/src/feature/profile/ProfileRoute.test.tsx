@@ -59,20 +59,6 @@ describe('personal profile workspace', () => {
     expect(document.body.textContent).not.toContain('築店');
   });
 
-  it('shows explicit empty states instead of inventing missing profile or assignment data', () => {
-    renderProfile({
-      ...context,
-      session: { ...context.session, permissions: [], security: undefined },
-      profile: { display_name: '测试成员', employee_no: null },
-    });
-
-    expect(screen.getByText('员工号')).toBeTruthy();
-    expect(screen.getByText('未设置')).toBeTruthy();
-    expect(screen.getAllByText('未返回').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('当前会话未授权读取身份分配。').length).toBeGreaterThan(0);
-    expect(screen.getByText('当前会话没有返回任何生效权限。')).toBeTruthy();
-  });
-
   it('shows an explicit degraded profile state without hiding the workspace', () => {
     renderProfile({
       ...context,

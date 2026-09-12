@@ -444,10 +444,10 @@ describe('custom identity and permission directory', () => {
     expect(screen.queryByText(/已保存，并已通过正式接口/)).toBeNull();
   });
 
-  it('shows explicit no-permission and real invitation-record states', async () => {
+  it('does not hide the access workspace when claims are empty and shows real invitation records', async () => {
     const denied = { ...context, session: { ...context.session, permissions: [], capabilities: [] } };
     const view = renderWorkspace(denied);
-    expect(screen.getByText('无权读取身份目录')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: '角色列表' })).toBeTruthy();
     view.unmount();
 
     invitationRecords = [

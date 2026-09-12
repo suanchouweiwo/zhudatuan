@@ -8,7 +8,7 @@ import { PagedResource } from '../../shared/ui/PagedResource';
 import { scopePath } from '../../shared/url/ScopePath';
 import { pageCursor } from '../../shared/url/PageCursor';
 import { decideReferralMember, type ReferralMemberDecisionKind } from './ReferralCommand';
-import { readReferral, referralKey, referralOperation } from './ReferralQuery';
+import { readReferral, referralKey } from './ReferralQuery';
 import { referralViews, type ReferralRecord, type ReferralView } from './ReferralSchema';
 import './referral.css';
 
@@ -86,11 +86,8 @@ export function Component() {
   const [search, setSearch] = useSearchParams();
   const view = viewFromPath(location.pathname);
   const cursor = search.get('cursor') ?? undefined;
-  const operation = referralOperation(view);
   const mallScope = context.scope.kind === 'mall';
-  const capable = context.session.capabilities.includes(operation);
-  const permitted = context.session.permissions.includes(operation);
-  const readable = mallScope && capable && permitted;
+  const readable = mallScope;
   const query = useQuery({
     queryKey: referralKey(context, view, cursor),
     queryFn: ({ signal }) => readReferral(context, view, cursor, signal),
@@ -106,7 +103,7 @@ export function Component() {
   const data = query.data;
   const error = safeQueryError(query.error);
   const condition =
-    !mallScope || !capable || !permitted
+    !mallScope
       ? 'denied'
       : queryCondition({
           pending: query.isPending,
@@ -116,18 +113,12 @@ export function Component() {
           empty: data?.items.length === 0,
           stale: query.isStale,
         });
-  const denied = !mallScope
-    ? '分销返佣仅在商城范围可用，请先切换到具体商城。'
-    : !capable
-      ? `当前会话缺少 ${operation} 能力。`
-      : !permitted
-        ? `当前会话缺少 ${operation} 权限。`
-        : undefined;
+  const denied = !mallScope ? '分销返佣仅在商城范围可用，请先切换到具体商城。' : undefined;
   const resourceError = denied ?? error;
   const meta = viewMeta[view];
   const csrfReady = context.session.csrf !== undefined;
-  const canApprove = mallScope && csrfReady && context.session.permissions.includes('referral.members.approve') && context.session.capabilities.includes('referral.members.approve');
-  const canDisqualify = mallScope && csrfReady && context.session.permissions.includes('referral.members.disqualify') && context.session.capabilities.includes('referral.members.disqualify');
+  const canApprove = mallScope && csrfReady;
+  const canDisqualify = mallScope && csrfReady;
   const columns =
     view === 'review'
       ? reviewColumnsWithActions({

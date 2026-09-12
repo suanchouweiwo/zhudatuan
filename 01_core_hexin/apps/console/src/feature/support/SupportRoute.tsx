@@ -57,9 +57,7 @@ export function Component() {
   const createUnavailableReason = createAllowed ? '' : '当前身份没有新建工单权限';
   const sendUnavailableReason = selectedCase === undefined ? '工单详情尚未加载'
     : selectedCase.state.trim().toLowerCase() === 'closed' ? '已关闭工单不能发送回复'
-      : !context.session.permissions.includes('support.message.send')
-        || !context.session.capabilities.includes('support.messages.send') ? '当前身份无发送权限'
-        : '当前工单不可发送回复';
+      : '当前工单不可发送回复';
   const send = useMutation({
     mutationFn: async (message: string) => {
       if (selectedCase === undefined) throw new Error('SUPPORT_CASE_NOT_LOADED');

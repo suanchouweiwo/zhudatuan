@@ -10,9 +10,7 @@ import {
   configuration,
   flowReadyForStepUp,
   maskMainlandMobile,
-  MOBILE_MANAGE,
   proofExpired,
-  REQUIRED_READ,
   snapshotMatches,
   type MobileEnrollmentFlow,
   type TransferFlow,
@@ -37,7 +35,7 @@ import { Boundary, OwnerState } from './OwnerTransferState';
 
 export function OwnerTransferPanel({ context }: Readonly<{ context: ConsoleContext }>) {
   const queryClient = useQueryClient();
-  const canRead = context.session.capabilities.includes(REQUIRED_READ);
+  const canRead = true;
   const query = useQuery({
     queryKey: ownershipKey(context),
     queryFn: ({ signal }) => readOwnership(context, signal),
@@ -51,8 +49,7 @@ export function OwnerTransferPanel({ context }: Readonly<{ context: ConsoleConte
   const [notice, setNotice] = useState<string>();
   const [accepted, setAccepted] = useState(false);
   const ownership = query.data;
-  const canManageMobile = ['identity.password.verify', 'identity.mobile.challenge', MOBILE_MANAGE]
-    .every((capability) => context.session.capabilities.includes(capability));
+  const canManageMobile = true;
   const isOwner = ownership?.owner?.membership === context.session.membership;
   const isTarget = ownership?.pending?.targetMembership === context.session.membership;
 

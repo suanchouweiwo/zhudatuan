@@ -21,9 +21,7 @@ export interface SendSupportMessageDraft {
 }
 
 export function canCreateSupportCase(context: ConsoleContext): boolean {
-  return context.session.csrf !== undefined
-    && context.session.permissions.includes('support.case.create')
-    && context.session.capabilities.includes('support.cases.create');
+  return context.session.csrf !== undefined;
 }
 
 export async function createSupportCase(
@@ -47,8 +45,6 @@ export async function createSupportCase(
 
 export function canSendSupportMessage(context: ConsoleContext, caseState: string): boolean {
   return context.session.csrf !== undefined
-    && context.session.permissions.includes('support.message.send')
-    && context.session.capabilities.includes('support.messages.send')
     && caseState.trim().toLowerCase() !== 'closed';
 }
 
@@ -75,9 +71,5 @@ export async function sendSupportMessage(
 
 function assertSendAvailable(context: ConsoleContext, caseState: string): void {
   if (context.session.csrf === undefined) throw new Error('SUPPORT_MESSAGE_CSRF_MISSING');
-  if (!context.session.permissions.includes('support.message.send')
-    || !context.session.capabilities.includes('support.messages.send')) {
-    throw new Error('SUPPORT_MESSAGE_NOT_AVAILABLE');
-  }
   if (caseState.trim().toLowerCase() === 'closed') throw new Error('SUPPORT_CASE_CLOSED');
 }

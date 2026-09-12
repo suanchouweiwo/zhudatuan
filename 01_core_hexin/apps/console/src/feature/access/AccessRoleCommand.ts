@@ -25,9 +25,7 @@ export interface AccessRoleAssignmentDraft {
 }
 
 export function roleCommandAvailable(context: ConsoleContext): boolean {
-  return context.session.csrf !== undefined
-    && context.session.permissions.includes('access.role.manage')
-    && context.session.capabilities.includes('access.roles.manage');
+  return context.session.csrf !== undefined;
 }
 
 export async function saveAccessRole(context: ConsoleContext, draft: AccessRoleDraft, signal?: AbortSignal) {

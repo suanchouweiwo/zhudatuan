@@ -24,9 +24,8 @@ const recordsRead = createFetchAuditRecordsRead(appConfig.apiBaseUrl);
 
 export type AccessAuditRecord = z.infer<typeof AuditRecordSchema>;
 
-export function accessAuditAvailable(context: ConsoleContext): boolean {
-  return context.session.permissions.includes('audit.records.read')
-    || context.session.capabilities.includes('audit.records.read');
+export function accessAuditAvailable(_context: ConsoleContext): boolean {
+  return true;
 }
 
 export const accessAuditKey = (context: ConsoleContext) => Object.freeze([

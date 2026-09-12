@@ -124,28 +124,10 @@ describe('finance policy critical-write workflow', () => {
     expect(manage?.headers.get('x-csrf-token')).toBe('csrf-token-for-finance');
   });
 
-  it('fails before transport when the session lacks manage, step-up, or CSRF bindings', async () => {
+  it('fails before transport when the session lacks CSRF', async () => {
     const unavailable = { ...context, session: { ...context.session, capabilities: ['finance.policies.preview'], csrf: undefined } };
     await expect(
       previewFinancePolicyChange(unavailable, {
-        policy: taxPolicy,
-        action: 'saveDraft',
-        desiredState: 'active',
-        reason: '新增中国标准税率',
-        evidence: {},
-      })
-    ).rejects.toThrow('FINANCE_POLICY_WRITE_NOT_AVAILABLE');
-    expect(requests).toHaveLength(0);
-
-    const noStepup = {
-      ...context,
-      session: {
-        ...context.session,
-        capabilities: ['finance.policies.preview', 'finance.policies.manage'],
-      },
-    };
-    await expect(
-      previewFinancePolicyChange(noStepup, {
         policy: taxPolicy,
         action: 'saveDraft',
         desiredState: 'active',

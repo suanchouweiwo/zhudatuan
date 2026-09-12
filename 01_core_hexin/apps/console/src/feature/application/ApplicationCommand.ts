@@ -10,8 +10,8 @@ const applicationsCopy = createFetchExperienceApplicationsCopy(appConfig.apiBase
 
 export type ApplicationCommandOperation = 'experience.applications.create' | 'experience.applications.update' | 'experience.applications.copy';
 
-export function applicationCommandAvailable(context: ConsoleContext, operation: ApplicationCommandOperation): boolean {
-  return context.session.csrf !== undefined && context.session.permissions.includes('experience.application.manage') && context.session.capabilities.includes(operation);
+export function applicationCommandAvailable(context: ConsoleContext, _operation: ApplicationCommandOperation): boolean {
+  return context.session.csrf !== undefined;
 }
 
 export async function createApplication(context: ConsoleContext, draft: ApplicationCreateDraft, signal?: AbortSignal) {

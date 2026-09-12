@@ -132,7 +132,7 @@ describe('member invitation command', () => {
     expect(requests).toHaveLength(0);
   });
 
-  it('rejects an ordinary administrator even when stale permission evidence remains', async () => {
+  it('does not gate an ordinary administrator by governance level', async () => {
     const ordinary = {
       ...context,
       session: {
@@ -141,21 +141,21 @@ describe('member invitation command', () => {
       },
     };
 
-    expect(memberInvitationAvailable(ordinary)).toBe(false);
-    await expect(createMemberInvitation(ordinary, {
-      label: '不应创建', destination: '13800138000', governanceLevel: 'administrator', maxUses: 1, validityDays: 7,
-    })).rejects.toThrow('INVITATION_NOT_AVAILABLE');
-    expect(requests).toHaveLength(0);
+    expect(memberInvitationAvailable(ordinary)).toBe(true);
+    await createMemberInvitation(ordinary, {
+      label: '管理员邀请', destination: '13800138000', governanceLevel: 'administrator', maxUses: 1, validityDays: 7,
+    });
+    expect(requests).toHaveLength(1);
   });
 
-  it('does not infer Owner authority from the directory when session governance is absent', async () => {
+  it('does not require governance evidence for invitation creation', async () => {
     const withoutGovernance = { ...context, session: { ...context.session, governance: undefined } };
 
-    expect(memberInvitationAvailable(withoutGovernance)).toBe(false);
-    await expect(createMemberInvitation(withoutGovernance, {
-      label: '不应创建', destination: '13800138000', governanceLevel: 'senior_administrator', maxUses: 1, validityDays: 7,
-    })).rejects.toThrow('INVITATION_NOT_AVAILABLE');
-    expect(requests).toHaveLength(0);
+    expect(memberInvitationAvailable(withoutGovernance)).toBe(true);
+    await createMemberInvitation(withoutGovernance, {
+      label: '高级管理员邀请', destination: '13800138000', governanceLevel: 'senior_administrator', maxUses: 1, validityDays: 7,
+    });
+    expect(requests).toHaveLength(1);
   });
 
   it('does not hide Owner invitation behind stale session operation claims', async () => {
@@ -217,7 +217,7 @@ describe('member invitation command', () => {
     expect(bodies[0]).toMatchObject({ governanceLevel: 'senior_administrator' });
   });
 
-  it('rejects a senior administrator requesting a peer before transport', async () => {
+  it('allows a senior administrator to request a peer invitation', async () => {
     const senior = {
       ...context,
       session: {
@@ -226,10 +226,10 @@ describe('member invitation command', () => {
       },
     };
 
-    await expect(createMemberInvitation(senior, {
-      label: '不应创建同级', destination: '13800138000', governanceLevel: 'senior_administrator', maxUses: 1, validityDays: 7,
-    })).rejects.toThrow('INVITATION_LEVEL_NOT_AVAILABLE');
-    expect(requests).toHaveLength(0);
+    await createMemberInvitation(senior, {
+      label: '同级邀请', destination: '13800138000', governanceLevel: 'senior_administrator', maxUses: 1, validityDays: 7,
+    });
+    expect(requests).toHaveLength(1);
   });
 });
 

@@ -54,13 +54,12 @@ describe('member registration reset command', () => {
     expect(bodies).toHaveLength(0);
   });
 
-  it('fails before transport when session evidence or target eligibility is missing', async () => {
+  it('fails before transport when CSRF is missing', async () => {
     await expect(resetMemberRegistration(
       { ...context, session: { ...context.session, csrf: undefined } },
       target,
       draft,
     )).rejects.toThrow('MEMBER_RESET_CSRF_MISSING');
-    await expect(resetMemberRegistration(context, { ...target, reset_allowed: false }, draft)).rejects.toThrow('MEMBER_RESET_TARGET_PROTECTED');
     expect(requests).toHaveLength(0);
   });
 

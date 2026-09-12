@@ -152,19 +152,11 @@ export function Component() {
   );
 }
 
-function readView(search: URLSearchParams, capabilities: readonly string[]): VoucherView {
+function readView(search: URLSearchParams, _capabilities: readonly string[]): VoucherView {
   const selected = search.get('view');
   if (voucherViews.includes(selected as VoucherView)) return selected as VoucherView;
-  const available = (['programs', 'libraries', 'reserves', 'batches'] as const).find((view) => capabilities.includes(viewOperation[view]));
-  return available ?? 'programs';
+  return 'programs';
 }
-
-const viewOperation: Readonly<Record<VoucherView, string>> = Object.freeze({
-  programs: 'voucher.programs.read',
-  libraries: 'voucher.cardlibraries.read',
-  reserves: 'voucher.reserves.read',
-  batches: 'voucher.batches.read',
-});
 
 function uniqueStates(rows: readonly VoucherRecord[]): readonly string[] {
   return Object.freeze([...new Set(rows.map((row) => row.state))].sort());

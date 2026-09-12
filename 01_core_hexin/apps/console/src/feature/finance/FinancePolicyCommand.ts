@@ -134,14 +134,7 @@ export interface PreparedFinancePolicyChange {
 }
 
 export function financePolicyWritesAvailable(context: ConsoleContext): boolean {
-  return (
-    context.session.csrf !== undefined &&
-    context.session.permissions.includes('finance.policy.manage') &&
-    context.session.capabilities.includes('identity.stepup.start') &&
-    context.session.capabilities.includes('identity.stepup.complete') &&
-    context.session.capabilities.includes('finance.policies.preview') &&
-    context.session.capabilities.includes('finance.policies.manage')
-  );
+  return context.session.csrf !== undefined;
 }
 
 export async function previewFinancePolicyChange(context: ConsoleContext, intent: FinancePolicyIntent, signal?: AbortSignal): Promise<PreparedFinancePolicyChange> {

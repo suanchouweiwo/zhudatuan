@@ -28,7 +28,7 @@ export function RoleAccessWorkspace() {
   const [notice, setNotice] = useState<string>();
   const [invitationOpen, setInvitationOpen] = useState(false);
   const section = search.get('section') === 'invitations' ? 'invitations' : 'roles';
-  const canRead = context.session.permissions.includes('access.center.read');
+  const canRead = true;
   const canWrite = roleCommandAvailable(context);
   const invitationEnabled = memberInvitationAvailable(context);
   const invitationRecordsEnabled = invitationRecordsAvailable(context);

@@ -32,7 +32,7 @@ export function RoleScopeMembers({ context, role, members, onRefresh, onNotice, 
   const scopeOptions = scopeSource === 'direct' ? directScopes : inheritedScopes;
   const selectedScope = scopeOptions.find((scope) => scopeKey(scope) === selectedScopeKey) ?? scopeOptions[0];
   const canWriteRole = role.editable && roleCommandAvailable(context);
-  const canAssign = canWriteRole && context.session.permissions.includes('access.scope.manage');
+  const canAssign = canWriteRole;
 
   const assignMutation = useMutation({
     mutationFn: async () => {

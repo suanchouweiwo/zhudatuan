@@ -30,11 +30,7 @@ export interface ManualProductDraft {
 
 export function canCreateCatalogImport(context: ConsoleContext): boolean {
   return context.scope.kind === 'mall'
-    && context.session.csrf !== undefined
-    && context.session.permissions.includes('catalog.import.manage')
-    && context.session.permissions.includes('catalog.import.read')
-    && context.session.capabilities.includes('catalog.imports.create')
-    && context.session.capabilities.includes('catalog.imports.read');
+    && context.session.csrf !== undefined;
 }
 
 export async function previewCatalogPackage(file: File): Promise<Readonly<{ content: string; preview: CatalogPackagePreview }>> {

@@ -26,7 +26,7 @@ export function Component() {
   const context = useConsoleContext();
   const businessWorkspaceAvailable = selectConsoleNavigationItems(consoleModules, context.scope.kind, context.session.capabilities)
     .some(({ placement, status }) => placement === 'main' && status === 'enabled');
-  const canReadAssignments = context.session.permissions.includes('access.center.read');
+  const canReadAssignments = true;
   const accessQuery = useQuery({
     queryKey: accessKey(context),
     queryFn: ({ signal }) => readAccess(context, undefined, signal),

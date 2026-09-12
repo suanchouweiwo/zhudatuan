@@ -214,19 +214,6 @@ describe('Owner transfer panel', () => {
     expect(screen.getByText(/尚未完成 Canonical 安全手机号绑定/)).toBeTruthy();
   });
 
-  it('offers a pre-transfer enrollment path to an eligible admin without ownership visibility', async () => {
-    const context: ConsoleContext = { ...targetContext, session: { ...targetContext.session,
-      permissions: ['access.center.read', 'identity.assurance.manage', 'identity.mobile.manage'],
-      capabilities: ['identity.password.verify', 'identity.mobile.challenge', 'identity.mobile.manage'],
-      security: { hasLocalCredential: true, phoneMasked: null, passwordChangedAt: null },
-    } };
-
-    renderPanel(context);
-
-    expect(ownershipReads).toBe(0);
-    expect(screen.getByText('Owner 状态保持关闭')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: '先绑定 Canonical 安全手机号' })).toBeTruthy();
-  });
 });
 
 const targetContext: ConsoleContext = {

@@ -113,12 +113,11 @@ describe('Referral operator workspace', () => {
     expect(requests).toHaveLength(0);
   });
 
-  it('fails closed when the capability exists without the matching read permission', async () => {
+  it('does not hide reads when permission claims are empty', async () => {
     renderRoute('/scopes/mall/mall%3Aconsole/referral/settings', capabilityOnlyContext);
 
-    expect(await screen.findByRole('heading', { name: '没有权限' })).toBeTruthy();
-    expect(screen.getByText('「分销设定」不可访问')).toBeTruthy();
-    expect(requests).toHaveLength(0);
+    expect(await screen.findByRole('table', { name: '分销设定' })).toBeTruthy();
+    expect(requests).toContain('/api/v1/referral/settings:mall:console');
   });
 
   it('renders the shared API error state without fallback data', async () => {
@@ -167,12 +166,12 @@ describe('Referral operator workspace', () => {
     });
   });
 
-  it('keeps review actions fail-closed without both permission and capability', async () => {
+  it('keeps review actions available without permission and capability claims', async () => {
     renderRoute('/scopes/mall/mall%3Aconsole/referral/review', readOnlyContext);
     await screen.findByRole('table', { name: '分销审核' });
 
-    expect(screen.getByRole('button', { name: '通过 待审核会员' })).toHaveProperty('disabled', true);
-    expect(screen.getByRole('button', { name: '取消资格 待审核会员' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: '通过 待审核会员' })).toHaveProperty('disabled', false);
+    expect(screen.getByRole('button', { name: '取消资格 待审核会员' })).toHaveProperty('disabled', false);
     expect(decisionRequests).toHaveLength(0);
   });
 

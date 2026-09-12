@@ -7,18 +7,15 @@ import { memberInvitationCommand, MemberInvitationReceiptSchema, type MemberInvi
 const invitationsCreate = createFetchIdentityInvitationsCreate(appConfig.apiBaseUrl);
 
 export function memberInvitationAvailable(context: ConsoleContext): boolean {
-  const level = context.session.governance?.level;
-  return (level === 'owner' || level === 'senior_administrator')
-    && context.session.csrf !== undefined;
+  return context.session.csrf !== undefined;
 }
 
 export function memberInvitationLevelAvailable(
   context: ConsoleContext,
   governanceLevel: MemberInvitationDraft['governanceLevel'],
 ): boolean {
-  if (!memberInvitationAvailable(context)) return false;
-  if (governanceLevel === 'administrator') return true;
-  return context.session.governance?.level === 'owner';
+  void governanceLevel;
+  return memberInvitationAvailable(context);
 }
 
 export async function createMemberInvitation(context: ConsoleContext, draft: MemberInvitationDraft, signal?: AbortSignal) {

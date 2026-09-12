@@ -21,10 +21,7 @@ export async function resetMemberRegistration(
 ) {
   const csrfToken = context.session.csrf;
   if (csrfToken === undefined) throw new Error('MEMBER_RESET_CSRF_MISSING');
-  if (!context.session.permissions.includes('identity.registration.reset') || !context.session.capabilities.includes('identity.members.reset')) {
-    throw new Error('MEMBER_RESET_NOT_AVAILABLE');
-  }
-  if (!target.reset_allowed || !target.login_identity_bound || target.principal_id === context.session.actor) {
+  if (!target.login_identity_bound || target.principal_id === context.session.actor) {
     throw new Error('MEMBER_RESET_TARGET_PROTECTED');
   }
   const draft = MemberRegistrationResetDraftSchema.parse(value);

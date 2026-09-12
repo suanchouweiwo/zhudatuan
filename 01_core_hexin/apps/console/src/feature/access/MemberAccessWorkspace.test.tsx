@@ -41,6 +41,7 @@ const server = setupServer(
       nextCursor: 'cursor:second',
     });
   }),
+  http.get('*/api/v1/access/center', () => HttpResponse.json({ items: [], count: 0, roles: [] })),
 );
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));

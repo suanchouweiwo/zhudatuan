@@ -59,16 +59,14 @@ export function startDocumentPrefetch(): void {
     if (!Number.isInteger(value?.accessVersion) || roots.length === 0) return undefined;
     const headers = { 'x-access-version': String(value.accessVersion) };
     const profile = readJson<unknown>('/api/v1/members/me', headers);
-    const canReadLayers = Array.isArray(value.permissions) && value.permissions.includes('organization.layer.read')
-      && Array.isArray(value.capabilities) && value.capabilities.includes('organization.layers.read');
-    const layers = canReadLayers ? roots.map(async (scope) => ({
+    const layers = roots.map(async (scope) => ({
       scopeKind: scope.kind,
       scopeId: scope.id,
       value: await readJson<unknown>('/api/v1/organizations/layers?limit=1000', {
         ...headers,
         'x-scope-hint': scope.id,
       }).promise,
-    })) : [];
+    }));
     return {
       accessVersion: value.accessVersion!,
       roots: roots.map((scope) => ({ kind: scope.kind, id: scope.id })),

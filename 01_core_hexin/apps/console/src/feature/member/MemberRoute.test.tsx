@@ -15,6 +15,7 @@ const writes: Array<Readonly<{ body: unknown; headers: Headers }>> = [];
 const resetWrites: Array<Readonly<{ body: unknown; headers: Headers }>> = [];
 const server = setupServer(
   http.get('*/api/v1/members', () => HttpResponse.json(memberPage())),
+  http.get('*/api/v1/access/center', () => HttpResponse.json({ items: [], count: 0, roles: [] })),
   http.post('*/api/v1/identity/invitations', async ({ request }) => {
     const body = await request.clone().json();
     writes.push({ body, headers: request.headers });
@@ -263,9 +264,19 @@ describe('Owner member registration reset', () => {
     expect(await screen.findByRole('dialog', { name: '邀请管理员' })).toBeTruthy();
   });
 
-  it.each(resetMissingEvidenceCases)('hides reset actions when %s evidence is missing', async (_name, sessionPatch) => {
+  it.each(resetMissingEvidenceCases)('keeps reset actions when stale %s evidence is missing', async (_name, sessionPatch) => {
     const user = userEvent.setup();
     renderRoute({ ...ownerContext, session: { ...ownerContext.session, ...sessionPatch } });
+    await screen.findByRole('table', { name: '管理员目录' });
+    await user.click(screen.getByRole('row', { name: '查看管理员 测试员工' }));
+
+    expect(screen.getByRole('button', { name: '重置注册身份' })).toBeTruthy();
+    expect(resetWrites).toHaveLength(0);
+  });
+
+  it('hides reset actions when csrf evidence is missing', async () => {
+    const user = userEvent.setup();
+    renderRoute({ ...ownerContext, session: { ...ownerContext.session, csrf: undefined } });
     await screen.findByRole('table', { name: '管理员目录' });
     await user.click(screen.getByRole('row', { name: '查看管理员 测试员工' }));
 
@@ -307,15 +318,14 @@ const platformScope = { kind: 'platform', id: 'platform:one', name: '福利商�
 const legacyInvitationEvidenceCases: ReadonlyArray<readonly [string, Partial<ConsoleContext['session']>]> = [
   ['permission', { permissions: [] }],
   ['capability', { capabilities: [] }],
+  ['governance', { governance: { level: 'administrator', exactOwner: false, organization: 'tenant:one' } }],
 ];
 const missingInvitationAuthorityCases: ReadonlyArray<readonly [string, Partial<ConsoleContext['session']>]> = [
   ['csrf', { csrf: undefined }],
-  ['governance', { governance: { level: 'administrator', exactOwner: false, organization: 'tenant:one' } }],
 ];
 const resetMissingEvidenceCases: ReadonlyArray<readonly [string, Partial<ConsoleContext['session']>]> = [
   ['permission', { permissions: ['member.read', 'identity.invitation.manage'] }],
   ['capability', { capabilities: ['member.members.read', 'identity.invitations.create', 'identity.password.verify'] }],
-  ['csrf', { csrf: undefined }],
 ];
 const ownerContext: ConsoleContext = {
   session: {

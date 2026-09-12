@@ -13,12 +13,9 @@ const readCatalogImport = createFetchCatalogImportsRead(appConfig.apiBaseUrl);
 
 export type ListingPublicationAction = 'publish' | 'unpublish';
 
-export function canManageListing(context: ConsoleContext, action: ListingPublicationAction): boolean {
-  const operation = action === 'publish' ? 'catalog.listings.publish' : 'catalog.listings.unpublish';
+export function canManageListing(context: ConsoleContext, _action: ListingPublicationAction): boolean {
   return context.scope.kind === 'mall'
-    && context.session.csrf !== undefined
-    && context.session.permissions.includes('catalog.listing.manage')
-    && context.session.capabilities.includes(operation);
+    && context.session.csrf !== undefined;
 }
 
 export function canPublishReadyListings(context: ConsoleContext): boolean {
@@ -28,17 +25,11 @@ export function canPublishReadyListings(context: ConsoleContext): boolean {
 export function readyPublicationUnavailableReason(context: ConsoleContext): string | undefined {
   if (context.scope.kind !== 'mall') return '请先切换到商城范围';
   if (context.session.csrf === undefined) return '登录状态缺少操作凭证，请重新登录';
-  if (!context.session.permissions.includes('catalog.listing.manage')) return '当前账号缺少商品上架权限';
-  if (!context.session.capabilities.includes('catalog.listings.batch')) return '当前角色未开通批量审核上架能力';
-  if (!context.session.permissions.includes('catalog.import.read')
-    || !context.session.capabilities.includes('catalog.imports.read')) return '当前角色未开通发布任务状态读取能力';
   return undefined;
 }
 
 export function canReadPublicationTask(context: ConsoleContext): boolean {
-  return context.scope.kind === 'mall'
-    && context.session.permissions.includes('catalog.import.read')
-    && context.session.capabilities.includes('catalog.imports.read');
+  return context.scope.kind === 'mall';
 }
 
 export async function setListingPublication(

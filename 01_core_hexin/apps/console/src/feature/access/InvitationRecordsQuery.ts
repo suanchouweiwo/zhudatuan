@@ -10,9 +10,8 @@ export const invitationRecordsKey = (context: ConsoleContext) => Object.freeze([
   'console', context.scope.kind, context.scope.id, context.session.accessVersion, 'member.invitations.read',
 ] as const);
 
-export function invitationRecordsAvailable(context: ConsoleContext): boolean {
-  return context.session.permissions.includes('identity.invitation.manage')
-    && context.session.capabilities.includes('member.invitations.read');
+export function invitationRecordsAvailable(_context: ConsoleContext): boolean {
+  return true;
 }
 
 export async function readInvitationRecords(context: ConsoleContext, cursor: string | undefined, signal: AbortSignal) {
