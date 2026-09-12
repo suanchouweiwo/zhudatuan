@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { MembershipAccess, Scope, ScopeGrant } from '@shop/authz';
 import type { NodeProfile, SignedLevel } from '@shop/config/sfl-node-kernel';
 import type { DatabasePool } from '../persistence/Pool';
-import type { AccessVersionResolver, CapabilityResolver, MembershipResolver, MembershipSnapshot } from './AccessPipeline';
+import type { CapabilityResolver, MembershipResolver, MembershipSnapshot } from './AccessPipeline';
 import {
   bindScopeNodeContext,
   requireActorNodeContext,
@@ -115,18 +115,6 @@ export class PgMembershipResolver implements MembershipResolver {
       access: Object.freeze({ id: row.id, active: row.active, accessVersion: row.access_version, denies: row.denies, grants: row.grants }),
       evaluatedAt: row.evaluated_at,
     });
-  }
-}
-
-export class PgAccessVersionResolver implements AccessVersionResolver {
-  constructor(private readonly pool: DatabasePool) {}
-  async resolve(membership: string, context?: MembershipConsumptionContext): Promise<number> {
-    if (!context) throw new Error('AUTH_MEMBERSHIP_CONTEXT_MISSING');
-    const result = await this.pool.query<{ access_version: number | null }>('select access.session_membership_version($1,$2,$3,$4) as access_version',
-      [membership, context.realmId, context.client, context.organizationId]);
-    const version = result.rows[0]?.access_version;
-    if (version === undefined || version === null) throw new Error('MEMBERSHIP_INACTIVE');
-    return version;
   }
 }
 

@@ -1,4 +1,3 @@
-import { SystemClock } from '@shop/kernel';
 import type { Telemetry } from '@shop/telemetry';
 import type { OperationId } from '@shop/contract';
 import {
@@ -20,23 +19,18 @@ import { WorkloadSecretStore } from '../foundation/infrastructure/SecretStore';
 import { OPERATION_AUTHORIZER, OPERATION_HANDLERS } from '../foundation/interface/OperationController';
 import { createPool, DATABASE_POOL, type DatabasePool } from '../foundation/persistence/Pool';
 import { AccessPipeline } from '../foundation/security/AccessPipeline';
-import { NodeOperationAvailabilityResolver } from '../foundation/security/OperationAvailability';
 import { requireActorNodeContext } from '../foundation/security/AccessContext';
 import { NodeBoundScopeResolver } from '../foundation/security/NodeBoundScopeResolver';
 import {
-  PgAccessVersionResolver,
   PgCapabilityResolver,
   PgMembershipResolver,
   PgSessionResolver,
 } from '../foundation/security/PgAccessResolvers';
 import { PgGovernanceResolver } from '../foundation/security/GovernanceResolver';
 import { PipelineAuthorizer } from '../foundation/security/PipelineAuthorizer';
-import { RISK_GATE } from '../foundation/security/RiskGate';
 import { commerceTelemetry } from '../foundation/telemetry/Telemetry';
-import { PgDecisionSink } from '../modules/access/04_adapters_shixian/persistence/PgDecisionSink';
 import { RecordAudit } from '../modules/audit/03_application_yingyong/command/RecordAudit';
 import { PgAuditRepository } from '../modules/audit/04_adapters_shixian/persistence/PgAuditRepository';
-import { WebRiskCheckAdapter } from '../modules/webbusiness/WebRiskCheckAdapter';
 import { WebBusinessScopeResolver } from '../modules/webbusiness/WebBusinessScopeResolver';
 import type { Container } from './Container';
 import { bindServerNodeManifestRegistry, runtimeNodeManifestRegistry } from './ApiBootstrap';
@@ -94,25 +88,17 @@ export async function createWebBusinessApiRuntime(
     await pool.end();
     throw cause;
   }
-  const risk = new WebRiskCheckAdapter(pool);
   const audit = new RecordAudit(new PgAuditRepository());
   const scopeResolver = new WebBusinessScopeResolver(pool);
   const access = new AccessPipeline(
     new PgSessionResolver(pool),
     new PgMembershipResolver(pool),
-    new PgAccessVersionResolver(pool),
     new NodeBoundScopeResolver(
       scopeResolver,
       manifest.signed_level === 'L0' ? (actor) => requireActorNodeContext(actor).scope.ref : manifest.data_scope_ref.ref,
       (actor) => scopeResolver.resolveStorefrontScope(actor),
     ),
     new PgCapabilityResolver(pool),
-    new NodeOperationAvailabilityResolver(),
-    new SystemClock(),
-    risk,
-    new PgDecisionSink(pool),
-    undefined,
-    undefined,
     new PgGovernanceResolver(pool),
   );
   const handlers = new Map<OperationId, OperationHandler>();
@@ -128,7 +114,6 @@ export async function createWebBusinessApiRuntime(
       container.bind(OPERATION_HANDLERS, handlers);
       container.bind(OPERATION_AUTHORIZER, new PipelineAuthorizer(access));
       container.bind(DATABASE_POOL, pool);
-      container.bind(RISK_GATE, risk);
       container.bind(AUDIT_SINK, audit);
       container.bind(KMS_CLIENT, new KmsClient(
         required(environment.KMS_ENDPOINT, 'KMS_ENDPOINT_MISSING'),

@@ -24,5 +24,4 @@ export {
   WEB_REPORTING_OPERATION_IDS,
 } from './WebBusinessOperationIds';
 export { WebBusinessScopeResolver } from './WebBusinessScopeResolver';
-export { WebRiskCheckAdapter } from './WebRiskCheckAdapter';
 export { webBusinessManifest } from './module.manifest';

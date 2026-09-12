@@ -7,7 +7,6 @@ describe('risk module manifest', () => {
     expect(riskManifest.id).toBe('risk');
     expect(riskManifest.publicEntry).toBe('./index.ts');
     expect(riskManifest.provides).toEqual([RISK_CAPABILITIES.read, RISK_CAPABILITIES.manage]);
-    expect(riskPublic).toHaveProperty('RiskCheckAdapter');
     expect(riskPublic).toHaveProperty('RiskEngine');
     expect(riskPublic).not.toHaveProperty('RiskModule');
     expect(riskPublic).not.toHaveProperty('riskRoutes');

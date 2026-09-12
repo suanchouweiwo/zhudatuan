@@ -10,7 +10,6 @@ import type { OperationRequest } from '../../../foundation/application/Operation
 import { KMS_CLIENT, type KmsClient } from '../../../foundation/infrastructure/KmsClient';
 import { IDENTITY_SECURITY_KEYS } from '../../../foundation/infrastructure/SecretStore';
 import { DATABASE_POOL, type DatabasePool } from '../../../foundation/persistence/Pool';
-import { RISK_GATE } from '../../../foundation/security/RiskGate';
 import { WECHAT_IDENTITY } from '../01_public_gongkai/ports_jiekou/WechatIdentity';
 import { identityOperations } from '../05_interface_jieru/http/IdentityOperations';
 
@@ -406,7 +405,6 @@ function context(pool: DatabasePool, notificationNode?: string): ModuleContext {
     encrypt: async () => ({ ciphertext: 'ciphertext', keyVersion: 'key:v1', fingerprint: 'fingerprint' }),
     decrypt: async () => '+8613800138000',
   } as unknown as KmsClient);
-  container.bind(RISK_GATE, { evaluate: async () => ({ outcome: 'allow', safeReason: 'policy', decision: null }) });
   container.bind(WECHAT_IDENTITY, {
     application: () => ({ applicationHash: 'application' }),
     authorize: () => 'https://example.test',

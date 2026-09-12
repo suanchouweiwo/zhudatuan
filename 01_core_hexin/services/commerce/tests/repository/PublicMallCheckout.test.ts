@@ -8,8 +8,6 @@ import { AUDIT_SINK } from '../../src/foundation/application/AuditSink';
 import type { OperationRequest, OperationResult } from '../../src/foundation/application/OperationHandler';
 import { KMS_CLIENT, type KmsClient } from '../../src/foundation/infrastructure/KmsClient';
 import { DATABASE_POOL, createPool, type DatabasePool } from '../../src/foundation/persistence/Pool';
-import { DECISION_SINK, type DecisionSink } from '../../src/foundation/security/DecisionSink';
-import { RISK_GATE, type RiskGate } from '../../src/foundation/security/RiskGate';
 import { cartOperations } from '../../src/modules/cart/CartOperations';
 import { PAYMENT_GATEWAY, type PaymentGateway } from '../../src/modules/payment_zhifu';
 import { PaymentJobProcessor } from '../../src/modules/payment_zhifu/05_interface_jieru/jobs_renwu/PaymentJobs';
@@ -324,12 +322,8 @@ function context(pool: DatabasePool, quoteKey?: string): ModuleContext {
 function paymentContext(pool: DatabasePool, quoteKey: string, gateway: PaymentGateway): ModuleContext {
   const module = context(pool, quoteKey);
   const kms = { decrypt: async () => 'openid-public-mall' } as unknown as KmsClient;
-  const risk: RiskGate = { evaluate: async () => ({ outcome: 'allow', safeReason: 'amount', decision: null }) };
-  const decisions: DecisionSink = { append: async () => undefined };
   module.container.bind(PAYMENT_GATEWAY, gateway);
   module.container.bind(KMS_CLIENT, kms);
-  module.container.bind(RISK_GATE, risk);
-  module.container.bind(DECISION_SINK, decisions);
   return module;
 }
 

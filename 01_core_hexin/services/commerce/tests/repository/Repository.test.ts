@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import type { AuthenticatedActor } from '../../src/foundation/security/AccessContext';
 import { AccessPipeline } from '../../src/foundation/security/AccessPipeline';
 import {
-  PgAccessVersionResolver,
   PgCapabilityResolver,
   PgMembershipResolver,
   PgScopeResolver,
@@ -80,28 +79,17 @@ describe.runIf(endpointAvailable)('PostgreSQL repository contract', () => {
         target: 'console',
         assurance: { level: 2 },
       });
-      const decisions: unknown[] = [];
       const pipeline = new AccessPipeline(
         { resolve: async () => actor },
         new PgMembershipResolver(database),
-        new PgAccessVersionResolver(database),
         new PgScopeResolver(database),
         new PgCapabilityResolver(database),
-        { resolveFeature: async () => ({ featureDeclared: true, requiredFeatures: ['identity'] }), resourceReady: async () => true },
-        { now: () => new Date() },
-        { evaluate: async () => ({ outcome: 'allow', safeReason: 'policy', decision: null }) },
-        { append: async (decision) => { decisions.push(decision); } },
       );
 
       await expect(new PgScopeResolver(database).resolve(actor, 'member.profile.read')).resolves.toMatchObject({
         kind: 'tenant', id: row.organization_id,
       });
       await expect(pipeline.authorize({}, 'member.profile.read', 'member.profile.read', undefined)).rejects.toThrow('SCOPE_DENIED');
-      expect(decisions).toContainEqual(expect.objectContaining({
-        operation: 'member.profile.read',
-        outcome: 'deny',
-        reason: 'SCOPE_DENIED',
-      }));
     } finally {
       await client.end();
     }

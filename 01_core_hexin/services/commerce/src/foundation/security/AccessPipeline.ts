@@ -1,17 +1,11 @@
 import type { MembershipAccess } from '@shop/authz';
-import type { Clock } from '@shop/kernel';
 import { DomainError } from '../domain/DomainError';
 import type { AccessContext } from './AccessContext';
 import { requireMembershipConsumptionContext, type MembershipConsumptionContext } from './AccessContext';
 import type { ScopeResolver } from './ScopeResolver';
 import type { SessionResolver } from './SessionResolver';
-import { StepupPolicy } from './StepupPolicy';
-import type { DecisionSink } from './DecisionSink';
-import type { RiskGate } from './RiskGate';
-import type { ActionProofVerifier } from './ActionProof';
 import { ResolveMallContext } from '../../modules/mall';
 import type { GovernanceResolver } from './GovernanceResolver';
-import type { OperationAvailabilityResolver } from './OperationAvailability';
 
 export interface MembershipResolver {
   resolve(actor: string, context?: MembershipConsumptionContext): Promise<MembershipAccess | MembershipSnapshot>;
@@ -20,10 +14,6 @@ export interface MembershipResolver {
 export interface MembershipSnapshot {
   readonly access: MembershipAccess;
   readonly evaluatedAt: Date;
-}
-
-export interface AccessVersionResolver {
-  resolve(membership: string, context?: MembershipConsumptionContext): Promise<number>;
 }
 
 export interface CapabilityResolver {
@@ -36,15 +26,8 @@ export class AccessPipeline {
   constructor(
     private readonly sessions: SessionResolver,
     private readonly memberships: MembershipResolver,
-    _versions: AccessVersionResolver,
     private readonly scopes: ScopeResolver,
     private readonly capabilities: CapabilityResolver,
-    _availability: OperationAvailabilityResolver,
-    _clock: Clock,
-    _risk: RiskGate,
-    private readonly decisions: DecisionSink,
-    _stepup = new StepupPolicy(),
-    _actionProof?: ActionProofVerifier,
     private readonly governance?: GovernanceResolver
   ) {}
 
@@ -63,8 +46,6 @@ export class AccessPipeline {
     const governance = await this.governance?.resolve(actor, membership, scope);
     const mallContext = this.mallContexts.resolve(scope, membership, scopeHint);
     const capabilities = await this.capabilities.resolve(membership.id, consumptionContext);
-    await this.decisions.append({ actor, operation, scope, outcome: 'allow', reason: 'AUTHENTICATED_SCOPE', trace,
-      ...(resource === undefined ? {} : { resource }) }).catch(() => undefined);
     return {
       actor,
       membership,

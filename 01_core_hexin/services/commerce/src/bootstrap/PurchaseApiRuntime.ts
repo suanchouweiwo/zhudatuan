@@ -1,4 +1,3 @@
-import { SystemClock } from '@shop/kernel';
 import type { Telemetry } from '@shop/telemetry';
 import type { OperationId } from '@shop/contract';
 import {
@@ -21,19 +20,14 @@ import { WorkloadSecretStore } from '../foundation/infrastructure/SecretStore';
 import { OPERATION_AUTHORIZER, OPERATION_HANDLERS } from '../foundation/interface/OperationController';
 import { createPool, DATABASE_POOL, type DatabasePool } from '../foundation/persistence/Pool';
 import { AccessPipeline } from '../foundation/security/AccessPipeline';
-import { NodeOperationAvailabilityResolver } from '../foundation/security/OperationAvailability';
 import {
-  PgAccessVersionResolver,
   PgCapabilityResolver,
   PgMembershipResolver,
   PgSessionResolver,
 } from '../foundation/security/PgAccessResolvers';
 import { PgGovernanceResolver } from '../foundation/security/GovernanceResolver';
 import { PipelineAuthorizer } from '../foundation/security/PipelineAuthorizer';
-import { DECISION_SINK } from '../foundation/security/DecisionSink';
-import { RISK_GATE } from '../foundation/security/RiskGate';
 import { commerceTelemetry } from '../foundation/telemetry/Telemetry';
-import { PgDecisionSink } from '../modules/access/04_adapters_shixian/persistence/PgDecisionSink';
 import { RecordAudit } from '../modules/audit/03_application_yingyong/command/RecordAudit';
 import { PgAuditRepository } from '../modules/audit/04_adapters_shixian/persistence/PgAuditRepository';
 import { PAYMENT_GATEWAY } from '../modules/payment_zhifu/01_public_gongkai/ports_jiekou/PaymentGateway';
@@ -41,7 +35,6 @@ import { DisabledExternalPaymentGateway } from '../modules/purchase/DisabledExte
 import { WechatGateway } from '../modules/payment_zhifu/04_adapters_shixian/providers_waibu/WechatGateway';
 import { PURCHASE_QUOTE_KEY } from '../modules/purchase/PurchaseOperations';
 import { WebBusinessScopeResolver } from '../modules/webbusiness/WebBusinessScopeResolver';
-import { WebRiskCheckAdapter } from '../modules/webbusiness/WebRiskCheckAdapter';
 import type { Container } from './Container';
 import { bindServerNodeManifestRegistry, runtimeNodeManifestRegistry } from './ApiBootstrap';
 import { ExtensionRegistry } from './ExtensionRegistry';
@@ -117,21 +110,12 @@ export async function createPurchaseApiRuntime(environment: PurchaseApiEnvironme
     await pool.end();
     throw cause;
   }
-  const risk = new WebRiskCheckAdapter(pool);
-  const decisions = new PgDecisionSink(pool);
   const audit = new RecordAudit(new PgAuditRepository());
   const access = new AccessPipeline(
     new PgSessionResolver(pool),
     new PgMembershipResolver(pool),
-    new PgAccessVersionResolver(pool),
     new WebBusinessScopeResolver(pool),
     new PgCapabilityResolver(pool),
-    new NodeOperationAvailabilityResolver(),
-    new SystemClock(),
-    risk,
-    decisions,
-    undefined,
-    undefined,
     new PgGovernanceResolver(pool),
   );
   const handlers = new Map<OperationId, OperationHandler>();
@@ -148,8 +132,6 @@ export async function createPurchaseApiRuntime(environment: PurchaseApiEnvironme
       container.bind(OPERATION_HANDLERS, handlers);
       container.bind(OPERATION_AUTHORIZER, new PipelineAuthorizer(access));
       container.bind(DATABASE_POOL, pool);
-      container.bind(RISK_GATE, risk);
-      container.bind(DECISION_SINK, decisions);
       container.bind(AUDIT_SINK, audit);
       container.bind(PURCHASE_QUOTE_KEY, quoteKey);
       container.bind(KMS_CLIENT, kms);

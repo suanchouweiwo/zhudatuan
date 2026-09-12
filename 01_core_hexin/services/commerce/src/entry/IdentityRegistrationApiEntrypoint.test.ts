@@ -11,7 +11,6 @@ import { KMS_CLIENT, KmsClient } from '../foundation/infrastructure/KmsClient';
 import { OBJECT_STORE } from '../foundation/infrastructure/ObjectStore';
 import { OPERATION_AUTHORIZER, OPERATION_HANDLERS } from '../foundation/interface/OperationController';
 import { DATABASE_POOL, type DatabasePool } from '../foundation/persistence/Pool';
-import { RISK_GATE } from '../foundation/security/RiskGate';
 import { commerceTelemetry } from '../foundation/telemetry/Telemetry';
 import { ACCESS_OPERATOR_READ_OPERATION_IDS } from '../modules/access/03_application_yingyong/AccessReadOperations';
 import { IdentityOperatorAccessModule } from '../modules/access/05_interface_jieru/IdentityOperatorAccessModule';
@@ -182,7 +181,6 @@ describe('identity registration API entrypoint', () => {
         container.bind(DATABASE_POOL, pool);
         container.bind(AUDIT_SINK, { record: async () => undefined, access: async () => undefined });
         container.bind(AUDIT_PORT, {} as never);
-        container.bind(RISK_GATE, {} as never);
         container.bind(IDENTITY_SECURITY_KEYS, { identity: 'identity-test-key', session: 'session-test-key' });
         container.bind(KMS_CLIENT, new KmsClient('https://kms.internal', 'k'.repeat(43)));
         container.bind(OBJECT_STORE, {

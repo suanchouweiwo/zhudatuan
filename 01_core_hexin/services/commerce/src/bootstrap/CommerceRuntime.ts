@@ -1,11 +1,8 @@
-import { SystemClock } from '@shop/kernel';
 import type { Telemetry } from '@shop/telemetry';
 import type { OperationId } from '@shop/contract';
 import { WechatApplicationCatalog, type ApiEnvironment, type JobsEnvironment } from '@shop/config/server';
 import { AccessPipeline } from '../foundation/security/AccessPipeline';
-import { NodeOperationAvailabilityResolver } from '../foundation/security/OperationAvailability';
-import { PgActionProofVerifier } from '../foundation/security/ActionProof';
-import { PgAccessVersionResolver, PgCapabilityResolver, PgMembershipResolver, PgScopeResolver, PgSessionResolver } from '../foundation/security/PgAccessResolvers';
+import { PgCapabilityResolver, PgMembershipResolver, PgScopeResolver, PgSessionResolver } from '../foundation/security/PgAccessResolvers';
 import { PgGovernanceResolver } from '../foundation/security/GovernanceResolver';
 import { PipelineAuthorizer } from '../foundation/security/PipelineAuthorizer';
 import type { OperationHandler } from '../foundation/application/OperationHandler';
@@ -21,9 +18,6 @@ import { MANIFEST_VERIFIER, SignatureVerifier } from './SignatureVerifier';
 import { loadProviders } from './ProviderLoader';
 import type { Container } from './Container';
 import { bindServerNodeManifestRegistry } from './ApiBootstrap';
-import { PgDecisionSink } from '../modules/access/04_adapters_shixian/persistence/PgDecisionSink';
-import { RiskCheckAdapter } from '../modules/risk';
-import { RISK_GATE } from '../foundation/security/RiskGate';
 import { PAYMENT_GATEWAY } from '../modules/payment_zhifu/01_public_gongkai/ports_jiekou/PaymentGateway';
 import { WechatGateway } from '../modules/payment_zhifu/04_adapters_shixian/providers_waibu/WechatGateway';
 import { DELIVERY_REGISTRY, DeliveryRegistry } from '../modules/notification/application/DeliveryRegistry';
@@ -110,21 +104,13 @@ export async function createRuntime(environment: ApiEnvironment | JobsEnvironmen
   const verifier = new SignatureVerifier(manifestKey);
   const extensions = new ExtensionRegistry(verifier);
   const extensionLoader = await loadProviders(pool, secrets, extensions);
-  const risk = new RiskCheckAdapter(pool);
   const auditRepository = new PgAuditRepository();
   const audit = new RecordAudit(auditRepository);
   const access = new AccessPipeline(
     new PgSessionResolver(pool),
     new PgMembershipResolver(pool),
-    new PgAccessVersionResolver(pool),
     new PgScopeResolver(pool),
     new PgCapabilityResolver(pool),
-    new NodeOperationAvailabilityResolver(),
-    new SystemClock(),
-    risk,
-    new PgDecisionSink(pool),
-    undefined,
-    new PgActionProofVerifier(pool),
     new PgGovernanceResolver(pool),
   );
   const handlers = new Map<OperationId, OperationHandler>();
@@ -141,7 +127,6 @@ export async function createRuntime(environment: ApiEnvironment | JobsEnvironmen
       container.bind(QUERY_METRICS, queryMetrics);
       container.bind(TELEMETRY, telemetry);
       container.bind(CACHE, cache);
-      container.bind(RISK_GATE, risk);
       container.bind(AUDIT_SINK, audit);
       container.bind(AUDIT_PORT, auditRepository);
       container.bind(MANIFEST_VERIFIER, verifier);

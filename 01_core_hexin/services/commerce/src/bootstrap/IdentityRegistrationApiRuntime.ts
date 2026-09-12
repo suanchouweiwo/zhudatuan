@@ -1,4 +1,3 @@
-import { SystemClock } from '@shop/kernel';
 import type { Telemetry } from '@shop/telemetry';
 import type { OperationId } from '@shop/contract';
 import type { IdentityNodeDefinition } from '@shop/sdk/identity-node';
@@ -22,16 +21,12 @@ import { IDENTITY_SECURITY_KEYS, SECRET_STORE, WorkloadSecretStore } from '../fo
 import { OPERATION_AUTHORIZER, OPERATION_HANDLERS } from '../foundation/interface/OperationController';
 import { createPool, DATABASE_POOL, type DatabasePool } from '../foundation/persistence/Pool';
 import { AccessPipeline } from '../foundation/security/AccessPipeline';
-import { NodeOperationAvailabilityResolver } from '../foundation/security/OperationAvailability';
-import { PgAccessVersionResolver, PgCapabilityResolver, PgMembershipResolver, PgScopeResolver, PgSessionResolver } from '../foundation/security/PgAccessResolvers';
+import { PgCapabilityResolver, PgMembershipResolver, PgScopeResolver, PgSessionResolver } from '../foundation/security/PgAccessResolvers';
 import { PgGovernanceResolver } from '../foundation/security/GovernanceResolver';
 import { PipelineAuthorizer } from '../foundation/security/PipelineAuthorizer';
-import { RISK_GATE } from '../foundation/security/RiskGate';
-import { PgDecisionSink } from '../modules/access/04_adapters_shixian/persistence/PgDecisionSink';
 import { AUDIT_PORT } from '../modules/audit/01_public_gongkai/AuditPort';
 import { RecordAudit } from '../modules/audit/03_application_yingyong/command/RecordAudit';
 import { PgAuditRepository } from '../modules/audit/04_adapters_shixian/persistence/PgAuditRepository';
-import { RiskCheckAdapter } from '../modules/risk';
 import { WECHAT_IDENTITY } from '../modules/identity/01_public_gongkai/ports_jiekou/WechatIdentity';
 import { WechatIdentityGateway, type WechatIdentityConfiguration } from '../modules/identity/04_adapters_shixian/providers_waibu/WechatIdentityGateway';
 import { commerceTelemetry } from '../foundation/telemetry/Telemetry';
@@ -107,21 +102,13 @@ export async function createIdentityRegistrationApiRuntime(
     await pool.end();
     throw cause;
   }
-  const risk = new RiskCheckAdapter(pool);
   const auditRepository = new PgAuditRepository();
   const audit = new RecordAudit(auditRepository);
   const access = new AccessPipeline(
     new PgSessionResolver(pool),
     new PgMembershipResolver(pool),
-    new PgAccessVersionResolver(pool),
     new PgScopeResolver(pool),
     new PgCapabilityResolver(pool),
-    new NodeOperationAvailabilityResolver(),
-    new SystemClock(),
-    risk,
-    new PgDecisionSink(pool),
-    undefined,
-    undefined,
     new PgGovernanceResolver(pool),
   );
   const handlers = new Map<OperationId, OperationHandler>();
@@ -138,7 +125,6 @@ export async function createIdentityRegistrationApiRuntime(
       container.bind(OPERATION_HANDLERS, handlers);
       container.bind(OPERATION_AUTHORIZER, new PipelineAuthorizer(access));
       container.bind(DATABASE_POOL, pool);
-      container.bind(RISK_GATE, risk);
       container.bind(AUDIT_SINK, audit);
       container.bind(AUDIT_PORT, auditRepository);
       container.bind(SECRET_STORE, secrets);

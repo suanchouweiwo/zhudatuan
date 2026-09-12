@@ -19,7 +19,7 @@ export const MOBILE_WECHAT_OPERATION_IDS = Object.freeze([
 ] as const satisfies readonly OperationId[]);
 
 export function mobileWechatOperations(runtime: RealmOperationContext): OperationActions {
-  const { codeDigest, digest, kms, notificationScope, sessionDigest, stepup } = runtime;
+  const { codeDigest, digest, kms, notificationScope, sessionDigest } = runtime;
   return {
       'identity.mobile.challenge': operationLifecycle({
         prepare: async (request) => {

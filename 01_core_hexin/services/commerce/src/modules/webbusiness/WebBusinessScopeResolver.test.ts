@@ -6,8 +6,11 @@ import { WebBusinessScopeResolver } from './WebBusinessScopeResolver';
 
 const actor: Actor = {
   id: 'principal:member',
+  realm: 'realm:one',
   session: 'session:member',
   membership: 'membership:member',
+  membershipClient: 'operator',
+  governanceOrganization: 'tenant:one',
   credentialVersion: 1,
   accessVersion: 1,
   target: 'storefront',
@@ -50,8 +53,9 @@ describe('WebBusinessScopeResolver', () => {
   it('retains the requested console scope for shared member-audience business reads', async () => {
     const mall: Scope = { kind: 'mall', id: 'mall:one', path: [] };
     const pool = { query: async (sql: string, values?: readonly unknown[]) => {
-      expect(sql).toContain('access.resolve_scope');
-      expect(values).toEqual([actor.membership, 'catalog.listings.read', null, 'mall:one']);
+      expect(sql).toContain('access.resolve_session_scope');
+      expect(values).toEqual([actor.membership, actor.realm, actor.membershipClient, actor.governanceOrganization,
+        'catalog.listings.read', null, 'mall:one']);
       return result([{ scope: mall }]);
     } } as unknown as DatabasePool;
     await expect(new WebBusinessScopeResolver(pool).resolve(

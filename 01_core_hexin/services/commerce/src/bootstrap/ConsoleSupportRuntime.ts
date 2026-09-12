@@ -1,11 +1,9 @@
-import { SystemClock } from '@shop/kernel';
 import type { Telemetry } from '@shop/telemetry';
 import { CONTRACT_SCHEMA_HEAD, RUNTIME_CONTRACT_CHECKSUM, TARGET_SCHEMA_HEAD, type ApiEnvironment } from '@shop/config/server';
 import type { OperationId } from '@shop/contract';
 import { AccessPipeline } from '../foundation/security/AccessPipeline';
-import { NodeOperationAvailabilityResolver } from '../foundation/security/OperationAvailability';
 import { PgGovernanceResolver } from '../foundation/security/GovernanceResolver';
-import { PgAccessVersionResolver, PgCapabilityResolver, PgMembershipResolver, PgScopeResolver, PgSessionResolver } from '../foundation/security/PgAccessResolvers';
+import { PgCapabilityResolver, PgMembershipResolver, PgScopeResolver, PgSessionResolver } from '../foundation/security/PgAccessResolvers';
 import { PipelineAuthorizer } from '../foundation/security/PipelineAuthorizer';
 import type { OperationHandler } from '../foundation/application/OperationHandler';
 import { createPool, DATABASE_POOL, type DatabasePool } from '../foundation/persistence/Pool';
@@ -16,9 +14,6 @@ import { KMS_CLIENT, KmsClient } from '../foundation/infrastructure/KmsClient';
 import { ExtensionRegistry } from './ExtensionRegistry';
 import type { Container } from './Container';
 import { bindServerNodeManifestRegistry } from './ApiBootstrap';
-import { PgDecisionSink } from '../modules/access/04_adapters_shixian/persistence/PgDecisionSink';
-import { RiskCheckAdapter } from '../modules/risk';
-import { RISK_GATE } from '../foundation/security/RiskGate';
 import { AUDIT_SINK } from '../foundation/application/AuditSink';
 import { RecordAudit } from '../modules/audit/03_application_yingyong/command/RecordAudit';
 import { PgAuditRepository } from '../modules/audit/04_adapters_shixian/persistence/PgAuditRepository';
@@ -63,11 +58,9 @@ export async function createConsoleSupportRuntime(environment: ApiEnvironment): 
   }
   const extensions = new ExtensionRegistry({ verify: async () => false });
   const telemetry = commerceTelemetry();
-  const risk = new RiskCheckAdapter(pool);
   const audit = new RecordAudit(new PgAuditRepository());
-  const access = new AccessPipeline(new PgSessionResolver(pool), new PgMembershipResolver(pool), new PgAccessVersionResolver(pool),
-    new PgScopeResolver(pool), new PgCapabilityResolver(pool), new NodeOperationAvailabilityResolver(), new SystemClock(), risk, new PgDecisionSink(pool),
-    undefined, undefined, new PgGovernanceResolver(pool));
+  const access = new AccessPipeline(new PgSessionResolver(pool), new PgMembershipResolver(pool),
+    new PgScopeResolver(pool), new PgCapabilityResolver(pool), new PgGovernanceResolver(pool));
   const handlers = new Map<OperationId, OperationHandler>();
   const kms = new KmsClient(
     required(environment.KMS_ENDPOINT, 'KMS_ENDPOINT_MISSING'),
@@ -82,7 +75,6 @@ export async function createConsoleSupportRuntime(environment: ApiEnvironment): 
       container.bind(DATABASE_POOL, pool);
       container.bind(QUERY_METRICS, metrics);
       container.bind(TELEMETRY, telemetry);
-      container.bind(RISK_GATE, risk);
       container.bind(AUDIT_SINK, audit);
       container.bind(KMS_CLIENT, kms);
     },

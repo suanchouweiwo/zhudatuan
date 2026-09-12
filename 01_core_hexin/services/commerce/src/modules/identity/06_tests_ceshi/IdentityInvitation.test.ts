@@ -8,7 +8,6 @@ import { KMS_CLIENT, type KmsClient } from '../../../foundation/infrastructure/K
 import { IDENTITY_SECURITY_KEYS } from '../../../foundation/infrastructure/SecretStore';
 import { DATABASE_POOL, type DatabasePool } from '../../../foundation/persistence/Pool';
 import type { AccessContext } from '../../../foundation/security/AccessContext';
-import { RISK_GATE } from '../../../foundation/security/RiskGate';
 import { identityOperations, identityRegistrationOperations } from '../05_interface_jieru/http/IdentityOperations';
 
 describe('operator invitation security boundary', () => {
@@ -476,7 +475,6 @@ function context(pool: DatabasePool): ModuleContext {
   container.bind(AUDIT_SINK, { record: async () => undefined, access: async () => undefined });
   container.bind(IDENTITY_SECURITY_KEYS, { identity: 'identity-key', session: 'session-key' });
   container.bind(KMS_CLIENT, { encrypt: async () => ({ ciphertext: 'ciphertext', fingerprint: 'f'.repeat(64), keyVersion: 'v1' }) } as unknown as KmsClient);
-  container.bind(RISK_GATE, { evaluate: async () => ({ outcome: 'allow', safeReason: 'policy', decision: null }) });
   return { container } as unknown as ModuleContext;
 }
 

@@ -9,8 +9,6 @@ import { AUDIT_SINK } from '../foundation/application/AuditSink';
 import { KMS_CLIENT, KmsClient } from '../foundation/infrastructure/KmsClient';
 import { OPERATION_AUTHORIZER, OPERATION_HANDLERS } from '../foundation/interface/OperationController';
 import { DATABASE_POOL, type DatabasePool } from '../foundation/persistence/Pool';
-import { DECISION_SINK } from '../foundation/security/DecisionSink';
-import { RISK_GATE } from '../foundation/security/RiskGate';
 import { commerceTelemetry } from '../foundation/telemetry/Telemetry';
 import { PAYMENT_GATEWAY } from '../modules/payment_zhifu/01_public_gongkai/ports_jiekou/PaymentGateway';
 import { DisabledExternalPaymentGateway } from '../modules/purchase/DisabledExternalPaymentGateway';
@@ -48,8 +46,6 @@ describe('purchase API entrypoint', () => {
         container.bind(OPERATION_AUTHORIZER, { authorize: async () => { throw new Error('AUTHORIZATION_NOT_CALLED'); } });
         container.bind(DATABASE_POOL, pool);
         container.bind(AUDIT_SINK, { record: async () => undefined, access: async () => undefined });
-        container.bind(DECISION_SINK, { append: async () => undefined });
-        container.bind(RISK_GATE, { evaluate: async () => ({ outcome: 'allow', safeReason: 'policy', decision: null }) });
         container.bind(PURCHASE_QUOTE_KEY, 'q'.repeat(43));
         container.bind(PAYMENT_GATEWAY, new DisabledExternalPaymentGateway());
         container.bind(KMS_CLIENT, new KmsClient('https://127.0.0.1:8544', 'k'.repeat(43)));

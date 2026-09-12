@@ -11,5 +11,4 @@ export { RiskCase, type RiskCaseState } from './02_domain_yewu/model/RiskCase';
 export { RiskPolicy, type RiskOutcome, type RiskRule } from './02_domain_yewu/model/RiskPolicy';
 export { signal, type Signal } from './02_domain_yewu/model/Signal';
 export { RiskEngine, type RiskEvaluation, type RiskResult } from './02_domain_yewu/policy/RiskEngine';
-export { RiskCheckAdapter } from './04_adapters_shixian/RiskCheckAdapter';
 export { riskManifest } from './module.manifest';
