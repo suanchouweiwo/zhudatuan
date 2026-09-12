@@ -90,7 +90,7 @@ describe('finance policy critical-write workflow', () => {
   });
 
   it('fails before transport when the session lacks CSRF', async () => {
-    const unavailable = { ...context, session: { ...context.session, capabilities: ['finance.policies.preview'], csrf: undefined } };
+    const unavailable = { ...context, session: { ...context.session, csrf: undefined } };
     await expect(
       previewFinancePolicyChange(unavailable, {
         policy: taxPolicy,
@@ -131,8 +131,6 @@ const context: ConsoleContext = {
     actor: 'actor:finance',
     membership: 'membership:finance',
     accessVersion: 7,
-    permissions: ['finance.policy.manage'],
-    capabilities: ['identity.stepup.start', 'identity.stepup.complete', 'finance.policies.preview', 'finance.policies.manage'],
     assurance: { level: 1 },
     csrf: 'csrf-token-for-finance',
     target: 'console',

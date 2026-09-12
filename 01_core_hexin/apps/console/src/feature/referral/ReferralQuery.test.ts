@@ -38,8 +38,6 @@ const context: ConsoleContext = {
     actor: 'actor:1',
     membership: 'membership:1',
     accessVersion: 1,
-    permissions: ['referral.settings.read'],
-    capabilities: ['referral.settings.read'],
     target: 'console' as const,
     scope,
     scopes: [scope],

@@ -71,17 +71,6 @@ describe('personal profile workspace', () => {
     expect(screen.getByRole('heading', { level: 1, name: '个人信息' })).toBeTruthy();
   });
 
-  it('does not turn an empty permission list into a pending-authorization blocker', () => {
-    renderProfile({
-      ...context,
-      session: { ...context.session, permissions: [], capabilities: [] },
-      profile: { display_name: '张三', employee_no: null },
-    });
-
-    expect(screen.queryByText('待授权管理员')).toBeNull();
-    expect(screen.getAllByText('张三').length).toBeGreaterThan(0);
-  });
-
   it('locks the desktop, narrow-tablet, mobile, and minimum-width responsive modes', () => {
     const css = ['profile.css', 'profile-access.css', 'profile-responsive.css']
       .map((file) => readFileSync(`src/feature/profile/${file}`, 'utf8')).join('\n');
@@ -104,8 +93,6 @@ const context: ConsoleContext = {
     actor: 'principal:owner',
     membership: 'membership:owner',
     accessVersion: 7,
-    permissions: ['access.center.read', 'order.read', 'catalog.listing.read', 'finance.overview.read'],
-    capabilities: ['access.center.read'],
     assurance: { level: 2 },
     security: { hasLocalCredential: true, phoneMasked: '134****7586', passwordChangedAt: null },
     target: 'console',

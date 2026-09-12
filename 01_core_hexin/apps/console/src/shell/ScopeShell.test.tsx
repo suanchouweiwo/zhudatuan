@@ -24,8 +24,6 @@ const context: ConsoleContext = {
     actor: 'actor:1',
     membership: 'membership:1',
     accessVersion: 7,
-    permissions: [],
-    capabilities: entryOperations,
     target: 'console',
     scope: enterpriseScope,
     scopes: [enterpriseScope, mallScope],
@@ -123,18 +121,6 @@ describe('ScopeShell route handles', () => {
     await user.click(await screen.findByRole('button', { name: '分销返佣系统' }));
     await waitFor(() => expect(router.state.location.pathname)
       .toBe('/scopes/mall/mall%3A1/referral/settings'));
-  });
-
-  it('does not hide business modules according to a session capability list', async () => {
-    renderShell('/scopes/enterprise/enterprise%3A1/applications', {
-      ...context,
-      session: { ...context.session, capabilities: ['catalog.listings.read'] },
-    });
-
-    expect(await screen.findByRole('button', { name: '商品管理' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '财务与对账台' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '生意看板' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '个人中心：测试运营' })).toBeTruthy();
   });
 
   it('keeps unknown/profile-like matches outside the business module owner model', async () => {

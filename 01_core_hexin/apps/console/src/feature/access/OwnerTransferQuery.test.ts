@@ -17,9 +17,6 @@ import {
 const originalContext: ConsoleContext = {
   session: {
     actor: 'principal:owner', membership: 'membership:owner', accessVersion: 11,
-    permissions: ['access.ownership.transfer'],
-    capabilities: ['identity.stepup.start', 'identity.stepup.complete', 'access.ownership.transfers.preview',
-      'access.ownership.transfers.create'],
     target: 'console', scope: { kind: 'platform', id: 'tenant-zhudatuan' },
     scopes: [{ kind: 'platform', id: 'tenant-zhudatuan' }], assurance: { level: 1 },
     csrf: 'csrf-token-from-session', syncedAt: '2026-08-29T00:00:00.000Z',

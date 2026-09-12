@@ -113,13 +113,6 @@ describe('Referral operator workspace', () => {
     expect(requests).toHaveLength(0);
   });
 
-  it('does not hide reads when permission claims are empty', async () => {
-    renderRoute('/scopes/mall/mall%3Aconsole/referral/settings', capabilityOnlyContext);
-
-    expect(await screen.findByRole('table', { name: '分销设定' })).toBeTruthy();
-    expect(requests).toContain('/api/v1/referral/settings:mall:console');
-  });
-
   it('renders the shared API error state without fallback data', async () => {
     server.use(http.get('*/api/v1/referral/settings', () => HttpResponse.json({ code: 'REFERRAL_READ_FAILED' }, { status: 500 })));
     renderRoute('/scopes/mall/mall%3Aconsole/referral/settings');
@@ -166,15 +159,6 @@ describe('Referral operator workspace', () => {
     });
   });
 
-  it('keeps review actions available without permission and capability claims', async () => {
-    renderRoute('/scopes/mall/mall%3Aconsole/referral/review', readOnlyContext);
-    await screen.findByRole('table', { name: '分销审核' });
-
-    expect(screen.getByRole('button', { name: '通过 待审核会员' })).toHaveProperty('disabled', false);
-    expect(screen.getByRole('button', { name: '取消资格 待审核会员' })).toHaveProperty('disabled', false);
-    expect(decisionRequests).toHaveLength(0);
-  });
-
   it('surfaces decision errors and keeps the authoritative row available for retry', async () => {
     server.use(http.post('*/api/v1/referral/members/approve', () => HttpResponse.json({ code: 'REFERRAL_MEMBER_STATE_CONFLICT' }, { status: 409 })));
     const user = userEvent.setup();
@@ -209,16 +193,11 @@ function renderRoute(entry: string, value: ConsoleContext = context) {
   );
 }
 
-const capabilities = ['referral.settings.read', 'referral.products.read', 'referral.members.read', 'referral.bindings.read', 'referral.commissions.read'];
-const reviewOperations = ['referral.members.approve', 'referral.members.disqualify'];
-
 const context: ConsoleContext = {
   session: {
     actor: 'actor:referral',
     membership: 'membership:referral',
     accessVersion: 9,
-    permissions: [...capabilities, ...reviewOperations],
-    capabilities: [...capabilities, ...reviewOperations],
     target: 'console',
     scope: { kind: 'mall', id: 'mall:console', name: '主打团商城' },
     scopes: [{ kind: 'mall', id: 'mall:console', name: '主打团商城' }],
@@ -229,16 +208,6 @@ const context: ConsoleContext = {
   profile: { display_name: '分销运营', employee_no: null },
   scope: { kind: 'mall', id: 'mall:console', name: '主打团商城' },
   scopes: [{ kind: 'mall', id: 'mall:console', name: '主打团商城' }],
-};
-
-const readOnlyContext: ConsoleContext = {
-  ...context,
-  session: { ...context.session, permissions: capabilities, capabilities },
-};
-
-const capabilityOnlyContext: ConsoleContext = {
-  ...context,
-  session: { ...context.session, permissions: reviewOperations, capabilities: [...capabilities, ...reviewOperations] },
 };
 
 const enterpriseContext: ConsoleContext = {

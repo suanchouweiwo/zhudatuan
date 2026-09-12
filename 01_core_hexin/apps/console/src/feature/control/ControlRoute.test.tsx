@@ -14,8 +14,6 @@ const context: ConsoleContext = {
     actor: 'actor:1',
     membership: 'membership:1',
     accessVersion: 7,
-    permissions: [],
-    capabilities: [],
     target: 'console',
     scope: { kind: 'enterprise', id: 'enterprise:1' },
     scopes: [{ kind: 'enterprise', id: 'enterprise:1' }],

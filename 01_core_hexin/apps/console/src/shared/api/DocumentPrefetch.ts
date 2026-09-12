@@ -7,8 +7,6 @@ interface ScopeCandidate {
 
 interface SessionCandidate {
   readonly accessVersion?: number;
-  readonly capabilities?: readonly string[];
-  readonly permissions?: readonly string[];
   readonly scope?: ScopeCandidate;
   readonly scopes?: readonly ScopeCandidate[];
 }

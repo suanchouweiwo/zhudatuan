@@ -17,7 +17,6 @@ interface AdministratorContextRow {
   readonly host_node_id: string;
   readonly role_kind: AdministratorRoleKind;
   readonly role_ids: string[];
-  readonly permissions: string[];
   readonly scope_id: string;
   readonly scope_version: string | number;
   readonly line_id: string;
@@ -53,7 +52,6 @@ export class PgAdministratorContextResolver {
       host_node_id: row.host_node_id,
       role_kind: row.role_kind,
       role_ids: Object.freeze([...row.role_ids]),
-      permissions: Object.freeze([...row.permissions]),
       scope: Object.freeze({
         schema_version: ADMIN_SEGMENT_SCOPE_SCHEMA_VERSION,
         scope_id: row.scope_id,

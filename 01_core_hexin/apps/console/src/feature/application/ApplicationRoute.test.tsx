@@ -238,9 +238,7 @@ function contextFor(activeScope: ConsoleScope): ConsoleContext {
     : [activeScope];
   return {
     session: {
-      actor: 'actor:commerce', membership: 'membership:commerce', accessVersion: 11,
-      permissions: ['experience.application.read', ...(management ? ['organization.layer.manage'] : [])],
-      capabilities: ['experience.applications.read', ...(management ? ['provisioning.malls.create'] : [])], target: 'console',
+      actor: 'actor:commerce', membership: 'membership:commerce', accessVersion: 11, target: 'console',
       scope: activeScope, scopes, assurance: { level: 2 }, csrf: 'csrf-token-for-console-tests', syncedAt: '2026-08-27T05:00:00.000Z',
     },
     profile: { display_name: '商城运营', employee_no: null },

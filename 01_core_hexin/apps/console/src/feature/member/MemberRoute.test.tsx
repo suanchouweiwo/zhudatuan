@@ -170,14 +170,7 @@ describe('member administrator invitation', () => {
       count: 4,
       roles: [],
     })));
-    renderRoute({
-      ...ownerContext,
-      session: {
-        ...ownerContext.session,
-        permissions: [...ownerContext.session.permissions, 'access.center.read'],
-        capabilities: [...ownerContext.session.capabilities, 'access.center.read'],
-      },
-    });
+    renderRoute(ownerContext);
 
     expect(await screen.findByText('暂无管理员')).toBeTruthy();
     expect(screen.queryByRole('table', { name: '管理员目录' })).toBeNull();
@@ -185,14 +178,6 @@ describe('member administrator invitation', () => {
     expect(screen.queryByText('高级管理员')).toBeNull();
     expect(screen.queryByText('L6消费者7586')).toBeNull();
     expect(screen.getByText('当前页 0 位 · 共 0 位管理员')).toBeTruthy();
-  });
-
-  it.each(legacyInvitationEvidenceCases)('keeps the write entry when stale %s evidence is missing', async (_name, sessionPatch) => {
-    renderRoute({ ...ownerContext, session: { ...ownerContext.session, ...sessionPatch } });
-    await screen.findByRole('table', { name: '管理员目录' });
-
-    expect(screen.getByRole('button', { name: '邀请管理员' })).toBeTruthy();
-    expect(writes).toHaveLength(0);
   });
 
   it.each(missingInvitationAuthorityCases)('hides the write entry when %s evidence is missing', async (_name, sessionPatch) => {
@@ -263,16 +248,6 @@ describe('Owner member registration reset', () => {
     expect(await screen.findByRole('dialog', { name: '邀请管理员' })).toBeTruthy();
   });
 
-  it.each(resetMissingEvidenceCases)('keeps reset actions when stale %s evidence is missing', async (_name, sessionPatch) => {
-    const user = userEvent.setup();
-    renderRoute({ ...ownerContext, session: { ...ownerContext.session, ...sessionPatch } });
-    await screen.findByRole('table', { name: '管理员目录' });
-    await user.click(screen.getByRole('row', { name: '查看管理员 测试员工' }));
-
-    expect(screen.getByRole('button', { name: '重置注册身份' })).toBeTruthy();
-    expect(resetWrites).toHaveLength(0);
-  });
-
   it('hides reset actions when csrf evidence is missing', async () => {
     const user = userEvent.setup();
     renderRoute({ ...ownerContext, session: { ...ownerContext.session, csrf: undefined } });
@@ -314,25 +289,14 @@ const tenantScope = { kind: 'tenant', id: 'tenant:one', tenant: 'tenant:one', na
 const secondTenantScope = { kind: 'tenant', id: 'tenant-smart-wing', tenant: 'tenant-smart-wing', name: '智慧翼租户' } as const;
 const zhudatuanTenantScope = { ...tenantScope, id: 'tenant-zhudatuan', tenant: 'tenant-zhudatuan', name: '主打团' } as const;
 const platformScope = { kind: 'platform', id: 'platform:one', name: '福利商城平台' } as const;
-const legacyInvitationEvidenceCases: ReadonlyArray<readonly [string, Partial<ConsoleContext['session']>]> = [
-  ['permission', { permissions: [] }],
-  ['capability', { capabilities: [] }],
-  ['governance', { governance: { level: 'administrator', exactOwner: false, organization: 'tenant:one' } }],
-];
 const missingInvitationAuthorityCases: ReadonlyArray<readonly [string, Partial<ConsoleContext['session']>]> = [
   ['csrf', { csrf: undefined }],
-];
-const resetMissingEvidenceCases: ReadonlyArray<readonly [string, Partial<ConsoleContext['session']>]> = [
-  ['permission', { permissions: ['member.read', 'identity.invitation.manage'] }],
-  ['capability', { capabilities: ['member.members.read', 'identity.invitations.create', 'identity.password.verify'] }],
 ];
 const ownerContext: ConsoleContext = {
   session: {
     actor: 'actor:owner',
     membership: 'membership:owner',
     accessVersion: 7,
-    permissions: ['member.read', 'identity.assurance.manage', 'identity.invitation.manage', 'identity.registration.reset'],
-    capabilities: ['member.members.read', 'identity.password.verify', 'identity.invitations.create', 'identity.members.reset'],
     governance: { level: 'owner', exactOwner: true, organization: 'tenant:one' },
     assurance: { level: 2 },
     csrf: 'csrf-token-for-invitation',

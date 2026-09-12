@@ -76,8 +76,6 @@ const context: ConsoleContext = {
     actor: 'principal:owner',
     membership: 'membership:owner',
     accessVersion: 7,
-    permissions: ['identity.assurance.manage', 'identity.registration.reset'],
-    capabilities: ['identity.password.verify', 'identity.members.reset'],
     assurance: { level: 2 },
     csrf: 'csrf-token-for-reset',
     target: 'console',

@@ -78,7 +78,7 @@ const expectedPaths = [
 ];
 
 const context: ConsoleContext = {
-  session: { actor: 'actor:1', membership: 'membership:1', accessVersion: 7, permissions: [], capabilities: [], target: 'console',
+  session: { actor: 'actor:1', membership: 'membership:1', accessVersion: 7, target: 'console',
     scope: { kind: 'enterprise', id: 'enterprise:1' }, scopes: [{ kind: 'enterprise', id: 'enterprise:1' }],
     assurance: { level: 1 }, syncedAt: '2026-08-26T00:00:00Z' },
   profile: { display_name: '测试运营', employee_no: null },

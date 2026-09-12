@@ -31,7 +31,7 @@ function row() {
   return { administrator_identity_id: 'administrator:operator', administrator_identity_version: 1,
     active_membership_id: 'membership:operator', account_id: 'account:a', principal_id: 'principal:a', realm_id: 'realm:a',
     host_node_id: 'node:a:l0', role_kind: 'administrator' as const, role_ids: ['role:administrator'],
-    permissions: ['member.read'], scope_id: 'admin-scope:operator:2', scope_version: 2, line_id: 'line:a',
+    scope_id: 'admin-scope:operator:2', scope_version: 2, line_id: 'line:a',
     root_node_id: 'node:a:l0', segment: 'first_segment' as const, access_version: 3,
     effective_at: new Date('2026-09-12T00:00:00.000Z') };
 }

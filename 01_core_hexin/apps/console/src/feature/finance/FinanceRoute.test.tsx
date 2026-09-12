@@ -252,7 +252,7 @@ const productionContext = context(productionScope);
 
 function context(scope: ConsoleContext['scope']): ConsoleContext {
   return {
-    session: { actor: 'actor:finance', membership: 'membership:finance', accessVersion: 7, permissions: [], capabilities: [], target: 'console', scope, scopes: [scope], assurance: { level: 3 }, syncedAt: '2026-08-24T13:31:00.000Z' },
+    session: { actor: 'actor:finance', membership: 'membership:finance', accessVersion: 7, target: 'console', scope, scopes: [scope], assurance: { level: 3 }, syncedAt: '2026-08-24T13:31:00.000Z' },
     profile: { display_name: '测试财务', employee_no: null },
     scope,
     scopes: [scope],

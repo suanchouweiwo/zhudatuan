@@ -32,7 +32,6 @@ export interface AdministratorContext {
   readonly host_node_id: string;
   readonly role_kind: AdministratorRoleKind;
   readonly role_ids: readonly string[];
-  readonly permissions: readonly string[];
   readonly scope: AdminSegmentScope;
 }
 

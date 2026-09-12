@@ -273,7 +273,6 @@ export function sessionTicketOperations(runtime: RealmOperationContext): Operati
       'identity.session.read': async (request, database) => {
         const access = requireAccess(request);
         const governance = requireGovernanceContext(access);
-        const permissions = [...new Set(access.membership.grants.flatMap((grant) => grant.permissions).filter((permission) => !access.membership.denies.includes(permission)))].sort();
         const scopes = [...new Map(access.membership.grants.map((grant) => [grant.scope.id, grant.scope] as const)).values()];
         const csrf = requestCookie(request.input.headers.cookie, 'shop_csrf');
         const realmAccount = await currentRealmAccount(database, access.membership.id, access.actor.id);
@@ -299,8 +298,6 @@ export function sessionTicketOperations(runtime: RealmOperationContext): Operati
             scope: access.scope,
             scopes,
             accessVersion: access.accessVersion,
-            permissions,
-            capabilities: access.capabilities,
             assurance: access.assurance,
             target: access.actor.target,
             governance: {

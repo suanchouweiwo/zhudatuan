@@ -99,9 +99,7 @@ function renderRoute(entry: string) {
 
 const context: ConsoleContext = {
   session: {
-    actor: 'actor:voucher', membership: 'membership:voucher', accessVersion: 7,
-    permissions: ['voucher.program.read', 'voucher.cardlibrary.read'],
-    capabilities: ['voucher.programs.read', 'voucher.cardlibraries.read'], target: 'console',
+    actor: 'actor:voucher', membership: 'membership:voucher', accessVersion: 7, target: 'console',
     scope: { kind: 'platform', id: 'platform:preview', name: '鸿泰集团' },
     scopes: [{ kind: 'platform', id: 'platform:preview', name: '鸿泰集团' }],
     assurance: { level: 2 }, syncedAt: '2026-08-27T05:00:00.000Z',

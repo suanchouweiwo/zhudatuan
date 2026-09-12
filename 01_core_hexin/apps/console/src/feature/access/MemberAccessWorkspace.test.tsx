@@ -15,8 +15,6 @@ const context: ConsoleContext = {
     actor: 'principal:owner',
     membership: 'membership:owner',
     accessVersion: 7,
-    permissions: [],
-    capabilities: ['member.members.read'],
     target: 'console',
     scope,
     scopes: [scope],
@@ -98,10 +96,7 @@ describe('member directory pagination', () => {
       })),
     );
 
-    renderWorkspace({
-      ...context,
-      session: { ...context.session, capabilities: ['member.members.read', 'access.center.read'] },
-    });
+    renderWorkspace(context);
 
     expect(await screen.findByRole('row', { name: '查看管理员 同主体管理员' })).toBeTruthy();
     expect(screen.getAllByText('高级管理员').length).toBeGreaterThan(0);

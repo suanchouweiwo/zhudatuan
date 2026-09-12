@@ -219,10 +219,6 @@ describe('Owner transfer panel', () => {
 const targetContext: ConsoleContext = {
   session: {
     actor: 'principal:successor', membership: 'membership:successor', accessVersion: 7,
-    permissions: ['access.ownership.read', 'access.ownership.accept'],
-    capabilities: ['access.ownership.read', 'access.ownership.transfers.accept.preview',
-      'access.ownership.transfers.accept', 'identity.stepup.start', 'identity.stepup.complete',
-      'identity.password.verify', 'identity.mobile.challenge', 'identity.mobile.manage'],
     target: 'console', scope: { kind: 'tenant', id: 'tenant-zhudatuan' },
     scopes: [{ kind: 'tenant', id: 'tenant-zhudatuan' }, { kind: 'self', id: 'principal:successor' }], assurance: { level: 1 },
     csrf: 'csrf-token-from-session', syncedAt: '2026-08-29T00:00:00.000Z',
@@ -238,10 +234,6 @@ const ownerContext: ConsoleContext = {
     ...targetContext.session,
     actor: 'principal:owner', membership: 'membership:owner',
     scopes: [{ kind: 'tenant', id: 'tenant-zhudatuan' }, { kind: 'self', id: 'principal:owner' }],
-    permissions: ['access.ownership.read', 'access.ownership.transfer'],
-    capabilities: ['access.ownership.read', 'access.ownership.transfers.preview', 'access.ownership.transfers.create',
-      'identity.stepup.start', 'identity.stepup.complete', 'identity.password.verify',
-      'identity.mobile.challenge', 'identity.mobile.manage'],
   },
   profile: { display_name: '当前 Owner', employee_no: null },
   scopes: [{ kind: 'tenant', id: 'tenant-zhudatuan' }, { kind: 'self', id: 'principal:owner' }],

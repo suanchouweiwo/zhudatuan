@@ -22,8 +22,6 @@ export const SessionSchema = z.object({
   scope: ScopeSchema,
   scopes: z.array(ScopeSchema),
   accessVersion: DatabaseIntegerSchema,
-  permissions: z.array(z.string().min(1)),
-  capabilities: z.array(z.string().min(1)),
   governance: GovernanceSchema.optional(),
   assurance: z.object({
     level: z.number().int().nonnegative(),

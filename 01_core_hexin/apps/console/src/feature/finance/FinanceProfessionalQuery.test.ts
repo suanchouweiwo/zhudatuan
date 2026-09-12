@@ -128,8 +128,6 @@ const context: ConsoleContext = {
     actor: 'actor:finance',
     membership: 'membership:finance',
     accessVersion: 9,
-    permissions: ['finance.entries.read', 'finance.settlements.read'],
-    capabilities: ['finance.entries.read', 'finance.settlements.read'],
     target: 'console',
     scope,
     scopes: [scope],

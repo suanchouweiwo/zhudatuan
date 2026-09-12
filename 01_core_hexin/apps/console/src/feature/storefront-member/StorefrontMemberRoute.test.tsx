@@ -301,17 +301,7 @@ function LocationProbe() {
 const context: ConsoleContext = {
   session: {
     actor: 'principal:operator', membership: 'membership:operator', accessVersion: 9,
-    csrf: 'csrf:test',
-    permissions: ['member.read'], capabilities: [
-      'member.storefront.members.read',
-      'member.storefront.detail.read',
-      'member.storefront.invitees.read',
-      'member.storefront.orders.read',
-      'member.storefront.config.read',
-      'member.storefront.config.manage',
-      'member.storefront.custom.read',
-      'member.storefront.custom.manage',
-    ], target: 'console',
+    csrf: 'csrf:test', target: 'console',
     scope: { kind: 'mall', id: 'mall:test', name: '测试商城' },
     scopes: [{ kind: 'mall', id: 'mall:test', name: '测试商城' }],
     assurance: { level: 1 }, syncedAt: '2026-09-07T08:00:00.000Z',

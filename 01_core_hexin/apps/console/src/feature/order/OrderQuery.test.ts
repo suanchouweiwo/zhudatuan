@@ -201,8 +201,6 @@ function createContext(kind: 'platform' | 'enterprise' | 'mall', id: string, acc
       actor: 'actor:1',
       membership: 'membership:1',
       accessVersion,
-      permissions: [],
-      capabilities: [],
       target: 'console',
       scope,
       scopes: [scope],

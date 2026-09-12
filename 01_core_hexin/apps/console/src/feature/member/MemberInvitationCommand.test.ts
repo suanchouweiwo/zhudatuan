@@ -158,17 +158,6 @@ describe('member invitation command', () => {
     expect(requests).toHaveLength(1);
   });
 
-  it('does not hide Owner invitation behind stale session operation claims', async () => {
-    const staleClaims = { ...context, session: { ...context.session, permissions: [], capabilities: [] } };
-
-    expect(memberInvitationAvailable(staleClaims)).toBe(true);
-    await createMemberInvitation(staleClaims, {
-      label: 'Owner 创建邀请', destination: '13800138000', governanceLevel: 'administrator', maxUses: 1, validityDays: 7,
-    });
-
-    expect(requests).toHaveLength(1);
-  });
-
   it('lets an authoritative Owner principal on a node membership invite a senior administrator', async () => {
     const mallScope = { kind: 'mall' as const, id: 'mall:one', tenant: 'tenant:one', path: [] };
     const nodeOwner = {
@@ -238,8 +227,6 @@ const context: ConsoleContext = {
     actor: 'actor:owner',
     membership: 'membership:owner',
     accessVersion: 7,
-    permissions: ['identity.invitation.manage'],
-    capabilities: ['identity.invitations.create'],
     governance: { level: 'owner', exactOwner: true, organization: 'tenant:one' },
     assurance: { level: 2 },
     csrf: 'csrf-token-for-invitation',

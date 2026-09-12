@@ -43,8 +43,8 @@ describe('support message command', () => {
   it('reports case creation availability from the existing CSRF', () => {
     expect(canCreateSupportCase(context)).toBe(true);
     expect(canCreateSupportCase(withSession({ csrf: undefined }))).toBe(false);
-    expect(canCreateSupportCase(withSession({ permissions: [] }))).toBe(true);
-    expect(canCreateSupportCase(withSession({ capabilities: [] }))).toBe(true);
+    expect(canCreateSupportCase(withSession({}))).toBe(true);
+    expect(canCreateSupportCase(withSession({}))).toBe(true);
   });
 
   it('sends a trimmed, scoped, CSRF-bound and versioned message through the generated SDK', async () => {
@@ -68,8 +68,8 @@ describe('support message command', () => {
   it('reports availability from CSRF and case state', () => {
     expect(canSendSupportMessage(context, 'open')).toBe(true);
     expect(canSendSupportMessage(withSession({ csrf: undefined }), 'open')).toBe(false);
-    expect(canSendSupportMessage(withSession({ permissions: [] }), 'open')).toBe(true);
-    expect(canSendSupportMessage(withSession({ capabilities: [] }), 'open')).toBe(true);
+    expect(canSendSupportMessage(withSession({}), 'open')).toBe(true);
+    expect(canSendSupportMessage(withSession({}), 'open')).toBe(true);
     expect(canSendSupportMessage(context, ' CLOSED ')).toBe(false);
   });
 
@@ -92,8 +92,6 @@ const context: ConsoleContext = {
     actor: 'actor:agent',
     membership: 'membership:agent',
     accessVersion: 7,
-    permissions: ['support.message.send', 'support.case.create'],
-    capabilities: ['support.messages.send', 'support.cases.create'],
     assurance: { level: 2 },
     csrf: 'csrf-token-for-support',
     target: 'console',

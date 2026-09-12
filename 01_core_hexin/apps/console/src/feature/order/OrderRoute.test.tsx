@@ -86,8 +86,6 @@ const context: ConsoleContext = {
     actor: 'actor:1',
     membership: 'membership:1',
     accessVersion: 7,
-    permissions: ['order.orders.export', 'fulfillment.shipments.create', 'payment.refunds.request', 'order.aftersales.approve', 'order.aftersales.reject'],
-    capabilities: ['order.write', 'fulfillment.write', 'payment.refund'],
     target: 'console',
     scope: { kind: 'enterprise', id: 'enterprise:1' },
     scopes: [{ kind: 'enterprise', id: 'enterprise:1' }],

@@ -504,8 +504,6 @@ const context: ConsoleContext = {
     actor: 'actor:product',
     membership: 'membership:product',
     accessVersion: 7,
-    permissions: [],
-    capabilities: ['catalog.listings.read'],
     target: 'console',
     scope,
     scopes: [scope],
@@ -523,9 +521,6 @@ const mallContext: ConsoleContext = {
   session: {
     ...context.session,
     csrf: 'csrf:catalog',
-    permissions: ['catalog.import.manage', 'catalog.import.read', 'catalog.listing.manage'],
-    capabilities: ['catalog.listings.read', 'catalog.imports.create', 'catalog.imports.read',
-      'catalog.listings.publish', 'catalog.listings.unpublish', 'catalog.listings.batch'],
     scope: mallScope,
     scopes: [mallScope],
   },

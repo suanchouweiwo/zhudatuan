@@ -239,12 +239,10 @@ function parseSession(value: unknown): ConsoleSession | undefined {
   const scope = parseScope(value.scope);
   const scopes = parseArray(value.scopes, parseScope);
   const accessVersion = parseDatabaseInteger(value.accessVersion);
-  const permissions = parseStringArray(value.permissions);
-  const capabilities = parseStringArray(value.capabilities);
   const profile = value.profile === undefined ? undefined : parseProfile(value.profile);
   const governance = parseGovernance(value.governance);
   if (!nonEmpty(value.actor) || !nonEmpty(value.membership) || scope === undefined || scopes === undefined
-    || accessVersion === undefined || permissions === undefined || capabilities === undefined
+    || accessVersion === undefined
     || (value.profile !== undefined && profile === undefined)
     || (value.governance !== undefined && governance === undefined)
     || !isRecord(value.assurance) || !nonNegativeInteger(value.assurance.level)
@@ -258,8 +256,6 @@ function parseSession(value: unknown): ConsoleSession | undefined {
     scope,
     scopes,
     accessVersion,
-    permissions,
-    capabilities,
     ...(governance === undefined ? {} : { governance }),
     ...(profile === undefined ? {} : { profile }),
     assurance: {

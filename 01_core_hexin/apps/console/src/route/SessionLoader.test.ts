@@ -22,8 +22,6 @@ const session = {
   scope: platformScope,
   scopes: [platformScope],
   accessVersion: 7,
-  permissions: [],
-  capabilities: ['reporting.dashboard.read'],
   governance: { level: 'owner', exactOwner: true, organization: 'organization-platform-root' },
   assurance: { level: 2 },
   target: 'console',
@@ -145,17 +143,6 @@ describe('console scope loader profile isolation', () => {
 
     expect(context.scope).toEqual(platformScope);
     expect(api.identitySessionRead).toHaveBeenCalledTimes(1);
-  });
-
-  it('lands an administrator in the first enabled module even with an empty capability list', async () => {
-    api.identitySessionRead.mockResolvedValue({ ...session, capabilities: [] });
-
-    const response = await landingLoader({
-      params: {},
-      request: new Request('https://console.zhudatuan.com/'),
-    } as never);
-
-    expect(response.headers.get('location')).toBe('/scopes/platform/organization-platform-root/cockpit');
   });
 
   it('does not hand a landing session to a different route', async () => {

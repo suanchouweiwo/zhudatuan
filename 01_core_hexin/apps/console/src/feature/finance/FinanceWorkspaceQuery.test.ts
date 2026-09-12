@@ -118,7 +118,7 @@ function filter(overrides: Partial<FinanceReconciliationQuery> = {}): FinanceRec
 function context(kind: ScopeKind, id: string, accessVersion: number): ConsoleContext {
   const scope = { kind, id };
   return {
-    session: { actor: 'actor:finance', membership: 'membership:finance', accessVersion, permissions: [], capabilities: [], target: 'console', scope, scopes: [scope], assurance: { level: 3 }, syncedAt: '2026-08-26T00:00:00Z' },
+    session: { actor: 'actor:finance', membership: 'membership:finance', accessVersion, target: 'console', scope, scopes: [scope], assurance: { level: 3 }, syncedAt: '2026-08-26T00:00:00Z' },
     profile: { display_name: '测试财务', employee_no: null },
     scope,
     scopes: [scope],

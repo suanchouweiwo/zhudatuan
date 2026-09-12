@@ -197,8 +197,6 @@ function context(scope: ConsoleContext['scope']): ConsoleContext {
       scope,
       scopes: [scope],
       accessVersion: 1,
-      permissions: ['finance.policy.read'],
-      capabilities: ['finance.policies.read'],
       assurance: { level: 1 },
       target: 'member',
       syncedAt: '2026-08-30T00:00:00.000Z',
@@ -214,8 +212,6 @@ function managedContext(actor: string): ConsoleContext {
       ...base.session,
       actor,
       csrf: 'csrf-finance-policy-token',
-      permissions: [...base.session.permissions, 'finance.policy.manage'],
-      capabilities: [...base.session.capabilities, 'identity.stepup.start', 'identity.stepup.complete', 'finance.policies.preview', 'finance.policies.manage'],
     },
   };
 }

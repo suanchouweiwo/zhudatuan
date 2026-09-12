@@ -70,8 +70,6 @@ const context: ConsoleContext = {
     actor: 'actor:support-test',
     membership: 'membership:support-test',
     accessVersion: 8,
-    permissions: ['support.cases.read', 'support.messages.read', 'support.message.send', 'support.case.create'],
-    capabilities: ['support.cases.read', 'support.messages.read', 'support.messages.send', 'support.cases.create'],
     csrf: 'csrf-support-console-test',
     target: 'console',
     scope: { kind: 'enterprise', id: 'enterprise:1', name: '宏泰甄选' },
