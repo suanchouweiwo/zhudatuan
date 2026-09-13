@@ -1,0 +1,64 @@
+{
+  "$schema": "../../E2.0-符合性声明.schema.json",
+  "schema_version": "e2.0-conformity-statement-v2",
+  "statement_id": "E2-STATEMENT-20260913-E01-E12-RETEST-01",
+  "template": false,
+  "profile_id": "E2.0",
+  "profile_version": "2.0.0",
+  "issued_at": "2026-09-13T11:27:09Z",
+  "scope": "Formal E2.0 E01–E12 full retest at locked Git commit 6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba, using only existing DEV/one-time local channels and repository channel discovery; no production access, deployment, cutover, production write or production fault injection.",
+  "claim_ids": [
+    "E2-TOPO-001",
+    "E2-TOPO-002",
+    "E2-AUTH-001",
+    "E2-ID-001",
+    "E2-REL-001",
+    "E2-REL-002",
+    "E2-CONT-001",
+    "E2-TXN-001",
+    "E2-REC-001",
+    "E2-REL-003",
+    "E2-SCALE-001",
+    "E2-ISO-001"
+  ],
+  "rating": {
+    "claim_outcome": "UNKNOWN",
+    "environment_assurance": "NOT ESTABLISHED",
+    "review_assurance": "NOT REVIEWED",
+    "alignment_depth": "PROJECT_CUSTOM"
+  },
+  "evidence_refs": [
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E01/E2.0-E01-评定记录.json",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E02/E2.0-E02-评定记录.json",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E03/E2.0-E03-评定记录.json",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E04/E2.0-E04-评定记录.json",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E05/E2.0-E05-评定记录.json",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/E2.0-E06-评定记录.json",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E07/E2.0-E07-评定记录.json",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E08/E2.0-E08-评定记录.json",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E09/E2.0-E09-评定记录.json",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E10/E2.0-E10-评定记录.json",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E11/E2.0-E11-评定记录.json",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E12/E2.0-E12-评定记录.json"
+  ],
+  "review_evidence_refs": [],
+  "tailoring_refs": [],
+  "gaps": [
+    "Only E06 is MET at DEV VERIFIED; E01–E05 and E07–E12 remain UNKNOWN.",
+    "E01, E05, E07, E12 have existing-channel dependency failures.",
+    "E08 and E11 have no existing registered runner producing the locked raw evidence.",
+    "E02, E03, E04, E09 and E10 do not export the complete locked raw evidence needed for independent recomputation.",
+    "No stable STAGING VERIFIED or authorized PRODUCTION OBSERVED full-suite evidence exists.",
+    "No external independent reviewer has signed or recomputed this run."
+  ],
+  "issuer": {
+    "name_or_id": "codex-delegated-retest-20260913-e01-e12",
+    "organization": "zhudatuan internal",
+    "role": "E2.0 full-retest executor and oracle evaluator",
+    "relationship_to_test_item": "Independent of the original test implementation task, but executed and evaluated this run; not an independent reviewer.",
+    "signed_at": "2026-09-13T11:27:09Z"
+  },
+  "reviewer": null,
+  "mandatory_disclaimer": "This is an E2.0 standards-aligned tailored conformity statement, not an ISO, IEEE, NIST, OWASP, PCI SSC, or third-party certification.",
+  "non_gating": true
+}

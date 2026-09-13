@@ -1,0 +1,34 @@
+{
+  "compared_fields": [
+    "release pointers",
+    "process",
+    "health",
+    "configuration digest",
+    "data digest"
+  ],
+  "experiment": "E06",
+  "nodes": {
+    "s-a": {
+      "activation_changes": [],
+      "after_activation_digest": "sha256:c18cfed0d04264847e0c60a5c73f94816f555163cb33e784c00ecbcfe87bb933",
+      "after_rollback_digest": "sha256:c18cfed0d04264847e0c60a5c73f94816f555163cb33e784c00ecbcfe87bb933",
+      "baseline_digest": "sha256:c18cfed0d04264847e0c60a5c73f94816f555163cb33e784c00ecbcfe87bb933",
+      "rollback_changes": [],
+      "unchanged": true
+    },
+    "s-c": {
+      "activation_changes": [],
+      "after_activation_digest": "sha256:7ec04c5351731c44858b9d2d726de4e4dfcc7088fee795302ba01a2109cddd97",
+      "after_rollback_digest": "sha256:7ec04c5351731c44858b9d2d726de4e4dfcc7088fee795302ba01a2109cddd97",
+      "baseline_digest": "sha256:7ec04c5351731c44858b9d2d726de4e4dfcc7088fee795302ba01a2109cddd97",
+      "rollback_changes": [],
+      "unchanged": true
+    }
+  },
+  "non_target_nodes": [
+    "s-a",
+    "s-c"
+  ],
+  "schema": "sfl.e06.sovereign-nontarget-diff.v1",
+  "total_change_count": 0
+}

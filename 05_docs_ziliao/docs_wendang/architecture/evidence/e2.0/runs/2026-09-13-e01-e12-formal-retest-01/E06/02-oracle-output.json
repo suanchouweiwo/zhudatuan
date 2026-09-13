@@ -1,0 +1,51 @@
+{
+  "artifact_b_build_count": 1,
+  "artifact_b_identity_count": 1,
+  "artifact_b_eligible_nodes": [
+    "s-a",
+    "s-b",
+    "s-c"
+  ],
+  "node_specific_source_count": 0,
+  "pointer_sequence_s_b": [
+    "A",
+    "B",
+    "A"
+  ],
+  "pointer_sequence_s_a": [
+    "A",
+    "A",
+    "A"
+  ],
+  "pointer_sequence_s_c": [
+    "A",
+    "A",
+    "A"
+  ],
+  "activation_selected_nodes": [
+    "s-b"
+  ],
+  "activation_excluded_nodes": [
+    "s-a",
+    "s-c"
+  ],
+  "activation_release": "B",
+  "activation_health": "ready",
+  "activation_control_processes_unchanged": true,
+  "rollback_selected_nodes": [
+    "s-b"
+  ],
+  "rollback_excluded_nodes": [
+    "s-a",
+    "s-c"
+  ],
+  "rollback_release": "A",
+  "rollback_health": "ready",
+  "rollback_control_processes_unchanged": true,
+  "non_target_total_change_count": 0,
+  "non_target_digests_unchanged": true,
+  "four_flow_total_change_count": 0,
+  "history_recalculation_or_overwrite_count": 0,
+  "four_flow_digests_unchanged": true,
+  "all_thresholds_met": true
+}

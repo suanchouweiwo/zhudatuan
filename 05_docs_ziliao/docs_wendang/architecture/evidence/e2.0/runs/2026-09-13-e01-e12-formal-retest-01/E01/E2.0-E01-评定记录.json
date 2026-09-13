@@ -1,0 +1,241 @@
+{
+  "$schema": "../../../E2.0-证据.schema.json",
+  "schema_version": "e2.0-evidence-v2",
+  "evidence_id": "E2-EVID-20260913-E01-RETEST-01",
+  "profile_version": "2.0.0",
+  "non_gating": true,
+  "claim_ids": [
+    "E2-TOPO-001"
+  ],
+  "criteria": {
+    "criteria_id": "E2-CRITERIA-RUN-20260913-E01",
+    "path": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/00-执行前判据锁定.json",
+    "sha256": "sha256:2b272625cdeefe5136ce338ed301af47636fb8416f1b42a9bab5799531c7a36f",
+    "locked_at": "2026-09-13T00:00:00+08:00",
+    "locked_before_execution": true,
+    "test_designer": {
+      "actor_id": "codex-task-01a09a0a-db53-7ce0-bbe8-c9f817911bb4",
+      "role": "E2.0 formal-ruler test designer",
+      "organization": "zhudatuan internal",
+      "relationship_to_test_item": "Designed and locked the E2.0 profile before this delegated retest; did not execute this run."
+    }
+  },
+  "test_basis_refs": [
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-追踪矩阵.json#E2-TOPO-001",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E01"
+  ],
+  "execution": {
+    "started_at": "2026-09-13T11:10:17Z",
+    "completed_at": "2026-09-13T11:10:32Z",
+    "executor": {
+      "actor_id": "codex-delegated-retest-20260913-e01-e12",
+      "role": "E2.0 full-retest executor and oracle evaluator",
+      "organization": "zhudatuan internal",
+      "relationship_to_test_item": "Independent of the original test implementation task, but both executed this channel and evaluated its oracle in this run."
+    },
+    "invocations": [
+      {
+        "kind": "COMMAND",
+        "exact": "npm run check:sfl-node-context-scope",
+        "working_directory": "repository root",
+        "exit_code": 1,
+        "stdout_artifact": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E01/01-command-output.txt",
+        "stderr_artifact": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E01/01-command-output.txt",
+        "sensitive_value_handling": "Combined local command output was captured; the fixture-generated database password was not printed or copied."
+      }
+    ]
+  },
+  "environment": {
+    "kind": "DEV",
+    "environment_id": "local-disposable-postgresql17-e01-20260913T111017Z",
+    "description": "Developer-controlled local Docker PostgreSQL 17 fixture plus local workspace integration phase.",
+    "owner": "Current delegated Codex retest task",
+    "isolation": "Disposable Docker database; the SQL contract rolled back and the container cleanup completed.",
+    "real_customer_data": false,
+    "production_impact": "None; no production system, domain, pointer, provider or customer data was accessed.",
+    "differences_from_production": [
+      "Ephemeral local database and developer-controlled workspace.",
+      "No stable staging identity, configuration management record, independent credentials/data boundary or production-difference inventory.",
+      "Integration dependency vitest was unavailable."
+    ]
+  },
+  "source_control": {
+    "repository": "zdt-next",
+    "evidence_commit_sha": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+    "test_item_shas": [
+      "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba"
+    ],
+    "execution_tree_state": "DIRTY",
+    "diff_sha256": null
+  },
+  "configuration": {
+    "summary": "Locked E2.0 v2.0 profile at commit 6eb2e048; local Docker PostgreSQL 17 fixture; Node.js v22.22.3; repository dependencies incomplete for the workspace integration phase.",
+    "digest": null,
+    "unknown_fields": [
+      "Canonical Docker daemon configuration digest",
+      "Complete dependency inventory digest"
+    ]
+  },
+  "raw_observations": [
+    {
+      "observation_id": "OBS-E01-CHANNEL-EXIT",
+      "source": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E01/01-command-output.txt",
+      "value": {
+        "exit_code": 1,
+        "failed_phase": "workspace integration",
+        "failure": "vitest executable not found"
+      },
+      "unit": null,
+      "captured_at": "2026-09-13T11:10:32Z",
+      "notes": "Command exit is an environment/channel observation, not a test-program PASS input."
+    },
+    {
+      "observation_id": "OBS-E01-DB-PHASE",
+      "source": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E01/01-command-output.txt",
+      "value": {
+        "transaction_began": true,
+        "transaction_rolled_back": true
+      },
+      "unit": null,
+      "captured_at": "2026-09-13T11:10:32Z",
+      "notes": "The channel emitted SQL transaction markers but no authoritative E01 row set or before/after diff."
+    },
+    {
+      "observation_id": "OBS-E01-REQUIRED-EVIDENCE",
+      "source": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E01/03-oracle-output.json",
+      "value": {
+        "required_classes": 5,
+        "missing_classes": 5,
+        "explicit_threshold_violations": 0
+      },
+      "unit": "evidence classes",
+      "captured_at": "2026-09-13T11:10:32Z",
+      "notes": "Recomputed without reading any test summary PASS field."
+    }
+  ],
+  "artifacts": [
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/00-执行前判据锁定.json",
+      "media_type": "application/json",
+      "sha256": "sha256:2b272625cdeefe5136ce338ed301af47636fb8416f1b42a9bab5799531c7a36f",
+      "size_bytes": 44514,
+      "role": "pre-execution locked criteria snapshot"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E01/01-command-output.txt",
+      "media_type": "text/plain",
+      "sha256": "sha256:d71c7128427f51716cedf96a341642ded5aed68fc05bdaa273860b839faecccc",
+      "size_bytes": 2323,
+      "role": "exact existing-channel combined output"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E01/02-oracle-recomputation.json",
+      "media_type": "application/json",
+      "sha256": "sha256:e11fdf1fd432888a24e5e4e7824203bf7c209c0a8561d99a32d55c83100d1f3f",
+      "size_bytes": 1687,
+      "role": "required-evidence inventory and raw phase classification"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E01/03-oracle-output.json",
+      "media_type": "application/json",
+      "sha256": "sha256:a5b8d701d597844815abfe540c001e8c121046e53272cb87ae756dfbd73a76e7",
+      "size_bytes": 173,
+      "role": "independent outcome recomputation output"
+    }
+  ],
+  "independent_oracle": {
+    "oracle_id": "E2-ORACLE-E01-HORIZONTAL-RUN-01",
+    "independent_from_test_program": true,
+    "reads_test_program_pass": false,
+    "procedure": "Count the locked required raw-evidence classes present in this run and count only explicit mandatory-threshold violations from raw observations; derive NOT MET when violations exist, UNKNOWN when required evidence is missing, otherwise MET.",
+    "exact_invocation": "jq '{missing_required_evidence_count: ([.required_evidence_presence[] | select(.present != true)] | length), all_required_evidence_present: ([.required_evidence_presence[] | select(.present != true)] | length) == 0, explicit_locked_threshold_violation_count, derived_claim_outcome: (if .explicit_locked_threshold_violation_count > 0 then \"NOT MET\" elif ([.required_evidence_presence[] | select(.present != true)] | length) > 0 then \"UNKNOWN\" else \"MET\" end)}' '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E01/02-oracle-recomputation.json'",
+    "evaluator": {
+      "actor_id": "codex-delegated-retest-20260913-e01-e12",
+      "role": "E2.0 oracle evaluator",
+      "organization": "zhudatuan internal",
+      "relationship_to_test_item": "Independent of the original test program implementation, but also executor of this run; not an independent reviewer."
+    },
+    "input_artifacts": [
+      "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/00-执行前判据锁定.json",
+      "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E01/02-oracle-recomputation.json"
+    ],
+    "computed_observations": [
+      {
+        "name": "missing_required_evidence_count",
+        "value": 5
+      },
+      {
+        "name": "all_required_evidence_present",
+        "value": false
+      },
+      {
+        "name": "explicit_locked_threshold_violation_count",
+        "value": 0
+      },
+      {
+        "name": "derived_claim_outcome",
+        "value": "UNKNOWN"
+      }
+    ]
+  },
+  "anomalies": [
+    {
+      "anomaly_id": "E01-CHANNEL-DEPENDENCY-MISSING",
+      "description": "The existing channel exited when the workspace integration phase could not find vitest.",
+      "impact_on_assessment": "The channel did not complete; no code, test or dependency repair was authorized.",
+      "resolution": "Restore the already-declared dependency environment in a separate implementation task, then rerun."
+    },
+    {
+      "anomaly_id": "E01-RAW-EVIDENCE-MISSING",
+      "description": "The channel exported none of the five E01 locked raw-evidence classes.",
+      "impact_on_assessment": "Forces UNKNOWN under the prelocked result table.",
+      "resolution": "Use an existing channel that exports all locked raw facts, or separately authorize creation of such a channel."
+    }
+  ],
+  "reproduction": {
+    "prerequisites": [
+      "Docker with PostgreSQL 17 image available.",
+      "Repository dependencies already installed, including the declared vitest executable.",
+      "Checkout commit 6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba."
+    ],
+    "steps": [
+      "Run npm run check:sfl-node-context-scope from the repository root.",
+      "Capture raw topology/context/operation/database/artifact facts if the existing channel exposes them.",
+      "Run the recorded jq oracle over the run-specific evidence inventory without consulting any PASS summary."
+    ],
+    "expected_raw_observations": [
+      "Three peer-node topology/context rows and exact operation decisions.",
+      "Authoritative-table/audit/Outbox before-and-after diffs.",
+      "One source/build/artifact identity inventory and zero node-specific branch/build counters."
+    ],
+    "cleanup": "The existing channel removes its disposable Docker container in a finally block; verify no zhudatuan-node-context-* container remains."
+  },
+  "assessment": {
+    "claim_outcome": "UNKNOWN",
+    "environment_assurance": "DEV VERIFIED",
+    "review_assurance": "NOT REVIEWED",
+    "alignment_depth": "PROJECT_CUSTOM",
+    "applicability_ref": null,
+    "rationale": "A developer-controlled isolated database channel ran only partially and then failed because vitest was unavailable. More importantly, all five mandatory E01 raw-evidence classes are absent, so the locked oracle cannot recompute any mandatory threshold. No raw observation establishes a claim-condition violation.",
+    "gaps": [
+      "Three peer-node raw rows and contexts",
+      "Exact positive/negative requests and decisions",
+      "Authoritative database/audit/Outbox diffs",
+      "Source/build/artifact inventory",
+      "Node-specific branch/build counters",
+      "Completed existing channel"
+    ]
+  },
+  "review": {
+    "reviewer": null,
+    "reviewed_at": null,
+    "independence_statement": null,
+    "review_completed": false,
+    "same_as_executor": null,
+    "same_as_test_designer": null,
+    "external_to_delivery_team": null,
+    "conflicts_disclosed": null,
+    "recomputation_artifacts": []
+  },
+  "supersedes": null
+}

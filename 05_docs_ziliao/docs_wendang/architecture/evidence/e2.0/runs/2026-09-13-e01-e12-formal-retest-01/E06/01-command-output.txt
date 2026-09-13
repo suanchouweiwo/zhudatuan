@@ -1,0 +1,38 @@
+started_at=2026-09-13T11:16:53Z
+completed_at=2026-09-13T11:17:12Z
+exact_command=npm run release -- accept-e06 --from 72ab307ffc0dffff424d929c003fbe06b1386457 --to 6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba --output 05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw --summary 05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/channel-summary.json --format json
+exit_code=0
+combined_output_begin
+
+> zhudatuan-main@0.0.0 release
+> node 04_tools/release-engine/cli.mjs accept-e06 --from 72ab307ffc0dffff424d929c003fbe06b1386457 --to 6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba --output 05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw --summary 05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/channel-summary.json --format json
+
+{
+  "ok": true,
+  "result": {
+    "schema": "sfl.e06.sovereign-single-node-rollout-acceptance.v1",
+    "project": "zdt-next",
+    "experiment": "E06",
+    "result": "PASS",
+    "selectedNodes": [
+      "s-b"
+    ],
+    "targets": [
+      "sovereign-runtime"
+    ],
+    "sourceA": "72ab307ffc0dffff424d929c003fbe06b1386457",
+    "sourceB": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+    "evidenceDirectory": "/Users/Ethan/.codex/worktrees/e9b4/zdt-next/05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw",
+    "summaryPath": "/Users/Ethan/.codex/worktrees/e9b4/zdt-next/05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/channel-summary.json",
+    "cleanup": {
+      "status": "completed",
+      "removed_containers": [
+        "zdt-e06-65f928506133-s-a",
+        "zdt-e06-65f928506133-s-b",
+        "zdt-e06-65f928506133-s-c"
+      ],
+      "removed_staging_root": true
+    }
+  }
+}
+combined_output_end

@@ -1,0 +1,36 @@
+{
+  "schema_version": "e2.0-run-oracle-recomputation-v1",
+  "run_id": "2026-09-13-e01-e12-formal-retest-01",
+  "legacy_id": "E08",
+  "claim_id": "E2-TXN-001",
+  "oracle_id": "E2-ORACLE-E08-RECONCILIATION",
+  "reads_test_program_pass": false,
+  "method": "Require authoritative order/line/leg, inventory, payment/refund, finance and original/current route-version facts, then recompute sets and sums.",
+  "existing_channel": {
+    "available": false,
+    "observation": "Two SQL contract source files exist, but no existing runner was found in package.json or 04_tools; no ad-hoc runner was created."
+  },
+  "required_evidence_presence": [
+    {
+      "required": "authoritative order/line/leg rows",
+      "present": false
+    },
+    {
+      "required": "inventory ledger",
+      "present": false
+    },
+    {
+      "required": "payment/refund allocations",
+      "present": false
+    },
+    {
+      "required": "finance facts",
+      "present": false
+    },
+    {
+      "required": "original/current route versions",
+      "present": false
+    }
+  ],
+  "explicit_locked_threshold_violation_count": 0
+}

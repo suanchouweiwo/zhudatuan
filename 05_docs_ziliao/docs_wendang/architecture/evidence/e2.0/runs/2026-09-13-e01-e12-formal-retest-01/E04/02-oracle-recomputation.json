@@ -1,0 +1,41 @@
+{
+  "schema_version": "e2.0-run-oracle-recomputation-v1",
+  "run_id": "2026-09-13-e01-e12-formal-retest-01",
+  "legacy_id": "E04",
+  "claim_id": "E2-ID-001",
+  "oracle_id": "E2-ORACLE-E04-MULTI-REALM",
+  "reads_test_program_pass": false,
+  "method": "Enumerate all locked positive, directed-switch and misuse observations from raw records, compare Realm-specific identifiers, and diff authoritative writes.",
+  "required_evidence_presence": [
+    {
+      "required": "three-Realm credential-to-identity map",
+      "present": false
+    },
+    {
+      "required": "Account/Membership/Session/lineage/Scope/asset identifiers",
+      "present": false
+    },
+    {
+      "required": "exact 3 positive and 48 negative request/response observations",
+      "present": false
+    },
+    {
+      "required": "six session transition records",
+      "present": false
+    },
+    {
+      "required": "authoritative-table and Outbox before-and-after diffs",
+      "present": false
+    }
+  ],
+  "raw_channel_observations": {
+    "exact_command": "npm run check:sfl-multi-realm-membership",
+    "exit_code": 0,
+    "selected_registration_rows_emitted": true,
+    "complete_negative_observations_emitted": 0,
+    "session_transition_records_emitted": 0,
+    "test_summary_ignored": true,
+    "claim_threshold_violation_observed": false
+  },
+  "explicit_locked_threshold_violation_count": 0
+}

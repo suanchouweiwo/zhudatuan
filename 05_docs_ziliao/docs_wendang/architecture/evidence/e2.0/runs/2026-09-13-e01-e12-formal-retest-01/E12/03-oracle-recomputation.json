@@ -1,0 +1,53 @@
+{
+  "schema_version": "e2.0-run-oracle-recomputation-v1",
+  "run_id": "2026-09-13-e01-e12-formal-retest-01",
+  "legacy_id": "E12",
+  "claim_id": "E2-ISO-001",
+  "oracle_id": "E2-ORACLE-E12-AUTHORITY-DIFF",
+  "reads_test_program_pass": false,
+  "method": "Compare expected versus actual status/error/context and authoritative-table before/after facts for every positive, invalid and forged-field case.",
+  "required_evidence_presence": [
+    {
+      "required": "exact positive, invalid and forged requests/responses",
+      "present": false
+    },
+    {
+      "required": "resolved context or exact error for every case",
+      "present": false
+    },
+    {
+      "required": "authoritative-table before/after diff",
+      "present": false
+    },
+    {
+      "required": "Outbox diff",
+      "present": false
+    },
+    {
+      "required": "denial audit",
+      "present": false
+    },
+    {
+      "required": "compatibility-path trace and default-node fallback counter",
+      "present": false
+    }
+  ],
+  "raw_channel_observations": {
+    "invocations": [
+      {
+        "exact_command": "npm run check:identity-nodes",
+        "exit_code": 1,
+        "failure": "tsx package not found"
+      },
+      {
+        "exact_command": "npm run test:identity-realms",
+        "exit_code": 1,
+        "failure": "@electric-sql/pglite package not found"
+      }
+    ],
+    "formal_case_observations_emitted": 0,
+    "test_summaries_ignored": true,
+    "claim_threshold_violation_observed": false
+  },
+  "explicit_locked_threshold_violation_count": 0
+}

@@ -1,0 +1,336 @@
+{
+  "$schema": "../../../E2.0-证据.schema.json",
+  "schema_version": "e2.0-evidence-v2",
+  "evidence_id": "E2-EVID-20260913-E06-RETEST-01",
+  "profile_version": "2.0.0",
+  "non_gating": true,
+  "claim_ids": [
+    "E2-REL-002"
+  ],
+  "criteria": {
+    "criteria_id": "E2-CRITERIA-RUN-20260913-E06",
+    "path": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/00-执行前判据锁定.json",
+    "sha256": "sha256:2b272625cdeefe5136ce338ed301af47636fb8416f1b42a9bab5799531c7a36f",
+    "locked_at": "2026-09-13T00:00:00+08:00",
+    "locked_before_execution": true,
+    "test_designer": {
+      "actor_id": "codex-task-01a09a0a-db53-7ce0-bbe8-c9f817911bb4",
+      "role": "E2.0 formal-ruler test designer",
+      "organization": "zhudatuan internal",
+      "relationship_to_test_item": "Designed and locked the E2.0 profile before this delegated retest; did not execute this run."
+    }
+  },
+  "test_basis_refs": [
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-追踪矩阵.json#E2-REL-002",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E06",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-E06-校准判据.json"
+  ],
+  "execution": {
+    "started_at": "2026-09-13T11:16:53Z",
+    "completed_at": "2026-09-13T11:17:12Z",
+    "executor": {
+      "actor_id": "codex-delegated-retest-20260913-e01-e12",
+      "role": "E2.0 full-retest executor and oracle evaluator",
+      "organization": "zhudatuan internal",
+      "relationship_to_test_item": "Independent of the original test implementation task, but both executed the applicable existing channel and evaluated the oracle in this run; not an independent reviewer."
+    },
+    "invocations": [
+      {
+        "kind": "COMMAND",
+        "exact": "npm run release -- accept-e06 --from 72ab307ffc0dffff424d929c003fbe06b1386457 --to 6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba --output 05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw --summary 05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/channel-summary.json --format json",
+        "working_directory": "repository root",
+        "exit_code": 0,
+        "stdout_artifact": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/01-command-output.txt",
+        "stderr_artifact": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/01-command-output.txt",
+        "sensitive_value_handling": "Local output captured into the run directory; generated fixture secrets/passwords were not printed or copied."
+      }
+    ]
+  },
+  "environment": {
+    "kind": "DEV",
+    "environment_id": "local-disposable-docker-e06-20260913T111653Z",
+    "description": "Three disposable local Docker node processes with network disabled, independent temporary pointers and synthetic history.",
+    "owner": "Current delegated Codex retest task",
+    "isolation": "Developer-controlled local/disposable resources; fixture cleanup applies.",
+    "real_customer_data": false,
+    "production_impact": "None; no production write, fault injection, cutover, deployment, production credential or production database access.",
+    "differences_from_production": [
+      "No stable staging identity or configuration-managed production-difference inventory.",
+      "No real customer data or production provider calls.",
+      "Docker network disabled; temporary process/systemd/pointer semantics."
+    ]
+  },
+  "source_control": {
+    "repository": "zdt-next",
+    "evidence_commit_sha": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+    "test_item_shas": [
+      "72ab307ffc0dffff424d929c003fbe06b1386457",
+      "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba"
+    ],
+    "execution_tree_state": "DIRTY",
+    "diff_sha256": null
+  },
+  "configuration": {
+    "summary": "Locked E2.0 v2.0 profile at commit 6eb2e048; Three disposable local Docker node processes with network disabled, independent temporary pointers and synthetic history.",
+    "digest": null,
+    "unknown_fields": [
+      "Canonical full local environment configuration-bundle digest"
+    ]
+  },
+  "raw_observations": [
+    {
+      "observation_id": "OBS-E06-ARTIFACT",
+      "source": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/02-oracle-output.json",
+      "value": {
+        "build_count": 1,
+        "artifact_identity_count": 1,
+        "eligible_nodes": [
+          "s-a",
+          "s-b",
+          "s-c"
+        ],
+        "node_specific_source_count": 0
+      },
+      "unit": null,
+      "captured_at": "2026-09-13T11:17:12Z",
+      "notes": "Read from independent oracle output; command/channel PASS fields were not inputs."
+    },
+    {
+      "observation_id": "OBS-E06-POINTERS",
+      "source": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/02-oracle-output.json",
+      "value": {
+        "s-a": [
+          "A",
+          "A",
+          "A"
+        ],
+        "s-b": [
+          "A",
+          "B",
+          "A"
+        ],
+        "s-c": [
+          "A",
+          "A",
+          "A"
+        ]
+      },
+      "unit": "release labels across three phases",
+      "captured_at": "2026-09-13T11:17:12Z",
+      "notes": null
+    },
+    {
+      "observation_id": "OBS-E06-ISOLATION",
+      "source": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/02-oracle-output.json",
+      "value": {
+        "non_target_total_change_count": 0,
+        "four_flow_total_change_count": 0,
+        "history_recalculation_or_overwrite_count": 0,
+        "rollback_health": "ready"
+      },
+      "unit": "changes",
+      "captured_at": "2026-09-13T11:17:12Z",
+      "notes": null
+    },
+    {
+      "observation_id": "OBS-E06-THRESHOLDS",
+      "source": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/02-oracle-output.json",
+      "value": {
+        "all_required_evidence_present": true,
+        "all_thresholds_met": true
+      },
+      "unit": null,
+      "captured_at": "2026-09-13T11:17:12Z",
+      "notes": "Independent field-level recomputation."
+    }
+  ],
+  "artifacts": [
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/00-执行前判据锁定.json",
+      "media_type": "application/json",
+      "sha256": "sha256:2b272625cdeefe5136ce338ed301af47636fb8416f1b42a9bab5799531c7a36f",
+      "size_bytes": 44514,
+      "role": "pre-execution locked criteria snapshot"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/01-command-output.txt",
+      "media_type": "text/plain",
+      "sha256": "sha256:004c8c0a427e00d57ec0e30adbe051e4dadeb7c3bc764528e47ce533fec8dfbd",
+      "size_bytes": 1936,
+      "role": "exact existing-channel combined output"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/02-oracle-output.json",
+      "media_type": "application/json",
+      "sha256": "sha256:1ed24a38b3a9b4fd45a90059add3f9128bc7666bb33fc2b66d07045ee21fe014",
+      "size_bytes": 1009,
+      "role": "independent oracle output"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/channel-summary.json",
+      "media_type": "application/json",
+      "sha256": "sha256:872feb59b57af0ce256b53597b13804244b2169b8fa3b8422ddbb69e304f73fe",
+      "size_bytes": 2736,
+      "role": "test-program summary retained but excluded from oracle inputs"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-artifact-manifest.json",
+      "media_type": "application/json",
+      "sha256": "sha256:f3f2f4089627fb230210ff8a35898ab292ebaf078d8b068b2d7418b178b90fe7",
+      "size_bytes": 9368,
+      "role": "run-specific raw E06 observation"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-canary-activation-receipt.json",
+      "media_type": "application/json",
+      "sha256": "sha256:c6be28d3ca68bc2752be1cfbc071ae322e023dbba0f91af720649cca500015d0",
+      "size_bytes": 11426,
+      "role": "run-specific raw E06 observation"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-four-flow-history-digest.json",
+      "media_type": "application/json",
+      "sha256": "sha256:95492cd207c85e808d7d03084232bf8ff5c4568e543d16fff83ff8c765e9de45",
+      "size_bytes": 9436,
+      "role": "run-specific raw E06 observation"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-nontarget-diff.json",
+      "media_type": "application/json",
+      "sha256": "sha256:9a9c09806b11ba3d453eb2ca1365723877c58b2ff8fb6386929ef6e347804b2a",
+      "size_bytes": 1138,
+      "role": "run-specific raw E06 observation"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-pointer-timeline.json",
+      "media_type": "application/json",
+      "sha256": "sha256:49d6b64317fa73f4e1f04c4163158188ca892417211a98667fd192e2138bc39c",
+      "size_bytes": 21835,
+      "role": "run-specific raw E06 observation"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-single-node-rollback-receipt.json",
+      "media_type": "application/json",
+      "sha256": "sha256:192e07af1c0f3ab542e3af69feaedebc9cd3095d8d8061bf52dcbbe9fc26b0e4",
+      "size_bytes": 5481,
+      "role": "run-specific raw E06 observation"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-E06-独立oracle.jq",
+      "media_type": "application/jq",
+      "sha256": "sha256:74f048be757f5bda31d833043465be5b9325a32916f37450f1c25118377f9e61",
+      "size_bytes": 3571,
+      "role": "locked independent oracle implementation"
+    }
+  ],
+  "independent_oracle": {
+    "oracle_id": "E2-ORACLE-E06-POINTER-DIFF-RUN-01",
+    "independent_from_test_program": true,
+    "reads_test_program_pass": false,
+    "procedure": "Load the six run-specific raw JSON artifacts, reconstruct artifact counts, all three pointer sequences, target/control changes, health and history digests, and conjunct every locked threshold without reading command or channel summary PASS/check fields.",
+    "exact_invocation": "jq -n --slurpfile m '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-artifact-manifest.json' --slurpfile t '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-pointer-timeline.json' --slurpfile a '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-canary-activation-receipt.json' --slurpfile r '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-single-node-rollback-receipt.json' --slurpfile n '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-nontarget-diff.json' --slurpfile h '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-four-flow-history-digest.json' -f '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-E06-独立oracle.jq'",
+    "evaluator": {
+      "actor_id": "codex-delegated-retest-20260913-e01-e12",
+      "role": "E2.0 oracle evaluator",
+      "organization": "zhudatuan internal",
+      "relationship_to_test_item": "Independent of the original test implementation task, but both executed the applicable existing channel and evaluated the oracle in this run; not an independent reviewer."
+    },
+    "input_artifacts": [
+      "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/00-执行前判据锁定.json",
+      "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-artifact-manifest.json",
+      "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-canary-activation-receipt.json",
+      "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-four-flow-history-digest.json",
+      "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-nontarget-diff.json",
+      "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-pointer-timeline.json",
+      "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-single-node-rollback-receipt.json",
+      "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-E06-独立oracle.jq"
+    ],
+    "computed_observations": [
+      {
+        "name": "artifact_b_build_count",
+        "value": 1
+      },
+      {
+        "name": "artifact_b_identity_count",
+        "value": 1
+      },
+      {
+        "name": "pointer_sequence_s_b",
+        "value": [
+          "A",
+          "B",
+          "A"
+        ]
+      },
+      {
+        "name": "non_target_total_change_count",
+        "value": 0
+      },
+      {
+        "name": "history_recalculation_or_overwrite_count",
+        "value": 0
+      },
+      {
+        "name": "all_thresholds_met",
+        "value": true
+      }
+    ]
+  },
+  "anomalies": [
+    {
+      "anomaly_id": "E06-ENVIRONMENT-CEILING",
+      "description": "The successful run used disposable local Docker processes with network disabled, not a stable real staging environment.",
+      "impact_on_assessment": "Caps environment assurance at DEV VERIFIED.",
+      "resolution": "Repeat with a separately identified and configuration-managed staging environment."
+    },
+    {
+      "anomaly_id": "E06-REVIEW-CEILING",
+      "description": "The same delegated task executed the channel and oracle; no external reviewer signed.",
+      "impact_on_assessment": "Review assurance remains NOT REVIEWED.",
+      "resolution": "Commission a reviewer external to the delivery team who neither designed nor executed the test."
+    }
+  ],
+  "reproduction": {
+    "prerequisites": [
+      "Checkout commit 6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba.",
+      "Verify the criteria snapshot SHA-256 before execution.",
+      "Provide only the already-declared dependencies/environment; do not modify the test program or criteria."
+    ],
+    "steps": [
+      "Run: npm run release -- accept-e06 --from 72ab307ffc0dffff424d929c003fbe06b1386457 --to 6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba --output 05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw --summary 05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/channel-summary.json --format json",
+      "Run independent oracle: jq -n --slurpfile m '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-artifact-manifest.json' --slurpfile t '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-pointer-timeline.json' --slurpfile a '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-canary-activation-receipt.json' --slurpfile r '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-single-node-rollback-receipt.json' --slurpfile n '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-nontarget-diff.json' --slurpfile h '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/raw/sovereign-four-flow-history-digest.json' -f '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-E06-独立oracle.jq'",
+      "Verify every listed artifact SHA-256 and byte size, and ignore test-program PASS/status fields."
+    ],
+    "expected_raw_observations": [
+      "One B build and artifact identity, eligible for s-a/s-b/s-c.",
+      "S-B A/B/A; S-A and S-C A/A/A.",
+      "Zero non-target and four-flow history changes; S-B ready on A after rollback."
+    ],
+    "cleanup": "The E06 channel removed all three temporary containers and the temporary staging root; no production cleanup was required."
+  },
+  "assessment": {
+    "claim_outcome": "MET",
+    "environment_assurance": "DEV VERIFIED",
+    "review_assurance": "NOT REVIEWED",
+    "alignment_depth": "PROJECT_CUSTOM",
+    "applicability_ref": null,
+    "rationale": "The existing E06 channel generated six new run-specific raw artifacts. The locked oracle, which excluded channel-summary and command PASS/checks fields, independently recomputed one B build/artifact, S-B A→B→A, zero S-A/S-C changes, zero history changes and final readiness on A.",
+    "gaps": [
+      "Real stable STAGING VERIFIED execution",
+      "Authorized PRODUCTION OBSERVED evidence",
+      "External independent reviewer signature and recomputation"
+    ]
+  },
+  "review": {
+    "reviewer": null,
+    "reviewed_at": null,
+    "independence_statement": null,
+    "review_completed": false,
+    "same_as_executor": null,
+    "same_as_test_designer": null,
+    "external_to_delivery_team": null,
+    "conflicts_disclosed": null,
+    "recomputation_artifacts": []
+  },
+  "supersedes": null
+}

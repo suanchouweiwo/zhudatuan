@@ -1,0 +1,272 @@
+{
+  "agent_receipt": {
+    "action": "activate",
+    "ok": true,
+    "result": {
+      "alreadyCurrent": false,
+      "current": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+      "cutoverMs": 5690,
+      "mode": "activated",
+      "previous": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+      "protectedProcesses": {
+        "after": {
+          "systemd:sfl-e06@s-a.service": "2267",
+          "systemd:sfl-e06@s-c.service": "2284"
+        },
+        "before": {
+          "systemd:sfl-e06@s-a.service": "2267",
+          "systemd:sfl-e06@s-c.service": "2284"
+        }
+      },
+      "readiness": {
+        "attempts": 1,
+        "checks": [
+          {
+            "argv": [
+              "/Users/Ethan/.nvm/versions/node/v22.22.3/bin/node",
+              "/staging/e06/runtime/health-check.mjs",
+              "zdt-e06-65f928506133-s-b",
+              "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d"
+            ],
+            "durationMs": 165
+          }
+        ],
+        "durationMs": 350,
+        "intervalMs": 100,
+        "lastError": null,
+        "processState": {
+          "activeState": "active",
+          "kind": "systemd",
+          "name": "sfl-e06@s-b.service",
+          "pid": "2776",
+          "result": "success",
+          "subState": "running"
+        },
+        "status": "ready",
+        "timeoutMs": 10000
+      },
+      "receipt": {
+        "artifact": {
+          "archiveBytes": 1104,
+          "archiveSha256": "sha256:64afe08bd924f7eedd0aae12f54f663296bf717d28087c94e167a0da865fcf94",
+          "manifestDigest": "sha256:98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+          "sourceSha": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+          "treeDigest": "sha256:0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661"
+        },
+        "automaticCleanup": {
+          "mode": "existing-lifecycle",
+          "status": "not-configured",
+          "units": []
+        },
+        "caddySemantic": {
+          "after": {
+            "config": null,
+            "digest": null,
+            "status": "not-configured"
+          },
+          "before": {
+            "config": null,
+            "digest": null,
+            "status": "not-configured"
+          },
+          "unchanged": true
+        },
+        "capacity": {
+          "artifactBytes": 1104,
+          "freeBytes": 35211132928,
+          "minimumFreeBytes": 1,
+          "status": "passed"
+        },
+        "completedAt": "2026-09-13T11:17:03.851Z",
+        "databaseMigration": null,
+        "databaseRecovery": null,
+        "finalStatus": "success",
+        "node": "s-b",
+        "nonTargetProcesses": {
+          "after": {
+            "systemd:sfl-e06@s-a.service": "2267",
+            "systemd:sfl-e06@s-c.service": "2284"
+          },
+          "before": {
+            "systemd:sfl-e06@s-a.service": "2267",
+            "systemd:sfl-e06@s-c.service": "2284"
+          },
+          "unchanged": true
+        },
+        "pointers": {
+          "after": {
+            "candidate": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+            "current": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+            "previous": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+            "previous-runtime": null,
+            "rollback": null,
+            "runtime": null
+          },
+          "before": {
+            "candidate": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+            "current": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+            "previous": null,
+            "previous-runtime": null,
+            "rollback": null,
+            "runtime": null
+          }
+        },
+        "project": "zdt-next-e06-staging",
+        "ready": {
+          "attempts": 1,
+          "checks": [
+            {
+              "argv": [
+                "/Users/Ethan/.nvm/versions/node/v22.22.3/bin/node",
+                "/staging/e06/runtime/health-check.mjs",
+                "zdt-e06-65f928506133-s-b",
+                "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d"
+              ],
+              "durationMs": 165
+            }
+          ],
+          "durationMs": 350,
+          "intervalMs": 100,
+          "lastError": null,
+          "processState": {
+            "activeState": "active",
+            "kind": "systemd",
+            "name": "sfl-e06@s-b.service",
+            "pid": "2776",
+            "result": "success",
+            "subState": "running"
+          },
+          "status": "ready",
+          "timeoutMs": 10000
+        },
+        "rollbackPoint": {
+          "caddyBackup": null,
+          "caddySemantic": {
+            "config": null,
+            "digest": null,
+            "status": "not-configured"
+          },
+          "createdAt": "2026-09-13T11:16:57.938Z",
+          "directory": "/staging/e06/nodes/s-b/targets/sovereign-runtime/rollback-points/zdt-next-e06-staging/1789298217937-s-b-sovereign-runtime-6eb2e0486ab5",
+          "id": "1789298217937-s-b-sovereign-runtime-6eb2e0486ab5",
+          "pointers": {
+            "candidate": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+            "current": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+            "previous": null,
+            "previous-runtime": null,
+            "rollback": null,
+            "runtime": null
+          }
+        },
+        "schema": "ai.delivery.receipt.v1",
+        "sourceSha": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+        "target": "sovereign-runtime",
+        "targetProcess": {
+          "after": "2776",
+          "before": "2266"
+        },
+        "version": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c51"
+      },
+      "restart": {
+        "commandCount": 1,
+        "commands": [
+          [
+            "systemctl",
+            "--job-mode=ignore-dependencies",
+            "restart",
+            "sfl-e06@s-b.service"
+          ]
+        ],
+        "kind": "systemd",
+        "target": "sfl-e06@s-b.service"
+      },
+      "runtime": null,
+      "service": {
+        "jobMode": "ignore-dependencies",
+        "kind": "systemd",
+        "name": "sfl-e06@s-b.service"
+      },
+      "targetProcess": {
+        "after": "2776",
+        "before": "2266"
+      },
+      "timings": {
+        "candidate": 46,
+        "cutover": 1,
+        "health": 350,
+        "isolation": 128,
+        "restart": 5211,
+        "snapshot": 163,
+        "total": 5964
+      }
+    }
+  },
+  "artifact_identity": {
+    "archive_bytes": 1104,
+    "archive_digest": "sha256:64afe08bd924f7eedd0aae12f54f663296bf717d28087c94e167a0da865fcf94",
+    "artifact_id": "zdt-next-e06-staging-sovereign-runtime-0927c48c0c51",
+    "build_count": 1,
+    "manifest_digest": "sha256:98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+    "source_sha": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+    "tree_digest": "sha256:0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661"
+  },
+  "controls_healthy_on_a": true,
+  "expected_release": "B",
+  "experiment": "E06",
+  "observed_after": {
+    "config_digest": "sha256:491aa52ec50d9a83f3aa67b041e565e85ec92351b1b42b8849611040f1a16b18",
+    "data_digest": "sha256:606f7a0a3122a7bff4ae37f435bf6d5dc43f04d0564c96dec14db29a7b3aa88c",
+    "health": {
+      "archive_digest": "sha256:64afe08bd924f7eedd0aae12f54f663296bf717d28087c94e167a0da865fcf94",
+      "container_id": "64b18b7fc3aea4357b8c59d9fa723b8d3dacc6bd152df69f15745ed6e0912f70",
+      "container_started_at": "2026-09-13T11:17:03.064798838Z",
+      "manifest_digest": "sha256:98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+      "node_id": "s-b",
+      "pid": 1,
+      "release": "B",
+      "source_sha": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+      "started_at": "2026-09-13T11:17:03.182Z",
+      "status": "ready",
+      "tree_digest": "sha256:0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661"
+    },
+    "pointers": {
+      "candidate": {
+        "path": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+        "release": "B"
+      },
+      "current": {
+        "path": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+        "release": "B"
+      },
+      "previous": {
+        "path": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+        "release": "A"
+      },
+      "previousRuntime": {
+        "path": null,
+        "release": null
+      },
+      "runtime": {
+        "path": null,
+        "release": null
+      }
+    },
+    "process": {
+      "container_id": "64b18b7fc3aea4357b8c59d9fa723b8d3dacc6bd152df69f15745ed6e0912f70",
+      "kind": "docker-isolated-node-process",
+      "main_pid": "2776",
+      "started_at": "2026-09-13T11:17:03.182Z"
+    }
+  },
+  "schema": "sfl.e06.sovereign-canary-activation-receipt.v1",
+  "source_sha": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+  "target_manifest": {
+    "excluded_nodes": [
+      "s-a",
+      "s-c"
+    ],
+    "selected_nodes": [
+      "s-b"
+    ]
+  }
+}

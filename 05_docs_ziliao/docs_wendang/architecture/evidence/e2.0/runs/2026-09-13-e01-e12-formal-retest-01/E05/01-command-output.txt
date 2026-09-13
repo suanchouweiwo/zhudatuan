@@ -1,0 +1,39 @@
+started_at=2026-09-13T11:15:52Z
+completed_at=2026-09-13T11:15:56Z
+exact_command=npm run check:sfl-hosted-zero-fanout
+exit_code=1
+combined_output_begin
+
+> zhudatuan-main@0.0.0 check:sfl-hosted-zero-fanout
+> node 04_tools/scripts/check/sfl-hosted-zero-fanout.pg17-fixture.mjs
+
+SFL E05 phase: PostgreSQL 17 ready
+node:internal/modules/package_json_reader:314
+  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+        ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@electric-sql/pglite' imported from /Users/Ethan/.codex/worktrees/e9b4/zdt-next/04_tools/scripts/audit/database-contracts.mjs
+    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:314:9)
+    at packageResolve (node:internal/modules/esm/resolve:768:81)
+    at moduleResolve (node:internal/modules/esm/resolve:855:18)
+    at defaultResolve (node:internal/modules/esm/resolve:985:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+Node.js v22.22.3
+file:///Users/Ethan/.codex/worktrees/e9b4/zdt-next/04_tools/scripts/check/sfl-hosted-zero-fanout.pg17-fixture.mjs:108
+      else reject(new Error(`COMMAND_FAILED:${command}:${code ?? signal ?? 'unknown'}`));
+                  ^
+
+Error: COMMAND_FAILED:node:1
+    at ChildProcess.<anonymous> (file:///Users/Ethan/.codex/worktrees/e9b4/zdt-next/04_tools/scripts/check/sfl-hosted-zero-fanout.pg17-fixture.mjs:108:19)
+    at Object.onceWrapper (node:events:634:26)
+    at ChildProcess.emit (node:events:519:28)
+    at ChildProcess._handle.onexit (node:internal/child_process:293:12)
+
+Node.js v22.22.3
+combined_output_end

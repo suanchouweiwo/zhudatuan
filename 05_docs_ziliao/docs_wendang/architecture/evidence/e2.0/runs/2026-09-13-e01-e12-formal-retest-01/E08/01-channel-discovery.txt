@@ -1,0 +1,10 @@
+started_at=2026-09-13T11:18:44Z
+completed_at=2026-09-13T11:18:45Z
+exact_command=rg -n 'supplier_four_flow_business_contract|supplier_four_flow_concurrent_replay' package.json 04_tools --glob 'package.json' --glob '*.mjs'
+runner_search_exit_code=1
+runner_search_output_begin
+runner_search_output_end
+sql_source_files_begin
+02_platform_pingtai/database/supabase/tests/supplier_four_flow_business_contract.sql
+02_platform_pingtai/database/supabase/tests/supplier_four_flow_concurrent_replay.sql
+sql_source_files_end

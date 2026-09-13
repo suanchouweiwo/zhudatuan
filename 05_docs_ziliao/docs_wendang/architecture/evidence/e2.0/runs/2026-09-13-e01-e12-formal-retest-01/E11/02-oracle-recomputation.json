@@ -1,0 +1,40 @@
+{
+  "schema_version": "e2.0-run-oracle-recomputation-v1",
+  "run_id": "2026-09-13-e01-e12-formal-retest-01",
+  "legacy_id": "E11",
+  "claim_id": "E2-SCALE-001",
+  "oracle_id": "E2-ORACLE-E11-SCALE-COUNTS",
+  "reads_test_program_pass": false,
+  "method": "At each locked scale independently count source files, node-specific source, build/artifact identities and Hosted infrastructure events, then verify resolution/isolation sets.",
+  "existing_channel": {
+    "available": false,
+    "observation": "No committed runner or run-specific evidence producer was found; historical aggregate report values are excluded."
+  },
+  "required_evidence_presence": [
+    {
+      "required": "scale input manifest for 1/10/100/1000 and three topologies",
+      "present": false
+    },
+    {
+      "required": "source inventory",
+      "present": false
+    },
+    {
+      "required": "build invocation/provenance log",
+      "present": false
+    },
+    {
+      "required": "infrastructure event log",
+      "present": false
+    },
+    {
+      "required": "resolution and isolation outputs",
+      "present": false
+    },
+    {
+      "required": "latency samples",
+      "present": false
+    }
+  ],
+  "explicit_locked_threshold_violation_count": 0
+}

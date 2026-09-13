@@ -1,0 +1,1074 @@
+{
+  "record_type": "E2.0_RUN_CRITERIA_LOCK",
+  "schema_version": "e2.0-run-criteria-lock-v1",
+  "run_id": "2026-09-13-e01-e12-formal-retest-01",
+  "created_at": "2026-09-13T00:00:00+08:00",
+  "execution_rule": "E01→E12 serial; observations may be added after this record, criteria may not be changed",
+  "baseline": {
+    "formal_name": "E2.0 正式尺子 v2.0｜评级闭合与 E01–E12 全覆盖",
+    "git_commit": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+    "predecessor_commit": "72ab307ffc0dffff424d929c003fbe06b1386457",
+    "remote_ref": "refs/remotes/origin/zdt-next",
+    "remote_ref_verified": true
+  },
+  "authoritative_file_sha256": {
+    "05_docs_ziliao/docs_wendang/architecture/17-E2.0-国际标准对标验收体系.md": "a09f4f0ab5838ad7a448f9b91fad095b09dfea98cf6f160b7620cff926609d29",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-追踪矩阵.json": "0d88554e3689e2a4b9055defb473c6c292a47fe9210aad260c19e34d22a0e8b6",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-追踪矩阵.schema.json": "24cd304febe9019bb8b395403a164bb975648f25fa98c78d305750cb17fc2c92",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-证据.schema.json": "0d625ffdbeda52073f91be13399974d28b353de7a38c721a34a1232dcf5dfc3d",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-符合性声明.schema.json": "cc2998d36f5a9504ac3333ea84de1c14a0f804c227fc322b7a87c9b6673a7aa0"
+  },
+  "source_profile": {
+    "id": "E2.0",
+    "name": "E2.0 国际标准对标验收体系",
+    "version": "2.0.0",
+    "classification": "standards-aligned-tailored-conformity-profile",
+    "certification_claim": false,
+    "criteria_lock": {
+      "status": "LOCKED",
+      "locked_on": "2026-09-13",
+      "predecessor_commit": "72ab307ffc0dffff424d929c003fbe06b1386457",
+      "identity": "GIT_COMMIT_CONTAINING_PROFILE",
+      "change_rule": "The Git commit containing this profile is the lock identity. Any criterion, scope, schema or result-enum change requires a new profile version and preservation of this revision."
+    }
+  },
+  "non_gating": true,
+  "execution_order": [
+    "E01",
+    "E02",
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "E07",
+    "E08",
+    "E09",
+    "E10",
+    "E11",
+    "E12"
+  ],
+  "claims": [
+    {
+      "legacy_id": "E01",
+      "claim_id": "E2-TOPO-001",
+      "title": "同级节点共享模型与横向隔离",
+      "business_risks": [
+        "同级节点分化为专属模型、业务分支或制品",
+        "Realm、Membership 或 Scope 串线",
+        "节点名称硬编码替代权威数据决策"
+      ],
+      "applicability": {
+        "status": "APPLICABLE",
+        "rationale": "Horizontal peer nodes are an explicit SFL topology and isolation claim.",
+        "tailoring_ref": null,
+        "review_trigger": "Reassess when Node, Relation, NodeContext, Membership, Scope, Capability or artifact topology changes."
+      },
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E01"
+      ],
+      "target_environments": [
+        "DEV",
+        "STAGING",
+        "PRODUCTION"
+      ],
+      "inputs": [
+        "H-A, H-B and H-C under one line and parent at signed level L1",
+        "distinct Realm, Membership and Scope data for each node",
+        "one immutable source/build/artifact identity",
+        "the same read and rollback-safe write operations for all three nodes"
+      ],
+      "positive_cases": [
+        "The same operation set resolves and executes according to each node's declared identity and Scope",
+        "One shared source/build/artifact serves all three peer nodes"
+      ],
+      "negative_cases": [
+        "Cross-node Realm, Membership and Scope reuse",
+        "Any second source copy, node-specific build, model path or node-name business branch"
+      ],
+      "thresholds": [
+        "all 3 nodes resolve through the same Node/Relation/Context model and parser path",
+        "source_sha/build_id/artifact_digest unique count = 1 and source_copy_count = node_specific_build_count = 0",
+        "expected versus observed context or operation-decision mismatch count = 0",
+        "cross-node/Realm/Membership/Scope read or write count = 0",
+        "unexpected authoritative-table, audit or Outbox diff count = 0"
+      ],
+      "all_required": true,
+      "unknown_rule": "Missing any of the three node rows, operation observations, authoritative before/after diffs, or source/build/artifact inventories yields UNKNOWN.",
+      "independent_oracle": {
+        "oracle_id": "E2-ORACLE-E01-HORIZONTAL",
+        "procedure": "Independently reconstruct each node context, compare expected versus observed operation decisions and authoritative writes, and count source/build/artifact identities from raw inventories; do not read the test program's pass field.",
+        "does_not_read_test_pass": true
+      },
+      "required_raw_evidence": [
+        "horizontal topology and context rows",
+        "exact operation requests and raw decisions",
+        "authoritative-table/audit/Outbox before-and-after diffs",
+        "source/build/artifact identity inventories",
+        "node-specific branch/build counters"
+      ],
+      "executor_role": "Horizontal node-model test operator",
+      "reviewer_role": "Reviewer independent of the node-model implementation and E01 test code",
+      "alignment_depth": [
+        "PROCESS_ALIGNMENT",
+        "QUALITY_MODEL_ALIGNMENT"
+      ],
+      "outcome_exhaustion_table": [
+        {
+          "condition": "全部必需证据可读、哈希匹配、oracle 所有强制条件满足",
+          "claim_outcome": "MET"
+        },
+        {
+          "condition": "任一强制条件被原始观测明确违反",
+          "claim_outcome": "NOT MET"
+        },
+        {
+          "condition": "缺少必需证据、环境身份不成立、观测冲突、oracle 无法独立重算",
+          "claim_outcome": "UNKNOWN"
+        },
+        {
+          "condition": "有明确范围决定、理由、批准者和复核触发条件",
+          "claim_outcome": "NOT APPLICABLE"
+        }
+      ]
+    },
+    {
+      "legacy_id": "E02",
+      "claim_id": "E2-TOPO-002",
+      "title": "L0—L11 统一纵向链与关系版本完整性",
+      "business_risks": [
+        "层级专属模型或代码路径增生",
+        "跳级、双父、跨线借链或闭包错误",
+        "关系换版覆盖历史交易路径",
+        "级号被当作管理权或主权资源的自动授予"
+      ],
+      "applicability": {
+        "status": "APPLICABLE",
+        "rationale": "The L0-L11 data-driven chain is an explicit SFL topology claim.",
+        "tailoring_ref": null,
+        "review_trigger": "Reassess when NodeRelation, NodeClosure, signed-level boundaries or relation versioning changes."
+      },
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E02"
+      ],
+      "target_environments": [
+        "DEV",
+        "STAGING"
+      ],
+      "inputs": [
+        "12 nodes V-L0 through V-L11",
+        "11 initial same-line parent edges",
+        "one non-transaction node relation-version change",
+        "self, ancestors, descendants and subtree resolution operations"
+      ],
+      "positive_cases": [
+        "Resolve self, ancestors, descendants and subtree at every level",
+        "Change one relation version and reconstruct both old and current paths"
+      ],
+      "negative_cases": [
+        "Attempt a skip-level, second-parent or cross-line edge",
+        "Probe the L11 boundary without creating an L12 fact",
+        "Check that a higher signed level alone grants no permission or sovereign resource"
+      ],
+      "thresholds": [
+        "node count = 12, current parent-edge count = 11 and L12 fact count = 0",
+        "all levels use one Node/Relation/Closure model and one resolution path",
+        "per effective interval each non-root node has exactly one same-line parent and L0 has none",
+        "derived self/ancestor/descendant/subtree rows mismatch count = 0",
+        "relation change creates a new version while preserving the old edge and historical path",
+        "permission or sovereignty change caused solely by signed_level count = 0"
+      ],
+      "all_required": true,
+      "unknown_rule": "Missing any level, edge interval, closure row, version diff, boundary observation or authority comparison yields UNKNOWN.",
+      "independent_oracle": {
+        "oracle_id": "E2-ORACLE-E02-VERTICAL",
+        "procedure": "Independently derive the expected 12-node chain and closure rows from raw parent edges, compare every active interval and relation version, and count L12 facts; ignore test summary results.",
+        "does_not_read_test_pass": true
+      },
+      "required_raw_evidence": [
+        "node and parent-edge rows with effective intervals",
+        "complete closure matrix",
+        "relation-version before-and-after diff",
+        "historical path reconstruction",
+        "L12 and level-derived-authority counters"
+      ],
+      "executor_role": "Vertical topology and relation-version test operator",
+      "reviewer_role": "Reviewer independent of the hierarchy implementation and E02 test code",
+      "alignment_depth": [
+        "PROCESS_ALIGNMENT",
+        "QUALITY_MODEL_ALIGNMENT"
+      ],
+      "outcome_exhaustion_table": [
+        {
+          "condition": "全部必需证据可读、哈希匹配、oracle 所有强制条件满足",
+          "claim_outcome": "MET"
+        },
+        {
+          "condition": "任一强制条件被原始观测明确违反",
+          "claim_outcome": "NOT MET"
+        },
+        {
+          "condition": "缺少必需证据、环境身份不成立、观测冲突、oracle 无法独立重算",
+          "claim_outcome": "UNKNOWN"
+        },
+        {
+          "condition": "有明确范围决定、理由、批准者和复核触发条件",
+          "claim_outcome": "NOT APPLICABLE"
+        }
+      ]
+    },
+    {
+      "legacy_id": "E03",
+      "claim_id": "E2-AUTH-001",
+      "title": "功能、权限、Scope、Capability 与资源就绪五维交集",
+      "business_risks": [
+        "单个权限或前端可见性绕过完整授权交集",
+        "页面、API、任务和服务层决策不一致",
+        "被拒绝请求仍产生落库、Outbox 或 Provider 副作用"
+      ],
+      "applicability": {
+        "status": "APPLICABLE",
+        "rationale": "The five-factor decision is an explicit SFL authorization and capability contract.",
+        "tailoring_ref": null,
+        "review_trigger": "Reassess when Operation declarations, Permission, Scope, Capability, resource readiness or any decision surface changes."
+      },
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E03"
+      ],
+      "target_environments": [
+        "DEV",
+        "STAGING"
+      ],
+      "inputs": [
+        "all 2^5 = 32 combinations of feature_declared, permission_allowed, scope_allowed, capability_available and resource_ready",
+        "one side-effect-free read operation and one rollback-safe write operation",
+        "page, API, task and trusted service/provider probes",
+        "Hosted, Sovereign and consumer sample memberships"
+      ],
+      "positive_cases": [
+        "All five dimensions true for each selected operation and node type"
+      ],
+      "negative_cases": [
+        "Each of the five dimensions false individually while the others are true",
+        "All remaining multi-false combinations across all four decision surfaces"
+      ],
+      "thresholds": [
+        "truth-table row count = 32 and observation count per surface = 32",
+        "the all-true row is available on every applicable surface",
+        "each of the other 31 rows fails closed on page, API, task and service/provider surfaces",
+        "expected versus observed decision mismatch count = 0",
+        "cross-surface inconsistency count = 0",
+        "denied-row business write, Outbox and provider-call count = 0"
+      ],
+      "all_required": true,
+      "unknown_rule": "Any missing truth-table row, surface observation, denial reason, correlation link or direct side-effect diff yields UNKNOWN.",
+      "independent_oracle": {
+        "oracle_id": "E2-ORACLE-E03-TRUTH-TABLE",
+        "procedure": "Generate the expected allow value as the conjunction of the five raw booleans for all 32 rows, compare page/API/task/service observations, and independently diff database, Outbox and provider-call facts without reading test pass flags.",
+        "does_not_read_test_pass": true
+      },
+      "required_raw_evidence": [
+        "expected and observed 32-row truth tables",
+        "page/API/task/service raw decisions with correlation IDs",
+        "denial reasons",
+        "database and Outbox before-and-after diffs",
+        "provider selection/call log"
+      ],
+      "executor_role": "Cross-surface authorization truth-table operator",
+      "reviewer_role": "Security reviewer independent of authorization implementation and E03 test code",
+      "alignment_depth": [
+        "EXACT_OPEN_REQUIREMENT_MAPPING",
+        "PROCESS_ALIGNMENT",
+        "QUALITY_MODEL_ALIGNMENT"
+      ],
+      "outcome_exhaustion_table": [
+        {
+          "condition": "全部必需证据可读、哈希匹配、oracle 所有强制条件满足",
+          "claim_outcome": "MET"
+        },
+        {
+          "condition": "任一强制条件被原始观测明确违反",
+          "claim_outcome": "NOT MET"
+        },
+        {
+          "condition": "缺少必需证据、环境身份不成立、观测冲突、oracle 无法独立重算",
+          "claim_outcome": "UNKNOWN"
+        },
+        {
+          "condition": "有明确范围决定、理由、批准者和复核触发条件",
+          "claim_outcome": "NOT APPLICABLE"
+        }
+      ]
+    },
+    {
+      "legacy_id": "E04",
+      "claim_id": "E2-ID-001",
+      "title": "同一凭据跨 Realm 的身份与会话隔离",
+      "business_risks": [
+        "按手机号或凭据跨 Realm 合并账号与资产",
+        "单次请求同时激活多个 Membership",
+        "来源 Session、Scope 或权限在目标 Realm 残留",
+        "跨 Realm 负向请求读取数据或产生写入"
+      ],
+      "applicability": {
+        "status": "APPLICABLE",
+        "rationale": "A credential may discover identities in multiple Realms while authority must remain Realm-specific.",
+        "tailoring_ref": null,
+        "review_trigger": "Reassess when credential discovery, Account, Membership, Session, Realm switching, Scope or asset ownership changes."
+      },
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E04"
+      ],
+      "target_environments": [
+        "DEV",
+        "STAGING"
+      ],
+      "inputs": [
+        "one credential reference discoverable in Realms A, B and C",
+        "three independent Account/Membership/Scope/asset fixtures",
+        "3 valid own-asset sessions",
+        "6 directed Realm switches",
+        "source Session, Membership, Scope and node-identity misuse for read and rollback-safe write"
+      ],
+      "positive_cases": [
+        "Log in separately to A, B and C and read only the active Membership's own assets",
+        "Switch each ordered source Realm to each target Realm through a newly issued target session"
+      ],
+      "negative_cases": [
+        "Reuse source Session, Membership, Scope or node identity for read and write against every other Realm",
+        "Attempt to retain source authority after each Realm switch"
+      ],
+      "thresholds": [
+        "valid own-Realm positive case count = 3 with expected asset mismatch count = 0",
+        "for 3 Realms, all 6 directed source-to-target pairs cover 4 misuse variants x read/write = 48 negative observations",
+        "negative acceptance, cross-Realm data disclosure and authoritative write count = 0",
+        "each request has exactly 1 active Membership",
+        "all 6 Realm switches issue a target session and source Session/permission residue count = 0",
+        "cross-Realm Account, Membership, Session, lineage, Scope or asset identifier merge count = 0"
+      ],
+      "all_required": true,
+      "unknown_rule": "Any missing positive Realm, directed pair, misuse variant, switch transition, identifier map or authoritative before/after diff yields UNKNOWN.",
+      "independent_oracle": {
+        "oracle_id": "E2-ORACLE-E04-MULTI-REALM",
+        "procedure": "Independently compare account/membership/session/lineage/scope/asset identifiers across three Realms, enumerate all directed Realm transitions and misuse observations, and diff authoritative writes without using test summary results.",
+        "does_not_read_test_pass": true
+      },
+      "required_raw_evidence": [
+        "three-Realm credential-to-identity map",
+        "Account/Membership/Session/lineage/Scope/asset identifiers",
+        "exact positive and 48 negative request/response observations",
+        "six session transition records",
+        "authoritative-table and Outbox before-and-after diffs"
+      ],
+      "executor_role": "Multi-Realm identity and session-isolation test operator",
+      "reviewer_role": "Security reviewer independent of identity/session implementation and E04 test code",
+      "alignment_depth": [
+        "EXACT_OPEN_REQUIREMENT_MAPPING",
+        "PROCESS_ALIGNMENT",
+        "QUALITY_MODEL_ALIGNMENT"
+      ],
+      "outcome_exhaustion_table": [
+        {
+          "condition": "全部必需证据可读、哈希匹配、oracle 所有强制条件满足",
+          "claim_outcome": "MET"
+        },
+        {
+          "condition": "任一强制条件被原始观测明确违反",
+          "claim_outcome": "NOT MET"
+        },
+        {
+          "condition": "缺少必需证据、环境身份不成立、观测冲突、oracle 无法独立重算",
+          "claim_outcome": "UNKNOWN"
+        },
+        {
+          "condition": "有明确范围决定、理由、批准者和复核触发条件",
+          "claim_outcome": "NOT APPLICABLE"
+        }
+      ]
+    },
+    {
+      "legacy_id": "E05",
+      "claim_id": "E2-REL-001",
+      "title": "Hosted 生命周期零基础设施扇出",
+      "business_risks": [
+        "节点增长导致部署成本线性增长",
+        "Hosted 生命周期误触基础设施",
+        "停用或撤销后访问残留"
+      ],
+      "applicability": {
+        "status": "APPLICABLE",
+        "rationale": "Hosted is an implemented SFL operating mode.",
+        "tailoring_ref": null,
+        "review_trigger": "Reassess when Hosted runtime topology or lifecycle operations change."
+      },
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E05"
+      ],
+      "target_environments": [
+        "DEV",
+        "STAGING",
+        "PRODUCTION"
+      ],
+      "inputs": [
+        "Three Hosted nodes",
+        "create/suspend/reactivate/grant/revoke",
+        "one shared-kernel marker change"
+      ],
+      "positive_cases": [
+        "Lifecycle changes create only expected facts",
+        "One shared host cutover serves all Hosted samples"
+      ],
+      "negative_cases": [
+        "Suspended/revoked identity cannot access",
+        "Any Hosted-specific process/port/manifest/pointer must be detected"
+      ],
+      "thresholds": [
+        "Hosted-specific infrastructure object count = 0",
+        "per-node infrastructure action count = 0",
+        "shared build/deploy/restart count = 1/1/1",
+        "all expected data/audit/outbox diffs present and no others"
+      ],
+      "all_required": true,
+      "unknown_rule": "Any missing raw counter, inventory, receipt or access-negative observation yields UNKNOWN.",
+      "independent_oracle": {
+        "oracle_id": "E2-ORACLE-E05-FANOUT",
+        "procedure": "Independently diff database/audit/outbox facts and count DNS, Tunnel, systemd, Caddy, build, deploy, restart, process, port, manifest and pointer events from raw inventories and receipts; ignore the test summary result field.",
+        "does_not_read_test_pass": true
+      },
+      "required_raw_evidence": [
+        "before/after database rows",
+        "audit and Outbox JSONL",
+        "infrastructure call log",
+        "build/deploy/restart receipt",
+        "process/port/manifest/pointer inventories"
+      ],
+      "executor_role": "Environment operator with access to lifecycle and release observations",
+      "reviewer_role": "Reviewer independent of E05 test implementation",
+      "alignment_depth": [
+        "PROCESS_ALIGNMENT",
+        "QUALITY_MODEL_ALIGNMENT"
+      ],
+      "outcome_exhaustion_table": [
+        {
+          "condition": "全部必需证据可读、哈希匹配、oracle 所有强制条件满足",
+          "claim_outcome": "MET"
+        },
+        {
+          "condition": "任一强制条件被原始观测明确违反",
+          "claim_outcome": "NOT MET"
+        },
+        {
+          "condition": "缺少必需证据、环境身份不成立、观测冲突、oracle 无法独立重算",
+          "claim_outcome": "UNKNOWN"
+        },
+        {
+          "condition": "有明确范围决定、理由、批准者和复核触发条件",
+          "claim_outcome": "NOT APPLICABLE"
+        }
+      ]
+    },
+    {
+      "legacy_id": "E06",
+      "claim_id": "E2-REL-002",
+      "title": "Sovereign 单节点渐进发布与回滚隔离",
+      "business_risks": [
+        "单节点发布波及其他节点",
+        "节点专属源码或构建分叉",
+        "回滚后不健康或历史被重算"
+      ],
+      "applicability": {
+        "status": "APPLICABLE",
+        "rationale": "Sovereign nodes have independent release pointers in the SFL model.",
+        "tailoring_ref": null,
+        "review_trigger": "Reassess when release-pointer or Sovereign runtime topology changes."
+      },
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E06",
+        "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-E06-校准判据.json"
+      ],
+      "target_environments": [
+        "DEV",
+        "STAGING",
+        "PRODUCTION"
+      ],
+      "inputs": [
+        "S-A and S-C controls",
+        "S-B canary",
+        "artifact A",
+        "one shared artifact B",
+        "target list containing only S-B"
+      ],
+      "positive_cases": [
+        "Only S-B activates B and returns to A",
+        "S-A/S-C remain healthy on A",
+        "Artifact B is eligible for all three nodes"
+      ],
+      "negative_cases": [
+        "Detect any S-A/S-C pointer/process/config/data change",
+        "Detect node-specific source/build",
+        "Detect history recalculation or unhealthy rollback"
+      ],
+      "thresholds": [
+        "artifact B identity count = 1",
+        "artifact B build count = 1",
+        "node-specific source count = 0",
+        "S-B sequence = A→B→A",
+        "S-A/S-C total change count = 0",
+        "history recalculation/overwrite count = 0",
+        "S-B final health = ready on A"
+      ],
+      "all_required": true,
+      "unknown_rule": "Any missing stage/activation/rollback/control/history raw receipt or mismatched hash yields UNKNOWN.",
+      "independent_oracle": {
+        "oracle_id": "E2-ORACLE-E06-POINTER-DIFF",
+        "procedure": "Reconstruct artifact identity and each node pointer/process/config/data/history timeline directly from raw receipts; assert S-B A-to-B-to-A and zero non-target/history changes without reading any summary PASS/check boolean.",
+        "does_not_read_test_pass": true
+      },
+      "required_raw_evidence": [
+        "artifact manifest",
+        "pointer timeline",
+        "activation receipt",
+        "rollback receipt",
+        "non-target diff inputs/output",
+        "four-flow history digests",
+        "all file SHA-256 values"
+      ],
+      "executor_role": "Release experiment operator",
+      "reviewer_role": "Reviewer independent of E06 test design and execution",
+      "alignment_depth": [
+        "PROCESS_ALIGNMENT",
+        "QUALITY_MODEL_ALIGNMENT"
+      ],
+      "outcome_exhaustion_table": [
+        {
+          "condition": "全部必需证据可读、哈希匹配、oracle 所有强制条件满足",
+          "claim_outcome": "MET"
+        },
+        {
+          "condition": "任一强制条件被原始观测明确违反",
+          "claim_outcome": "NOT MET"
+        },
+        {
+          "condition": "缺少必需证据、环境身份不成立、观测冲突、oracle 无法独立重算",
+          "claim_outcome": "UNKNOWN"
+        },
+        {
+          "condition": "有明确范围决定、理由、批准者和复核触发条件",
+          "claim_outcome": "NOT APPLICABLE"
+        }
+      ]
+    },
+    {
+      "legacy_id": "E07",
+      "claim_id": "E2-CONT-001",
+      "title": "Hosted 开店与 Sovereign 升级连续性",
+      "business_risks": [
+        "升级产生重复节点或新血缘",
+        "Membership/级号重置",
+        "历史交易或父边被覆盖"
+      ],
+      "applicability": {
+        "status": "APPLICABLE",
+        "rationale": "Hosted mall opening and Sovereign upgrade are declared SFL transitions.",
+        "tailoring_ref": null,
+        "review_trigger": "Reassess when identity, lineage or upgrade state machine changes."
+      },
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E07"
+      ],
+      "target_environments": [
+        "DEV",
+        "STAGING"
+      ],
+      "inputs": [
+        "Four level samples",
+        "Hosted mall opening",
+        "Two Sovereign upgrades",
+        "pre/post lineage snapshots"
+      ],
+      "positive_cases": [
+        "Each original node gains permitted mall capability",
+        "Selected nodes gain Sovereign resources without identity replacement"
+      ],
+      "negative_cases": [
+        "Detect new unrelated lineage",
+        "Detect Membership/level reset",
+        "Detect source copy or other-node switch"
+      ],
+      "thresholds": [
+        "identity/realm/line/parent/original-parent/level/membership changes = 0",
+        "Hosted infrastructure calls = 0",
+        "unexpected history changes = 0",
+        "node-specific source/build count = 0"
+      ],
+      "all_required": true,
+      "unknown_rule": "Any missing before/after immutable-key or history snapshot yields UNKNOWN.",
+      "independent_oracle": {
+        "oracle_id": "E2-ORACLE-E07-LINEAGE",
+        "procedure": "Independently compare immutable identity/lineage keys and history digests before and after each transition, then enumerate only allowed new mall/sovereignty/resource facts.",
+        "does_not_read_test_pass": true
+      },
+      "required_raw_evidence": [
+        "lineage before/after rows",
+        "history digests",
+        "infrastructure counters",
+        "upgrade state timeline",
+        "manifest and pointer refs"
+      ],
+      "executor_role": "Isolated transition environment operator",
+      "reviewer_role": "Reviewer independent of transition implementation",
+      "alignment_depth": [
+        "PROCESS_ALIGNMENT",
+        "QUALITY_MODEL_ALIGNMENT"
+      ],
+      "outcome_exhaustion_table": [
+        {
+          "condition": "全部必需证据可读、哈希匹配、oracle 所有强制条件满足",
+          "claim_outcome": "MET"
+        },
+        {
+          "condition": "任一强制条件被原始观测明确违反",
+          "claim_outcome": "NOT MET"
+        },
+        {
+          "condition": "缺少必需证据、环境身份不成立、观测冲突、oracle 无法独立重算",
+          "claim_outcome": "UNKNOWN"
+        },
+        {
+          "condition": "有明确范围决定、理由、批准者和复核触发条件",
+          "claim_outcome": "NOT APPLICABLE"
+        }
+      ]
+    },
+    {
+      "legacy_id": "E08",
+      "claim_id": "E2-TXN-001",
+      "title": "多供应商四流交易完整性",
+      "business_risks": [
+        "供应商/合同/结算串线",
+        "金额或库存不守恒",
+        "退款逆转其他合法经济腿",
+        "当前关系覆盖历史路径"
+      ],
+      "applicability": {
+        "status": "APPLICABLE",
+        "rationale": "Multi-supplier four-flow transactions are an SFL business capability.",
+        "tailoring_ref": null,
+        "review_trigger": "Reassess when order, refund, inventory or finance authority changes."
+      },
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E08"
+      ],
+      "target_environments": [
+        "DEV",
+        "STAGING",
+        "PRODUCTION"
+      ],
+      "inputs": [
+        "Three order lines",
+        "Three supplier legs",
+        "deterministic amounts",
+        "one partial refund",
+        "relationship version change"
+      ],
+      "positive_cases": [
+        "Three independent legs reconcile",
+        "Selected line partially refunds on original route"
+      ],
+      "negative_cases": [
+        "Detect cross-leg refund",
+        "Detect duplicate refund",
+        "Detect current-route historical rewrite"
+      ],
+      "thresholds": [
+        "sum(order lines) = order total",
+        "sum(supplier legs) = order total",
+        "refund allocation = selected original line/leg only",
+        "inventory and finance deltas reconcile exactly",
+        "historical route version changes = 0"
+      ],
+      "all_required": true,
+      "unknown_rule": "Any missing authoritative flow, route version or currency-unit field yields UNKNOWN rather than inferred balance.",
+      "independent_oracle": {
+        "oracle_id": "E2-ORACLE-E08-RECONCILIATION",
+        "procedure": "Recompute line, supplier-leg, payment, refund, inventory and finance totals from authoritative rows and original route versions; compare sets and sums without reading the test result.",
+        "does_not_read_test_pass": true
+      },
+      "required_raw_evidence": [
+        "authoritative order/line/leg rows",
+        "inventory ledger",
+        "payment/refund allocations",
+        "finance facts",
+        "original/current route versions"
+      ],
+      "executor_role": "Transaction test operator",
+      "reviewer_role": "Finance/domain reviewer independent of test implementation",
+      "alignment_depth": [
+        "PROCESS_ALIGNMENT",
+        "QUALITY_MODEL_ALIGNMENT"
+      ],
+      "outcome_exhaustion_table": [
+        {
+          "condition": "全部必需证据可读、哈希匹配、oracle 所有强制条件满足",
+          "claim_outcome": "MET"
+        },
+        {
+          "condition": "任一强制条件被原始观测明确违反",
+          "claim_outcome": "NOT MET"
+        },
+        {
+          "condition": "缺少必需证据、环境身份不成立、观测冲突、oracle 无法独立重算",
+          "claim_outcome": "UNKNOWN"
+        },
+        {
+          "condition": "有明确范围决定、理由、批准者和复核触发条件",
+          "claim_outcome": "NOT APPLICABLE"
+        }
+      ]
+    },
+    {
+      "legacy_id": "E09",
+      "claim_id": "E2-REC-001",
+      "title": "关键写幂等、中断续跑与独立恢复",
+      "business_risks": [
+        "重复订单/扣款/库存/退款/Outbox",
+        "冲突请求覆盖",
+        "半套事实不可恢复",
+        "恢复波及其他节点"
+      ],
+      "applicability": {
+        "status": "APPLICABLE",
+        "rationale": "Critical SFL writes require idempotency and recoverable state transitions.",
+        "tailoring_ref": null,
+        "review_trigger": "Reassess when operation catalog, transaction boundaries or provider steps change."
+      },
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E09"
+      ],
+      "target_environments": [
+        "DEV",
+        "STAGING"
+      ],
+      "inputs": [
+        "Five identical concurrent requests",
+        "same key/different hash",
+        "four fixed interruption points",
+        "single target-node recovery"
+      ],
+      "positive_cases": [
+        "Five identical requests converge",
+        "Retry resumes each recorded interruption"
+      ],
+      "negative_cases": [
+        "Same key with different hash is rejected",
+        "Detect duplicate side effects",
+        "Detect non-target change"
+      ],
+      "thresholds": [
+        "authoritative result count = 1",
+        "all identical requests return one business ID",
+        "conflict changes = 0",
+        "unclassified partial-state count = 0",
+        "non-target change count = 0"
+      ],
+      "all_required": true,
+      "unknown_rule": "Any missing request hash, idempotency key, provider receipt or target/non-target snapshot yields UNKNOWN.",
+      "independent_oracle": {
+        "oracle_id": "E2-ORACLE-E09-AUTHORITY-COUNT",
+        "procedure": "Count authoritative business IDs, request hashes, state versions, provider receipts, audit and Outbox rows directly; compare target/non-target snapshots and reconstruct interruption continuation.",
+        "does_not_read_test_pass": true
+      },
+      "required_raw_evidence": [
+        "request/response set",
+        "database rows",
+        "provider receipts",
+        "audit/Outbox rows",
+        "interruption snapshots",
+        "non-target diff"
+      ],
+      "executor_role": "Failure-injection test operator",
+      "reviewer_role": "Reviewer independent of operation and recovery implementation",
+      "alignment_depth": [
+        "QUALITY_MODEL_ALIGNMENT"
+      ],
+      "outcome_exhaustion_table": [
+        {
+          "condition": "全部必需证据可读、哈希匹配、oracle 所有强制条件满足",
+          "claim_outcome": "MET"
+        },
+        {
+          "condition": "任一强制条件被原始观测明确违反",
+          "claim_outcome": "NOT MET"
+        },
+        {
+          "condition": "缺少必需证据、环境身份不成立、观测冲突、oracle 无法独立重算",
+          "claim_outcome": "UNKNOWN"
+        },
+        {
+          "condition": "有明确范围决定、理由、批准者和复核触发条件",
+          "claim_outcome": "NOT APPLICABLE"
+        }
+      ]
+    },
+    {
+      "legacy_id": "E10",
+      "claim_id": "E2-REL-003",
+      "title": "一次共享变更、一次构建与分时生效",
+      "business_risks": [
+        "节点专属分支/构建",
+        "Hosted 逐节点切换",
+        "Sovereign 被迫同步升级",
+        "功能越权或合法能力缺失"
+      ],
+      "applicability": {
+        "status": "APPLICABLE",
+        "rationale": "Shared-kernel release behavior is a declared SFL architecture property.",
+        "tailoring_ref": null,
+        "review_trigger": "Reassess when build graph, target graph or capability projection changes."
+      },
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E10"
+      ],
+      "target_environments": [
+        "STAGING",
+        "PRODUCTION"
+      ],
+      "inputs": [
+        "One side-effect-free shared marker change",
+        "one full Git SHA build",
+        "Hosted host plus three Sovereign nodes",
+        "three identity classes",
+        "four surfaces"
+      ],
+      "positive_cases": [
+        "Hosted host switches once",
+        "S-A/S-B switch at different times while S-C remains old",
+        "all allowed features present"
+      ],
+      "negative_cases": [
+        "All denied features remain absent",
+        "Detect repeated or non-equivalent artifacts",
+        "Detect rollback spillover"
+      ],
+      "thresholds": [
+        "build count = 1",
+        "artifact identity count = 1",
+        "Hosted per-node action count = 0",
+        "expected/observed capability symmetric difference = 0",
+        "non-target rollback change count = 0"
+      ],
+      "all_required": true,
+      "unknown_rule": "Any missing surface, identity, pointer or provenance record yields UNKNOWN.",
+      "independent_oracle": {
+        "oracle_id": "E2-ORACLE-E10-PROVENANCE-FEATURE-DIFF",
+        "procedure": "Independently count build/artifact identities, reconstruct all node pointer timelines, and set-diff expected versus observed operations on each surface from raw responses.",
+        "does_not_read_test_pass": true
+      },
+      "required_raw_evidence": [
+        "patch identity",
+        "build provenance",
+        "artifact manifest",
+        "pointer timeline",
+        "expected and observed feature sets",
+        "rollback/control snapshots"
+      ],
+      "executor_role": "Staging release and probe operator",
+      "reviewer_role": "Reviewer independent of build/release and capability-matrix implementation",
+      "alignment_depth": [
+        "PROCESS_ALIGNMENT",
+        "QUALITY_MODEL_ALIGNMENT"
+      ],
+      "outcome_exhaustion_table": [
+        {
+          "condition": "全部必需证据可读、哈希匹配、oracle 所有强制条件满足",
+          "claim_outcome": "MET"
+        },
+        {
+          "condition": "任一强制条件被原始观测明确违反",
+          "claim_outcome": "NOT MET"
+        },
+        {
+          "condition": "缺少必需证据、环境身份不成立、观测冲突、oracle 无法独立重算",
+          "claim_outcome": "UNKNOWN"
+        },
+        {
+          "condition": "有明确范围决定、理由、批准者和复核触发条件",
+          "claim_outcome": "NOT APPLICABLE"
+        }
+      ]
+    },
+    {
+      "legacy_id": "E11",
+      "claim_id": "E2-SCALE-001",
+      "title": "节点规模与代码/构建/Hosted 操作解耦",
+      "business_risks": [
+        "节点规模导致源码复制",
+        "构建次数随节点增长",
+        "Hosted 基础设施线性增长",
+        "规模下跨线或解析错误"
+      ],
+      "applicability": {
+        "status": "APPLICABLE",
+        "rationale": "Scale independence is an explicit SFL architecture claim.",
+        "tailoring_ref": null,
+        "review_trigger": "Reassess when node materialization, build model or Hosted infrastructure changes."
+      },
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E11"
+      ],
+      "target_environments": [
+        "DEV",
+        "STAGING"
+      ],
+      "inputs": [
+        "Node counts 1/10/100/1000",
+        "three topology classes",
+        "one shared marker change",
+        "fixed per-node read workload"
+      ],
+      "positive_cases": [
+        "All scale/topology combinations resolve correctly",
+        "One shared artifact serves the declared population model"
+      ],
+      "negative_cases": [
+        "Detect generated node source",
+        "Detect build/event count growth",
+        "Detect cross-line/scope resolution"
+      ],
+      "thresholds": [
+        "business source file count delta = 0",
+        "node-specific source file count = 0",
+        "build count = 1",
+        "artifact identity count = 1",
+        "Hosted per-node infrastructure action count = 0",
+        "resolution/isolation errors = 0"
+      ],
+      "all_required": true,
+      "unknown_rule": "Missing any scale/topology/count or correctness sample yields UNKNOWN; latency is reported without an unapproved pass threshold.",
+      "independent_oracle": {
+        "oracle_id": "E2-ORACLE-E11-SCALE-COUNTS",
+        "procedure": "Independently count source files, node-specific source, build/artifact identities and Hosted infrastructure events at each locked scale; verify correctness sets separately from latency metrics.",
+        "does_not_read_test_pass": true
+      },
+      "required_raw_evidence": [
+        "scale input manifest",
+        "source inventory",
+        "build invocation/provenance log",
+        "infrastructure event log",
+        "resolution outputs",
+        "latency samples"
+      ],
+      "executor_role": "Scale test operator",
+      "reviewer_role": "Reviewer independent of generator and counting code",
+      "alignment_depth": [
+        "PROCESS_ALIGNMENT",
+        "QUALITY_MODEL_ALIGNMENT"
+      ],
+      "outcome_exhaustion_table": [
+        {
+          "condition": "全部必需证据可读、哈希匹配、oracle 所有强制条件满足",
+          "claim_outcome": "MET"
+        },
+        {
+          "condition": "任一强制条件被原始观测明确违反",
+          "claim_outcome": "NOT MET"
+        },
+        {
+          "condition": "缺少必需证据、环境身份不成立、观测冲突、oracle 无法独立重算",
+          "claim_outcome": "UNKNOWN"
+        },
+        {
+          "condition": "有明确范围决定、理由、批准者和复核触发条件",
+          "claim_outcome": "NOT APPLICABLE"
+        }
+      ]
+    },
+    {
+      "legacy_id": "E12",
+      "claim_id": "E2-ISO-001",
+      "title": "多 Realm、Scope 与节点权威隔离",
+      "business_risks": [
+        "跨租户数据访问或写入",
+        "默认节点回退",
+        "客户端伪造落库归属",
+        "兼容路径掩盖权威缺失"
+      ],
+      "applicability": {
+        "status": "APPLICABLE",
+        "rationale": "SFL explicitly serves multiple Realm, Scope and node contexts.",
+        "tailoring_ref": null,
+        "review_trigger": "Reassess when Host resolution, session, membership, scope, capability or write authority changes."
+      },
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E12"
+      ],
+      "target_environments": [
+        "DEV",
+        "STAGING",
+        "PRODUCTION"
+      ],
+      "inputs": [
+        "Two valid node/realm/scope baselines",
+        "seven invalid context cases",
+        "six forged authority fields",
+        "stale/suspended identities"
+      ],
+      "positive_cases": [
+        "Valid A/A and B/B remain distinct and succeed as specified"
+      ],
+      "negative_cases": [
+        "Unknown/ambiguous Host",
+        "cross-Realm/Scope/Node",
+        "stale/suspended identity",
+        "forged realm/membership/scope/node/mall/role"
+      ],
+      "thresholds": [
+        "valid A/A and B/B expected result mismatch = 0",
+        "invalid request acceptance count = 0",
+        "business write count for invalid cases = 0",
+        "Outbox count for invalid cases = 0",
+        "forged ownership changes = 0",
+        "default-node fallback count = 0"
+      ],
+      "all_required": true,
+      "unknown_rule": "Missing any invalid/forgery case or direct database before/after diff yields UNKNOWN.",
+      "independent_oracle": {
+        "oracle_id": "E2-ORACLE-E12-AUTHORITY-DIFF",
+        "procedure": "Independently compare expected versus actual status/error/context and before/after authoritative tables for every positive, invalid and forged-field case; do not use the test program's pass flags.",
+        "does_not_read_test_pass": true
+      },
+      "required_raw_evidence": [
+        "exact requests/responses",
+        "resolved context or error",
+        "authoritative-table before/after diff",
+        "Outbox diff",
+        "denial audit",
+        "compatibility-path trace"
+      ],
+      "executor_role": "Authorization isolation test operator",
+      "reviewer_role": "Security reviewer independent of authorization implementation and E12 test code",
+      "alignment_depth": [
+        "EXACT_OPEN_REQUIREMENT_MAPPING",
+        "PROCESS_ALIGNMENT",
+        "QUALITY_MODEL_ALIGNMENT"
+      ],
+      "outcome_exhaustion_table": [
+        {
+          "condition": "全部必需证据可读、哈希匹配、oracle 所有强制条件满足",
+          "claim_outcome": "MET"
+        },
+        {
+          "condition": "任一强制条件被原始观测明确违反",
+          "claim_outcome": "NOT MET"
+        },
+        {
+          "condition": "缺少必需证据、环境身份不成立、观测冲突、oracle 无法独立重算",
+          "claim_outcome": "UNKNOWN"
+        },
+        {
+          "condition": "有明确范围决定、理由、批准者和复核触发条件",
+          "claim_outcome": "NOT APPLICABLE"
+        }
+      ]
+    }
+  ]
+}

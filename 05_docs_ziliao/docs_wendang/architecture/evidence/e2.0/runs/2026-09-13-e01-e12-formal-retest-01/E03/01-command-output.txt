@@ -1,0 +1,91 @@
+started_at=2026-09-13T11:14:30Z
+completed_at=2026-09-13T11:14:33Z
+exact_command=npm run check:session-membership-permission-consumption
+exit_code=0
+combined_output_begin
+
+> zhudatuan-main@0.0.0 check:session-membership-permission-consumption
+> node 04_tools/scripts/check/session-membership-permission-consumption.pg17-fixture.mjs
+
+CREATE EXTENSION
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE TABLE
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+INSERT 0 4
+INSERT 0 2
+INSERT 0 2
+INSERT 0 4
+INSERT 0 1
+INSERT 0 2
+INSERT 0 2
+INSERT 0 2
+INSERT 0 4
+INSERT 0 3
+INSERT 0 4
+INSERT 0 4
+INSERT 0 4
+INSERT 0 3
+INSERT 0 3
+INSERT 0 5
+GRANT
+GRANT
+GRANT
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+DROP FUNCTION
+CREATE FUNCTION
+ALTER FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+GRANT
+INSERT 0 1
+DO
+COMMIT
+DO
+Session Membership permission consumption PostgreSQL 17 acceptance passed: operator/storefront isolation, cross-Realm and cross-organization denial, inactive Membership denial, own-permission success, read-only behavior
+combined_output_end

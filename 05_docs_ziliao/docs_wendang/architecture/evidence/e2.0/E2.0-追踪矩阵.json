@@ -43,7 +43,9 @@
       "access_depth": "OFFICIAL_PUBLIC_METADATA",
       "profile_usage": "Risk-based testing concepts, test basis, test oracle and test independence.",
       "scope_status": "ACTIVE",
-      "notes": ["Public metadata/preview only; formal conformity requires authorized full text and clause-by-clause treatment."]
+      "notes": [
+        "Public metadata/preview only; formal conformity requires authorized full text and clause-by-clause treatment."
+      ]
     },
     {
       "standard_id": "ISO/IEC/IEEE 29119-2:2021",
@@ -55,7 +57,9 @@
       "access_depth": "OFFICIAL_PUBLIC_METADATA",
       "profile_usage": "Governance, management and implementation process alignment.",
       "scope_status": "ACTIVE",
-      "notes": ["Process alignment only; no clause-level conformity claim."]
+      "notes": [
+        "Process alignment only; no clause-level conformity claim."
+      ]
     },
     {
       "standard_id": "ISO/IEC/IEEE 29119-3:2021",
@@ -67,7 +71,9 @@
       "access_depth": "OFFICIAL_PUBLIC_METADATA",
       "profile_usage": "Documentation-output and traceability alignment.",
       "scope_status": "ACTIVE",
-      "notes": ["Template concepts are adapted, not copied from the protected standard."]
+      "notes": [
+        "Template concepts are adapted, not copied from the protected standard."
+      ]
     },
     {
       "standard_id": "ISO/IEC/IEEE 29119-4:2021",
@@ -79,7 +85,9 @@
       "access_depth": "OFFICIAL_PUBLIC_METADATA",
       "profile_usage": "Test-design-technique alignment for positive, negative and boundary cases.",
       "scope_status": "ACTIVE",
-      "notes": ["Technique alignment only; no clause-level conformity claim."]
+      "notes": [
+        "Technique alignment only; no clause-level conformity claim."
+      ]
     },
     {
       "standard_id": "OWASP ASVS 5.0.0",
@@ -91,7 +99,9 @@
       "access_depth": "OFFICIAL_PUBLIC_FULL_TEXT",
       "profile_usage": "Exact open requirement IDs for E03 authorization intersection and E04/E12 Realm, data and service-layer isolation.",
       "scope_status": "ACTIVE",
-      "notes": ["Mapping is not an OWASP certification or an assertion that all ASVS requirements were assessed."]
+      "notes": [
+        "Mapping is not an OWASP certification or an assertion that all ASVS requirements were assessed."
+      ]
     },
     {
       "standard_id": "NIST SP 800-218 SSDF 1.1",
@@ -103,7 +113,9 @@
       "access_depth": "OFFICIAL_PUBLIC_FULL_TEXT",
       "profile_usage": "Security requirements/risk traceability and release component provenance evidence.",
       "scope_status": "ACTIVE",
-      "notes": ["Task IDs such as PW.1.2 and PS.3.2 are cross-references, not certification claims."]
+      "notes": [
+        "Task IDs such as PW.1.2 and PS.3.2 are cross-references, not certification claims."
+      ]
     },
     {
       "standard_id": "PCI DSS 4.0.1",
@@ -222,13 +234,18 @@
       "reviewer_role": "Reviewer independent of the node-model implementation and E01 test code",
       "current_rating": {
         "claim_outcome": "UNKNOWN",
-        "environment_assurance": "NOT ESTABLISHED",
+        "environment_assurance": "DEV VERIFIED",
         "review_assurance": "NOT REVIEWED",
-        "rationale": "E01 is now in E2.0 scope, but its E v1 material has not yet been recalibrated against this locked criterion set.",
-        "evidence_ref": null,
+        "rationale": "A developer-controlled isolated database channel ran only partially and then failed because vitest was unavailable. More importantly, all five mandatory E01 raw-evidence classes are absent, so the locked oracle cannot recompute any mandatory threshold. No raw observation establishes a claim-condition violation.",
+        "evidence_ref": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E01/E2.0-E01-评定记录.json",
         "review_evidence_ref": null,
         "gaps": [
-          "E2.0 evidence record and independent oracle recomputation"
+          "Three peer-node raw rows and contexts",
+          "Exact positive/negative requests and decisions",
+          "Authoritative database/audit/Outbox diffs",
+          "Source/build/artifact inventory",
+          "Node-specific branch/build counters",
+          "Completed existing channel"
         ]
       }
     },
@@ -318,13 +335,18 @@
       "reviewer_role": "Reviewer independent of the hierarchy implementation and E02 test code",
       "current_rating": {
         "claim_outcome": "UNKNOWN",
-        "environment_assurance": "NOT ESTABLISHED",
+        "environment_assurance": "DEV VERIFIED",
         "review_assurance": "NOT REVIEWED",
-        "rationale": "E02 is now in E2.0 scope, but its E v1 material has not yet been recalibrated against this locked criterion set.",
-        "evidence_ref": null,
+        "rationale": "The existing DEV channel emitted selected registration rows and completed, but none of the complete locked chain/closure/version/boundary evidence sets. No mandatory claim-condition violation was directly observed.",
+        "evidence_ref": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E02/E2.0-E02-评定记录.json",
         "review_evidence_ref": null,
         "gaps": [
-          "E2.0 evidence record and independent chain/closure recomputation"
+          "Complete 12-node and 11-edge rows with effective intervals",
+          "Complete closure matrix",
+          "Relation-version before/after diff",
+          "Historical path reconstruction",
+          "L12 fact counter",
+          "Signed-level-only authority comparison"
         ]
       }
     },
@@ -418,13 +440,17 @@
       "reviewer_role": "Security reviewer independent of authorization implementation and E03 test code",
       "current_rating": {
         "claim_outcome": "UNKNOWN",
-        "environment_assurance": "NOT ESTABLISHED",
+        "environment_assurance": "DEV VERIFIED",
         "review_assurance": "NOT REVIEWED",
-        "rationale": "E03 is now in E2.0 scope, but its E v1 material has not yet been recalibrated against this locked criterion set.",
-        "evidence_ref": null,
+        "rationale": "The existing DEV channel exercised a narrower membership-permission contract and exported no 32-row four-surface raw observations. Its PASS summary was excluded, so all mandatory E03 facts remain unrecomputable.",
+        "evidence_ref": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E03/E2.0-E03-评定记录.json",
         "review_evidence_ref": null,
         "gaps": [
-          "E2.0 32-row four-surface evidence record and independent side-effect recomputation"
+          "Expected and observed 32-row truth tables",
+          "32 observations on each of page/API/task/service surfaces",
+          "Per-row denial reasons and correlation links",
+          "Denied-row database and Outbox diffs",
+          "Provider selection/call log"
         ]
       }
     },
@@ -521,23 +547,33 @@
       "reviewer_role": "Security reviewer independent of identity/session implementation and E04 test code",
       "current_rating": {
         "claim_outcome": "UNKNOWN",
-        "environment_assurance": "NOT ESTABLISHED",
+        "environment_assurance": "DEV VERIFIED",
         "review_assurance": "NOT REVIEWED",
-        "rationale": "E04 is now in E2.0 scope, but its E v1 material has not yet been recalibrated against this locked criterion set.",
-        "evidence_ref": null,
+        "rationale": "The existing DEV channel emitted selected registration/rollback rows but not the locked 3-positive, 6-switch and 48-negative raw matrix. Its summary was excluded and no mandatory violation was directly observed.",
+        "evidence_ref": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E04/E2.0-E04-评定记录.json",
         "review_evidence_ref": null,
         "gaps": [
-          "E2.0 three-Realm evidence record and independent identity/session recomputation"
+          "Three-Realm credential-to-identity map",
+          "Complete Account/Membership/Session/lineage/Scope/asset identifiers",
+          "Exact 3 positive and 48 negative requests/responses",
+          "Six session transition records",
+          "Authoritative-table and Outbox diffs"
         ]
       }
     },
     {
       "claim_id": "E2-REL-001",
-      "legacy_trace_ids": ["E05"],
+      "legacy_trace_ids": [
+        "E05"
+      ],
       "title": "Hosted 生命周期零基础设施扇出",
       "quality_statement": "Hosted 节点新增、停用、恢复、授权和撤销仅改变预期数据事实、审计与 Outbox；不会产生逐节点构建、发布、进程、端口、Manifest 或指针。",
       "project_custom_assertion": true,
-      "business_risks": ["节点增长导致部署成本线性增长", "Hosted 生命周期误触基础设施", "停用或撤销后访问残留"],
+      "business_risks": [
+        "节点增长导致部署成本线性增长",
+        "Hosted 生命周期误触基础设施",
+        "停用或撤销后访问残留"
+      ],
       "standard_mappings": [
         {
           "standard_id": "ISO/IEC 25010:2023",
@@ -568,35 +604,73 @@
         "procedure": "Independently diff database/audit/outbox facts and count DNS, Tunnel, systemd, Caddy, build, deploy, restart, process, port, manifest and pointer events from raw inventories and receipts; ignore the test summary result field.",
         "does_not_read_test_pass": true
       },
-      "target_environments": ["DEV", "STAGING", "PRODUCTION"],
-      "inputs": ["Three Hosted nodes", "create/suspend/reactivate/grant/revoke", "one shared-kernel marker change"],
+      "target_environments": [
+        "DEV",
+        "STAGING",
+        "PRODUCTION"
+      ],
+      "inputs": [
+        "Three Hosted nodes",
+        "create/suspend/reactivate/grant/revoke",
+        "one shared-kernel marker change"
+      ],
       "prelocked_criteria": {
-        "thresholds": ["Hosted-specific infrastructure object count = 0", "per-node infrastructure action count = 0", "shared build/deploy/restart count = 1/1/1", "all expected data/audit/outbox diffs present and no others"],
+        "thresholds": [
+          "Hosted-specific infrastructure object count = 0",
+          "per-node infrastructure action count = 0",
+          "shared build/deploy/restart count = 1/1/1",
+          "all expected data/audit/outbox diffs present and no others"
+        ],
         "all_required": true,
         "unknown_rule": "Any missing raw counter, inventory, receipt or access-negative observation yields UNKNOWN."
       },
-      "positive_cases": ["Lifecycle changes create only expected facts", "One shared host cutover serves all Hosted samples"],
-      "negative_cases": ["Suspended/revoked identity cannot access", "Any Hosted-specific process/port/manifest/pointer must be detected"],
-      "required_raw_evidence": ["before/after database rows", "audit and Outbox JSONL", "infrastructure call log", "build/deploy/restart receipt", "process/port/manifest/pointer inventories"],
+      "positive_cases": [
+        "Lifecycle changes create only expected facts",
+        "One shared host cutover serves all Hosted samples"
+      ],
+      "negative_cases": [
+        "Suspended/revoked identity cannot access",
+        "Any Hosted-specific process/port/manifest/pointer must be detected"
+      ],
+      "required_raw_evidence": [
+        "before/after database rows",
+        "audit and Outbox JSONL",
+        "infrastructure call log",
+        "build/deploy/restart receipt",
+        "process/port/manifest/pointer inventories"
+      ],
       "executor_role": "Environment operator with access to lifecycle and release observations",
       "reviewer_role": "Reviewer independent of E05 test implementation",
       "current_rating": {
         "claim_outcome": "UNKNOWN",
-        "environment_assurance": "NOT ESTABLISHED",
+        "environment_assurance": "DEV VERIFIED",
         "review_assurance": "NOT REVIEWED",
-        "rationale": "E v1 evidence is preserved but was not recalibrated against E2.0 in this batch.",
-        "evidence_ref": null,
+        "rationale": "The DEV container became ready, then the existing channel aborted because @electric-sql/pglite was unavailable before migration and lifecycle evidence collection. Historical E v1 receipts were not counted as fresh run observations.",
+        "evidence_ref": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E05/E2.0-E05-评定记录.json",
         "review_evidence_ref": null,
-        "gaps": ["E2.0 evidence record and independent oracle recomputation not yet completed"]
+        "gaps": [
+          "Fresh before/after database rows",
+          "Fresh audit and Outbox JSONL",
+          "Fresh infrastructure call log",
+          "Fresh build/deploy/restart receipt",
+          "Fresh process/port/manifest/pointer inventories",
+          "Existing channel dependency @electric-sql/pglite"
+        ]
       }
     },
     {
       "claim_id": "E2-REL-002",
-      "legacy_trace_ids": ["E06"],
+      "legacy_trace_ids": [
+        "E06"
+      ],
       "title": "Sovereign 单节点渐进发布与回滚隔离",
       "quality_statement": "多个 Sovereign 节点可选择同源不可变制品；仅目标节点可执行 A→B→A，非目标节点的指针、进程、配置、数据和历史保持不变。",
       "project_custom_assertion": true,
-      "business_risks": ["单节点发布波及其他节点", "节点专属源码或构建分叉", "回滚后不健康或历史被重算"],
+      "business_risks": [
+        "单节点发布波及其他节点",
+        "节点专属源码或构建分叉",
+        "回滚后不健康或历史被重算"
+      ],
       "standard_mappings": [
         {
           "standard_id": "ISO/IEC 25010:2023",
@@ -635,35 +709,79 @@
         "procedure": "Reconstruct artifact identity and each node pointer/process/config/data/history timeline directly from raw receipts; assert S-B A-to-B-to-A and zero non-target/history changes without reading any summary PASS/check boolean.",
         "does_not_read_test_pass": true
       },
-      "target_environments": ["DEV", "STAGING", "PRODUCTION"],
-      "inputs": ["S-A and S-C controls", "S-B canary", "artifact A", "one shared artifact B", "target list containing only S-B"],
+      "target_environments": [
+        "DEV",
+        "STAGING",
+        "PRODUCTION"
+      ],
+      "inputs": [
+        "S-A and S-C controls",
+        "S-B canary",
+        "artifact A",
+        "one shared artifact B",
+        "target list containing only S-B"
+      ],
       "prelocked_criteria": {
-        "thresholds": ["artifact B identity count = 1", "artifact B build count = 1", "node-specific source count = 0", "S-B sequence = A→B→A", "S-A/S-C total change count = 0", "history recalculation/overwrite count = 0", "S-B final health = ready on A"],
+        "thresholds": [
+          "artifact B identity count = 1",
+          "artifact B build count = 1",
+          "node-specific source count = 0",
+          "S-B sequence = A→B→A",
+          "S-A/S-C total change count = 0",
+          "history recalculation/overwrite count = 0",
+          "S-B final health = ready on A"
+        ],
         "all_required": true,
         "unknown_rule": "Any missing stage/activation/rollback/control/history raw receipt or mismatched hash yields UNKNOWN."
       },
-      "positive_cases": ["Only S-B activates B and returns to A", "S-A/S-C remain healthy on A", "Artifact B is eligible for all three nodes"],
-      "negative_cases": ["Detect any S-A/S-C pointer/process/config/data change", "Detect node-specific source/build", "Detect history recalculation or unhealthy rollback"],
-      "required_raw_evidence": ["artifact manifest", "pointer timeline", "activation receipt", "rollback receipt", "non-target diff inputs/output", "four-flow history digests", "all file SHA-256 values"],
+      "positive_cases": [
+        "Only S-B activates B and returns to A",
+        "S-A/S-C remain healthy on A",
+        "Artifact B is eligible for all three nodes"
+      ],
+      "negative_cases": [
+        "Detect any S-A/S-C pointer/process/config/data change",
+        "Detect node-specific source/build",
+        "Detect history recalculation or unhealthy rollback"
+      ],
+      "required_raw_evidence": [
+        "artifact manifest",
+        "pointer timeline",
+        "activation receipt",
+        "rollback receipt",
+        "non-target diff inputs/output",
+        "four-flow history digests",
+        "all file SHA-256 values"
+      ],
       "executor_role": "Release experiment operator",
       "reviewer_role": "Reviewer independent of E06 test design and execution",
       "current_rating": {
         "claim_outcome": "MET",
         "environment_assurance": "DEV VERIFIED",
         "review_assurance": "NOT REVIEWED",
-        "rationale": "Raw evidence supports the mechanism in three disposable Docker processes with network=none; this is not a stable real staging environment and has no independent reviewer.",
-        "evidence_ref": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-E06-校准样例.json",
+        "rationale": "The existing E06 channel generated six new run-specific raw artifacts. The locked oracle, which excluded channel-summary and command PASS/checks fields, independently recomputed one B build/artifact, S-B A→B→A, zero S-A/S-C changes, zero history changes and final readiness on A.",
+        "evidence_ref": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E06/E2.0-E06-评定记录.json",
         "review_evidence_ref": null,
-        "gaps": ["Real staging identity/config/difference record", "Production authorization and observation", "Independent reviewer signature"]
+        "gaps": [
+          "Real stable STAGING VERIFIED execution",
+          "Authorized PRODUCTION OBSERVED evidence",
+          "External independent reviewer signature and recomputation"
+        ]
       }
     },
     {
       "claim_id": "E2-CONT-001",
-      "legacy_trace_ids": ["E07"],
+      "legacy_trace_ids": [
+        "E07"
+      ],
       "title": "Hosted 开店与 Sovereign 升级连续性",
       "quality_statement": "Hosted 原节点开店并升级为 Sovereign 时，原身份、Membership、经营线、父边、级号和历史血缘保持不变，仅新增获准的商城与主权资源事实。",
       "project_custom_assertion": true,
-      "business_risks": ["升级产生重复节点或新血缘", "Membership/级号重置", "历史交易或父边被覆盖"],
+      "business_risks": [
+        "升级产生重复节点或新血缘",
+        "Membership/级号重置",
+        "历史交易或父边被覆盖"
+      ],
       "standard_mappings": [
         {
           "standard_id": "ISO/IEC 25010:2023",
@@ -686,41 +804,83 @@
         "tailoring_ref": null,
         "review_trigger": "Reassess when identity, lineage or upgrade state machine changes."
       },
-      "test_basis_refs": ["05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E07"],
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E07"
+      ],
       "independent_oracle": {
         "oracle_id": "E2-ORACLE-E07-LINEAGE",
         "procedure": "Independently compare immutable identity/lineage keys and history digests before and after each transition, then enumerate only allowed new mall/sovereignty/resource facts.",
         "does_not_read_test_pass": true
       },
-      "target_environments": ["DEV", "STAGING"],
-      "inputs": ["Four level samples", "Hosted mall opening", "Two Sovereign upgrades", "pre/post lineage snapshots"],
+      "target_environments": [
+        "DEV",
+        "STAGING"
+      ],
+      "inputs": [
+        "Four level samples",
+        "Hosted mall opening",
+        "Two Sovereign upgrades",
+        "pre/post lineage snapshots"
+      ],
       "prelocked_criteria": {
-        "thresholds": ["identity/realm/line/parent/original-parent/level/membership changes = 0", "Hosted infrastructure calls = 0", "unexpected history changes = 0", "node-specific source/build count = 0"],
+        "thresholds": [
+          "identity/realm/line/parent/original-parent/level/membership changes = 0",
+          "Hosted infrastructure calls = 0",
+          "unexpected history changes = 0",
+          "node-specific source/build count = 0"
+        ],
         "all_required": true,
         "unknown_rule": "Any missing before/after immutable-key or history snapshot yields UNKNOWN."
       },
-      "positive_cases": ["Each original node gains permitted mall capability", "Selected nodes gain Sovereign resources without identity replacement"],
-      "negative_cases": ["Detect new unrelated lineage", "Detect Membership/level reset", "Detect source copy or other-node switch"],
-      "required_raw_evidence": ["lineage before/after rows", "history digests", "infrastructure counters", "upgrade state timeline", "manifest and pointer refs"],
+      "positive_cases": [
+        "Each original node gains permitted mall capability",
+        "Selected nodes gain Sovereign resources without identity replacement"
+      ],
+      "negative_cases": [
+        "Detect new unrelated lineage",
+        "Detect Membership/level reset",
+        "Detect source copy or other-node switch"
+      ],
+      "required_raw_evidence": [
+        "lineage before/after rows",
+        "history digests",
+        "infrastructure counters",
+        "upgrade state timeline",
+        "manifest and pointer refs"
+      ],
       "executor_role": "Isolated transition environment operator",
       "reviewer_role": "Reviewer independent of transition implementation",
       "current_rating": {
         "claim_outcome": "UNKNOWN",
-        "environment_assurance": "NOT ESTABLISHED",
+        "environment_assurance": "DEV VERIFIED",
         "review_assurance": "NOT REVIEWED",
-        "rationale": "E v1 evidence is preserved but was not recalibrated against E2.0 in this batch.",
-        "evidence_ref": null,
+        "rationale": "Both DEV database phases emitted selected fixture rows, while the Sovereign channel later failed because tsx was unavailable. Complete immutable-key, history, infrastructure, timeline and pointer evidence was not exported; summaries were excluded.",
+        "evidence_ref": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E07/E2.0-E07-评定记录.json",
         "review_evidence_ref": null,
-        "gaps": ["E2.0 criteria lock, evidence record and independent oracle recomputation"]
+        "gaps": [
+          "Complete lineage before/after rows",
+          "History digests",
+          "Infrastructure counters",
+          "Upgrade state timeline",
+          "Manifest and pointer references",
+          "Existing channel dependency tsx"
+        ]
       }
     },
     {
       "claim_id": "E2-TXN-001",
-      "legacy_trace_ids": ["E08"],
+      "legacy_trace_ids": [
+        "E08"
+      ],
       "title": "多供应商四流交易完整性",
       "quality_statement": "多供应商订单的订单、商品、现金和财务事实按成交路径对齐且金额守恒；部分退款只逆转选中商品行和原供应商经济腿，关系换版不重算历史。",
       "project_custom_assertion": true,
-      "business_risks": ["供应商/合同/结算串线", "金额或库存不守恒", "退款逆转其他合法经济腿", "当前关系覆盖历史路径"],
+      "business_risks": [
+        "供应商/合同/结算串线",
+        "金额或库存不守恒",
+        "退款逆转其他合法经济腿",
+        "当前关系覆盖历史路径"
+      ],
       "standard_mappings": [
         {
           "standard_id": "ISO/IEC 25010:2023",
@@ -743,41 +903,86 @@
         "tailoring_ref": null,
         "review_trigger": "Reassess when order, refund, inventory or finance authority changes."
       },
-      "test_basis_refs": ["05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E08"],
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E08"
+      ],
       "independent_oracle": {
         "oracle_id": "E2-ORACLE-E08-RECONCILIATION",
         "procedure": "Recompute line, supplier-leg, payment, refund, inventory and finance totals from authoritative rows and original route versions; compare sets and sums without reading the test result.",
         "does_not_read_test_pass": true
       },
-      "target_environments": ["DEV", "STAGING", "PRODUCTION"],
-      "inputs": ["Three order lines", "Three supplier legs", "deterministic amounts", "one partial refund", "relationship version change"],
+      "target_environments": [
+        "DEV",
+        "STAGING",
+        "PRODUCTION"
+      ],
+      "inputs": [
+        "Three order lines",
+        "Three supplier legs",
+        "deterministic amounts",
+        "one partial refund",
+        "relationship version change"
+      ],
       "prelocked_criteria": {
-        "thresholds": ["sum(order lines) = order total", "sum(supplier legs) = order total", "refund allocation = selected original line/leg only", "inventory and finance deltas reconcile exactly", "historical route version changes = 0"],
+        "thresholds": [
+          "sum(order lines) = order total",
+          "sum(supplier legs) = order total",
+          "refund allocation = selected original line/leg only",
+          "inventory and finance deltas reconcile exactly",
+          "historical route version changes = 0"
+        ],
         "all_required": true,
         "unknown_rule": "Any missing authoritative flow, route version or currency-unit field yields UNKNOWN rather than inferred balance."
       },
-      "positive_cases": ["Three independent legs reconcile", "Selected line partially refunds on original route"],
-      "negative_cases": ["Detect cross-leg refund", "Detect duplicate refund", "Detect current-route historical rewrite"],
-      "required_raw_evidence": ["authoritative order/line/leg rows", "inventory ledger", "payment/refund allocations", "finance facts", "original/current route versions"],
+      "positive_cases": [
+        "Three independent legs reconcile",
+        "Selected line partially refunds on original route"
+      ],
+      "negative_cases": [
+        "Detect cross-leg refund",
+        "Detect duplicate refund",
+        "Detect current-route historical rewrite"
+      ],
+      "required_raw_evidence": [
+        "authoritative order/line/leg rows",
+        "inventory ledger",
+        "payment/refund allocations",
+        "finance facts",
+        "original/current route versions"
+      ],
       "executor_role": "Transaction test operator",
       "reviewer_role": "Finance/domain reviewer independent of test implementation",
       "current_rating": {
         "claim_outcome": "UNKNOWN",
         "environment_assurance": "NOT ESTABLISHED",
         "review_assurance": "NOT REVIEWED",
-        "rationale": "E v1 evidence is preserved but was not recalibrated against E2.0 in this batch.",
-        "evidence_ref": null,
+        "rationale": "Two SQL source files exist, but no existing runner was found and no ad-hoc runner was authorized. No environment or raw transaction facts exist for this run, so every locked reconciliation input is missing.",
+        "evidence_ref": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E08/E2.0-E08-评定记录.json",
         "review_evidence_ref": null,
-        "gaps": ["E2.0 evidence record and independent ledger recomputation"]
+        "gaps": [
+          "Existing registered runner",
+          "Authoritative order/line/leg rows",
+          "Inventory ledger",
+          "Payment/refund allocations",
+          "Finance facts",
+          "Original/current route versions"
+        ]
       }
     },
     {
       "claim_id": "E2-REC-001",
-      "legacy_trace_ids": ["E09"],
+      "legacy_trace_ids": [
+        "E09"
+      ],
       "title": "关键写幂等、中断续跑与独立恢复",
       "quality_statement": "相同意图五路并发只形成一个权威结果；同键异请求不覆盖；固定断点中断可识别并续跑；单节点恢复不改变非目标节点。",
       "project_custom_assertion": true,
-      "business_risks": ["重复订单/扣款/库存/退款/Outbox", "冲突请求覆盖", "半套事实不可恢复", "恢复波及其他节点"],
+      "business_risks": [
+        "重复订单/扣款/库存/退款/Outbox",
+        "冲突请求覆盖",
+        "半套事实不可恢复",
+        "恢复波及其他节点"
+      ],
       "standard_mappings": [
         {
           "standard_id": "ISO/IEC 25010:2023",
@@ -800,41 +1005,85 @@
         "tailoring_ref": null,
         "review_trigger": "Reassess when operation catalog, transaction boundaries or provider steps change."
       },
-      "test_basis_refs": ["05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E09"],
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E09"
+      ],
       "independent_oracle": {
         "oracle_id": "E2-ORACLE-E09-AUTHORITY-COUNT",
         "procedure": "Count authoritative business IDs, request hashes, state versions, provider receipts, audit and Outbox rows directly; compare target/non-target snapshots and reconstruct interruption continuation.",
         "does_not_read_test_pass": true
       },
-      "target_environments": ["DEV", "STAGING"],
-      "inputs": ["Five identical concurrent requests", "same key/different hash", "four fixed interruption points", "single target-node recovery"],
+      "target_environments": [
+        "DEV",
+        "STAGING"
+      ],
+      "inputs": [
+        "Five identical concurrent requests",
+        "same key/different hash",
+        "four fixed interruption points",
+        "single target-node recovery"
+      ],
       "prelocked_criteria": {
-        "thresholds": ["authoritative result count = 1", "all identical requests return one business ID", "conflict changes = 0", "unclassified partial-state count = 0", "non-target change count = 0"],
+        "thresholds": [
+          "authoritative result count = 1",
+          "all identical requests return one business ID",
+          "conflict changes = 0",
+          "unclassified partial-state count = 0",
+          "non-target change count = 0"
+        ],
         "all_required": true,
         "unknown_rule": "Any missing request hash, idempotency key, provider receipt or target/non-target snapshot yields UNKNOWN."
       },
-      "positive_cases": ["Five identical requests converge", "Retry resumes each recorded interruption"],
-      "negative_cases": ["Same key with different hash is rejected", "Detect duplicate side effects", "Detect non-target change"],
-      "required_raw_evidence": ["request/response set", "database rows", "provider receipts", "audit/Outbox rows", "interruption snapshots", "non-target diff"],
+      "positive_cases": [
+        "Five identical requests converge",
+        "Retry resumes each recorded interruption"
+      ],
+      "negative_cases": [
+        "Same key with different hash is rejected",
+        "Detect duplicate side effects",
+        "Detect non-target change"
+      ],
+      "required_raw_evidence": [
+        "request/response set",
+        "database rows",
+        "provider receipts",
+        "audit/Outbox rows",
+        "interruption snapshots",
+        "non-target diff"
+      ],
       "executor_role": "Failure-injection test operator",
       "reviewer_role": "Reviewer independent of operation and recovery implementation",
       "current_rating": {
         "claim_outcome": "UNKNOWN",
-        "environment_assurance": "NOT ESTABLISHED",
+        "environment_assurance": "DEV VERIFIED",
         "review_assurance": "NOT REVIEWED",
-        "rationale": "E v1 evidence is preserved but was not recalibrated against E2.0 in this batch.",
-        "evidence_ref": null,
+        "rationale": "The existing DEV channel emitted test-program status aggregates and a summary, which were excluded. It did not export the authoritative rows, provider receipts or four interruption-point snapshots required for independent E09 reconstruction.",
+        "evidence_ref": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E09/E2.0-E09-评定记录.json",
         "review_evidence_ref": null,
-        "gaps": ["E2.0 criteria lock, raw provider/DB evidence and independent recovery reconstruction"]
+        "gaps": [
+          "Five identical and conflicting raw request/response set",
+          "Authoritative business rows and IDs",
+          "Provider receipts",
+          "Audit and Outbox rows",
+          "Four fixed interruption snapshots",
+          "Target/non-target before-after diff"
+        ]
       }
     },
     {
       "claim_id": "E2-REL-003",
-      "legacy_trace_ids": ["E10"],
+      "legacy_trace_ids": [
+        "E10"
+      ],
       "title": "一次共享变更、一次构建与分时生效",
       "quality_statement": "一次共享内核变更只形成一个可追溯不可变制品；Hosted 随宿主一次切换，Sovereign 可分时选择版本；各身份在页面、API、任务和服务上的功能等于权威交集。",
       "project_custom_assertion": true,
-      "business_risks": ["节点专属分支/构建", "Hosted 逐节点切换", "Sovereign 被迫同步升级", "功能越权或合法能力缺失"],
+      "business_risks": [
+        "节点专属分支/构建",
+        "Hosted 逐节点切换",
+        "Sovereign 被迫同步升级",
+        "功能越权或合法能力缺失"
+      ],
       "standard_mappings": [
         {
           "standard_id": "ISO/IEC 25010:2023",
@@ -857,41 +1106,89 @@
         "tailoring_ref": null,
         "review_trigger": "Reassess when build graph, target graph or capability projection changes."
       },
-      "test_basis_refs": ["05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E10"],
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E10"
+      ],
       "independent_oracle": {
         "oracle_id": "E2-ORACLE-E10-PROVENANCE-FEATURE-DIFF",
         "procedure": "Independently count build/artifact identities, reconstruct all node pointer timelines, and set-diff expected versus observed operations on each surface from raw responses.",
         "does_not_read_test_pass": true
       },
-      "target_environments": ["STAGING", "PRODUCTION"],
-      "inputs": ["One side-effect-free shared marker change", "one full Git SHA build", "Hosted host plus three Sovereign nodes", "three identity classes", "four surfaces"],
+      "target_environments": [
+        "STAGING",
+        "PRODUCTION"
+      ],
+      "inputs": [
+        "One side-effect-free shared marker change",
+        "one full Git SHA build",
+        "Hosted host plus three Sovereign nodes",
+        "three identity classes",
+        "four surfaces"
+      ],
       "prelocked_criteria": {
-        "thresholds": ["build count = 1", "artifact identity count = 1", "Hosted per-node action count = 0", "expected/observed capability symmetric difference = 0", "non-target rollback change count = 0"],
+        "thresholds": [
+          "build count = 1",
+          "artifact identity count = 1",
+          "Hosted per-node action count = 0",
+          "expected/observed capability symmetric difference = 0",
+          "non-target rollback change count = 0"
+        ],
         "all_required": true,
         "unknown_rule": "Any missing surface, identity, pointer or provenance record yields UNKNOWN."
       },
-      "positive_cases": ["Hosted host switches once", "S-A/S-B switch at different times while S-C remains old", "all allowed features present"],
-      "negative_cases": ["All denied features remain absent", "Detect repeated or non-equivalent artifacts", "Detect rollback spillover"],
-      "required_raw_evidence": ["patch identity", "build provenance", "artifact manifest", "pointer timeline", "expected and observed feature sets", "rollback/control snapshots"],
+      "positive_cases": [
+        "Hosted host switches once",
+        "S-A/S-B switch at different times while S-C remains old",
+        "all allowed features present"
+      ],
+      "negative_cases": [
+        "All denied features remain absent",
+        "Detect repeated or non-equivalent artifacts",
+        "Detect rollback spillover"
+      ],
+      "required_raw_evidence": [
+        "patch identity",
+        "build provenance",
+        "artifact manifest",
+        "pointer timeline",
+        "expected and observed feature sets",
+        "rollback/control snapshots"
+      ],
       "executor_role": "Staging release and probe operator",
       "reviewer_role": "Reviewer independent of build/release and capability-matrix implementation",
       "current_rating": {
         "claim_outcome": "UNKNOWN",
         "environment_assurance": "NOT ESTABLISHED",
         "review_assurance": "NOT REVIEWED",
-        "rationale": "E v1 evidence is preserved but was not recalibrated against E2.0 in this batch.",
-        "evidence_ref": null,
+        "rationale": "No staging rollout was authorized or available. The static channel failed on an unrelated tunnel-entry count assertion (8 observed versus 7 expected), which is not a locked E10 mandatory-threshold observation; all E10 runtime facts are missing.",
+        "evidence_ref": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E10/E2.0-E10-评定记录.json",
         "review_evidence_ref": null,
-        "gaps": ["Complete same-SHA staging release and cross-surface raw evidence"]
+        "gaps": [
+          "Shared marker patch identity",
+          "Single build provenance",
+          "Immutable artifact manifest",
+          "Hosted plus three Sovereign pointer timeline",
+          "Expected four-surface feature sets",
+          "Observed four-surface feature sets",
+          "Single-node rollback and non-target snapshots",
+          "Stable staging environment"
+        ]
       }
     },
     {
       "claim_id": "E2-SCALE-001",
-      "legacy_trace_ids": ["E11"],
+      "legacy_trace_ids": [
+        "E11"
+      ],
       "title": "节点规模与代码/构建/Hosted 操作解耦",
       "quality_statement": "节点从 1 增长到 10、100、1000 时，业务源码与节点专属源码不增长，节点专属源码为零，共享变更仍只构建一个制品，Hosted 逐节点基础设施操作为零。",
       "project_custom_assertion": true,
-      "business_risks": ["节点规模导致源码复制", "构建次数随节点增长", "Hosted 基础设施线性增长", "规模下跨线或解析错误"],
+      "business_risks": [
+        "节点规模导致源码复制",
+        "构建次数随节点增长",
+        "Hosted 基础设施线性增长",
+        "规模下跨线或解析错误"
+      ],
       "standard_mappings": [
         {
           "standard_id": "ISO/IEC 25010:2023",
@@ -914,41 +1211,87 @@
         "tailoring_ref": null,
         "review_trigger": "Reassess when node materialization, build model or Hosted infrastructure changes."
       },
-      "test_basis_refs": ["05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E11"],
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E11"
+      ],
       "independent_oracle": {
         "oracle_id": "E2-ORACLE-E11-SCALE-COUNTS",
         "procedure": "Independently count source files, node-specific source, build/artifact identities and Hosted infrastructure events at each locked scale; verify correctness sets separately from latency metrics.",
         "does_not_read_test_pass": true
       },
-      "target_environments": ["DEV", "STAGING"],
-      "inputs": ["Node counts 1/10/100/1000", "three topology classes", "one shared marker change", "fixed per-node read workload"],
+      "target_environments": [
+        "DEV",
+        "STAGING"
+      ],
+      "inputs": [
+        "Node counts 1/10/100/1000",
+        "three topology classes",
+        "one shared marker change",
+        "fixed per-node read workload"
+      ],
       "prelocked_criteria": {
-        "thresholds": ["business source file count delta = 0", "node-specific source file count = 0", "build count = 1", "artifact identity count = 1", "Hosted per-node infrastructure action count = 0", "resolution/isolation errors = 0"],
+        "thresholds": [
+          "business source file count delta = 0",
+          "node-specific source file count = 0",
+          "build count = 1",
+          "artifact identity count = 1",
+          "Hosted per-node infrastructure action count = 0",
+          "resolution/isolation errors = 0"
+        ],
         "all_required": true,
         "unknown_rule": "Missing any scale/topology/count or correctness sample yields UNKNOWN; latency is reported without an unapproved pass threshold."
       },
-      "positive_cases": ["All scale/topology combinations resolve correctly", "One shared artifact serves the declared population model"],
-      "negative_cases": ["Detect generated node source", "Detect build/event count growth", "Detect cross-line/scope resolution"],
-      "required_raw_evidence": ["scale input manifest", "source inventory", "build invocation/provenance log", "infrastructure event log", "resolution outputs", "latency samples"],
+      "positive_cases": [
+        "All scale/topology combinations resolve correctly",
+        "One shared artifact serves the declared population model"
+      ],
+      "negative_cases": [
+        "Detect generated node source",
+        "Detect build/event count growth",
+        "Detect cross-line/scope resolution"
+      ],
+      "required_raw_evidence": [
+        "scale input manifest",
+        "source inventory",
+        "build invocation/provenance log",
+        "infrastructure event log",
+        "resolution outputs",
+        "latency samples"
+      ],
       "executor_role": "Scale test operator",
       "reviewer_role": "Reviewer independent of generator and counting code",
       "current_rating": {
         "claim_outcome": "UNKNOWN",
         "environment_assurance": "NOT ESTABLISHED",
         "review_assurance": "NOT REVIEWED",
-        "rationale": "E v1 evidence is preserved but was not recalibrated against E2.0 in this batch.",
-        "evidence_ref": null,
+        "rationale": "No committed 1/10/100/1000 scale runner or locked evidence producer was found. Historical aggregate values are not raw evidence and were excluded; no environment or scale observation was created.",
+        "evidence_ref": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E11/E2.0-E11-评定记录.json",
         "review_evidence_ref": null,
-        "gaps": ["Independent source/build/event recount under E2.0"]
+        "gaps": [
+          "Existing scale runner",
+          "Scale input manifest for all four counts and three topologies",
+          "Source inventory",
+          "Build provenance",
+          "Infrastructure event log",
+          "Resolution/isolation outputs",
+          "Latency samples"
+        ]
       }
     },
     {
       "claim_id": "E2-ISO-001",
-      "legacy_trace_ids": ["E12"],
+      "legacy_trace_ids": [
+        "E12"
+      ],
       "title": "多 Realm、Scope 与节点权威隔离",
       "quality_statement": "未知/歧义 Host、跨 Realm、跨 Scope、错误节点身份、过期版本和停用身份均不解析到有效权威上下文、不产生业务写入或 Outbox；客户端伪造权威字段不能改变落库归属。",
       "project_custom_assertion": true,
-      "business_risks": ["跨租户数据访问或写入", "默认节点回退", "客户端伪造落库归属", "兼容路径掩盖权威缺失"],
+      "business_risks": [
+        "跨租户数据访问或写入",
+        "默认节点回退",
+        "客户端伪造落库归属",
+        "兼容路径掩盖权威缺失"
+      ],
       "standard_mappings": [
         {
           "standard_id": "ISO/IEC 25010:2023",
@@ -978,32 +1321,72 @@
         "tailoring_ref": null,
         "review_trigger": "Reassess when Host resolution, session, membership, scope, capability or write authority changes."
       },
-      "test_basis_refs": ["05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E12"],
+      "test_basis_refs": [
+        "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E12"
+      ],
       "independent_oracle": {
         "oracle_id": "E2-ORACLE-E12-AUTHORITY-DIFF",
         "procedure": "Independently compare expected versus actual status/error/context and before/after authoritative tables for every positive, invalid and forged-field case; do not use the test program's pass flags.",
         "does_not_read_test_pass": true
       },
-      "target_environments": ["DEV", "STAGING", "PRODUCTION"],
-      "inputs": ["Two valid node/realm/scope baselines", "seven invalid context cases", "six forged authority fields", "stale/suspended identities"],
+      "target_environments": [
+        "DEV",
+        "STAGING",
+        "PRODUCTION"
+      ],
+      "inputs": [
+        "Two valid node/realm/scope baselines",
+        "seven invalid context cases",
+        "six forged authority fields",
+        "stale/suspended identities"
+      ],
       "prelocked_criteria": {
-        "thresholds": ["valid A/A and B/B expected result mismatch = 0", "invalid request acceptance count = 0", "business write count for invalid cases = 0", "Outbox count for invalid cases = 0", "forged ownership changes = 0", "default-node fallback count = 0"],
+        "thresholds": [
+          "valid A/A and B/B expected result mismatch = 0",
+          "invalid request acceptance count = 0",
+          "business write count for invalid cases = 0",
+          "Outbox count for invalid cases = 0",
+          "forged ownership changes = 0",
+          "default-node fallback count = 0"
+        ],
         "all_required": true,
         "unknown_rule": "Missing any invalid/forgery case or direct database before/after diff yields UNKNOWN."
       },
-      "positive_cases": ["Valid A/A and B/B remain distinct and succeed as specified"],
-      "negative_cases": ["Unknown/ambiguous Host", "cross-Realm/Scope/Node", "stale/suspended identity", "forged realm/membership/scope/node/mall/role"],
-      "required_raw_evidence": ["exact requests/responses", "resolved context or error", "authoritative-table before/after diff", "Outbox diff", "denial audit", "compatibility-path trace"],
+      "positive_cases": [
+        "Valid A/A and B/B remain distinct and succeed as specified"
+      ],
+      "negative_cases": [
+        "Unknown/ambiguous Host",
+        "cross-Realm/Scope/Node",
+        "stale/suspended identity",
+        "forged realm/membership/scope/node/mall/role"
+      ],
+      "required_raw_evidence": [
+        "exact requests/responses",
+        "resolved context or error",
+        "authoritative-table before/after diff",
+        "Outbox diff",
+        "denial audit",
+        "compatibility-path trace"
+      ],
       "executor_role": "Authorization isolation test operator",
       "reviewer_role": "Security reviewer independent of authorization implementation and E12 test code",
       "current_rating": {
         "claim_outcome": "UNKNOWN",
         "environment_assurance": "NOT ESTABLISHED",
         "review_assurance": "NOT REVIEWED",
-        "rationale": "E v1 evidence is preserved but was not recalibrated against E2.0 in this batch.",
-        "evidence_ref": null,
+        "rationale": "Both existing entrypoints stopped at missing local dependencies before any formal E12 case observation. No request/response, context/error or database diff exists, and no production role/database was touched.",
+        "evidence_ref": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E12/E2.0-E12-评定记录.json",
         "review_evidence_ref": null,
-        "gaps": ["Complete E2.0 negative matrix, direct database oracle and independent review"]
+        "gaps": [
+          "Exact positive/invalid/forged requests and responses",
+          "Resolved context or exact error for every case",
+          "Authoritative-table before/after diff",
+          "Outbox diff",
+          "Denial audit",
+          "Compatibility-path trace and fallback counter",
+          "Existing dependencies tsx and @electric-sql/pglite"
+        ]
       }
     }
   ]

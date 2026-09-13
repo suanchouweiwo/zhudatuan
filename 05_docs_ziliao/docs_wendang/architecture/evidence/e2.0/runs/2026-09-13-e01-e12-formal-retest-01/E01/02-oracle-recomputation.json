@@ -1,0 +1,43 @@
+{
+  "schema_version": "e2.0-run-oracle-recomputation-v1",
+  "run_id": "2026-09-13-e01-e12-formal-retest-01",
+  "legacy_id": "E01",
+  "claim_id": "E2-TOPO-001",
+  "oracle_id": "E2-ORACLE-E01-HORIZONTAL",
+  "reads_test_program_pass": false,
+  "method": "Compare the locked required-raw-evidence inventory to run artifacts, inspect the exact channel exit and phase facts, and classify only explicit claim-condition violations as NOT MET.",
+  "required_evidence_presence": [
+    {
+      "required": "horizontal topology and context rows",
+      "present": false
+    },
+    {
+      "required": "exact operation requests and raw decisions",
+      "present": false
+    },
+    {
+      "required": "authoritative-table/audit/Outbox before-and-after diffs",
+      "present": false
+    },
+    {
+      "required": "source/build/artifact identity inventories",
+      "present": false
+    },
+    {
+      "required": "node-specific branch/build counters",
+      "present": false
+    }
+  ],
+  "raw_channel_observations": {
+    "exact_command": "npm run check:sfl-node-context-scope",
+    "exit_code": 1,
+    "postgres_contract_reached_transaction_rollback": true,
+    "later_failure": "vitest executable not found (exit 127 inside workspace integration phase)",
+    "claim_threshold_violation_observed": false
+  },
+  "all_required_evidence_present": false,
+  "all_locked_thresholds_recomputable": false,
+  "explicit_locked_threshold_violation_count": 0,
+  "derived_claim_outcome": "UNKNOWN",
+  "rationale": "The existing channel did not produce the five locked E01 raw evidence classes; its dependency failure is an execution-environment gap, not an observed violation of an E01 mandatory threshold."
+}

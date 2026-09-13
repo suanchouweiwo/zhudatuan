@@ -1,0 +1,206 @@
+{
+  "artifacts": {
+    "A": {
+      "archive_bytes": 1138,
+      "archive_digest": "sha256:2dccf886959fdeccdea3f3733c5ee89832cc7a6212520bdceb38f4f951d61d9c",
+      "artifact_id": "zdt-next-e06-staging-sovereign-runtime-7d2eb1dcb746",
+      "build_count": 1,
+      "manifest_digest": "sha256:eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+      "source_sha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+      "tree_digest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf"
+    },
+    "B": {
+      "archive_bytes": 1104,
+      "archive_digest": "sha256:64afe08bd924f7eedd0aae12f54f663296bf717d28087c94e167a0da865fcf94",
+      "artifact_id": "zdt-next-e06-staging-sovereign-runtime-0927c48c0c51",
+      "build_count": 1,
+      "manifest_digest": "sha256:98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+      "source_sha": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+      "tree_digest": "sha256:0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661"
+    }
+  },
+  "build_contract": {
+    "build_count_per_artifact": 1,
+    "builder_source_sha": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+    "candidate_b_artifact_identity_count": 1,
+    "eligible_nodes": [
+      "s-a",
+      "s-b",
+      "s-c"
+    ],
+    "node_specific_source_count": 0
+  },
+  "candidate_stage": {
+    "action": "stage",
+    "ok": true,
+    "result": {
+      "artifactBytes": 1104,
+      "cacheStatus": "miss",
+      "candidate": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+      "dependencyLayer": null,
+      "release": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+      "reusedBytes": 0,
+      "sourceSha": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+      "timings": {
+        "candidateChecks": 44,
+        "cleanup": 0,
+        "materialize": 18,
+        "pointer": 0,
+        "total": 66,
+        "validation": 2
+      },
+      "treeDigest": "sha256:0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661",
+      "uploadedBytes": 1104
+    }
+  },
+  "experiment": "E06",
+  "initialization": {
+    "s-a": {
+      "baseline": {
+        "action": "baseline",
+        "ok": true,
+        "result": {
+          "current": "/staging/e06/nodes/s-a/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+          "imported": true,
+          "protectedProcesses": {
+            "after": {
+              "systemd:sfl-e06@s-c.service": "error: no such object: zdt-e06-65f928506133-s-c\n0"
+            },
+            "before": {
+              "systemd:sfl-e06@s-c.service": "error: no such object: zdt-e06-65f928506133-s-c\n0"
+            }
+          },
+          "sourceSha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+          "treeDigest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf"
+        }
+      },
+      "stage": {
+        "action": "stage",
+        "ok": true,
+        "result": {
+          "artifactBytes": 1138,
+          "cacheStatus": "miss",
+          "candidate": "/staging/e06/nodes/s-a/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+          "dependencyLayer": null,
+          "release": "/staging/e06/nodes/s-a/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+          "reusedBytes": 0,
+          "sourceSha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+          "timings": {
+            "candidateChecks": 41,
+            "cleanup": 1,
+            "materialize": 18,
+            "pointer": 0,
+            "total": 67,
+            "validation": 6
+          },
+          "treeDigest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf",
+          "uploadedBytes": 1138
+        }
+      }
+    },
+    "s-b": {
+      "baseline": {
+        "action": "baseline",
+        "ok": true,
+        "result": {
+          "current": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+          "imported": true,
+          "protectedProcesses": {
+            "after": {
+              "systemd:sfl-e06@s-a.service": "error: no such object: zdt-e06-65f928506133-s-a\n0",
+              "systemd:sfl-e06@s-c.service": "error: no such object: zdt-e06-65f928506133-s-c\n0"
+            },
+            "before": {
+              "systemd:sfl-e06@s-a.service": "error: no such object: zdt-e06-65f928506133-s-a\n0",
+              "systemd:sfl-e06@s-c.service": "error: no such object: zdt-e06-65f928506133-s-c\n0"
+            }
+          },
+          "sourceSha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+          "treeDigest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf"
+        }
+      },
+      "stage": {
+        "action": "stage",
+        "ok": true,
+        "result": {
+          "artifactBytes": 1138,
+          "cacheStatus": "miss",
+          "candidate": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+          "dependencyLayer": null,
+          "release": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+          "reusedBytes": 0,
+          "sourceSha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+          "timings": {
+            "candidateChecks": 39,
+            "cleanup": 0,
+            "materialize": 18,
+            "pointer": 1,
+            "total": 62,
+            "validation": 3
+          },
+          "treeDigest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf",
+          "uploadedBytes": 1138
+        }
+      }
+    },
+    "s-c": {
+      "baseline": {
+        "action": "baseline",
+        "ok": true,
+        "result": {
+          "current": "/staging/e06/nodes/s-c/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+          "imported": true,
+          "protectedProcesses": {
+            "after": {
+              "systemd:sfl-e06@s-a.service": "error: no such object: zdt-e06-65f928506133-s-a\n0"
+            },
+            "before": {
+              "systemd:sfl-e06@s-a.service": "error: no such object: zdt-e06-65f928506133-s-a\n0"
+            }
+          },
+          "sourceSha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+          "treeDigest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf"
+        }
+      },
+      "stage": {
+        "action": "stage",
+        "ok": true,
+        "result": {
+          "artifactBytes": 1138,
+          "cacheStatus": "miss",
+          "candidate": "/staging/e06/nodes/s-c/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+          "dependencyLayer": null,
+          "release": "/staging/e06/nodes/s-c/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+          "reusedBytes": 0,
+          "sourceSha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+          "timings": {
+            "candidateChecks": 41,
+            "cleanup": 1,
+            "materialize": 17,
+            "pointer": 1,
+            "total": 64,
+            "validation": 3
+          },
+          "treeDigest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf",
+          "uploadedBytes": 1138
+        }
+      }
+    }
+  },
+  "schema": "sfl.e06.sovereign-artifact-manifest.v1",
+  "shared_code_line": {
+    "from": "72ab307ffc0dffff424d929c003fbe06b1386457",
+    "merge_base": "72ab307ffc0dffff424d929c003fbe06b1386457",
+    "to": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba"
+  },
+  "staging": {
+    "image_id": "sha256:8fb447e0fe22149dc6a60c9cca79374545a28031f71f44c018c2db68acd522c6",
+    "image_reference": "zhudatuan-commerce:local-b9c",
+    "kind": "disposable-docker-process-staging",
+    "network": "none",
+    "production_hosts_contacted": 0,
+    "production_pointers_changed": 0,
+    "real_customer_records": 0,
+    "real_payment_calls": 0
+  }
+}

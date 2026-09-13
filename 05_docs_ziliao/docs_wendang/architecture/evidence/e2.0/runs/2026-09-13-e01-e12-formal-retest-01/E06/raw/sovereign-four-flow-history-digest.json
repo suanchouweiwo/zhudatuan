@@ -1,0 +1,252 @@
+{
+  "experiment": "E06",
+  "flows": [
+    "order",
+    "product",
+    "cash",
+    "finance"
+  ],
+  "history_recalculation_or_overwrite_count": 0,
+  "nodes": {
+    "s-a": {
+      "after_activation": {
+        "combined_digest": "sha256:3d28bd9a69b2d22f3f0587523641202752944ac6d4ad57f88591d08b172d0f04",
+        "container_id": "d0d8e7f563b9f2915264f8db2867f0bc1db73f4effee3a4b8d2a80ab54bbb169",
+        "container_started_at": "2026-09-13T11:16:55.581685334Z",
+        "flows": {
+          "cash": {
+            "count": 1,
+            "digest": "sha256:f9d311e14b6019df56fe2f1fe165b007ff1fdc3e4bc6a0df2064999538ef154a"
+          },
+          "finance": {
+            "count": 1,
+            "digest": "sha256:3955c7ae9da9c87f30cd10a0c5863705e600f3dfce48e8cbb906daa1b3271eef"
+          },
+          "order": {
+            "count": 1,
+            "digest": "sha256:7dfa0eeb9fee853de5d6743d7f2ee8b348cf9a56ff786e5b1599c99ab4b986b1"
+          },
+          "product": {
+            "count": 1,
+            "digest": "sha256:fdd9b4018b04c385c570e5d6f979f83adf4faacf7077d596a6b05326fbd3b9de"
+          }
+        },
+        "node_id": "s-a",
+        "release": "A"
+      },
+      "after_rollback": {
+        "combined_digest": "sha256:3d28bd9a69b2d22f3f0587523641202752944ac6d4ad57f88591d08b172d0f04",
+        "container_id": "d0d8e7f563b9f2915264f8db2867f0bc1db73f4effee3a4b8d2a80ab54bbb169",
+        "container_started_at": "2026-09-13T11:16:55.581685334Z",
+        "flows": {
+          "cash": {
+            "count": 1,
+            "digest": "sha256:f9d311e14b6019df56fe2f1fe165b007ff1fdc3e4bc6a0df2064999538ef154a"
+          },
+          "finance": {
+            "count": 1,
+            "digest": "sha256:3955c7ae9da9c87f30cd10a0c5863705e600f3dfce48e8cbb906daa1b3271eef"
+          },
+          "order": {
+            "count": 1,
+            "digest": "sha256:7dfa0eeb9fee853de5d6743d7f2ee8b348cf9a56ff786e5b1599c99ab4b986b1"
+          },
+          "product": {
+            "count": 1,
+            "digest": "sha256:fdd9b4018b04c385c570e5d6f979f83adf4faacf7077d596a6b05326fbd3b9de"
+          }
+        },
+        "node_id": "s-a",
+        "release": "A"
+      },
+      "baseline": {
+        "combined_digest": "sha256:3d28bd9a69b2d22f3f0587523641202752944ac6d4ad57f88591d08b172d0f04",
+        "container_id": "d0d8e7f563b9f2915264f8db2867f0bc1db73f4effee3a4b8d2a80ab54bbb169",
+        "container_started_at": "2026-09-13T11:16:55.581685334Z",
+        "flows": {
+          "cash": {
+            "count": 1,
+            "digest": "sha256:f9d311e14b6019df56fe2f1fe165b007ff1fdc3e4bc6a0df2064999538ef154a"
+          },
+          "finance": {
+            "count": 1,
+            "digest": "sha256:3955c7ae9da9c87f30cd10a0c5863705e600f3dfce48e8cbb906daa1b3271eef"
+          },
+          "order": {
+            "count": 1,
+            "digest": "sha256:7dfa0eeb9fee853de5d6743d7f2ee8b348cf9a56ff786e5b1599c99ab4b986b1"
+          },
+          "product": {
+            "count": 1,
+            "digest": "sha256:fdd9b4018b04c385c570e5d6f979f83adf4faacf7077d596a6b05326fbd3b9de"
+          }
+        },
+        "node_id": "s-a",
+        "release": "A"
+      },
+      "changes": [],
+      "unchanged": true
+    },
+    "s-b": {
+      "after_activation": {
+        "combined_digest": "sha256:88c447c362a16fa7db9399f5be2feed7d347f47a73101ebe48ac521ae769978d",
+        "container_id": "64b18b7fc3aea4357b8c59d9fa723b8d3dacc6bd152df69f15745ed6e0912f70",
+        "container_started_at": "2026-09-13T11:17:03.064798838Z",
+        "flows": {
+          "cash": {
+            "count": 1,
+            "digest": "sha256:713e33570b8f64c1ba584151c330041e8552ba7f88142e52d8d15ed1a21014ac"
+          },
+          "finance": {
+            "count": 1,
+            "digest": "sha256:2df7cb1574f515aa0bed75c83470dd15b21e8147e23e61d23fccd8067b756326"
+          },
+          "order": {
+            "count": 1,
+            "digest": "sha256:9f98ddb386c2d2981e1068e64693e038faa359a0dc657b38132dcbab096b06cd"
+          },
+          "product": {
+            "count": 1,
+            "digest": "sha256:25e198087718c38f1630fda6fc167133bc9c59cca54aca989e0c2b5f5534ec05"
+          }
+        },
+        "node_id": "s-b",
+        "release": "B"
+      },
+      "after_rollback": {
+        "combined_digest": "sha256:88c447c362a16fa7db9399f5be2feed7d347f47a73101ebe48ac521ae769978d",
+        "container_id": "64b18b7fc3aea4357b8c59d9fa723b8d3dacc6bd152df69f15745ed6e0912f70",
+        "container_started_at": "2026-09-13T11:17:10.498106341Z",
+        "flows": {
+          "cash": {
+            "count": 1,
+            "digest": "sha256:713e33570b8f64c1ba584151c330041e8552ba7f88142e52d8d15ed1a21014ac"
+          },
+          "finance": {
+            "count": 1,
+            "digest": "sha256:2df7cb1574f515aa0bed75c83470dd15b21e8147e23e61d23fccd8067b756326"
+          },
+          "order": {
+            "count": 1,
+            "digest": "sha256:9f98ddb386c2d2981e1068e64693e038faa359a0dc657b38132dcbab096b06cd"
+          },
+          "product": {
+            "count": 1,
+            "digest": "sha256:25e198087718c38f1630fda6fc167133bc9c59cca54aca989e0c2b5f5534ec05"
+          }
+        },
+        "node_id": "s-b",
+        "release": "A"
+      },
+      "baseline": {
+        "combined_digest": "sha256:88c447c362a16fa7db9399f5be2feed7d347f47a73101ebe48ac521ae769978d",
+        "container_id": "64b18b7fc3aea4357b8c59d9fa723b8d3dacc6bd152df69f15745ed6e0912f70",
+        "container_started_at": "2026-09-13T11:16:55.579456751Z",
+        "flows": {
+          "cash": {
+            "count": 1,
+            "digest": "sha256:713e33570b8f64c1ba584151c330041e8552ba7f88142e52d8d15ed1a21014ac"
+          },
+          "finance": {
+            "count": 1,
+            "digest": "sha256:2df7cb1574f515aa0bed75c83470dd15b21e8147e23e61d23fccd8067b756326"
+          },
+          "order": {
+            "count": 1,
+            "digest": "sha256:9f98ddb386c2d2981e1068e64693e038faa359a0dc657b38132dcbab096b06cd"
+          },
+          "product": {
+            "count": 1,
+            "digest": "sha256:25e198087718c38f1630fda6fc167133bc9c59cca54aca989e0c2b5f5534ec05"
+          }
+        },
+        "node_id": "s-b",
+        "release": "A"
+      },
+      "changes": [],
+      "unchanged": true
+    },
+    "s-c": {
+      "after_activation": {
+        "combined_digest": "sha256:189067222b1e70d2064ae0e3fd9b97995baa46aa19cb00dff3ac3e207f6a941c",
+        "container_id": "a8c1a242b80dfd51149fe855fdef7767bb098e2dd47e17a13e39cb15490e1064",
+        "container_started_at": "2026-09-13T11:16:55.591826292Z",
+        "flows": {
+          "cash": {
+            "count": 1,
+            "digest": "sha256:0c8c45409ddc00e4b36506074f5fe74cc4c61208fd9d9929632a96acf9622b6e"
+          },
+          "finance": {
+            "count": 1,
+            "digest": "sha256:ced60e4ceefb15932f662ce9088d1bd5322b5fb9416c0275216f57940b0b94ba"
+          },
+          "order": {
+            "count": 1,
+            "digest": "sha256:cf643fe932c91479c89ca91ea4610f2262b591922e70109ee615c6fa98b5c019"
+          },
+          "product": {
+            "count": 1,
+            "digest": "sha256:24fcf5b664dd091296ce6ad31a86c21f4615af56b3be5021a22e79560e633651"
+          }
+        },
+        "node_id": "s-c",
+        "release": "A"
+      },
+      "after_rollback": {
+        "combined_digest": "sha256:189067222b1e70d2064ae0e3fd9b97995baa46aa19cb00dff3ac3e207f6a941c",
+        "container_id": "a8c1a242b80dfd51149fe855fdef7767bb098e2dd47e17a13e39cb15490e1064",
+        "container_started_at": "2026-09-13T11:16:55.591826292Z",
+        "flows": {
+          "cash": {
+            "count": 1,
+            "digest": "sha256:0c8c45409ddc00e4b36506074f5fe74cc4c61208fd9d9929632a96acf9622b6e"
+          },
+          "finance": {
+            "count": 1,
+            "digest": "sha256:ced60e4ceefb15932f662ce9088d1bd5322b5fb9416c0275216f57940b0b94ba"
+          },
+          "order": {
+            "count": 1,
+            "digest": "sha256:cf643fe932c91479c89ca91ea4610f2262b591922e70109ee615c6fa98b5c019"
+          },
+          "product": {
+            "count": 1,
+            "digest": "sha256:24fcf5b664dd091296ce6ad31a86c21f4615af56b3be5021a22e79560e633651"
+          }
+        },
+        "node_id": "s-c",
+        "release": "A"
+      },
+      "baseline": {
+        "combined_digest": "sha256:189067222b1e70d2064ae0e3fd9b97995baa46aa19cb00dff3ac3e207f6a941c",
+        "container_id": "a8c1a242b80dfd51149fe855fdef7767bb098e2dd47e17a13e39cb15490e1064",
+        "container_started_at": "2026-09-13T11:16:55.591826292Z",
+        "flows": {
+          "cash": {
+            "count": 1,
+            "digest": "sha256:0c8c45409ddc00e4b36506074f5fe74cc4c61208fd9d9929632a96acf9622b6e"
+          },
+          "finance": {
+            "count": 1,
+            "digest": "sha256:ced60e4ceefb15932f662ce9088d1bd5322b5fb9416c0275216f57940b0b94ba"
+          },
+          "order": {
+            "count": 1,
+            "digest": "sha256:cf643fe932c91479c89ca91ea4610f2262b591922e70109ee615c6fa98b5c019"
+          },
+          "product": {
+            "count": 1,
+            "digest": "sha256:24fcf5b664dd091296ce6ad31a86c21f4615af56b3be5021a22e79560e633651"
+          }
+        },
+        "node_id": "s-c",
+        "release": "A"
+      },
+      "changes": [],
+      "unchanged": true
+    }
+  },
+  "query_mode": "live HTTP query against each isolated staging process",
+  "schema": "sfl.e06.sovereign-four-flow-history-digest.v1",
+  "total_change_count": 0
+}

@@ -1,0 +1,45 @@
+{
+  "schema_version": "e2.0-run-oracle-recomputation-v1",
+  "run_id": "2026-09-13-e01-e12-formal-retest-01",
+  "legacy_id": "E09",
+  "claim_id": "E2-REC-001",
+  "oracle_id": "E2-ORACLE-E09-AUTHORITY-COUNT",
+  "reads_test_program_pass": false,
+  "method": "Count authoritative business IDs, request hashes, state versions, provider receipts, audit/Outbox rows and target/non-target snapshots directly; reconstruct each interruption continuation.",
+  "required_evidence_presence": [
+    {
+      "required": "five identical plus conflicting request/response set",
+      "present": false
+    },
+    {
+      "required": "authoritative database rows",
+      "present": false
+    },
+    {
+      "required": "provider receipts",
+      "present": false
+    },
+    {
+      "required": "audit and Outbox rows",
+      "present": false
+    },
+    {
+      "required": "four fixed interruption snapshots",
+      "present": false
+    },
+    {
+      "required": "target and non-target before/after diff",
+      "present": false
+    }
+  ],
+  "raw_channel_observations": {
+    "exact_command": "npm run check:sfl-execution-contract-kernel",
+    "exit_code": 0,
+    "test_program_status_fields_ignored": true,
+    "authoritative_rows_emitted": 0,
+    "provider_receipts_emitted": 0,
+    "interruption_snapshots_emitted": 0,
+    "claim_threshold_violation_observed": false
+  },
+  "explicit_locked_threshold_violation_count": 0
+}

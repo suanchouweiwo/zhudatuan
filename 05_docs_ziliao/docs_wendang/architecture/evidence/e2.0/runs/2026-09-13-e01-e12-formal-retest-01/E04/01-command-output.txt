@@ -1,0 +1,183 @@
+started_at=2026-09-13T11:14:59Z
+completed_at=2026-09-13T11:15:03Z
+exact_command=npm run check:sfl-multi-realm-membership
+exit_code=0
+combined_output_begin
+
+> zhudatuan-main@0.0.0 check:sfl-multi-realm-membership
+> node 04_tools/scripts/check/sfl-multi-realm-membership.pg17-fixture.mjs
+
+CREATE EXTENSION
+CREATE ROLE
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+INSERT 0 2
+INSERT 0 1
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 2
+INSERT 0 2
+INSERT 0 1
+DO
+COMMIT
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE FUNCTION
+REVOKE
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+INSERT 0 3
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+CREATE ROLE
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+INSERT 0 3
+INSERT 0 1
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+REVOKE
+REVOKE
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+REVOKE
+GRANT
+CREATE FUNCTION
+INSERT 0 2
+INSERT 0 2
+INSERT 0 2
+INSERT 0 2
+INSERT 0 3
+INSERT 0 3
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 0
+CREATE FUNCTION
+DROP FUNCTION
+CREATE FUNCTION
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+DO
+BEGIN
+  outcome   |    registration_id    | business_number | registration_origin | registration_host_node_id | invitation_id | inviter_node_id | inviter_membership_id |         node_id         |          line_id           |  parent_node_id   | signed_level | relation_version | host_sovereign_node_id |       realm_id        |       membership_id        |       effective_at       |       accepted_at        |    idempotency_key    |                           request_hash                           |        created_at        | replayed 
+------------+-----------------------+-----------------+---------------------+---------------------------+---------------+-----------------+-----------------------+-------------------------+----------------------------+-------------------+--------------+------------------+------------------------+-----------------------+----------------------------+--------------------------+--------------------------+-----------------------+------------------------------------------------------------------+--------------------------+----------
+ registered | registration:rollback | SFLREG-ROLLBACK | direct              | node:zhudatuan:l0         |               |                 |                       | node:rollback-member:l6 | line:zhudatuan:commerce:v1 | node:zhudatuan:l0 | L6           |                1 | node:zhudatuan:l0      | realm:rollback-member | membership:rollback-member | 2026-09-13T11:15:03.305Z | 2026-09-13T11:15:03.305Z | rollback-shared-phone | 4908760858c7042a979c228e6cfae278fadac3d97e3e17d538a2712d9c3b5a2d | 2026-09-13T11:15:03.305Z | f
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+ROLLBACK
+DO
+  outcome   |    registration_id    | business_number | registration_origin | registration_host_node_id | invitation_id | inviter_node_id | inviter_membership_id |         node_id         |          line_id           |  parent_node_id   | signed_level | relation_version | host_sovereign_node_id |       realm_id        |       membership_id        |       effective_at       |       accepted_at        |    idempotency_key    |                           request_hash                           |        created_at        | replayed 
+------------+-----------------------+-----------------+---------------------+---------------------------+---------------+-----------------+-----------------------+-------------------------+----------------------------+-------------------+--------------+------------------+------------------------+-----------------------+----------------------------+--------------------------+--------------------------+-----------------------+------------------------------------------------------------------+--------------------------+----------
+ registered | registration:rollback | SFLREG-ROLLBACK | direct              | node:zhudatuan:l0         |               |                 |                       | node:rollback-member:l6 | line:zhudatuan:commerce:v1 | node:zhudatuan:l0 | L6           |                1 | node:zhudatuan:l0      | realm:rollback-member | membership:rollback-member | 2026-09-13T11:15:03.309Z | 2026-09-13T11:15:03.309Z | rollback-shared-phone | 4908760858c7042a979c228e6cfae278fadac3d97e3e17d538a2712d9c3b5a2d | 2026-09-13T11:15:03.309Z | f
+(1 row)
+
+DO
+DO
+SFL multi-Realm membership PostgreSQL 17 acceptance passed: same credential A=L6 B=L8 C=operator, isolated accounts/memberships/sessions/parents/scopes/permissions/assets, explicit switch, cross-Realm denial, concurrency, rollback and lifecycle isolation
+combined_output_end

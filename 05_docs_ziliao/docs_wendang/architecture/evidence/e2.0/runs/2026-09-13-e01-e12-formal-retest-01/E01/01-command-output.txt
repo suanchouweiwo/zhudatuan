@@ -1,0 +1,113 @@
+started_at=2026-09-13T11:10:17Z
+completed_at=2026-09-13T11:10:32Z
+exact_command=npm run check:sfl-node-context-scope
+exit_code=1
+combined_output_begin
+
+> zhudatuan-main@0.0.0 check:sfl-node-context-scope
+> node 04_tools/scripts/check/sfl-node-context-scope.pg17-fixture.mjs
+
+CREATE EXTENSION
+CREATE ROLE
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+INSERT 0 2
+INSERT 0 1
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 2
+INSERT 0 2
+INSERT 0 1
+DO
+COMMIT
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE FUNCTION
+REVOKE
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+INSERT 0 3
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+BEGIN
+DO
+ROLLBACK
+
+> @shop/commerce@1.0.0 test:integration
+> vitest run --config vitest.integration.config.ts NodeContextScopeResolverEngine.test.ts
+
+sh: vitest: command not found
+npm error Lifecycle script `test:integration` failed with error:
+npm error code 127
+npm error path /Users/Ethan/.codex/worktrees/e9b4/zdt-next/01_core_hexin/services/commerce
+npm error workspace @shop/commerce@1.0.0
+npm error location /Users/Ethan/.codex/worktrees/e9b4/zdt-next/01_core_hexin/services/commerce
+npm error command failed
+npm error command sh -c vitest run --config vitest.integration.config.ts NodeContextScopeResolverEngine.test.ts
+file:///Users/Ethan/.codex/worktrees/e9b4/zdt-next/04_tools/scripts/check/sfl-node-context-scope.pg17-fixture.mjs:69
+      else reject(new Error(`COMMAND_FAILED:${command}:${code ?? signal ?? 'unknown'}`));
+                  ^
+
+Error: COMMAND_FAILED:npm:127
+    at ChildProcess.<anonymous> (file:///Users/Ethan/.codex/worktrees/e9b4/zdt-next/04_tools/scripts/check/sfl-node-context-scope.pg17-fixture.mjs:69:19)
+    at Object.onceWrapper (node:events:634:26)
+    at ChildProcess.emit (node:events:519:28)
+    at ChildProcess._handle.onexit (node:internal/child_process:293:12)
+
+Node.js v22.22.3
+combined_output_end

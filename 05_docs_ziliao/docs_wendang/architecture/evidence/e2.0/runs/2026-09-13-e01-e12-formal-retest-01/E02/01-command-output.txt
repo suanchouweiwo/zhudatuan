@@ -1,0 +1,132 @@
+started_at=2026-09-13T11:13:38Z
+completed_at=2026-09-13T11:13:43Z
+exact_command=npm run check:sfl-member-registration-progression
+exit_code=0
+combined_output_begin
+
+> zhudatuan-main@0.0.0 check:sfl-member-registration-progression
+> node 04_tools/scripts/check/sfl-member-registration-progression.pg17-fixture.mjs
+
+CREATE EXTENSION
+CREATE ROLE
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+INSERT 0 2
+INSERT 0 1
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 2
+INSERT 0 2
+INSERT 0 1
+DO
+COMMIT
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE FUNCTION
+REVOKE
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+INSERT 0 3
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+CREATE ROLE
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+INSERT 0 3
+INSERT 0 1
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+REVOKE
+REVOKE
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+BEGIN
+DO
+ROLLBACK
+DO
+BEGIN
+  outcome   |           registration_id           |        business_number        | registration_origin | registration_host_node_id | invitation_id | inviter_node_id | inviter_membership_id |            node_id             |          line_id           |  parent_node_id   | signed_level | relation_version | host_sovereign_node_id |           realm_id           |           membership_id           |       effective_at       |       accepted_at        |    idempotency_key     |                           request_hash                           |        created_at        | replayed 
+------------+-------------------------------------+-------------------------------+---------------------+---------------------------+---------------+-----------------+-----------------------+--------------------------------+----------------------------+-------------------+--------------+------------------+------------------------+------------------------------+-----------------------------------+--------------------------+--------------------------+------------------------+------------------------------------------------------------------+--------------------------+----------
+ registered | registration:retry:2d65c80cef164458 | SFLREG-RETRY-2d65c80cef164458 | direct              | node:zhudatuan:l0         |               |                 |                       | node:retry-2d65c80cef164458:l6 | line:zhudatuan:commerce:v1 | node:zhudatuan:l0 | L6           |                1 | node:zhudatuan:l0      | realm:retry-2d65c80cef164458 | membership:retry:2d65c80cef164458 | 2026-09-13T11:13:43.391Z | 2026-09-13T11:13:43.391Z | retry-2d65c80cef164458 | c6698f5b0aa210bbef91e03c94cbd555aa371ad46d16751adc3a3d9d1275a706 | 2026-09-13T11:13:43.391Z | f
+(1 row)
+
+ROLLBACK
+  outcome   |           registration_id           |        business_number        | registration_origin | registration_host_node_id | invitation_id | inviter_node_id | inviter_membership_id |            node_id             |          line_id           |  parent_node_id   | signed_level | relation_version | host_sovereign_node_id |           realm_id           |           membership_id           |       effective_at       |       accepted_at        |    idempotency_key     |                           request_hash                           |        created_at        | replayed 
+------------+-------------------------------------+-------------------------------+---------------------+---------------------------+---------------+-----------------+-----------------------+--------------------------------+----------------------------+-------------------+--------------+------------------+------------------------+------------------------------+-----------------------------------+--------------------------+--------------------------+------------------------+------------------------------------------------------------------+--------------------------+----------
+ registered | registration:retry:2d65c80cef164458 | SFLREG-RETRY-2d65c80cef164458 | direct              | node:zhudatuan:l0         |               |                 |                       | node:retry-2d65c80cef164458:l6 | line:zhudatuan:commerce:v1 | node:zhudatuan:l0 | L6           |                1 | node:zhudatuan:l0      | realm:retry-2d65c80cef164458 | membership:retry:2d65c80cef164458 | 2026-09-13T11:13:43.402Z | 2026-09-13T11:13:43.402Z | retry-2d65c80cef164458 | c6698f5b0aa210bbef91e03c94cbd555aa371ad46d16751adc3a3d9d1275a706 | 2026-09-13T11:13:43.402Z | f
+(1 row)
+
+DO
+SFL member registration progression PostgreSQL 17 acceptance passed: direct=L0/L3/L5→L6 invitation=L6-L10→L7-L11 L11=boundary hosted=data-only
+combined_output_end

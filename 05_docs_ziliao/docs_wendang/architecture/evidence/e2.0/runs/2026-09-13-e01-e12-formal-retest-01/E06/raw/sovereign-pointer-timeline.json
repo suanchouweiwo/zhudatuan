@@ -1,0 +1,433 @@
+{
+  "events": [
+    {
+      "phase": "before_canary_activation",
+      "state": {
+        "nodes": {
+          "s-a": {
+            "config_digest": "sha256:90da11ed9bc17bf89998e3351c4faa8ca62997cc9a6afa2857149fc07513b9e0",
+            "data_digest": "sha256:42190588b1d2ff96d18447e68f2e98d7ce2004cd800e79de86bda0a388c5f605",
+            "health": {
+              "archive_digest": "sha256:2dccf886959fdeccdea3f3733c5ee89832cc7a6212520bdceb38f4f951d61d9c",
+              "container_id": "d0d8e7f563b9f2915264f8db2867f0bc1db73f4effee3a4b8d2a80ab54bbb169",
+              "container_started_at": "2026-09-13T11:16:55.581685334Z",
+              "manifest_digest": "sha256:eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+              "node_id": "s-a",
+              "pid": 1,
+              "release": "A",
+              "source_sha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+              "started_at": "2026-09-13T11:16:56.057Z",
+              "status": "ready",
+              "tree_digest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf"
+            },
+            "pointers": {
+              "candidate": {
+                "path": "/staging/e06/nodes/s-a/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "current": {
+                "path": "/staging/e06/nodes/s-a/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "previous": {
+                "path": null,
+                "release": null
+              },
+              "previousRuntime": {
+                "path": null,
+                "release": null
+              },
+              "runtime": {
+                "path": null,
+                "release": null
+              }
+            },
+            "process": {
+              "container_id": "d0d8e7f563b9f2915264f8db2867f0bc1db73f4effee3a4b8d2a80ab54bbb169",
+              "kind": "docker-isolated-node-process",
+              "main_pid": "2267",
+              "started_at": "2026-09-13T11:16:56.057Z"
+            }
+          },
+          "s-b": {
+            "config_digest": "sha256:491aa52ec50d9a83f3aa67b041e565e85ec92351b1b42b8849611040f1a16b18",
+            "data_digest": "sha256:606f7a0a3122a7bff4ae37f435bf6d5dc43f04d0564c96dec14db29a7b3aa88c",
+            "health": {
+              "archive_digest": "sha256:2dccf886959fdeccdea3f3733c5ee89832cc7a6212520bdceb38f4f951d61d9c",
+              "container_id": "64b18b7fc3aea4357b8c59d9fa723b8d3dacc6bd152df69f15745ed6e0912f70",
+              "container_started_at": "2026-09-13T11:16:55.579456751Z",
+              "manifest_digest": "sha256:eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+              "node_id": "s-b",
+              "pid": 1,
+              "release": "A",
+              "source_sha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+              "started_at": "2026-09-13T11:16:56.047Z",
+              "status": "ready",
+              "tree_digest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf"
+            },
+            "pointers": {
+              "candidate": {
+                "path": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+                "release": "B"
+              },
+              "current": {
+                "path": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "previous": {
+                "path": null,
+                "release": null
+              },
+              "previousRuntime": {
+                "path": null,
+                "release": null
+              },
+              "runtime": {
+                "path": null,
+                "release": null
+              }
+            },
+            "process": {
+              "container_id": "64b18b7fc3aea4357b8c59d9fa723b8d3dacc6bd152df69f15745ed6e0912f70",
+              "kind": "docker-isolated-node-process",
+              "main_pid": "2266",
+              "started_at": "2026-09-13T11:16:56.047Z"
+            }
+          },
+          "s-c": {
+            "config_digest": "sha256:aafa80f91736ed529d22caac0605b71724aa79361610cfe912a582963e8610ab",
+            "data_digest": "sha256:e42535740f364b63a7e51f04277583c6afb65e03c60799a915e173ce73a2f08a",
+            "health": {
+              "archive_digest": "sha256:2dccf886959fdeccdea3f3733c5ee89832cc7a6212520bdceb38f4f951d61d9c",
+              "container_id": "a8c1a242b80dfd51149fe855fdef7767bb098e2dd47e17a13e39cb15490e1064",
+              "container_started_at": "2026-09-13T11:16:55.591826292Z",
+              "manifest_digest": "sha256:eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+              "node_id": "s-c",
+              "pid": 1,
+              "release": "A",
+              "source_sha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+              "started_at": "2026-09-13T11:16:56.064Z",
+              "status": "ready",
+              "tree_digest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf"
+            },
+            "pointers": {
+              "candidate": {
+                "path": "/staging/e06/nodes/s-c/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "current": {
+                "path": "/staging/e06/nodes/s-c/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "previous": {
+                "path": null,
+                "release": null
+              },
+              "previousRuntime": {
+                "path": null,
+                "release": null
+              },
+              "runtime": {
+                "path": null,
+                "release": null
+              }
+            },
+            "process": {
+              "container_id": "a8c1a242b80dfd51149fe855fdef7767bb098e2dd47e17a13e39cb15490e1064",
+              "kind": "docker-isolated-node-process",
+              "main_pid": "2284",
+              "started_at": "2026-09-13T11:16:56.064Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "phase": "after_canary_activation",
+      "state": {
+        "nodes": {
+          "s-a": {
+            "config_digest": "sha256:90da11ed9bc17bf89998e3351c4faa8ca62997cc9a6afa2857149fc07513b9e0",
+            "data_digest": "sha256:42190588b1d2ff96d18447e68f2e98d7ce2004cd800e79de86bda0a388c5f605",
+            "health": {
+              "archive_digest": "sha256:2dccf886959fdeccdea3f3733c5ee89832cc7a6212520bdceb38f4f951d61d9c",
+              "container_id": "d0d8e7f563b9f2915264f8db2867f0bc1db73f4effee3a4b8d2a80ab54bbb169",
+              "container_started_at": "2026-09-13T11:16:55.581685334Z",
+              "manifest_digest": "sha256:eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+              "node_id": "s-a",
+              "pid": 1,
+              "release": "A",
+              "source_sha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+              "started_at": "2026-09-13T11:16:56.057Z",
+              "status": "ready",
+              "tree_digest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf"
+            },
+            "pointers": {
+              "candidate": {
+                "path": "/staging/e06/nodes/s-a/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "current": {
+                "path": "/staging/e06/nodes/s-a/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "previous": {
+                "path": null,
+                "release": null
+              },
+              "previousRuntime": {
+                "path": null,
+                "release": null
+              },
+              "runtime": {
+                "path": null,
+                "release": null
+              }
+            },
+            "process": {
+              "container_id": "d0d8e7f563b9f2915264f8db2867f0bc1db73f4effee3a4b8d2a80ab54bbb169",
+              "kind": "docker-isolated-node-process",
+              "main_pid": "2267",
+              "started_at": "2026-09-13T11:16:56.057Z"
+            }
+          },
+          "s-b": {
+            "config_digest": "sha256:491aa52ec50d9a83f3aa67b041e565e85ec92351b1b42b8849611040f1a16b18",
+            "data_digest": "sha256:606f7a0a3122a7bff4ae37f435bf6d5dc43f04d0564c96dec14db29a7b3aa88c",
+            "health": {
+              "archive_digest": "sha256:64afe08bd924f7eedd0aae12f54f663296bf717d28087c94e167a0da865fcf94",
+              "container_id": "64b18b7fc3aea4357b8c59d9fa723b8d3dacc6bd152df69f15745ed6e0912f70",
+              "container_started_at": "2026-09-13T11:17:03.064798838Z",
+              "manifest_digest": "sha256:98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+              "node_id": "s-b",
+              "pid": 1,
+              "release": "B",
+              "source_sha": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+              "started_at": "2026-09-13T11:17:03.182Z",
+              "status": "ready",
+              "tree_digest": "sha256:0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661"
+            },
+            "pointers": {
+              "candidate": {
+                "path": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+                "release": "B"
+              },
+              "current": {
+                "path": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+                "release": "B"
+              },
+              "previous": {
+                "path": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "previousRuntime": {
+                "path": null,
+                "release": null
+              },
+              "runtime": {
+                "path": null,
+                "release": null
+              }
+            },
+            "process": {
+              "container_id": "64b18b7fc3aea4357b8c59d9fa723b8d3dacc6bd152df69f15745ed6e0912f70",
+              "kind": "docker-isolated-node-process",
+              "main_pid": "2776",
+              "started_at": "2026-09-13T11:17:03.182Z"
+            }
+          },
+          "s-c": {
+            "config_digest": "sha256:aafa80f91736ed529d22caac0605b71724aa79361610cfe912a582963e8610ab",
+            "data_digest": "sha256:e42535740f364b63a7e51f04277583c6afb65e03c60799a915e173ce73a2f08a",
+            "health": {
+              "archive_digest": "sha256:2dccf886959fdeccdea3f3733c5ee89832cc7a6212520bdceb38f4f951d61d9c",
+              "container_id": "a8c1a242b80dfd51149fe855fdef7767bb098e2dd47e17a13e39cb15490e1064",
+              "container_started_at": "2026-09-13T11:16:55.591826292Z",
+              "manifest_digest": "sha256:eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+              "node_id": "s-c",
+              "pid": 1,
+              "release": "A",
+              "source_sha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+              "started_at": "2026-09-13T11:16:56.064Z",
+              "status": "ready",
+              "tree_digest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf"
+            },
+            "pointers": {
+              "candidate": {
+                "path": "/staging/e06/nodes/s-c/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "current": {
+                "path": "/staging/e06/nodes/s-c/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "previous": {
+                "path": null,
+                "release": null
+              },
+              "previousRuntime": {
+                "path": null,
+                "release": null
+              },
+              "runtime": {
+                "path": null,
+                "release": null
+              }
+            },
+            "process": {
+              "container_id": "a8c1a242b80dfd51149fe855fdef7767bb098e2dd47e17a13e39cb15490e1064",
+              "kind": "docker-isolated-node-process",
+              "main_pid": "2284",
+              "started_at": "2026-09-13T11:16:56.064Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "phase": "after_single_node_rollback",
+      "state": {
+        "nodes": {
+          "s-a": {
+            "config_digest": "sha256:90da11ed9bc17bf89998e3351c4faa8ca62997cc9a6afa2857149fc07513b9e0",
+            "data_digest": "sha256:42190588b1d2ff96d18447e68f2e98d7ce2004cd800e79de86bda0a388c5f605",
+            "health": {
+              "archive_digest": "sha256:2dccf886959fdeccdea3f3733c5ee89832cc7a6212520bdceb38f4f951d61d9c",
+              "container_id": "d0d8e7f563b9f2915264f8db2867f0bc1db73f4effee3a4b8d2a80ab54bbb169",
+              "container_started_at": "2026-09-13T11:16:55.581685334Z",
+              "manifest_digest": "sha256:eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+              "node_id": "s-a",
+              "pid": 1,
+              "release": "A",
+              "source_sha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+              "started_at": "2026-09-13T11:16:56.057Z",
+              "status": "ready",
+              "tree_digest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf"
+            },
+            "pointers": {
+              "candidate": {
+                "path": "/staging/e06/nodes/s-a/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "current": {
+                "path": "/staging/e06/nodes/s-a/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "previous": {
+                "path": null,
+                "release": null
+              },
+              "previousRuntime": {
+                "path": null,
+                "release": null
+              },
+              "runtime": {
+                "path": null,
+                "release": null
+              }
+            },
+            "process": {
+              "container_id": "d0d8e7f563b9f2915264f8db2867f0bc1db73f4effee3a4b8d2a80ab54bbb169",
+              "kind": "docker-isolated-node-process",
+              "main_pid": "2267",
+              "started_at": "2026-09-13T11:16:56.057Z"
+            }
+          },
+          "s-b": {
+            "config_digest": "sha256:491aa52ec50d9a83f3aa67b041e565e85ec92351b1b42b8849611040f1a16b18",
+            "data_digest": "sha256:606f7a0a3122a7bff4ae37f435bf6d5dc43f04d0564c96dec14db29a7b3aa88c",
+            "health": {
+              "archive_digest": "sha256:2dccf886959fdeccdea3f3733c5ee89832cc7a6212520bdceb38f4f951d61d9c",
+              "container_id": "64b18b7fc3aea4357b8c59d9fa723b8d3dacc6bd152df69f15745ed6e0912f70",
+              "container_started_at": "2026-09-13T11:17:10.498106341Z",
+              "manifest_digest": "sha256:eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+              "node_id": "s-b",
+              "pid": 1,
+              "release": "A",
+              "source_sha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+              "started_at": "2026-09-13T11:17:10.642Z",
+              "status": "ready",
+              "tree_digest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf"
+            },
+            "pointers": {
+              "candidate": {
+                "path": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+                "release": "B"
+              },
+              "current": {
+                "path": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "previous": {
+                "path": "/staging/e06/nodes/s-b/targets/sovereign-runtime/releases/6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba-0927c48c0c518592238afc7ef5e6aa045b487ccd0af64d48a8217e5c43ed0661-98c62fb30099a68fc9270f3f333e2f8b88d6444a667095541806651e8971414d",
+                "release": "B"
+              },
+              "previousRuntime": {
+                "path": null,
+                "release": null
+              },
+              "runtime": {
+                "path": null,
+                "release": null
+              }
+            },
+            "process": {
+              "container_id": "64b18b7fc3aea4357b8c59d9fa723b8d3dacc6bd152df69f15745ed6e0912f70",
+              "kind": "docker-isolated-node-process",
+              "main_pid": "3110",
+              "started_at": "2026-09-13T11:17:10.642Z"
+            }
+          },
+          "s-c": {
+            "config_digest": "sha256:aafa80f91736ed529d22caac0605b71724aa79361610cfe912a582963e8610ab",
+            "data_digest": "sha256:e42535740f364b63a7e51f04277583c6afb65e03c60799a915e173ce73a2f08a",
+            "health": {
+              "archive_digest": "sha256:2dccf886959fdeccdea3f3733c5ee89832cc7a6212520bdceb38f4f951d61d9c",
+              "container_id": "a8c1a242b80dfd51149fe855fdef7767bb098e2dd47e17a13e39cb15490e1064",
+              "container_started_at": "2026-09-13T11:16:55.591826292Z",
+              "manifest_digest": "sha256:eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+              "node_id": "s-c",
+              "pid": 1,
+              "release": "A",
+              "source_sha": "72ab307ffc0dffff424d929c003fbe06b1386457",
+              "started_at": "2026-09-13T11:16:56.064Z",
+              "status": "ready",
+              "tree_digest": "sha256:7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf"
+            },
+            "pointers": {
+              "candidate": {
+                "path": "/staging/e06/nodes/s-c/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "current": {
+                "path": "/staging/e06/nodes/s-c/targets/sovereign-runtime/releases/72ab307ffc0dffff424d929c003fbe06b1386457-7d2eb1dcb746c0bbf6eff281db5dd5c8f9cd9214e484a8f0940cd87c5cbc05bf-eb47a52894990231967aa769c04eea200e757f31834078d8d447bc61b6189cfe",
+                "release": "A"
+              },
+              "previous": {
+                "path": null,
+                "release": null
+              },
+              "previousRuntime": {
+                "path": null,
+                "release": null
+              },
+              "runtime": {
+                "path": null,
+                "release": null
+              }
+            },
+            "process": {
+              "container_id": "a8c1a242b80dfd51149fe855fdef7767bb098e2dd47e17a13e39cb15490e1064",
+              "kind": "docker-isolated-node-process",
+              "main_pid": "2284",
+              "started_at": "2026-09-13T11:16:56.064Z"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "experiment": "E06",
+  "schema": "sfl.e06.sovereign-pointer-timeline.v1",
+  "sequence": "S-B A→B→A; S-A and S-C remain A"
+}

@@ -1,0 +1,222 @@
+{
+  "$schema": "../../../E2.0-证据.schema.json",
+  "schema_version": "e2.0-evidence-v2",
+  "evidence_id": "E2-EVID-20260913-E02-RETEST-01",
+  "profile_version": "2.0.0",
+  "non_gating": true,
+  "claim_ids": [
+    "E2-TOPO-002"
+  ],
+  "criteria": {
+    "criteria_id": "E2-CRITERIA-RUN-20260913-E02",
+    "path": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/00-执行前判据锁定.json",
+    "sha256": "sha256:2b272625cdeefe5136ce338ed301af47636fb8416f1b42a9bab5799531c7a36f",
+    "locked_at": "2026-09-13T00:00:00+08:00",
+    "locked_before_execution": true,
+    "test_designer": {
+      "actor_id": "codex-task-01a09a0a-db53-7ce0-bbe8-c9f817911bb4",
+      "role": "E2.0 formal-ruler test designer",
+      "organization": "zhudatuan internal",
+      "relationship_to_test_item": "Designed and locked the E2.0 profile before this delegated retest; did not execute this run."
+    }
+  },
+  "test_basis_refs": [
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-追踪矩阵.json#E2-TOPO-002",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/SFL-统一节点模型实验矩阵-2026-09-12.json#E02"
+  ],
+  "execution": {
+    "started_at": "2026-09-13T11:13:38Z",
+    "completed_at": "2026-09-13T11:13:43Z",
+    "executor": {
+      "actor_id": "codex-delegated-retest-20260913-e01-e12",
+      "role": "E2.0 full-retest executor and oracle evaluator",
+      "organization": "zhudatuan internal",
+      "relationship_to_test_item": "Independent of the original test implementation task, but both executed the applicable existing channel and evaluated the oracle in this run; not an independent reviewer."
+    },
+    "invocations": [
+      {
+        "kind": "COMMAND",
+        "exact": "npm run check:sfl-member-registration-progression",
+        "working_directory": "repository root",
+        "exit_code": 0,
+        "stdout_artifact": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E02/01-command-output.txt",
+        "stderr_artifact": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E02/01-command-output.txt",
+        "sensitive_value_handling": "Local output captured into the run directory; generated fixture secrets/passwords were not printed or copied."
+      }
+    ]
+  },
+  "environment": {
+    "kind": "DEV",
+    "environment_id": "local-disposable-postgresql17-e02-20260913T111338Z",
+    "description": "Developer-controlled disposable PostgreSQL 17 registration-progression fixture.",
+    "owner": "Current delegated Codex retest task",
+    "isolation": "Developer-controlled local/disposable resources; fixture cleanup applies.",
+    "real_customer_data": false,
+    "production_impact": "None; no production write, fault injection, cutover, deployment, production credential or production database access.",
+    "differences_from_production": [
+      "No stable staging identity or configuration-managed production-difference inventory.",
+      "No real customer data or production provider calls."
+    ]
+  },
+  "source_control": {
+    "repository": "zdt-next",
+    "evidence_commit_sha": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+    "test_item_shas": [
+      "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba"
+    ],
+    "execution_tree_state": "DIRTY",
+    "diff_sha256": null
+  },
+  "configuration": {
+    "summary": "Locked E2.0 v2.0 profile at commit 6eb2e048; Developer-controlled disposable PostgreSQL 17 registration-progression fixture.",
+    "digest": null,
+    "unknown_fields": [
+      "Canonical full local environment configuration-bundle digest"
+    ]
+  },
+  "raw_observations": [
+    {
+      "observation_id": "OBS-E02-INVOCATIONS",
+      "source": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E02/01-command-output.txt",
+      "value": [
+        {
+          "exact_command": "npm run check:sfl-member-registration-progression",
+          "exit_code": 0
+        }
+      ],
+      "unit": null,
+      "captured_at": "2026-09-13T11:13:43Z",
+      "notes": "Exit status and emitted raw text are retained; any test-program PASS/status summary is excluded from the oracle."
+    },
+    {
+      "observation_id": "OBS-E02-ORACLE",
+      "source": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E02/03-oracle-output.json",
+      "value": {
+        "missing_required_evidence_count": 6,
+        "explicit_locked_threshold_violation_count": 0,
+        "derived_claim_outcome": "UNKNOWN"
+      },
+      "unit": "evidence classes / violations",
+      "captured_at": "2026-09-13T11:13:43Z",
+      "notes": "Outcome derived from the prelocked exhaustive result table."
+    }
+  ],
+  "artifacts": [
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/00-执行前判据锁定.json",
+      "media_type": "application/json",
+      "sha256": "sha256:2b272625cdeefe5136ce338ed301af47636fb8416f1b42a9bab5799531c7a36f",
+      "size_bytes": 44514,
+      "role": "pre-execution locked criteria snapshot"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E02/01-command-output.txt",
+      "media_type": "text/plain",
+      "sha256": "sha256:c896b472481f74bb9570fc3e8e72660eceae8b6fcc36cb587d7c31279bcefbed",
+      "size_bytes": 5112,
+      "role": "exact existing-channel combined output"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E02/02-oracle-recomputation.json",
+      "media_type": "application/json",
+      "sha256": "sha256:c8410b80922d9bbd8aa36d922239732927914e5969f8e72ba668042e6acd5a0c",
+      "size_bytes": 1456,
+      "role": "required-evidence inventory and recomputation input"
+    },
+    {
+      "path_or_uri": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E02/03-oracle-output.json",
+      "media_type": "application/json",
+      "sha256": "sha256:eb910fbb59c5e42bd78a265aee7249ff23269c18f2b0e8fe173cca5ad2f144a0",
+      "size_bytes": 173,
+      "role": "independent oracle output"
+    }
+  ],
+  "independent_oracle": {
+    "oracle_id": "E2-ORACLE-E02-VERTICAL-RUN-01",
+    "independent_from_test_program": true,
+    "reads_test_program_pass": false,
+    "procedure": "Count the locked required evidence classes actually present, count only direct mandatory-threshold violations in raw observations, and derive NOT MET when any violation exists, UNKNOWN when required evidence is missing, otherwise MET; never read test-program PASS/status summaries.",
+    "exact_invocation": "jq '{missing_required_evidence_count: ([.required_evidence_presence[] | select(.present != true)] | length), all_required_evidence_present: ([.required_evidence_presence[] | select(.present != true)] | length) == 0, explicit_locked_threshold_violation_count, derived_claim_outcome: (if .explicit_locked_threshold_violation_count > 0 then \"NOT MET\" elif ([.required_evidence_presence[] | select(.present != true)] | length) > 0 then \"UNKNOWN\" else \"MET\" end)}' '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E02/02-oracle-recomputation.json'",
+    "evaluator": {
+      "actor_id": "codex-delegated-retest-20260913-e01-e12",
+      "role": "E2.0 oracle evaluator",
+      "organization": "zhudatuan internal",
+      "relationship_to_test_item": "Independent of the original test implementation task, but both executed the applicable existing channel and evaluated the oracle in this run; not an independent reviewer."
+    },
+    "input_artifacts": [
+      "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/00-执行前判据锁定.json",
+      "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E02/02-oracle-recomputation.json"
+    ],
+    "computed_observations": [
+      {
+        "name": "missing_required_evidence_count",
+        "value": 6
+      },
+      {
+        "name": "explicit_locked_threshold_violation_count",
+        "value": 0
+      },
+      {
+        "name": "derived_claim_outcome",
+        "value": "UNKNOWN"
+      }
+    ]
+  },
+  "anomalies": [
+    {
+      "anomaly_id": "E02-REQUIRED-EVIDENCE-MISSING",
+      "description": "6 locked required evidence classes were absent or incomplete in this run.",
+      "impact_on_assessment": "Forces UNKNOWN under the prelocked exhaustive result table.",
+      "resolution": "Restore/use an existing channel that exports every locked raw fact; creation or repair of a channel requires a separate implementation task."
+    }
+  ],
+  "reproduction": {
+    "prerequisites": [
+      "Checkout commit 6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba.",
+      "Verify the criteria snapshot SHA-256 before execution.",
+      "Provide only the already-declared dependencies/environment; do not modify the test program or criteria."
+    ],
+    "steps": [
+      "Run: npm run check:sfl-member-registration-progression",
+      "Run independent oracle: jq '{missing_required_evidence_count: ([.required_evidence_presence[] | select(.present != true)] | length), all_required_evidence_present: ([.required_evidence_presence[] | select(.present != true)] | length) == 0, explicit_locked_threshold_violation_count, derived_claim_outcome: (if .explicit_locked_threshold_violation_count > 0 then \"NOT MET\" elif ([.required_evidence_presence[] | select(.present != true)] | length) > 0 then \"UNKNOWN\" else \"MET\" end)}' '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E02/02-oracle-recomputation.json'",
+      "Verify every listed artifact SHA-256 and byte size, and ignore test-program PASS/status fields."
+    ],
+    "expected_raw_observations": [
+      "Complete 12-node and 11-edge rows with effective intervals",
+      "Complete closure matrix",
+      "Relation-version before/after diff",
+      "Historical path reconstruction",
+      "L12 fact counter",
+      "Signed-level-only authority comparison"
+    ],
+    "cleanup": "Use the existing channel's disposable-container/transaction cleanup; no production cleanup is authorized or required."
+  },
+  "assessment": {
+    "claim_outcome": "UNKNOWN",
+    "environment_assurance": "DEV VERIFIED",
+    "review_assurance": "NOT REVIEWED",
+    "alignment_depth": "PROJECT_CUSTOM",
+    "applicability_ref": null,
+    "rationale": "The existing DEV channel emitted selected registration rows and completed, but none of the complete locked chain/closure/version/boundary evidence sets. No mandatory claim-condition violation was directly observed.",
+    "gaps": [
+      "Complete 12-node and 11-edge rows with effective intervals",
+      "Complete closure matrix",
+      "Relation-version before/after diff",
+      "Historical path reconstruction",
+      "L12 fact counter",
+      "Signed-level-only authority comparison"
+    ]
+  },
+  "review": {
+    "reviewer": null,
+    "reviewed_at": null,
+    "independence_statement": null,
+    "review_completed": false,
+    "same_as_executor": null,
+    "same_as_test_designer": null,
+    "external_to_delivery_team": null,
+    "conflicts_disclosed": null,
+    "recomputation_artifacts": []
+  },
+  "supersedes": null
+}

@@ -1,0 +1,28 @@
+started_at=2026-09-13T11:19:46Z
+completed_at=2026-09-13T11:19:46Z
+exact_command=npm run check:sfl-conformance
+exit_code=1
+combined_output_begin
+
+> zhudatuan-main@0.0.0 check:sfl-conformance
+> node 04_tools/scripts/check/sfl-conformance-matrix.mjs
+
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+8 !== 7
+
+    at file:///Users/Ethan/.codex/worktrees/e9b4/zdt-next/04_tools/scripts/check/sfl-conformance-matrix.mjs:76:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 8,
+  expected: 7,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.22.3
+combined_output_end

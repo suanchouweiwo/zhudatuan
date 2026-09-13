@@ -1,0 +1,81 @@
+started_at=2026-09-13T11:19:11Z
+completed_at=2026-09-13T11:19:15Z
+exact_command=npm run check:sfl-execution-contract-kernel
+exit_code=0
+combined_output_begin
+
+> zhudatuan-main@0.0.0 check:sfl-execution-contract-kernel
+> node 04_tools/scripts/check/sfl-execution-contract-kernel.mjs && node 04_tools/scripts/check/sfl-execution-contract-kernel.pg17-fixture.mjs
+
+{
+  "inventory": {
+    "definitions": 345,
+    "critical_writes": 112,
+    "runtime_critical_writes": 79,
+    "frozen_critical_writes": 33
+  },
+  "runtime_status_counts": {
+    "transaction_entry": {
+      "PASS": 79,
+      "FAIL": 0,
+      "UNKNOWN": 0,
+      "N/A": 0
+    },
+    "idempotency": {
+      "PASS": 78,
+      "FAIL": 0,
+      "UNKNOWN": 0,
+      "N/A": 1
+    },
+    "state_machine": {
+      "PASS": 79,
+      "FAIL": 0,
+      "UNKNOWN": 0,
+      "N/A": 0
+    },
+    "outbox": {
+      "PASS": 79,
+      "FAIL": 0,
+      "UNKNOWN": 0,
+      "N/A": 0
+    },
+    "business_number": {
+      "PASS": 79,
+      "FAIL": 0,
+      "UNKNOWN": 0,
+      "N/A": 0
+    },
+    "audit": {
+      "PASS": 79,
+      "FAIL": 0,
+      "UNKNOWN": 0,
+      "N/A": 0
+    },
+    "contract_schema": {
+      "PASS": 79,
+      "FAIL": 0,
+      "UNKNOWN": 0,
+      "N/A": 0
+    },
+    "sdk": {
+      "PASS": 79,
+      "FAIL": 0,
+      "UNKNOWN": 0,
+      "N/A": 0
+    },
+    "bypass": {
+      "PASS": 79,
+      "FAIL": 0,
+      "UNKNOWN": 0,
+      "N/A": 0
+    },
+    "operation_hash": {
+      "PASS": 79,
+      "FAIL": 0,
+      "UNKNOWN": 0,
+      "N/A": 0
+    }
+  }
+}
+SFL execution contract kernel PostgreSQL 17 acceptance passed: metadata, constraints, grants, RLS, rollback and five-way idempotency
+combined_output_end

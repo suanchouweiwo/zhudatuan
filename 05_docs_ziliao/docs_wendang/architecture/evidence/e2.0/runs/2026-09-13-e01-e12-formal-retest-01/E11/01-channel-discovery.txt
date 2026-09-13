@@ -1,0 +1,8 @@
+started_at=2026-09-13T11:20:29Z
+completed_at=2026-09-13T11:20:29Z
+exact_command=rg -n 'provision_elapsed_ms|scale 1/10/100/1000|node_counts.*1000|1000.*resolution_elapsed|scale-input-manifest' package.json 04_tools 03_quality_ceshi 02_platform_pingtai --glob 'package.json' --glob '*.mjs' --glob '*.js' --glob '*.ts' --glob '*.sql' --glob '*.json'
+exit_code=1
+output_begin
+
+output_end
+result=no existing scale runner or locked evidence producer found

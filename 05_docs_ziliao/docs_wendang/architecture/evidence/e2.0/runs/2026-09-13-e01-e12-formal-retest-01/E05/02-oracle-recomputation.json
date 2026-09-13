@@ -1,0 +1,41 @@
+{
+  "schema_version": "e2.0-run-oracle-recomputation-v1",
+  "run_id": "2026-09-13-e01-e12-formal-retest-01",
+  "legacy_id": "E05",
+  "claim_id": "E2-REL-001",
+  "oracle_id": "E2-ORACLE-E05-FANOUT",
+  "reads_test_program_pass": false,
+  "method": "Independently inventory current-run database/audit/Outbox facts and infrastructure/build/deploy/restart/process/port/manifest/pointer records; historical E v1 receipts are not counted as fresh run artifacts.",
+  "required_evidence_presence": [
+    {
+      "required": "current-run before/after database rows",
+      "present": false
+    },
+    {
+      "required": "current-run audit and Outbox JSONL",
+      "present": false
+    },
+    {
+      "required": "current-run infrastructure call log",
+      "present": false
+    },
+    {
+      "required": "current-run build/deploy/restart receipt",
+      "present": false
+    },
+    {
+      "required": "current-run process/port/manifest/pointer inventories",
+      "present": false
+    }
+  ],
+  "historical_evidence_note": "Four committed E05 evidence artifacts exist outside this run, but the failed channel did not emit or independently link fresh database facts to them; they are not used to establish this run's outcome.",
+  "raw_channel_observations": {
+    "exact_command": "npm run check:sfl-hosted-zero-fanout",
+    "exit_code": 1,
+    "postgres17_container_ready": true,
+    "failure": "@electric-sql/pglite package not found before migration/lifecycle evidence collection",
+    "test_summary_ignored": true,
+    "claim_threshold_violation_observed": false
+  },
+  "explicit_locked_threshold_violation_count": 0
+}

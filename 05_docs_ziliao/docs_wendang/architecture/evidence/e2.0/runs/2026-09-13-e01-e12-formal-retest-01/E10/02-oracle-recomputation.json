@@ -1,0 +1,51 @@
+{
+  "schema_version": "e2.0-run-oracle-recomputation-v1",
+  "run_id": "2026-09-13-e01-e12-formal-retest-01",
+  "legacy_id": "E10",
+  "claim_id": "E2-REL-003",
+  "oracle_id": "E2-ORACLE-E10-PROVENANCE-FEATURE-DIFF",
+  "reads_test_program_pass": false,
+  "method": "Count build/artifact identities, reconstruct Hosted/Sovereign pointer timelines, and set-diff expected versus observed operation sets on every locked surface.",
+  "required_evidence_presence": [
+    {
+      "required": "shared marker patch identity",
+      "present": false
+    },
+    {
+      "required": "single build provenance",
+      "present": false
+    },
+    {
+      "required": "immutable artifact manifest",
+      "present": false
+    },
+    {
+      "required": "Hosted plus three Sovereign pointer timeline",
+      "present": false
+    },
+    {
+      "required": "expected feature sets for three identities and four surfaces",
+      "present": false
+    },
+    {
+      "required": "observed feature sets for three identities and four surfaces",
+      "present": false
+    },
+    {
+      "required": "single-node rollback and non-target snapshots",
+      "present": false
+    }
+  ],
+  "raw_channel_observations": {
+    "exact_command": "npm run check:sfl-conformance",
+    "exit_code": 1,
+    "static_assertion": {
+      "observed_tunnel_service_entries": 8,
+      "program_expected": 7
+    },
+    "relation_to_locked_thresholds": "No direct E10 mandatory-threshold observation; no staging rollout occurred.",
+    "test_summary_ignored": true,
+    "claim_threshold_violation_observed": false
+  },
+  "explicit_locked_threshold_violation_count": 0
+}

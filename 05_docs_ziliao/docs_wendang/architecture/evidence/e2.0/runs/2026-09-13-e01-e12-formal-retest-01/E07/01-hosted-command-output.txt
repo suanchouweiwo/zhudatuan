@@ -1,0 +1,335 @@
+started_at=2026-09-13T11:17:42Z
+completed_at=2026-09-13T11:17:46Z
+exact_command=npm run check:sfl-hosted-mall-opening
+exit_code=0
+combined_output_begin
+
+> zhudatuan-main@0.0.0 check:sfl-hosted-mall-opening
+> node 04_tools/scripts/check/sfl-hosted-mall-opening.pg17-fixture.mjs
+
+CREATE EXTENSION
+CREATE ROLE
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+INSERT 0 2
+INSERT 0 1
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 2
+INSERT 0 2
+INSERT 0 1
+DO
+COMMIT
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE FUNCTION
+REVOKE
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+INSERT 0 3
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+CREATE ROLE
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+INSERT 0 3
+INSERT 0 1
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+REVOKE
+REVOKE
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+REVOKE
+GRANT
+CREATE FUNCTION
+INSERT 0 2
+INSERT 0 2
+INSERT 0 2
+INSERT 0 2
+INSERT 0 3
+INSERT 0 3
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 0
+CREATE FUNCTION
+DROP FUNCTION
+CREATE FUNCTION
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+CREATE SCHEMA
+ALTER TABLE
+UPDATE 5
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+INSERT 0 5
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 5
+DO
+ALTER TABLE
+ALTER TABLE
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+DO
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+INSERT 0 4
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 5
+INSERT 0 1
+CREATE FUNCTION
+REVOKE
+REVOKE
+GRANT
+GRANT
+INSERT 0 1
+DO
+COMMIT
+CREATE FUNCTION
+CREATE FUNCTION
+ seed_hosted_node  
+-------------------
+ node:open-a-l3:l3
+(1 row)
+
+ seed_hosted_node  
+-------------------
+ node:open-a-l6:l6
+(1 row)
+
+ seed_hosted_node  
+-------------------
+ node:open-a-l7:l7
+(1 row)
+
+ seed_hosted_node  
+-------------------
+ node:open-a-l8:l8
+(1 row)
+
+ seed_hosted_node  
+-------------------
+ node:open-a-l9:l9
+(1 row)
+
+  seed_hosted_node   
+---------------------
+ node:open-a-l10:l10
+(1 row)
+
+  seed_hosted_node   
+---------------------
+ node:open-a-l11:l11
+(1 row)
+
+ seed_hosted_node  
+-------------------
+ node:open-b-l6:l6
+(1 row)
+
+ seed_hosted_node  
+-------------------
+ node:open-b-l7:l7
+(1 row)
+
+ seed_hosted_node  
+-------------------
+ node:open-b-l8:l8
+(1 row)
+
+  seed_hosted_node   
+---------------------
+ node:rollback-l6:l6
+(1 row)
+
+   seed_hosted_node    
+-----------------------
+ node:concurrent-l6:l6
+(1 row)
+
+ seed_hosted_node 
+------------------
+ node:race-l6:l6
+(1 row)
+
+ seed_member_identity 
+----------------------
+ membership:open-a-l3
+(1 row)
+
+ seed_member_identity 
+----------------------
+ membership:open-a-l6
+(1 row)
+
+ seed_member_identity 
+----------------------
+ membership:open-a-l8
+(1 row)
+
+ seed_member_identity  
+-----------------------
+ membership:open-a-l11
+(1 row)
+
+ seed_member_identity 
+----------------------
+ membership:open-b-l8
+(1 row)
+
+  seed_member_identity  
+------------------------
+ membership:rollback-l6
+(1 row)
+
+   seed_member_identity   
+--------------------------
+ membership:concurrent-l6
+(1 row)
+
+ seed_member_identity 
+----------------------
+ membership:race-l6
+(1 row)
+
+SELECT 8
+DO
+DO
+DO
+DO
+DO
+DO
+SFL Hosted mall opening PostgreSQL 17 acceptance passed: L3/L6/L8/L11 lineage preservation capability history mall entity config Outbox rollback five-way idempotency different-key race multi-Realm isolation zero infrastructure
+combined_output_end

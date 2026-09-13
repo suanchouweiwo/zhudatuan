@@ -1,0 +1,41 @@
+{
+  "schema_version": "e2.0-run-oracle-recomputation-v1",
+  "run_id": "2026-09-13-e01-e12-formal-retest-01",
+  "legacy_id": "E03",
+  "claim_id": "E2-AUTH-001",
+  "oracle_id": "E2-ORACLE-E03-TRUTH-TABLE",
+  "reads_test_program_pass": false,
+  "method": "Require raw expected and observed truth-table rows for all 32 combinations on four surfaces, then independently conjunct the five booleans and diff denied side effects.",
+  "required_evidence_presence": [
+    {
+      "required": "expected and observed 32-row truth tables",
+      "present": false
+    },
+    {
+      "required": "page/API/task/service raw decisions with correlation IDs",
+      "present": false
+    },
+    {
+      "required": "denial reasons",
+      "present": false
+    },
+    {
+      "required": "database and Outbox before-and-after diffs",
+      "present": false
+    },
+    {
+      "required": "provider selection/call log",
+      "present": false
+    }
+  ],
+  "raw_channel_observations": {
+    "exact_command": "npm run check:session-membership-permission-consumption",
+    "exit_code": 0,
+    "sql_assertion_process_emitted": true,
+    "truth_table_rows_emitted": 0,
+    "cross_surface_observations_emitted": 0,
+    "test_summary_ignored": true,
+    "claim_threshold_violation_observed": false
+  },
+  "explicit_locked_threshold_violation_count": 0
+}

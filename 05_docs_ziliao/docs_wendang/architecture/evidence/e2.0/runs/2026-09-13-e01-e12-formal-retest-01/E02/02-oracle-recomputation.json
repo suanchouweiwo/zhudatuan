@@ -1,0 +1,45 @@
+{
+  "schema_version": "e2.0-run-oracle-recomputation-v1",
+  "run_id": "2026-09-13-e01-e12-formal-retest-01",
+  "legacy_id": "E02",
+  "claim_id": "E2-TOPO-002",
+  "oracle_id": "E2-ORACLE-E02-VERTICAL",
+  "reads_test_program_pass": false,
+  "method": "Inventory complete locked E02 raw evidence and independently require every level, edge interval, closure row, relation version, boundary observation and authority comparison.",
+  "required_evidence_presence": [
+    {
+      "required": "12 node rows and 11 current parent-edge rows with effective intervals",
+      "present": false,
+      "notes": "Command output contains selected registration rows only."
+    },
+    {
+      "required": "complete closure matrix",
+      "present": false
+    },
+    {
+      "required": "relation-version before-and-after diff",
+      "present": false
+    },
+    {
+      "required": "historical path reconstruction",
+      "present": false
+    },
+    {
+      "required": "L12 fact counter",
+      "present": false
+    },
+    {
+      "required": "signed-level-only authority comparison",
+      "present": false
+    }
+  ],
+  "raw_channel_observations": {
+    "exact_command": "npm run check:sfl-member-registration-progression",
+    "exit_code": 0,
+    "selected_registration_rows_emitted": true,
+    "transaction_rollback_emitted": true,
+    "claim_threshold_violation_observed": false,
+    "test_summary_ignored": true
+  },
+  "explicit_locked_threshold_violation_count": 0
+}

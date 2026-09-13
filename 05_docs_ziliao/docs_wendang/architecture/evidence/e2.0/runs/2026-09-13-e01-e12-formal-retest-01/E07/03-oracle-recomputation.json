@@ -1,0 +1,49 @@
+{
+  "schema_version": "e2.0-run-oracle-recomputation-v1",
+  "run_id": "2026-09-13-e01-e12-formal-retest-01",
+  "legacy_id": "E07",
+  "claim_id": "E2-CONT-001",
+  "oracle_id": "E2-ORACLE-E07-LINEAGE",
+  "reads_test_program_pass": false,
+  "method": "Compare immutable identity/lineage and history fields before/after each locked transition and enumerate only allowed mall/sovereignty/resource facts.",
+  "required_evidence_presence": [
+    {
+      "required": "lineage before/after rows for all four level samples and two upgrades",
+      "present": false
+    },
+    {
+      "required": "history digests before/after",
+      "present": false
+    },
+    {
+      "required": "Hosted and Sovereign infrastructure counters",
+      "present": false
+    },
+    {
+      "required": "upgrade state timeline",
+      "present": false
+    },
+    {
+      "required": "manifest and pointer references",
+      "present": false
+    }
+  ],
+  "raw_channel_observations": {
+    "invocations": [
+      {
+        "exact_command": "npm run check:sfl-hosted-mall-opening",
+        "exit_code": 0,
+        "selected_seed_rows_emitted": true
+      },
+      {
+        "exact_command": "npm run check:sfl-sovereign-upgrade",
+        "exit_code": 1,
+        "database_phase_completed": true,
+        "later_failure": "tsx package not found"
+      }
+    ],
+    "test_summaries_ignored": true,
+    "claim_threshold_violation_observed": false
+  },
+  "explicit_locked_threshold_violation_count": 0
+}

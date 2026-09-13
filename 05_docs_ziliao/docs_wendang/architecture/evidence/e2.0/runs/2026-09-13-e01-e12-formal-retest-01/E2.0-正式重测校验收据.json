@@ -1,0 +1,105 @@
+{
+  "schema_version": "e2.0-retest-validation-receipt-v1",
+  "run_id": "2026-09-13-e01-e12-formal-retest-01",
+  "profile_version": "2.0.0",
+  "validated_at": "2026-09-13T11:32:51Z",
+  "non_gating": true,
+  "baseline": {
+    "target_ref": "origin/zdt-next",
+    "formal_commit": "6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba",
+    "predecessor_commit": "72ab307ffc0dffff424d929c003fbe06b1386457"
+  },
+  "formal_ruler_preexecution_sha256": {
+    "05_docs_ziliao/docs_wendang/architecture/17-E2.0-国际标准对标验收体系.md": "a09f4f0ab5838ad7a448f9b91fad095b09dfea98cf6f160b7620cff926609d29",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-追踪矩阵.json": "0d88554e3689e2a4b9055defb473c6c292a47fe9210aad260c19e34d22a0e8b6",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-追踪矩阵.schema.json": "24cd304febe9019bb8b395403a164bb975648f25fa98c78d305750cb17fc2c92",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-证据.schema.json": "0d625ffdbeda52073f91be13399974d28b353de7a38c721a34a1232dcf5dfc3d",
+    "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-符合性声明.schema.json": "cc2998d36f5a9504ac3333ea84de1c14a0f804c227fc322b7a87c9b6673a7aa0"
+  },
+  "criteria_snapshot": {
+    "path": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/00-执行前判据锁定.json",
+    "sha256": "2b272625cdeefe5136ce338ed301af47636fb8416f1b42a9bab5799531c7a36f",
+    "claim_count": 12,
+    "outcome_rows_per_claim": 4,
+    "locked_before_execution": true
+  },
+  "validators": {
+    "json_schema": {
+      "tool": "Ajv CLI 5.0.0, JSON Schema draft 2020-12, ajv-formats 2.1.1; packages resolved from local npm cache without changing project dependency declarations",
+      "results": [
+        {
+          "schema": "E2.0-追踪矩阵.schema.json",
+          "instances": 1,
+          "exit_code": 0,
+          "result": "VALID",
+          "exact_command": "npm exec --offline --yes --package=ajv-cli@5.0.0 --package=ajv-formats@2.1.1 -- ajv validate --spec=draft2020 --strict=false -c ajv-formats -s 05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-追踪矩阵.schema.json -d 05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-追踪矩阵.json"
+        },
+        {
+          "schema": "E2.0-证据.schema.json",
+          "instances": 12,
+          "exit_code": 0,
+          "result": "VALID",
+          "exact_command": "npm exec --offline --yes --package=ajv-cli@5.0.0 --package=ajv-formats@2.1.1 -- ajv validate --spec=draft2020 --strict=false -c ajv-formats -s 05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-证据.schema.json -d '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E*/E2.0-E*-评定记录.json'"
+        },
+        {
+          "schema": "E2.0-符合性声明.schema.json",
+          "instances": 1,
+          "exit_code": 0,
+          "result": "VALID",
+          "exact_command": "npm exec --offline --yes --package=ajv-cli@5.0.0 --package=ajv-formats@2.1.1 -- ajv validate --spec=draft2020 --strict=false -c ajv-formats -s 05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-符合性声明.schema.json -d 05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E2.0-E01-E12-符合性声明.json"
+        }
+      ]
+    },
+    "semantic": {
+      "result": "VALID",
+      "exact_command": "set -euo pipefail\nrecords=('05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01'/E*/E2.0-E*-评定记录.json)\njq -s -e '\n  length==12\n  and ([.[].claim_ids[0]]|unique|length)==12\n  and ([.[]|select(.assessment.claim_outcome==\"MET\")|.claim_ids[0]]==[\"E2-REL-002\"])\n  and ([.[]|select(.assessment.claim_outcome==\"UNKNOWN\")]|length==11)\n  and ([.[]|select(.assessment.claim_outcome==\"NOT MET\")]|length==0)\n  and all(.[];.independent_oracle.reads_test_program_pass==false)\n  and all(.[];(.independent_oracle.exact_invocation|contains(\"PASS\")|not))\n  and all(.[];(.independent_oracle.input_artifacts|all(test(\"command-output|channel-summary|channel-discovery|identity-nodes-output|identity-realms-output|hosted-command-output|sovereign-command-output\")|not)))\n  and all(.[];.assessment.review_assurance==\"NOT REVIEWED\" and .review.review_completed==false and .review.reviewer==null)\n' \"${records[@]}\" >/dev/null\njq -r '.artifacts[] | [.path_or_uri, (.sha256|sub(\"^sha256:\";\"\")), (.size_bytes|tostring)] | @tsv' \"${records[@]}\" |\nwhile IFS=$'\\t' read -r artifact_path expected_hash expected_size; do\n  actual_hash=$(shasum -a 256 \"$artifact_path\" | awk '{print $1}')\n  actual_size=$(stat -f '%z' \"$artifact_path\")\n  test \"$actual_hash\" = \"$expected_hash\"\n  test \"$actual_size\" = \"$expected_size\"\ndone\ndiff -u <(git show 6eb2e0486ab5b0c4bd0d1c5176a4b6c0dc46d3ba:05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-追踪矩阵.json | jq -S 'del(.claims[].current_rating)') <(jq -S 'del(.claims[].current_rating)' '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-追踪矩阵.json')\njq -s -e --arg base '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01' '\n  .[0] as $matrix | .[1:] as $records\n  | ($matrix.claims|length)==12 and ($records|length)==12\n  and all($matrix.claims[]; . as $claim | any($records[]; .claim_ids[0]==$claim.claim_id and .assessment.claim_outcome==$claim.current_rating.claim_outcome and .assessment.environment_assurance==$claim.current_rating.environment_assurance and .assessment.review_assurance==$claim.current_rating.review_assurance))\n  and all($matrix.claims[]; (.current_rating.evidence_ref|startswith($base+\"/\")) and .current_rating.review_evidence_ref==null)\n' '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/E2.0-追踪矩阵.json' \"${records[@]}\" >/dev/null\njq -e --slurpfile records \"${records[1]}\" '.' '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E2.0-E01-E12-符合性声明.json' >/dev/null\njq -e '.claim_ids|length==12' '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E2.0-E01-E12-符合性声明.json' >/dev/null\njq -r '.evidence_refs[]' '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E2.0-E01-E12-符合性声明.json' | while IFS= read -r ref; do test -f \"$ref\"; done\njq -e '.claims|length==12 and all(.[];(.outcome_exhaustion_table|length)==4 and .independent_oracle.does_not_read_test_pass==true)' '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/00-执行前判据锁定.json' >/dev/null\ntest \"$(shasum -a 256 '05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/00-执行前判据锁定.json' | awk '{print $1}')\" = \"2b272625cdeefe5136ce338ed301af47636fb8416f1b42a9bab5799531c7a36f\"\ntest -f '05_docs_ziliao/docs_wendang/architecture/19-E2.0-E01-E12正式重测报告.md'\nprintf '%s\\n' '{\"record_count\":12,\"unique_claim_count\":12,\"outcomes\":{\"MET\":1,\"NOT_MET\":0,\"UNKNOWN\":11},\"artifact_hash_size\":\"VALID\",\"criteria_unchanged\":\"VALID\",\"oracle_pass_input\":\"NONE\",\"review_assurance\":\"NOT_REVIEWED\",\"matrix_only_current_rating_changed\":true,\"statement_refs\":\"VALID\",\"report_present\":true}'",
+      "observed": {
+        "assessment_record_count": 12,
+        "unique_claim_count": 12,
+        "outcomes": {
+          "MET": 1,
+          "NOT MET": 0,
+          "UNKNOWN": 11
+        },
+        "only_met_legacy_id": "E06",
+      "artifact_hash_and_size_pairs_checked": 57,
+      "unique_artifacts_checked": 46,
+        "all_oracles_independent_from_test_program": true,
+        "all_oracles_read_test_program_pass": false,
+        "oracle_input_contains_program_summary_or_command_log": false,
+        "criteria_unchanged": true,
+        "matrix_non_current_rating_fields_unchanged": true,
+        "matrix_ratings_match_records": true,
+        "statement_evidence_refs_resolve": true,
+        "all_review_assurance": "NOT REVIEWED",
+        "production_access_or_impact": 0
+      }
+    }
+  },
+  "postrating_matrix_sha256": "0628f40fdef0818163274777b189428a6851acdd0082752189fbc4f1a6a7f1ae",
+  "report": {
+    "path": "05_docs_ziliao/docs_wendang/architecture/19-E2.0-E01-E12正式重测报告.md",
+    "sha256": "ec10339a65673c9fe00bb80f2dba0600ebe428b9b65cbfd104db012cb6ccda7f"
+  },
+  "conformity_statement": {
+    "path": "05_docs_ziliao/docs_wendang/architecture/evidence/e2.0/runs/2026-09-13-e01-e12-formal-retest-01/E2.0-E01-E12-符合性声明.json",
+    "sha256": "f46f721dad8dc1151b1b62676ab94349fc1b6f7e0d5be9524b5962a32832025a"
+  },
+  "excluded_actions": [
+    "No business/test/schema/criteria/dependency repair or modification",
+    "No production access, write, fault injection, cutover or deployment",
+    "No full-repository test suite",
+    "No independent reviewer signature"
+  ],
+  "precommit_audit": {
+    "json_syntax": "VALID",
+    "structured_json_markdown_diff_check": "VALID",
+    "raw_log_whitespace": "PRESERVED_EXACTLY_FROM_COMMAND_OUTPUT",
+    "write_scope": "VALID",
+    "remote_baseline": "VALID",
+    "leftover_test_containers": 0,
+    "run_file_count": 60
+  },
+  "final_result": "E2.0 FORMAL E01-E12 RETEST RECORD SET VALID; 1 MET (E06 DEV VERIFIED), 11 UNKNOWN, 0 NOT MET",
+  "forbidden_interpretation": "This receipt proves evidence-contract and semantic validity, not E01-E12 full code passage, real staging verification, production observation, independent review, external certification, or a merge/release/deployment gate."
+}
