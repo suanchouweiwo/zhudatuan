@@ -70,7 +70,7 @@ export const MPDetailPage: React.FC = () => {
           </div>
           <div className="text-[10px] text-yellow-300 font-semibold flex items-center gap-1 mt-0.5">
             <CreditCard className="w-3 h-3" />
-            <span>中国建筑集团协议内购 · 支持福利卡/餐卡抵扣</span>
+            <span>企业协议内购 · 支持福利卡/餐卡抵扣</span>
           </div>
         </div>
 

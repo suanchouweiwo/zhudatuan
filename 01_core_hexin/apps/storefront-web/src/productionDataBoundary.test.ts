@@ -62,4 +62,16 @@ describe('production storefront data boundary', () => {
     expect(graph.some((file) => file.endsWith('/src/components/mobile/ProductionMobileFrame.tsx'))).toBe(true);
     expect(graph.some((file) => file.endsWith('/src/App.tsx'))).toBe(false);
   });
+
+  it('does not expose unrelated organization names through production entries', () => {
+    const entries = [resolve(sourceRoot, '../app/page.tsx'), resolve(sourceRoot, '../app/h5/page.tsx')];
+    const graph = new Set(entries.flatMap(productionImportGraph));
+    const blockedNames = ['国家电网', '中国建筑集团'];
+    const violations = [...graph].flatMap((file) => {
+      const source = readFileSync(file, 'utf8');
+      return blockedNames.filter((name) => source.includes(name)).map((name) => ({ file, name }));
+    });
+
+    expect(violations).toEqual([]);
+  });
 });

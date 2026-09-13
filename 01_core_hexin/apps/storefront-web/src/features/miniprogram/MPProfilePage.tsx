@@ -158,7 +158,7 @@ export const MPProfilePage: React.FC = () => {
             </button>
 
             <button
-              onClick={() => triggerPendingFeature('企业发票抬头信息', '自动填充中国建筑集团增值税专票抬头。')}
+              onClick={() => triggerPendingFeature('企业发票抬头信息', '自动填充已绑定企业的增值税专票抬头。')}
               className="w-full py-2.5 flex items-center justify-between hover:bg-gray-50 px-1 rounded-lg transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2 font-medium">

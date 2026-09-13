@@ -116,7 +116,7 @@ export const LaptopDetailPage: React.FC<LaptopDetailPageProps> = ({ onSelectTab,
               <div className="mt-3 text-xs flex items-center gap-2 text-gray-700">
                 <MapPin className="w-4 h-4 text-[var(--sw-brand)] flex-shrink-0" />
                 <span>配送至：</span>
-                <span className="font-bold text-gray-800">北京市东城区国家电网总部大楼 (员工专送)</span>
+                <span className="font-bold text-gray-800">登录后选择收货地址</span>
               </div>
 
               <div className="mt-3 flex items-center gap-3 text-xs">
@@ -171,7 +171,7 @@ export const LaptopDetailPage: React.FC<LaptopDetailPageProps> = ({ onSelectTab,
           <div className="p-4 text-xs text-gray-700 leading-relaxed">
             {activeTab === 'detail' && (
               <div className="space-y-3">
-                <p>本商品为国家电网及央国企定制采购标配产品，经过集团质量检测认证，保障办公与日常使用体验。</p>
+                <p>本商品面向企业福利与集中采购场景，实际权益、配送和售后范围以登录账户为准。</p>
                 <div className="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded border border-gray-200">
                   <div>
                     <strong>品牌：</strong>联想/戴尔官方授权

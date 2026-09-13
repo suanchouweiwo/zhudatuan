@@ -28,7 +28,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onSelectTab,
         <div className="flex items-center justify-between text-xs border-b border-gray-200 pb-2">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-[var(--sw-brand)]" />
-            <h1 className="font-extrabold text-sm text-gray-900">国家电网员工福利订单中心</h1>
+            <h1 className="font-extrabold text-sm text-gray-900">企业员工福利订单中心</h1>
           </div>
           <span className="text-gray-400">{surfaceCopy.ordersLayoutLabel}</span>
         </div>

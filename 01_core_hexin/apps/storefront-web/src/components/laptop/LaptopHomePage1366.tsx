@@ -35,7 +35,7 @@ export const LaptopHomePage1366: React.FC<LaptopHomePage1366Props> = ({ onSelect
         <div className="bg-gradient-to-r from-blue-900 via-[var(--sw-brand-dark)] to-indigo-900 text-white text-[11px] px-3 py-1 rounded-md mb-2 flex items-center justify-between shadow-2xs">
           <div className="flex items-center gap-2">
             <span className="bg-yellow-400 text-gray-900 font-bold px-1.5 py-0.2 rounded text-[10px]">1366×768 首屏紧凑版</span>
-            <span className="text-blue-100 font-medium truncate max-w-[600px]">📢 国家电网员工二季度福利积分发放完成，本周下单享企业专享补差补贴与免费送货上门！</span>
+            <span className="text-blue-100 font-medium truncate max-w-[600px]">📢 企业员工福利商城已开放，实际权益以登录账户的实时数据为准。</span>
           </div>
           <div className="flex items-center gap-2 text-[10px] text-yellow-300 font-bold">
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -82,7 +82,7 @@ export const LaptopHomePage1366: React.FC<LaptopHomePage1366Props> = ({ onSelect
               <div className="relative z-10">
                 <div className="inline-flex items-center gap-1.5 bg-yellow-400/90 text-gray-900 font-black text-[10px] px-2 py-0.5 rounded-full mb-1.5 shadow-2xs">
                   <Flame className="w-3 h-3 text-red-600 fill-red-600" />
-                  <span>国家电网员工专享 · 二季度劳保关怀礼包</span>
+                  <span>企业员工专享 · 劳保关怀礼包</span>
                 </div>
 
                 <h1 className="text-xl sm:text-2xl font-black tracking-tight leading-tight text-white drop-shadow-xs">智慧翼企业福利专场 · 积分无门槛抵扣</h1>
