@@ -321,6 +321,50 @@
 - 复核状态：待独立复核（NIT）。
 - 建议方向：补齐写路由 match/状态码断言与契约一致性检查。
 
+## AU-054（pricing 模块）结论
+
+### F-054-001：`pricing.rules.publish` 幂等声明与实现冲突
+
+- 严重级别：P3
+- 编号：AU-054-F-001
+- 模块：`pricing`
+- 文件：
+  - `01_core_hexin/services/commerce/src/modules/pricing/03_application_yingyong/PricingOperations.ts:33-35`
+  - `01_core_hexin/packages/contract/src/operations/CommerceOperations.ts:82`
+  - `01_core_hexin/packages/sdk/src/operations/pricing.ts:43-45`
+- 当前行为：`pricing.rules.publish` 在 SDK/contract 标记为幂等，但 SQL 仅允许 `status='draft'` 的规则发布。
+- 风险评估：重复发布同一规则会返回 `VERSION_CONFLICT`，与上层幂等期望不一致，导致重试处理复杂。
+- 建议方向：统一 `contract/sdk` 与运行实现的幂等定义。
+- 复核状态：待独立复核。
+
+### F-054-002：`pricing.rules.create` 缺少策略语义校验
+
+- 严重级别：NIT
+- 编号：AU-054-F-002
+- 模块：`pricing`
+- 文件：
+  - `01_core_hexin/services/commerce/src/modules/pricing/03_application_yingyong/PricingOperations.ts:26-28`
+  - `02_platform_pingtai/database/supabase/migrations/20260821017000_create_catalog_pricing.sql:195-200`
+  - `01_core_hexin/services/commerce/src/modules/checkout_jiesuan/03_application_yingyong/queries_duqu/QuoteReader.ts:189`
+- 当前行为：`condition`、`effect` 与 `kind` 仅在创建时做最小结构转换，无明确策略语义白名单。
+- 风险评估：当前问题是下单阶段可见性与排错代价，未见直接的即时数据损坏证据。
+- 建议方向：增加策略 schema 和 `kind` 白名单校验。
+- 复核状态：待独立复核。
+
+### F-054-003：`pricing.rules.*` 写入口闭环测试不足
+
+- 严重级别：NIT
+- 编号：AU-054-F-003
+- 模块：`pricing`
+- 文件：
+  - `01_core_hexin/services/commerce/src/modules/pricing/06_tests_ceshi/module.manifest.test.ts:11-18`
+  - `01_core_hexin/services/commerce/src/entry/WebBusinessApiEntrypoint.test.ts:18-33`
+  - `01_core_hexin/services/commerce/src/entry/IdentityRegistrationApiEntrypoint.test.ts:47-63`
+- 当前行为：`pricing.rules.create/publish` 在实现和契约存在，但入口级闭环以 manifest 验证为主。
+- 风险评估：可观测性和回归验证缺口；当前未证明线上路径缺失。
+- 建议方向：补齐独立写路由/错误码断言。
+- 复核状态：待独立复核。
+
 ## 跨模块注记（新增）
 
 - 本批 AU-052 与 AU-048 的共同特征是“测试-网关-生产入口”闭环不足，而非已证实的 P0/P1 级直接毁坏性缺陷；两者均建议先做可验证线上入口复核与回放。
