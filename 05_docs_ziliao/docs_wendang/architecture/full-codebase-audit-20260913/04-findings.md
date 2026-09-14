@@ -365,6 +365,80 @@
 - 建议方向：补齐独立写路由/错误码断言。
 - 复核状态：待独立复核。
 
+## AU-055（payment_zhifu 支付模块）结论
+
+### F-055-001：支付回调运行入口与网关反代未闭环（P2）
+
+- 严重级别：P2
+- 编号：AU-055-F-001
+- 模块：`payment_zhifu`
+- 文件：
+  - `02_platform_pingtai/infrastructure/zhudatuan/aliyun/Caddyfile:108-121`
+  - `01_core_hexin/services/commerce/src/entry/PaymentWebhookApiEntrypoint.test.ts:26-37`
+  - `01_core_hexin/services/commerce/src/entry/PaymentWebhookApiMain.ts:12-20`
+  - `02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/zhudatuan-payment-webhook-api.service:15-21`
+- 当前行为：
+  - `payment-webhook` runtime 已实现 `POST /api/v1/webhooks/wechat/payment`；服务监听固定在 `127.0.0.1:4326`。
+  - `api.zhudatuan.com` 路由仅对 `/api/v1/payments/intents/*` 明确转发到 `127.0.0.1:4323`，没有看到 `payment` 回调路径转发规则。
+- 风险评估：
+  - 微信回调最可能打到不支持该路径的默认运行入口，导致回调不被业务入口接收，支付状态推进链路可被阻断；该风险偏“高可见运行可用性”，非立即运行崩溃级。
+- 建议方向：
+  - 补齐网关反代到 `127.0.0.1:4326` 的 `POST /api/v1/webhooks/wechat/payment` 规则，并在同一批次执行一次端到端回放验证。
+- 复核状态：待独立复核（P0/GX 外）。
+
+## AU-056（fulfillment 履约）结论
+
+### F-056-01：履约作业与 `payment-only` jobs profile 脱节
+
+- 严重级别：P2
+- 编号：AU-056-F-001
+- 模块：`fulfillment`
+- 文件：
+  - `01_core_hexin/services/commerce/src/app/jobs.ts:86-87, 142-144`
+  - `01_core_hexin/packages/config/src/JobsEnvironment.ts:26-27,87-90,125-127`
+  - `02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/zhudatuan-payment-jobs.service:15-19`
+  - `01_core_hexin/services/commerce/src/entry/PaymentJobsOnlyMain.ts:1-6`
+- 当前行为：
+  - `fulfillment` 与 `tracking` job 已在 `JOB_CATALOG` 注册。
+  - 线上 `zhudatuan-payment-jobs` 使用 `payment-only` profile 并执行 `PaymentJobsOnlyMain`，与代码 catalog 中的履约 worker 不一致。
+- 风险评估：支付完成后入队履约任务在当前 `payment-only` runtime 下未必被消费，可能阻断履约推进。
+- 建议方向：
+  - 按发布策略定义独立履约 jobs 运行入口或切换到全量 jobs profile，并更新对应 service profile。
+- 复核状态：待独立复核（非 P0）。
+
+### F-056-02：履约 HTTP 路由在网关层闭环证据不足（待二次核）
+
+- 严重级别：P2
+- 编号：AU-056-F-002
+- 模块：`fulfillment`
+- 文件：
+  - `01_core_hexin/packages/contract/src/operations/CommerceOperations.ts:120-123`
+  - `01_core_hexin/services/commerce/src/modules/fulfillment/module.manifest.ts:10-23`
+  - `02_platform_pingtai/infrastructure/zhudatuan/aliyun/Caddyfile:108-121`
+- 当前行为：
+  - 履约 operation/路径在契约与 manifest 中存在。
+  - 网关仅显式转发支付 intent；未见 `/api/v1/fulfillments/*` 的独立反代路由。
+- 风险评估：履约 API 可达性受网关承载选择影响，属于高可见线上可用性风险。
+- 建议方向：
+  - 与 `ApiMain` 的实际运行承载做闭环复核（`3001` 目标是否承接 `fulfillment`），并补齐确认性反代测试。
+- 复核状态：待独立复核。
+
+### F-056-03：履约未形成运行入口端到端验证链
+
+- 严重级别：NIT
+- 编号：AU-056-F-003
+- 模块：`fulfillment`
+- 文件：
+  - `01_core_hexin/services/commerce/src/modules/fulfillment/06_tests_ceshi/module.manifest.test.ts:1-24`
+  - `01_core_hexin/services/commerce/src/modules/fulfillment/FulfillmentMallIdentity.test.ts:12-74`
+- 当前行为：
+  - 当前测试偏向 manifest 与仓库/任务逻辑，缺少 `ApiMain` 入口+Caddy+jobs profile 的闭环验证。
+- 建议方向：
+  - 添加端到端“api 路径 → runtime 处理 → runtime.job 消费 → outbox 传播”验收。
+- 复核状态：待独立复核。
+
 ## 跨模块注记（新增）
 
-- 本批 AU-052 与 AU-048 的共同特征是“测试-网关-生产入口”闭环不足，而非已证实的 P0/P1 级直接毁坏性缺陷；两者均建议先做可验证线上入口复核与回放。
+- AU-055 与 AU-048 的共同特征是“测试-网关-生产入口”闭环不足：同一套支付/下单路径在网关层可见性较弱，建议按统一口径补齐反代规则与线上回放。
+- `purchase` 与 `payment_zhifu` 的分离边界在运行态已明确，但前置于 `api.zhudatuan.com` 的路由闭环仍需统一验证。
+- AU-056 与 AU-047/AU-055 共享同类缺口：功能能力在代码内定义完整，但作业 profile 与网关入口闭环未完全验证，建议用同一审计场景分批复核。
