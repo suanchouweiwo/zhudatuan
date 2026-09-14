@@ -168,3 +168,53 @@
 - 风险评估：治理认知偏差风险，非直接缺陷。
 - 是否已修复：未改动。
 - 建议方向：下批将“测试断言链 + caddy 规则 +线上入口响应”三者作为统一复核动作。
+
+## AU-048（order_dingdan 订单模块）结论
+
+### F-048-01：订单写链路在部署分流上存在“契约已覆盖但运行承载未闭环”风险
+
+- 严重级别：P2
+- 编号：AU-048-F-001
+- 模块：`order_dingdan` + `purchase`
+- 文件：
+  - `01_core_hexin/services/commerce/src/modules/purchase/PurchaseModules.ts:8-22`
+  - `01_core_hexin/services/commerce/src/modules/purchase/PurchaseOperations.ts:43-48`
+  - `01_core_hexin/services/commerce/src/entry/PurchaseApiMain.ts:10-21`
+  - `01_core_hexin/services/commerce/src/entry/WebBusinessApiEntrypoint.test.ts:70-72`
+  - `02_platform_pingtai/infrastructure/zhudatuan/aliyun/Caddyfile:107-121`
+- 当前行为：`order.orders.create` 仅在 purchase runtime 声明，但 API 网关分流目前仅显式把 `/api/v1/payments/intents/*` 导向 `127.0.0.1:4323`；其余流量仍到 `localhost:3001`，与 `POST /api/v1/orders` 在运行 profile 侧可用性存在未闭环假设。
+- 依据：
+  - `WebBusiness` 路由测试确认 `POST /api/v1/orders` 与 `POST /api/v1/checkouts/quotes` 为 `null`；
+  - 生产网关配置未见 `checkouts/orders` 到 `4323` 的明确规则。
+- 风险评估：若线上真实流量沿 `api.zhudatuan.com` 仍走 webbusiness，可能出现写链路 404/错误路径。
+- 是否已修复：未改动。
+- 复核状态：AU-048 二次复核一致，保持 P2。
+- 建议方向：先按真实入口做线上回放核验，再决定是否修正分流或调整入口边界。
+
+### F-048-02：订单写链路的重试/幂等边界未显式封装（P3）
+
+- 严重级别：P3
+- 编号：AU-048-F-002
+- 模块：`order_dingdan`
+- 文件：
+  - `01_core_hexin/packages/contract/src/operations/CommerceOperations.ts:111,124`
+  - `01_core_hexin/services/commerce/src/modules/order_dingdan/03_application_yingyong/commands_xieru/PlaceOrder.ts:58-83`
+  - `01_core_hexin/apps/storefront-web/src/services/canonicalCheckout.ts:38-51`
+- 当前行为：`order.orders.create` 与 `payment.intents.create` 在契约面标记为非幂等，链路内含多步写入与外部副作用。
+- 风险评估：重试场景下有重复下单/副作用放大风险；仍缺乏可审计的“二次提交安全返回”机制。
+- 是否已修复：未改动。
+- 复核状态：二次复核一致，仍定为 P3。
+- 建议方向：在不改代码前补齐网络抖动与超时重试场景压测证据。
+
+### F-048-03：`order.reminders` / `order.aftersales` 未形成独立线上入口复核
+
+- 严重级别：NIT
+- 编号：AU-048-F-003
+- 模块：`order_dingdan`
+- 文件：
+  - `01_core_hexin/services/commerce/src/modules/order_dingdan/module.manifest.ts:29-36`
+  - `01_core_hexin/services/commerce/src/modules/order_dingdan/03_application_yingyong/OrderOperations.ts:47-97`
+- 当前行为：提醒与售后相关操作在运行定义与实现中存在，但当前批次未做专门线上入口、并发与限流复核。
+- 风险评估：主要为监控与可观测性缺口，未形成当前可确认损坏证据。
+- 是否已修复：未改动。
+- 复核状态：待专项补齐。
