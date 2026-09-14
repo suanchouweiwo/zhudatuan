@@ -25,10 +25,11 @@ test('official prepare and deploy avoid remote Actions while preserving exact pr
 });
 
 test('two build slots are isolated and share one bounded host budget', async () => {
-  const [install, policy, fleet] = await Promise.all([
+  const [install, policy, fleet, transport] = await Promise.all([
     source('02_platform_pingtai/infrastructure/github-actions-runner/install-build-slot-2.sh'),
     source('02_platform_pingtai/infrastructure/github-actions-runner/install-build-capacity-policy.sh'),
     source('02_platform_pingtai/infrastructure/github-actions-runner/runner-fleet-status.sh'),
+    source('02_platform_pingtai/infrastructure/github-actions-runner/install-github-transport.sh'),
   ]);
   assert.match(install, /RUNNER_USER='zdt-build-2'/);
   assert.match(install, /RUNNER_ROOT='\/opt\/actions-runner-build-2'/);
@@ -38,6 +39,13 @@ test('two build slots are isolated and share one bounded host budget', async () 
   assert.match(policy, /MemoryMax=6800M/);
   assert.match(policy, /\/run\/lock\/zdt-build/);
   assert.match(fleet, /aliyun-staging-zdt-build-2/);
+  assert.match(transport, /NETWORK_ENV='\/etc\/zdt-runner\/github-network\.env'/);
+  assert.match(transport, /EnvironmentFile=\$\{NETWORK_ENV\}/);
+  assert.match(transport, /rm -f -- "\$drop_in\/network\.conf"/);
+  assert.match(transport, /grep -Ev '\^\(HTTP_PROXY\|HTTPS_PROXY/);
+  assert.doesNotMatch(transport, /Environment=HTTP_PROXY/);
+  assert.match(install, /install -o "\$RUNNER_USER" -g "\$RUNNER_USER" -m 0600 "\$env_tmp" "\$RUNNER_ROOT\/\.env"/);
+  assert.match(install, /EnvironmentFile=\$\{NETWORK_ENV\}/);
 });
 
 test('build role cannot receive the production SSH credential through affected quality', async () => {

@@ -23,7 +23,7 @@ Release 与 Build 使用不同用户、0700 根目录和不同 GitHub secret 注
 
 ## 通信边界
 
-Runner 服务从 systemd 启动时继承 GitHub 专用 loopback HTTP 代理。`17897` 是 sing-box 自动 GitHub 路由，`17899` 是固定 `hy2-us` 路由，两者不是同一端口的链式转发；现役持久配置统一使用经探针验证的 `17899`。监听只允许 `127.0.0.1`。
+Runner 服务从 systemd 启动时只读取 `/etc/zdt-runner/github-network.env`。`17897` 是 sing-box 内部自动路由的备用/诊断监听，不得写入 Runner 环境；`17899` 是固定 `hy2-us` 路由，也是唯一现役 GitHub 代理入口。Runner 根目录 `.env` 不保存代理变量，service drop-in 只引用这一份权威文件。两个端口都只允许监听 `127.0.0.1`。
 
 `NO_PROXY` 固定包含 ECS 元数据、202、253、VPC 地址、`.aliyuncs.com` 和业务域名，OSS、阿里云内网与生产流量直连。Git 传输连续 20 秒低于 1 KiB/s 时失败并进入有限重试；不得关闭 TLS 校验或开放公网代理。
 
@@ -31,7 +31,7 @@ Runner 服务从 systemd 启动时继承 GitHub 专用 loopback HTTP 代理。`1
 
 - 相同 source/target 的 Prepare 使用同一 concurrency key；在安装依赖前查询完整 OSS release index，命中且目标节点可用时直接复用，不重复构建。不同平台生成不同摘要时仍由 OSS 不可变写入拒绝，不能覆盖旧索引。
 - Deploy 不使用会替换较早 pending 的 GitHub concurrency 组。专用单 Release 槽负责排队，远端目标锁负责互斥。
-- 候选 seal 记录封板时的 current 指针与 source SHA；切换在远端锁内重验。较旧候选晚到会以 `CURRENT_POINTER_CHANGED` 失败，不能覆盖较新版本。
+- 候选 seal 记录封板时的 current 指针与 source SHA；切换只能调用 sealed-candidate 路径并在远端锁内重验。较旧候选晚到会以 `CANDIDATE_SEAL_CURRENT_CHANGED` 失败，不能覆盖较新版本；禁止绕过 seal 使用 direct 路径。
 - 本机入口按 dispatch 前的 run id 查找新任务，避免相同标题的并发会话误认旧 run。失败、重试与成功回执按 GitHub run id/attempt 写入 OSS。
 
 ## 启动与证据优化
