@@ -1,0 +1,118 @@
+# 04-findings.md
+
+## AU-044（audit 模块）结论
+
+### F-044-01：`audit.records.read` 访问控制与高敏字段审计
+- 严重级别：NIT（已定义）
+- 编号：AU-044-F-001
+- 模块：`audit`
+- 文件：`01_core_hexin/services/commerce/src/modules/audit/03_application_yingyong/query/GetAuditRecords.ts:1-12`
+- 当前行为：只读接口要求 `requireAccess`，由 `ModuleOperations` 路由到 `requireAccess` 后查询。
+- 依据：`requireAccess` 在 `operation` 层抛出 `AUTHENTICATION_REQUIRED`；`getAuditRecordsOperations` 使用 `request.access.scope.id` 作为过滤上下文。
+- 风险评估：权限风险低。接口为 `GET`，并已绑定 `audit.read` 权限（`PermissionCatalog` 与 `operations.yml` 同步）。
+- 是否已修复：未发现代码级错误；不改代码。
+- 建议方向：在回归中补充一条“非权限调用 401/403”验证案例。
+
+### F-044-02：归档作业 `auditarchive` 并发/恢复性
+- 严重级别：NIT（待复核）
+- 编号：AU-044-F-002
+- 模块：`audit`
+- 文件：`01_core_hexin/services/commerce/src/modules/audit/05_interface_jieru/job/AuditArchiveJob.ts:1-95`
+- 当前行为：`schedule` 仅生成运行作业；`archiveBatch` 处理失败时抛异常导致事务回滚；成功后更新 `audit.archiveref` 并继续/终止。
+- 依据：
+  - `ARCHIVE` 流程在同一事务中 `completeArchive` + `schedule`；
+  - `completeArchive` 对 `scope` 上 `pg_advisory_xact_lock`、幂等 `insert on conflict do nothing`。
+- 风险评估：边界可靠性可接受，未形成数据不一致直接证据；但 `AUDIT_ARCHIVE_OBJECT_TOO_LARGE` 与 `MAXIMUM_OBJECT` 约束应在压测场景确认上界。
+- 是否已修复：未改动。
+- 建议方向：增加对象体积场景压测与告警指标核对。
+
+## 跨模块注记
+
+- `RecordAudit` 作为统一审计落盘入口，被多个业务模块调用；本批未发现该模块对 `audit` 模块形成绕过写入的调用链。
+- 未发现 P0 级阻断性问题。
+
+## AU-045（cart 模块）结论
+
+### F-045-01：`cart.items.batch` 对不存在的商品行静默无效
+
+- 严重级别：P3（边界语义）
+- 编号：AU-045-F-001
+- 模块：`cart`
+- 文件：`01_core_hexin/services/commerce/src/modules/cart/03_application_yingyong/CartOperations.ts:54-63`
+- 当前行为：批量接口仅对 `listing_id` 现有记录执行 `update` 或 `delete`，不存在的行不会新增也不报错。
+- 依据：`cart.items.batch` 使用 `update cart.item ... where listing_id=$3`（无 upsert 分支）。
+- 风险评估：功能语义可能与前端预期不一致（是否允许“补齐式加购”取决于调用约定）。
+- 是否已修复：未改动。
+- 建议方向：补充集成测试确认调用方期望；若应支持“未存在即新增”，需要补 `INSERT/UPSERT`。
+
+### F-045-02：`cart.items.batch` 与全局幂等策略不一致
+
+- 严重级别：NIT
+- 编号：AU-045-F-002
+- 模块：`cart`
+- 文件：`01_core_hexin/packages/contract/src/operations/CommerceOperations.ts:109`、`01_core_hexin/services/commerce/src/foundation/application/ModuleOperations.ts`
+- 当前行为：契约宣告 `cart.items.batch` 幂等可选，但运行时写入路径仍按全局规则要求 `request.input.idempotency`。
+- 依据：该操作在 `idempotency` 字段为 `required` 之前路径与 `ModuleOperations` 的 `IDEMPOTENCY_KEY_REQUIRED` 流控链路一致。
+- 风险评估：接口契约与运行时约束存在偏差，主要是兼容性与错误率风险，不是直接破坏性数据风险。
+- 是否已修复：未改动。
+- 建议方向：将“契约层”与“运行时幂等策略”归并到统一规则，或将变更记录为版本约定变更。
+
+### F-045-03：购物车并发更新无显式乐观锁
+
+- 严重级别：P3
+- 编号：AU-045-F-003
+- 模块：`cart`
+- 文件：`01_core_hexin/services/commerce/src/modules/cart/03_application_yingyong/CartOperations.ts:20-67`
+- 当前行为：对 `cart.item` 的并发写入仅通过事务执行 `update`，无 `version` 条件校验与 `if-match`。
+- 依据：`cart.items.put` 与 `cart.items.batch` 更新 `cart.item` 后递增版本，但未以 `WHERE ... AND version=$expected` 限制更新。
+- 风险评估：高并发场景下可能出现后写覆盖先写（覆盖效应），需结合真实并发量判定是否可接受。
+- 是否已修复：未改动。
+- 建议方向：增加冲突重试或版本校验测试；如为关键交易链路，考虑 `version` 条件化更新。
+
+## 跨模块注记（本批补充）
+
+- `cartPort.convert` 在订单链路承担“收口副作用”；若 `cart` 与 `order` 解耦迁移，需保留兼容退路避免历史下单脚本依赖失效。
+
+## AU-046（auth 兼容边界）结论
+
+### F-046-01：兼容身份端点与运行主路由出现边界不一致
+
+- 严重级别：P2
+- 编号：AU-046-F-001
+- 模块：`auth-compatibility`
+- 文件：
+  - `01_core_hexin/apps/auth-web/src/services/auth.ts:22`、`390`
+  - `01_core_hexin/apps/auth-web/vite.config.ts:20-23`
+  - `02_platform_pingtai/infrastructure/zhudatuan/aliyun/Caddyfile:51-53`、`75-79`
+  - `01_core_hexin/apps/storefront-web/worker/index.ts:53-57`
+  - `01_core_hexin/services/commerce-api/src/api/router.ts:20-22`
+  - `01_core_hexin/services/commerce-api/src/api/routes/publicRouter.ts:12-20`
+  - `01_core_hexin/services/commerce-api/src/api/routes/authenticatedRouter.ts:3-6`
+- 当前行为：前端兼容登录入口仍使用 `/api/v1/auth/*`，但当前主路由层与公开路由层并未提供该路径的通道，只返回 `API_NOT_FOUND`。
+- 依据：
+  - `routeApi` 对 `/api/v1/auth/*` 显式返回 `API_NOT_FOUND`；
+  - `routePublicRequest` 不包含任何 auth 分发；
+  - Caddy 仍保留 `/api/v1/auth/*` 的反代入口到 `localhost:3000`。
+- 风险评估：运行一致性风险中高，主要影响登录/兼容会话链路；已观察到 `auth-web` 仍以该路径驱动。
+- 是否已修复：未改动。
+- 建议方向：在统一决策前先做一次线上验证（`/api/v1/auth/login`）确认是“已刻意停用”还是“无意链路断裂”；若停用完成则同步清理前端和部署映射。
+- 复核要求：需独立复核（线上请求验证 + `apps/auth-web` 路径验证）。
+
+### F-046-02：测试/运行入口未完全同构
+
+- 严重级别：NIT
+- 编号：AU-046-F-002
+- 模块：`auth-compatibility`
+- 文件：
+  - `01_core_hexin/services/commerce-api/src/api/publicRoutes.test.ts:36`、`460`
+  - `01_core_hexin/services/commerce-api/src/api/routerWechatBoundaries.test.ts:14`
+  - `01_core_hexin/services/commerce-api/src/api/publicRoutes.ts:59`、`138`
+- 当前行为：`publicRoutes` 认证函数有函数级测试，但主路由层并未对 `/api/v1/auth/*` 分发。
+- 依据：函数测试与路由测试的路径/对象不一致；当前路由测试同时确认 `/api/v1/auth/session` 走不到会话链路。
+- 风险评估：主要是治理与审计误读风险，不构成直接数据破坏证据。
+- 是否已修复：未改动。
+- 建议方向：保留审计分类标签，避免将测试函数覆盖误判为生产入口。
+
+## 跨模块注记（本批补充）
+
+- 与 `storefront` 主入口相比，`auth` 兼容端点属于“契约上仍在、路由上未闭环”的高可观察风险区；建议在 AU-047 再次复核前，先做一次独立运行验真。
