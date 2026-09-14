@@ -106,3 +106,15 @@
 
 - 本批未确定可直接删除的 G3 项。
 - 本批核心问题是运行承载边界与契约入口的一致性：`purchase` 与 `webbusiness` 的路由职责清晰，但与 `api.zhudatuan.com` 的当前分流规则尚缺少独立线上验真闭环。
+
+## 五、独立复核（复核者二）
+
+- 日期：2026-09-14
+- 复核范围：`AU-047-F-001` ~ `AU-047-F-003`
+- 复核结论：
+  - `F-001` 复核一致：依赖证据链仍成立，`POST /api/v1/checkouts/quotes` 与 `POST /api/v1/orders` 的承载目标缺少线上统一闭环证据。
+    - 证据锚点：`02_platform_pingtai/infrastructure/zhudatuan/aliyun/Caddyfile:107-121`；`01_core_hexin/services/commerce/src/entry/WebBusinessApiEntrypoint.test.ts:49-74`；`01_core_hexin/services/commerce/src/modules/purchase/PurchaseModules.ts:8-22`
+    - 风险级别保留：P2（未升级）。
+  - `F-002` 复核一致：多步副作用链路下重试幂等界面仍未显式防重；未见直接可复现数据损坏证据，维持 P3。
+  - `F-003` 复核一致：测试/线上验真分离仍是治理可观察性差距，保留 NIT。
+- 审计边界声明：未发现 P0/P1；未触发“立即停工”条件。
