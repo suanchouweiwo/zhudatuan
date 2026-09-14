@@ -42,6 +42,7 @@ if ! gh workflow view deploy-prepared-aliyun.yml --ref zdt-next --yaml >/dev/nul
 fi
 
 echo "Aliyun prepared-artifact deploy: ${SHA} -> ${NODE}/${TARGET}"
+LAST_RUN_ID="$(gh run list --workflow deploy-prepared-aliyun.yml --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
 gh workflow run deploy-prepared-aliyun.yml --ref zdt-next \
   -f head_sha="$SHA" \
   -f release_node="$NODE" \
@@ -53,7 +54,7 @@ RUN_ID=""
 for _ in {1..20}; do
   RUN_ID="$(gh run list --workflow deploy-prepared-aliyun.yml --event workflow_dispatch --limit 20 \
     --json databaseId,displayTitle \
-    --jq ".[] | select(.displayTitle == \"$TITLE\") | .databaseId" | head -1)"
+    --jq ".[] | select(.displayTitle == \"$TITLE\" and .databaseId > $LAST_RUN_ID) | .databaseId" | head -1)"
   if [ -n "$RUN_ID" ]; then
     break
   fi

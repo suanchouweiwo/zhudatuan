@@ -19,6 +19,7 @@ const deployPrepared = await readFile(join(projectRoot, 'scripts/deploy-prepared
 const prepareRelease = await readFile(join(projectRoot, 'scripts/prepare-release.sh'), 'utf8');
 const preparedKnownHosts = await readFile(join(projectRoot, '02_platform_pingtai/infrastructure/release/zdt-next.ssh-known-hosts'), 'utf8');
 const qualityWorkflow = await readFile(join(projectRoot, '.github/workflows/quality-aliyun.yml'), 'utf8');
+const systemDelivery = await readFile(join(projectRoot, '02_platform_pingtai/infrastructure/github-actions-runner/zdt-delivery'), 'utf8');
 const storefrontUnit = await readFile(join(systemdRoot, 'sfl-storefront@.service'), 'utf8');
 const storefrontPackage = JSON.parse(await readFile(join(projectRoot, '01_core_hexin/apps/storefront-web/package.json'), 'utf8'));
 const storefrontRuntimeBuilder = await readFile(join(projectRoot, '01_core_hexin/apps/storefront-web/scripts/build-production-runtime.mjs'), 'utf8');
@@ -113,12 +114,30 @@ test('normal scripts expose only the 1.3.2 prepare and atomic-deploy sequence', 
   assert.match(deployNow, /exec "\$script_dir\/deploy-prepared\.sh" "\$@"/);
   assert.doesNotMatch(deployNow, /legacy|deploy\.yml|npm ci|build|git push/);
   assert.match(deployPrepared, /gh workflow run deploy-prepared-aliyun\.yml --ref zdt-next/);
+  assert.match(deployPrepared, /LAST_RUN_ID=.*gh run list --workflow deploy-prepared-aliyun\.yml/);
+  assert.match(deployPrepared, /\.databaseId > \$LAST_RUN_ID/);
   assert.match(deployPrepared, /d\.hostedBy&&d\.hostedBy!==node/);
   assert.doesNotMatch(deployPrepared, /production[_-]approval|zdt-next:prepared-deploy:/);
   assert.match(prepareRelease, /gh workflow run "\$WORKFLOW_PREPARE" --ref zdt-next/);
   assert.match(prepareRelease, /operation=validate-candidate/);
   assert.match(prepareRelease, /Candidate sealed\. Production was not switched\./);
   assert.doesNotMatch(prepareRelease, /operation=deploy|legacy|git push/);
+});
+
+test('build-only review cannot install or reach the production release control plane', () => {
+  assert.match(qualityWorkflow, /^name: Affected Review - Aliyun Build Runner/m);
+  assert.match(qualityWorkflow, /runs-on: \[self-hosted, linux, x64, zdt-aliyun-build\]/);
+  assert.doesNotMatch(qualityWorkflow, /stage_candidate|ZDT_RELEASE_SSH_(?:HOST|KEY)|ssh-keyscan|id_ed25519/);
+  assert.doesNotMatch(qualityWorkflow, /cli\.mjs install|cli\.mjs deploy|deploy-candidate\.json|zdt-aliyun-release/);
+});
+
+test('system delivery entry always loads the latest control plane while preserving the requested source', () => {
+  assert.match(systemDelivery, /fetch origin zdt-next --quiet/);
+  assert.match(systemDelivery, /CONTROL_SHA=.*rev-parse origin\/zdt-next/);
+  assert.match(systemDelivery, /worktree add --detach "\$CONTROL_ROOT" "\$CONTROL_SHA"/);
+  assert.match(systemDelivery, /scripts\/prepare-release\.sh "\$TARGET" "\$SOURCE_SHA" "\$PHYSICAL_NODE"/);
+  assert.match(systemDelivery, /scripts\/deploy-now\.sh "\$TARGET" "\$SOURCE_SHA" "\$PHYSICAL_NODE"/);
+  assert.doesNotMatch(systemDelivery, /prepare-artifact\.yml|deploy-prepared\.yml|deploy\.yml|ubuntu-latest/);
 });
 
 test('1.3.2 accepts only source commits in the exact zdt-next history', () => {

@@ -1,4 +1,4 @@
-name: Affected Delivery - Aliyun Runner
+name: Affected Review - Aliyun Build Runner
 
 on:
   workflow_dispatch:
@@ -15,11 +15,6 @@ on:
         description: Optional explicit deployment target; empty keeps affected-target planning
         required: false
         type: string
-      stage_candidate:
-        description: Stage the validated candidate on Aliyun without production cutover
-        required: false
-        default: false
-        type: boolean
       force_runtime_rebuild:
         description: Rebuild every current runtime artifact from the selected commit
         required: false
@@ -181,13 +176,12 @@ jobs:
           fi
 
   affected_candidate:
-    name: affected tests, typecheck, build, package and candidate
+    name: affected tests, typecheck, build and package
     needs: plan
     if: needs.plan.outputs.deploy_required == 'true'
     runs-on: [self-hosted, linux, x64, zdt-aliyun-build]
     timeout-minutes: 20
     env:
-      ZDT_RELEASE_SSH_HOST: root@123.57.232.253
       VITE_API_BASE_URL: https://api.hbbtzn.com
       VITE_AUTH_BASE_URL: https://accounts.hbbtzn.com
       VITE_ZHUDIAN_SOLUTION_ORIGIN: https://labs.hbbtzn.com
@@ -202,30 +196,6 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
-
-      - name: Configure candidate-only SSH transport
-        if: inputs.stage_candidate
-        env:
-          RELEASE_SSH_KEY: ${{ secrets.ZDT_RELEASE_SSH_KEY }}
-        run: |
-          test -n "$RELEASE_SSH_KEY"
-          install -d -m 700 "$HOME/.ssh"
-          printf '%s\n' "$RELEASE_SSH_KEY" > "$HOME/.ssh/id_ed25519"
-          chmod 600 "$HOME/.ssh/id_ed25519"
-          ssh-keyscan -H 123.57.232.253 >> "$HOME/.ssh/known_hosts"
-
-      - name: Install matching delivery agent and policy on Aliyun
-        if: inputs.stage_candidate
-        env:
-          SOURCE_SHA: ${{ needs.plan.outputs.head_sha }}
-        run: |
-          node 04_tools/release-engine/cli.mjs install \
-            --mode agent \
-            --source-sha "$SOURCE_SHA" \
-            --approve-install "zdt-next:install:$SOURCE_SHA" \
-            --format json > "$RUNNER_TEMP/install-agent.json"
-          mkdir -p .ci-release
-          mv "$RUNNER_TEMP/install-agent.json" .ci-release/install-agent.json
 
       - name: Restore authoritative plan
         uses: actions/download-artifact@v4
@@ -307,36 +277,6 @@ jobs:
             .ci-release/package.json
             .ai-delivery/artifacts/**
           if-no-files-found: error
-          include-hidden-files: true
-          retention-days: 14
-
-      - name: Stage candidate on Aliyun without production cutover
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/zdt-next') || (github.event_name == 'workflow_dispatch' && inputs.stage_candidate)
-        env:
-          RELEASE_TARGET: ${{ inputs.release_target }}
-        run: |
-          target_args=()
-          if [ -n "$RELEASE_TARGET" ]; then
-            target_args+=(--target "$RELEASE_TARGET")
-          fi
-          node 04_tools/release-engine/cli.mjs deploy \
-            --package .ci-release/package.json \
-            --node hbbtzn-l1 \
-            --node zhudatuan-l0 \
-            "${target_args[@]}" \
-            --environment candidate \
-            --format json > .ci-release/deploy-candidate.json
-
-      - name: Publish candidate timing evidence
-        if: always() && inputs.stage_candidate
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-candidate-evidence-${{ needs.plan.outputs.head_sha }}
-          path: |
-            .ci-release/install-agent.json
-            .ci-release/deploy-candidate.json
-            .ci-release/advisory-validation.json
-          if-no-files-found: ignore
           include-hidden-files: true
           retention-days: 14
 

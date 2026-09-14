@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# System-level zdt-next delivery dispatcher. The business source may be old; the
+# release control plane is always an exact snapshot of the latest origin/zdt-next.
+set -euo pipefail
+
+if [ "$#" -ne 4 ] || { [ "$1" != "prepare" ] && [ "$1" != "deploy" ]; }; then
+  echo "Usage: zdt-delivery <prepare|deploy> <target> <full-source-sha> <physical-node>" >&2
+  exit 64
+fi
+
+OPERATION="$1"
+TARGET="$2"
+SOURCE_SHA="$3"
+PHYSICAL_NODE="$4"
+REPOSITORY_ROOT="${ZDT_GIT_ANCHOR:-/Users/Ethan/Desktop/zdt-next}"
+
+if ! git -C "$REPOSITORY_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+  echo "Delivery stopped: Git anchor is unavailable at $REPOSITORY_ROOT." >&2
+  exit 1
+fi
+
+CONTROL_PARENT="$(mktemp -d /private/tmp/zdt-delivery-control.XXXXXX)"
+CONTROL_ROOT="$CONTROL_PARENT/zdt-next"
+WORKTREE_ADDED=false
+cleanup() {
+  if [ "$WORKTREE_ADDED" = true ]; then
+    git -C "$REPOSITORY_ROOT" worktree remove --force "$CONTROL_ROOT" >/dev/null 2>&1 || true
+  fi
+  rmdir "$CONTROL_PARENT" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+git -C "$REPOSITORY_ROOT" fetch origin zdt-next --quiet
+CONTROL_SHA="$(git -C "$REPOSITORY_ROOT" rev-parse origin/zdt-next)"
+git -C "$REPOSITORY_ROOT" worktree add --detach "$CONTROL_ROOT" "$CONTROL_SHA" --quiet
+WORKTREE_ADDED=true
+
+printf 'Delivery control: %s\n' "$CONTROL_SHA"
+cd "$CONTROL_ROOT"
+if [ "$OPERATION" = "prepare" ]; then
+  bash scripts/prepare-release.sh "$TARGET" "$SOURCE_SHA" "$PHYSICAL_NODE"
+else
+  bash scripts/deploy-now.sh "$TARGET" "$SOURCE_SHA" "$PHYSICAL_NODE"
+fi
+

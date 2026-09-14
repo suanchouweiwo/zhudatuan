@@ -21,6 +21,17 @@
 6. 当前工作流不上传 GitHub Actions 依赖缓存。自托管 Runner 的本地 npm 缓存自然复用，避免生产切换后因缓存上传卡住队列；这是一项可调整配置，不是门禁。
 7. 逻辑节点若由另一物理节点托管，1.3.2 必须拒绝请求并要求填写真实物理节点；不得让 `L1` 名称掩盖 `L0` 落点。
 
+## 系统级入口
+
+Mac 上的 Codex 任务统一调用 `/Users/Ethan/.codex/bin/zdt-delivery`。该入口先固定最新 `origin/zdt-next` 作为发布控制面，再把业务 source SHA 作为参数交给现行脚本；因此历史工作树不会重新调用已退役工作流。
+
+```text
+zdt-delivery prepare <target> <full-source-sha> <physical-node>
+zdt-delivery deploy  <target> <full-source-sha> <physical-node>
+```
+
+`prepare` 只准备和封板，`deploy` 只消费已封板制品。两者不会互相代替。
+
 ## 容量边界
 
 当前 ECS 为 4 vCPU、约 8 GiB 内存。推荐同时运行一个构建任务和一个发布任务；多个构建任务继续排队。发布任务始终单并发。只有迁移到更大机器或独立构建节点后，才增加活跃构建 Runner。
