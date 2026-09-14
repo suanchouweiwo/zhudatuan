@@ -7,7 +7,7 @@ import { queryCondition, safeQueryError } from '../../shared/api/QueryState';
 import { downloadCurrentPageCsv, timestampedCsvFilename, type CsvColumn } from '../../shared/export/CurrentPageCsv';
 import { scopePath } from '../../shared/url/ScopePath';
 import { ProductBatchPreview } from './ProductBatchPreview';
-import { ProductCatalogHeader } from './ProductCatalogHeader';
+import { ProductCatalogHeader, type ProductWorkspace } from './ProductCatalogHeader';
 import { ProductColumnSettings } from './ProductColumnSettings';
 import { ProductDrawer } from './ProductDrawer';
 import { ProductFilterForm } from './ProductFilter';
@@ -218,15 +218,16 @@ export function ProductCatalogRoute() {
     void navigate(scopePath(context.scope, `imports/catalog/${encodeURIComponent(jobId)}`));
   };
 
-  const prepareWorkspace = (workspace: 'catalog' | 'selection' | 'free') => {
+  const prepareWorkspace = (workspace: ProductWorkspace) => {
     if (workspace !== 'selection') return;
     void import('./ProductSelectionRoute');
     void prefetchProductSelection(queryClient, context);
   };
 
-  const changeWorkspace = (workspace: 'catalog' | 'selection' | 'free') => {
+  const changeWorkspace = (workspace: ProductWorkspace) => {
     const next = new URLSearchParams();
     if (workspace === 'selection') next.set('workspace', 'selection');
+    if (workspace === 'pending') next.set('workspace', 'pending');
     if (workspace === 'free') next.set('workspace', 'free');
     cursorTrail.current = new Map([[1, undefined]]);
     setSelected(new Set());
