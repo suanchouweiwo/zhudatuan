@@ -266,6 +266,61 @@
 - 风险评估：当前无直接缺陷；若未来对外放开，请同步补齐入口与复核链。
 - 复核状态：独立复核确认“设计边界一致”。
 
+## AU-053（catalog 模块）结论
+
+### F-053-001：`catalog.pools.allocate` 先入库后校验 scope 的边界漏洞
+
+- 严重级别：P3
+- 编号：AU-053-F-001
+- 模块：`catalog`
+- 文件：
+  - `01_core_hexin/services/commerce/src/modules/catalog/03_application_yingyong/CatalogOperations.ts:44-57`
+- 当前行为：`catalog.pools.allocate` 先插入新 pool 并复制 `catalog.poolitem`，`body.scope` 与 `access.scope.id` 的一致性检查在复制后才执行。
+- 风险评估：若攻击者可传入不一致 `poolId/scope` 组合，可能发生越权池内容复制；属于范围边界与数据归属一致性风险。
+- 复核状态：待独立复核（非阻断）。
+- 建议方向：将 scope 与源池存在性校验前置，并补充不合规参数测试。
+
+### F-053-002：`catalog.listings.batch` 对非法 `action` 无显式拒绝
+
+- 严重级别：NIT
+- 编号：AU-053-F-002
+- 模块：`catalog`
+- 文件：
+  - `01_core_hexin/services/commerce/src/modules/catalog/03_application_yingyong/CatalogOperations.ts:138-149`
+- 当前行为：`catalog.listings.batch` 用 `state = action === 'publish' ? 'published' : 'unpublished'` 实现，未对非法 action 报错。
+- 风险评估：接口契约健壮性下降，错误输入会隐式触发“下线”副作用，影响定位与回滚判断。
+- 复核状态：待独立复核（NIT）。
+- 建议方向：补充 action 枚举校验与错误码。
+
+### F-053-003：目录事件发布声明与运行实现未形成完整 outbox 对齐
+
+- 严重级别：P3
+- 编号：AU-053-F-003
+- 模块：`catalog`
+- 文件：
+  - `01_core_hexin/services/commerce/src/modules/catalog/module.manifest.ts:24-27`
+  - `01_core_hexin/services/commerce/src/modules/catalog/03_application_yingyong/CatalogOperations.ts:122-135`
+  - `01_core_hexin/services/commerce/src/modules/catalog/03_application_yingyong/command/ApplyRiskDecision.ts:6-11`
+  - `01_core_hexin/services/commerce/src/app/events.ts:82-83,129-130`
+- 当前行为：`catalog` 模块在 manifest 宣告 `catalog.listing.published/unpublished`，但普通发布/下架实现未写入 outbox，风险决策链路写了 `unpublished` 事件。
+- 风险评估：若下游消费事件链路依赖该事件完成同步，可能出现可观测性与补偿缺口。
+- 复核状态：待独立复核（P3）。
+- 建议方向：确认是否要在 publish/unpublish 路径统一产出事件，或调整事件声明。
+
+### F-053-004：catalog 写路由验收闭环不完整（测试覆盖偏 manifest）
+
+- 严重级别：NIT
+- 编号：AU-053-F-004
+- 模块：`catalog`
+- 文件：
+  - `01_core_hexin/services/commerce/src/modules/catalog/06_tests_ceshi/module.manifest.test.ts:11-33`
+  - `01_core_hexin/services/commerce/src/entry/IdentityRegistrationApiEntrypoint.test.ts:47-63`
+  - `01_core_hexin/services/commerce/src/entry/WebBusinessApiEntrypoint.test.ts:49-74`
+- 当前行为：`pools.allocate`/`listings.batch`/`imports.create` 等写接口缺少入口路由断言；当前测试以读取能力为主，覆盖度偏低。
+- 风险评估：审计可见性风险，增加回归漏报概率。
+- 复核状态：待独立复核（NIT）。
+- 建议方向：补齐写路由 match/状态码断言与契约一致性检查。
+
 ## 跨模块注记（新增）
 
 - 本批 AU-052 与 AU-048 的共同特征是“测试-网关-生产入口”闭环不足，而非已证实的 P0/P1 级直接毁坏性缺陷；两者均建议先做可验证线上入口复核与回放。
