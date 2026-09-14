@@ -218,3 +218,48 @@
 - 风险评估：主要为监控与可观测性缺口，未形成当前可确认损坏证据。
 - 是否已修复：未改动。
 - 复核状态：待专项补齐。
+
+## AU-052（member 模块）结论
+
+### F-052-01：`member.invitations.read` 的入口断言闭环缺口
+
+- 严重级别：P3
+- 编号：AU-052-F-001
+- 模块：`member`
+- 文件：
+  - `01_core_hexin/packages/contract/src/operations/CommerceOperations.ts:53`
+  - `01_core_hexin/packages/sdk/src/operations/member.ts:55-57`
+  - `01_core_hexin/services/commerce/src/entry/IdentityRegistrationApiEntrypoint.test.ts`
+- 当前行为：契约与 SDK 使用 `GET /api/v1/member/invitations`（单数）定义了 `member.invitations.read`，但入口测试未覆盖该路径映射断言；测试重点偏向 `members/imports`。
+- 风险评估：可观测性与验证一致性风险；实现仍存在。
+- 复核状态：已独立复核，结论稳定为“高可信验证缺口”。
+
+### F-052-02：`member.importjob.cursor_value` 类型与游标语义存在隐性漂移
+
+- 严重级别：NIT
+- 编号：AU-052-F-002
+- 模块：`member`
+- 文件：
+  - `02_platform_pingtai/database/supabase/migrations/20260821015000_create_capability_member.sql:81-83`
+  - `01_core_hexin/services/commerce/src/modules/member/04_adapters_shixian/persistence/PgMemberImport.ts:48-53`
+- 当前行为：字段定义为 `text`，但作业逻辑按数值游标进行比较与累加。
+- 风险评估：非阻断性一致性风险；目前未见直接数据损坏证据。
+- 复核状态：独立复核一致，保持 NIT（非阻断）。
+- 建议方向：在后续维护批次统一处理字段演进与兼容脚本。
+
+### F-052-03：`member.imports.create` 的入口归属边界已确认（非缺陷）
+
+- 严重级别：NIT
+- 编号：AU-052-F-003
+- 模块：`member`
+- 文件：
+  - `01_core_hexin/services/commerce/src/modules/member/03_application_yingyong/MemberImportOperations.ts:10-25`
+  - `01_core_hexin/services/commerce/src/entry/IdentityRegistrationApiEntrypoint.ts`
+  - `01_core_hexin/services/commerce/src/entry/IdentityRegistrationApiEntrypoint.test.ts:125-140`
+- 当前行为：`member.imports.create` 在 `member` 模块内存在实现，但未被纳入 `IdentityRegistrationApiMain` 的 read-only operation 集合，属于有意边界分配。
+- 风险评估：当前无直接缺陷；若未来对外放开，请同步补齐入口与复核链。
+- 复核状态：独立复核确认“设计边界一致”。
+
+## 跨模块注记（新增）
+
+- 本批 AU-052 与 AU-048 的共同特征是“测试-网关-生产入口”闭环不足，而非已证实的 P0/P1 级直接毁坏性缺陷；两者均建议先做可验证线上入口复核与回放。
