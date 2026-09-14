@@ -46,7 +46,7 @@ export class PgSupportRepository implements SupportPort {
   async sla(scope: string, priority: TicketPriority): Promise<SlaPolicy | null> {
     const result = await this.database.query<{ response_seconds: number; resolution_seconds: number }>(`select sla.response_seconds,
       sla.resolution_seconds from organization.unitclosure closure join support.sla sla on sla.scope_id=closure.ancestor_id
-      and sla.priority=$2 where closure.descendant_id=$1 order by closure.depth asc,sla.version desc limit 1`, [scope, priority]);
+      and sla.priority=$2::text where closure.descendant_id=$1::text order by closure.depth asc,sla.version desc limit 1`, [scope, priority]);
     const policy = result.rows[0];
     return policy ? { response: policy.response_seconds, resolution: policy.resolution_seconds } : null;
   }
@@ -69,7 +69,7 @@ export class PgSupportRepository implements SupportPort {
 
   async history(ticket: string, scope: string, kind: string, actor: string, evidence: Readonly<Record<string, unknown>>): Promise<void> {
     await this.database.query(`insert into support.history(ticket_id,sequence,kind,actor_id,evidence,occurred_at,scope_id)
-      select $1,coalesce(max(sequence),0)+1,$3,$4,$5::jsonb,clock_timestamp(),$2 from support.history where ticket_id=$1`,
+      select $1::text,coalesce(max(sequence),0)+1,$3::text,$4::text,$5::jsonb,clock_timestamp(),$2::text from support.history where ticket_id=$1::text`,
     [ticket, scope, kind, actor, JSON.stringify(evidence)]);
   }
 
