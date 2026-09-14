@@ -49,10 +49,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: zdt-next-prepared-${{ inputs.release_node }}-${{ inputs.release_target }}
-  cancel-in-progress: false
-
 env:
   NODE_VERSION: 22.22.0
   RELEASE_SHA: ${{ inputs.head_sha }}
@@ -91,35 +87,24 @@ jobs:
             exit 64
           fi
 
-      - name: Load exact release control plane only
-        id: checkout_control
-        continue-on-error: true
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 1
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            package.json
-            04_tools/release-engine
-            02_platform_pingtai/infrastructure/release/zdt-next.release.json
-            02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json
-            02_platform_pingtai/infrastructure/release/zdt-next.ssh-known-hosts
-
-      - name: Back off after a transient GitHub checkout failure
-        if: steps.checkout_control.outcome == 'failure'
-        shell: bash
-        run: sleep 5
-
-      - name: Retry exact release control plane checkout with compatibility protocol
-        if: steps.checkout_control.outcome == 'failure'
+      - name: Load exact release control plane without remote Actions
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          git config extensions.partialClone origin
-          git config remote.origin.promisor true
-          git config remote.origin.partialCloneFilter blob:none
-          git config protocol.version 1
+          started_at="$(date +%s%3N)"
+          workspace="$(realpath "$GITHUB_WORKSPACE")"
+          case "$workspace" in
+            /opt/actions-runner-release/_work/zhudatuan/zhudatuan|/opt/actions-runner-release-standby/_work/zhudatuan/zhudatuan) ;;
+            *) echo "Unexpected release workspace: $workspace" >&2; exit 64 ;;
+          esac
+          find "$workspace" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+          git init --quiet "$workspace"
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          trap 'git config --unset-all http.https://github.com/.extraheader >/dev/null 2>&1 || true' EXIT
           for attempt in 1 2 3; do
             if git -c protocol.version=1 fetch \
               --filter=blob:none --no-tags --prune --no-recurse-submodules --depth=1 \
@@ -132,14 +117,15 @@ jobs:
                 02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json \
                 02_platform_pingtai/infrastructure/release/zdt-next.ssh-known-hosts
               git checkout --force --detach "$CONTROL_SHA"
-              git clean -ffdx
-              exit 0
+              break
             fi
-            if [ "$attempt" -lt 3 ]; then
-              sleep "$((attempt * 10))"
-            fi
+            [ "$attempt" -lt 3 ] || exit 1
+            sleep "$((attempt * 5))"
           done
-          exit 1
+          git config --unset-all http.https://github.com/.extraheader
+          trap - EXIT
+          test "$(git rev-parse HEAD)" = "$CONTROL_SHA"
+          printf 'control_checkout_ms=%s\n' "$(( $(date +%s%3N) - started_at ))" > "$RUNNER_TEMP/zdt-runner-timings"
 
       - name: Verify exact control-plane checkout
         shell: bash
@@ -161,10 +147,14 @@ jobs:
             exit 64
           fi
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          package-manager-cache: false
+      - name: Activate preinstalled exact Node toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          node_bin="$RUNNER_TOOL_CACHE/node/${NODE_VERSION}/x64/bin"
+          test -x "$node_bin/node" && test -x "$node_bin/npm"
+          printf '%s\n' "$node_bin" >> "$GITHUB_PATH"
+          test "$($node_bin/node --version)" = "v${NODE_VERSION}"
 
       - name: Refuse logical aliases for a different physical node
         shell: bash
@@ -230,10 +220,43 @@ jobs:
           EXPECTED_STATUS="$expected_status" node -e "const r=require('./.prepared-release/envelope.json');const x=r.result;if(!r.ok||x.finalStatus!==process.env.EXPECTED_STATUS)process.exit(1);process.stdout.write(x.finalStatus+': artifact='+x.artifactSourceSha+' control='+x.controlPlane.sourceSha+' agent='+x.controlPlane.remoteAgentSha256+' policy='+x.controlPlane.remotePolicySha256+' '+x.timings.total+'ms\\n')" \
             >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Preserve candidate or deployment receipt
-        uses: actions/upload-artifact@v4
-        with:
-          name: prepared-${{ inputs.operation }}-${{ inputs.release_target }}-${{ inputs.head_sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: .prepared-release/envelope.json
-          if-no-files-found: error
-          retention-days: 90
+      - name: Preserve raw deployment evidence in immutable OSS
+        if: always()
+        continue-on-error: true
+        env:
+          ALIYUN_OSS_ACCESS_KEY_ID: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }}
+          ALIYUN_OSS_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }}
+          ALIYUN_OSS_SECURITY_TOKEN: ${{ secrets.ALIYUN_OSS_SECURITY_TOKEN }}
+          ALIYUN_OSS_BUCKET: ${{ secrets.ALIYUN_OSS_BUCKET }}
+          ALIYUN_OSS_ENDPOINT: ${{ secrets.ALIYUN_OSS_ENDPOINT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .prepared-release
+          STATUS="${{ job.status }}" node --input-type=module <<'NODE'
+          import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+          const path = '.prepared-release/envelope.json';
+          let envelope = null;
+          if (existsSync(path)) {
+            const raw = readFileSync(path, 'utf8');
+            try { envelope = JSON.parse(raw); }
+            catch (error) { envelope = { parseError: error.message, raw }; }
+          }
+          const evidence = {
+            schema: 'ai.delivery.workflow-evidence.v1', kind: 'deploy', status: process.env.STATUS,
+            sourceSha: process.env.RELEASE_SHA, controlSha: process.env.CONTROL_SHA,
+            target: process.env.RELEASE_TARGET, node: process.env.RELEASE_NODE,
+            operation: process.env.RELEASE_OPERATION,
+            github: { runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT },
+            timings: Object.fromEntries((existsSync(process.env.RUNNER_TEMP + '/zdt-runner-timings') ? readFileSync(process.env.RUNNER_TEMP + '/zdt-runner-timings', 'utf8') : '').trim().split('\n').filter(Boolean).map(line => line.split('='))),
+            envelope,
+            completedAt: new Date().toISOString(),
+          };
+          writeFileSync('.prepared-release/workflow-evidence.json', JSON.stringify(evidence, null, 2) + '\n');
+          NODE
+          node 04_tools/release-engine/cli.mjs publish-evidence \
+            --file .prepared-release/workflow-evidence.json \
+            --kind deploy --source-sha "$RELEASE_SHA" --target "$RELEASE_TARGET" \
+            --github-run-id "$GITHUB_RUN_ID" --github-run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --output .prepared-release/evidence-receipt.json --format json \
+            >> "$GITHUB_STEP_SUMMARY"

@@ -1,31 +1,46 @@
 # GitHub Actions Runner（1.3.2 阿里云版）
 
-Prepare 当前默认使用 GitHub 标准托管 `ubuntu-24.04`；可显式选择北京 ECS 上的原生 Linux Build Runner。候选封板及生产切换仍由阿里云 Release Runner 执行。
+1.3.2 是发布协议版本；“第三批”只是 202 Runner 的实施批次。第三批曾达到 1 个 Build、1 个 Release、1 个停止的 Release 冷备并成功发布，但不等于完整 Runner 架构已经验收。
 
-## Build Runner 选择
+Prepare 当前默认使用 GitHub 标准托管 `ubuntu-24.04`；可显式设置 `ZDT_PREPARE_RUNNER=aliyun` 选择北京 ECS Build Runner。两种构建使用同一工作流、Node 22.22.0、npm 10.9.4、双冷构建及 OSS 证据；GitHub 构建没有生产 SSH 权限，失败后停止，不自动封板或部署。Seal、候选验证、Release 与 Deploy 始终只走阿里云 Release Runner。
 
-通过现有系统入口选择本次构建使用的 Runner，不改变后续默认值：
+## 权威拓扑
 
-```bash
-ZDT_PREPARE_RUNNER=aliyun /Users/Ethan/.codex/bin/zdt-delivery prepare <target> <full-source-sha> <physical-node>
-```
+GitHub 只负责任务调度与可追踪记录。业务源码 SHA 与最新 `zdt-next` 发布控制面 SHA 分开保留；Prepare 产出不可变 OSS 制品和回执，Release 只获取已封板制品并调用 253 的既有 Agent 做原子切换与健康检查，253 永不构建。
 
-省略 `ZDT_PREPARE_RUNNER` 时使用 GitHub；GitHub 页面手工触发 Prepare 时也默认 `build_runner=github`。两种构建使用同一份工作流、Node 22.22.0、npm 10.9.4、双冷构建及运行证据，并写入现有 OSS 制品路径；GitHub 构建不配置生产 SSH。Build 失败后停止，不自动切换线路、封板或部署；Seal、候选验证、Release、Deploy 和生产 SSH 始终只走阿里云 Release Runner。
+202（4 vCPU、约 8 GiB）上的目标进程拓扑：
 
-## 固定拓扑
+- `aliyun-staging-zdt-build`：`zdt-build` 用户，`/opt/actions-runner-build`。
+- `aliyun-staging-zdt-build-2`：`zdt-build-2` 用户，`/opt/actions-runner-build-2`。
+- `aliyun-staging-zdt-release`：`zdt-release` 用户，`/opt/actions-runner-release`。
+- `aliyun-staging-zdt-release-standby`：`zdt-release-standby` 用户，`/opt/actions-runner-release-standby`，正常必须 offline。
 
-- 构建 Runner：标签 `self-hosted, linux, x64, zdt-aliyun-build`，只执行质量检查与 Prepare。
-- 发布 Runner：标签 `self-hosted, linux, x64, zdt-aliyun-release`，只执行候选封板、基线登记和生产切换。
-- 发布冷备用：同样位于 staging ECS，只备份发布角色；完成注册后保持停止且禁用。通过 `switch-release-runner.sh standby` 切换时会先停止主发布 Runner，避免两个发布进程同时消费 `zdt-aliyun-release`。
-- 同一物理目标由 GitHub concurrency 和远端目标锁共同串行化；增加 Runner 数量不能绕过目标锁。
+两个 Build 是两个独立执行槽，不是两台 ECS。实测单个 Build service 历史内存峰值约 5.34 GiB，因此两个重构建不得直接并跑：两服务共用 `zdt-build.slice`（3.5 CPU、6.8 GiB 硬上限），Prepare 的两次独立冷构建持有 `/run/lock/zdt-build/heavy.lock`。第二槽用于并行检出、计划、依赖下载和轻任务；每个 Prepare 内的 cold-a/cold-b 保持独立且串行。
 
-两个现役 Runner 均以系统服务常驻。Runner 注册令牌只在安装时短暂使用，不写入仓库、工作流、日志或长期配置。访问 GitHub 的特殊线路由 ECS 本机网络层管理；阿里云 OSS、ECS 内网和生产业务流量保持直连。
+Release 与 Build 使用不同用户、0700 根目录和不同 GitHub secret 注入面。Build 工作流不得读取生产 SSH 私钥；旧 affected-quality 通道不再在 Build runner 上安装 Agent 或连接 253。标签是调度条件，不是权限边界。
 
-第三批固定为“2 个现役 + 1 个冷备用”：
+同机 Release 冷备只覆盖 Runner 进程或安装损坏，不能覆盖 202 整机故障。202 整机离线时，生产 Release 不可用，必须明确报告。
 
-- `aliyun-staging-zdt-build`：常驻构建，目录 `/opt/actions-runner-build`。
-- `aliyun-staging-zdt-release`：常驻发布，目录 `/opt/actions-runner-release`。
-- `aliyun-staging-zdt-release-standby`：只备份发布，目录 `/opt/actions-runner-release-standby`，正常状态必须为 offline。
+## 通信边界
+
+Runner 服务从 systemd 启动时继承 GitHub 专用 loopback HTTP 代理。`17897` 是 sing-box 自动 GitHub 路由，`17899` 是固定 `hy2-us` 路由，两者不是同一端口的链式转发；现役持久配置统一使用经探针验证的 `17899`。监听只允许 `127.0.0.1`。
+
+`NO_PROXY` 固定包含 ECS 元数据、202、253、VPC 地址、`.aliyuncs.com` 和业务域名，OSS、阿里云内网与生产流量直连。Git 传输连续 20 秒低于 1 KiB/s 时失败并进入有限重试；不得关闭 TLS 校验或开放公网代理。
+
+## 调度、去重与乱序
+
+- 相同 source/target 的 Prepare 使用同一 concurrency key；在安装依赖前查询完整 OSS release index，命中且目标节点可用时直接复用，不重复构建。不同平台生成不同摘要时仍由 OSS 不可变写入拒绝，不能覆盖旧索引。
+- Deploy 不使用会替换较早 pending 的 GitHub concurrency 组。专用单 Release 槽负责排队，远端目标锁负责互斥。
+- 候选 seal 记录封板时的 current 指针与 source SHA；切换在远端锁内重验。较旧候选晚到会以 `CURRENT_POINTER_CHANGED` 失败，不能覆盖较新版本。
+- 本机入口按 dispatch 前的 run id 查找新任务，避免相同标题的并发会话误认旧 run。失败、重试与成功回执按 GitHub run id/attempt 写入 OSS。
+
+## 启动与证据优化
+
+正式 Prepare/Deploy 不再使用远程 `actions/checkout`、`actions/setup-node` 或 `actions/upload-artifact`。Runner 使用本地已校验的 Node 22.22.0/npm 10.9.4 工具缓存，原生 Git 以临时 extraheader 精确检出，结束前删除凭据；清理仅允许各 Runner 的固定 `GITHUB_WORKSPACE`。原始 JSON 证据以内容摘要和 run id/attempt 写入不可变 OSS。
+
+Build 用户各自复用自己的 npm 下载缓存，但 `node_modules`、release state 和构建输出按任务隔离；缓存不具备制品或身份权威。两次冷构建继续要求两个空 state root、两个 package cache miss 和字节一致性证明。
+
+## 操作
 
 只读查看 GitHub 登记状态：
 
@@ -33,21 +48,21 @@ ZDT_PREPARE_RUNNER=aliyun /Users/Ethan/.codex/bin/zdt-delivery prepare <target> 
 bash 02_platform_pingtai/infrastructure/github-actions-runner/runner-fleet-status.sh
 ```
 
-Runner 连接 GitHub 的特殊线路必须在 systemd 服务启动时生效，不能等到 workflow checkout 之后再设置。`install-github-transport.sh` 只接受 `127.0.0.1` HTTP 代理，并明确让阿里云域名、元数据地址和 253 生产机直连；检测到任何运行中的 Runner 作业会立即停止安装。
-Git 传输若连续 20 秒低于 1 KiB/s 会快速失败并交给现有重试，不再占住 Runner 直到整项工作流超时；健康线路不增加等待时间。
+首次安装第二 Build 槽需要一次短期 `RUNNER_REGISTRATION_TOKEN`：
 
-首次安装冷备用需要一次 GitHub 临时注册令牌；安装脚本固定校验 staging 实例 ID、Runner 压缩包摘要，安装完成后立即停止并禁用服务。切换命令只允许 `primary` 或 `standby` 二选一，不触碰 253 生产服务、OSS 制品或生产指针。
+```text
+sudo ZDT_GITHUB_PROXY_URL=http://127.0.0.1:17899 RUNNER_REGISTRATION_TOKEN=... \
+  bash 02_platform_pingtai/infrastructure/github-actions-runner/install-build-slot-2.sh
+sudo bash 02_platform_pingtai/infrastructure/github-actions-runner/install-build-capacity-policy.sh
+```
 
-## 默认规则
+网络配置只在所有 Runner idle 时应用：
 
-1. 默认分支 `zdt-next` 当前使用文件名带 `-aliyun` 的工作流入口；新分支从默认分支创建后自动继承。
-2. 正式部署只允许 `scripts/deploy-now.sh <target> <sha> <physical-node>`，它调用已经封板的 1.3.2 制品。
-3. 制品准备与候选封板只允许 `scripts/prepare-release.sh <target> <sha> <physical-node>`，完成后必须停止，不得自动切生产。
-4. `legacy-*-recovery-aliyun.yml` 只用于明确恢复；普通部署入口不会调用它们。
-5. 所有入口固定从 `zdt-next` 触发。历史分支中的旧工作流仅是 Git 历史，不是可执行入口。
-6. 当前工作流不上传 GitHub Actions 依赖缓存。自托管 Runner 的本地 npm 缓存自然复用，避免生产切换后因缓存上传卡住队列；这是一项可调整配置，不是门禁。
-7. 逻辑节点若由另一物理节点托管，1.3.2 必须拒绝请求并要求填写真实物理节点；不得让 `L1` 名称掩盖 `L0` 落点。
+```text
+sudo ZDT_GITHUB_PROXY_URL=http://127.0.0.1:17899 \
+  bash 02_platform_pingtai/infrastructure/github-actions-runner/install-github-transport.sh
+```
 
-## 容量边界
+Release 主备切换仍只允许 `switch-release-runner.sh primary|standby`。正式 Prepare/Deploy 仅调用系统级 `zdt-delivery`；历史 workflow 不是执行入口。
 
-当前 ECS 为 4 vCPU、约 8 GiB 内存。推荐同时运行一个构建任务和一个发布任务；多个构建任务继续排队。发布任务始终单并发。只有迁移到更大机器或独立构建节点后，才增加活跃构建 Runner。
+回退第二 Build：停止并禁用 `actions.runner.Ethan7586-zhudatuan.aliyun-staging-zdt-build-2.service`，再删除两个 Build service 的 `30-build-capacity.conf`、`/etc/systemd/system/zdt-build.slice` 和 `/etc/tmpfiles.d/zdt-build-lock.conf`，执行 `systemctl daemon-reload` 后只重启 Build 服务。网络回退则恢复对应 service drop-in 的操作前副本并重启 Runner；不得触碰 sing-box、OSS、253 或生产指针。

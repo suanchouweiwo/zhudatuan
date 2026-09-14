@@ -60,7 +60,7 @@ test('Console retains optional public acceptance metadata while Prepare and Depl
   assert.match(preparedDeployWorkflow, /head_sha:[\s\S]*?required: true/);
   assert.match(preparedDeployWorkflow, /release_target:[\s\S]*?required: true[\s\S]*?type: choice/);
   assert.match(preparedDeployWorkflow, /\^\[0-9a-f\]\{40\}\$/);
-  assert.equal((preparedDeployWorkflow.match(/--target "\$RELEASE_TARGET"/g) ?? []).length, 1);
+  assert.equal((preparedDeployWorkflow.match(/--target "\$RELEASE_TARGET"/g) ?? []).length, 2);
   assert.doesNotMatch(preparedDeployWorkflow, /affected|target_args|inputs\.head_sha \|\||inputs\.release_target \|\|/);
   assert.doesNotMatch(preparedDeployWorkflow, /Affected Delivery|external_baseline|approve-production|npm ci|release -- (?:build|package|publish)/);
   assert.doesNotMatch(preparedDeployWorkflow, /ssh-keyscan|production[_-]approval|zdt-next:prepared-deploy:/);
@@ -70,17 +70,16 @@ test('Console retains optional public acceptance metadata while Prepare and Depl
   assert.match(preparedDeployWorkflow, /--expected-remote-policy-sha256 "\$expected_policy_sha256"/);
   assert.match(preparedDeployWorkflow, /zdt-next\.remote-policy\.json/);
   assert.match(preparedDeployWorkflow, /d\.hostedBy&&d\.hostedBy!==process\.env\.RELEASE_NODE/);
-  assert.equal((preparedDeployWorkflow.match(/uses: actions\/checkout@v6/g) ?? []).length, 1);
-  assert.match(preparedDeployWorkflow, /id: checkout_control[\s\S]*?continue-on-error: true/);
-  assert.match(preparedDeployWorkflow, /if: steps\.checkout_control\.outcome == 'failure'/);
-  assert.match(preparedDeployWorkflow, /remote\.origin\.promisor true[\s\S]*?git -c protocol\.version=1 fetch[\s\S]*?--filter=blob:none[\s\S]*?--depth=1[\s\S]*?origin "\$CONTROL_SHA"/);
+  assert.doesNotMatch(preparedDeployWorkflow, /uses: actions\//);
+  assert.match(preparedDeployWorkflow, /Load exact release control plane without remote Actions/);
+  assert.match(preparedDeployWorkflow, /git -c protocol\.version=1 fetch[\s\S]*?--filter=blob:none[\s\S]*?--depth=1[\s\S]*?origin "\$CONTROL_SHA"/);
   assert.match(preparedDeployWorkflow, /test "\$\(git rev-parse HEAD\)" = "\$CONTROL_SHA"/);
   assert.match(preparedKnownHosts, /^123\.57\.232\.253 ssh-ed25519 AAAA[0-9A-Za-z+/]+={0,2}$/m);
   assert.match(prepareWorkflow, /--prepare/);
   assert.match(prepareWorkflow, /npm ci/);
-  assert.match(prepareWorkflow, /release -- build/);
-  assert.match(prepareWorkflow, /release -- package/);
-  assert.match(prepareWorkflow, /release -- publish/);
+  assert.match(prepareWorkflow, /"\$RELEASE_CLI" build/);
+  assert.match(prepareWorkflow, /"\$RELEASE_CLI" package/);
+  assert.match(prepareWorkflow, /"\$RELEASE_CLI" publish/);
   assert.equal((prepareWorkflow.match(/packageCache!=='miss'/g) ?? []).length, 1);
   assert.match(prepareWorkflow, /run_cold_prepare cold-a/);
   assert.match(prepareWorkflow, /run_cold_prepare cold-b/);
@@ -96,12 +95,10 @@ test('Console retains optional public acceptance metadata while Prepare and Depl
   assert.match(prepareWorkflow, /SHOP_BUILD_ID="\$\{RELEASE_SHA:0:12\}"/);
   assert.match(prepareWorkflow, /SHOP_BUILD_AT="\$\(git show -s --format=%cI "\$RELEASE_SHA"\)"/);
   assert.ok(prepareWorkflow.indexOf('SHOP_BUILD_AT=') < prepareWorkflow.indexOf('run_cold_prepare cold-a'));
-  assert.match(prepareWorkflow, /ubuntu-24\.04/);
   assert.match(prepareWorkflow, /NPM_VERSION: 10\.9\.4/);
-  assert.equal((prepareWorkflow.match(/uses: actions\/checkout@v6/g) ?? []).length, 1);
-  assert.match(prepareWorkflow, /id: checkout_source[\s\S]*?continue-on-error: true/);
-  assert.match(prepareWorkflow, /if: steps\.checkout_source\.outcome == 'failure'/);
-  assert.match(prepareWorkflow, /filter: blob:none[\s\S]*?remote\.origin\.promisor true[\s\S]*?git -c protocol\.version=1 fetch[\s\S]*?--filter=blob:none[\s\S]*?--depth=2[\s\S]*?origin "\$RELEASE_SHA"/);
+  assert.doesNotMatch(prepareWorkflow, /uses: actions\//);
+  assert.match(prepareWorkflow, /Load latest control plane and exact source without remote Actions/);
+  assert.match(prepareWorkflow, /checkout_exact "\$workspace" "\$RELEASE_SHA" 2/);
   assert.match(prepareWorkflow, /test "\$\(git rev-parse HEAD\)" = "\$RELEASE_SHA"/);
   for (const workflow of [prepareWorkflow, preparedDeployWorkflow]) {
     assert.match(workflow, /GIT_CONFIG_KEY_0: http\.version/);
@@ -111,7 +108,8 @@ test('Console retains optional public acceptance metadata while Prepare and Depl
   }
   assert.match(githubTransportInstaller, /Environment=GIT_HTTP_LOW_SPEED_LIMIT=1024/);
   assert.match(githubTransportInstaller, /Environment=GIT_HTTP_LOW_SPEED_TIME=20/);
-  assert.doesNotMatch(prepareWorkflow, /release_node|deploy-prepared|ZDT_RELEASE_SSH_HOST/);
+  assert.match(prepareWorkflow, /release_node:[\s\S]*?required: true/);
+  assert.doesNotMatch(prepareWorkflow, /deploy-prepared|ZDT_RELEASE_SSH_HOST/);
 });
 
 test('legacy direct recovery retains the isolated H6 CDN channel', () => {
@@ -441,7 +439,7 @@ test('first activation is limited to pointer-only content and migration evidence
 });
 
 test('1.3.2 binds the artifact and control-plane provenance in one production action', () => {
-  assert.match(preparedDeployWorkflow, /ref: \$\{\{ github\.sha \}\}/);
+  assert.match(preparedDeployWorkflow, /origin "\$CONTROL_SHA"/);
   assert.match(preparedDeployWorkflow, /--source-sha "\$RELEASE_SHA"/);
   assert.match(preparedDeployWorkflow, /--control-sha "\$CONTROL_SHA"/);
   assert.match(preparedDeployWorkflow, /--github-run-id "\$GITHUB_RUN_ID"/);

@@ -5,11 +5,12 @@ set -euo pipefail
 
 readonly EXPECTED_INSTANCE_ID='i-2zeewhay0farxq8lucrc'
 readonly BUILD_SERVICE='actions.runner.Ethan7586-zhudatuan.aliyun-staging-zdt-build.service'
+readonly BUILD_2_SERVICE='actions.runner.Ethan7586-zhudatuan.aliyun-staging-zdt-build-2.service'
 readonly RELEASE_SERVICE='actions.runner.Ethan7586-zhudatuan.aliyun-staging-zdt-release.service'
 readonly STANDBY_SERVICE='actions.runner.Ethan7586-zhudatuan.aliyun-staging-zdt-release-standby.service'
 readonly NO_PROXY_VALUE='localhost,127.0.0.1,::1,100.100.100.200,123.57.62.202,123.57.232.253,172.27.70.37,.aliyuncs.com,.hbbtzn.com'
-readonly ACTIVE_SERVICES=("$BUILD_SERVICE" "$RELEASE_SERVICE")
-readonly ALL_SERVICES=("$BUILD_SERVICE" "$RELEASE_SERVICE" "$STANDBY_SERVICE")
+ACTIVE_SERVICES=("$BUILD_SERVICE" "$RELEASE_SERVICE")
+ALL_SERVICES=("$BUILD_SERVICE" "$RELEASE_SERVICE" "$STANDBY_SERVICE")
 
 if [ "$(id -u)" -ne 0 ]; then
   echo 'Run this installer as root on the staging ECS.' >&2
@@ -31,10 +32,12 @@ if [ "$instance_id" != "$EXPECTED_INSTANCE_ID" ]; then
   exit 64
 fi
 
-for service in "${ALL_SERVICES[@]}"; do
-  systemctl cat "$service" >/dev/null
-done
-if pgrep -f '/opt/actions-runner-(build|release|release-standby)/bin/Runner.Worker' >/dev/null; then
+if systemctl cat "$BUILD_2_SERVICE" >/dev/null 2>&1; then
+  ACTIVE_SERVICES+=("$BUILD_2_SERVICE")
+  ALL_SERVICES+=("$BUILD_2_SERVICE")
+fi
+for service in "${ALL_SERVICES[@]}"; do systemctl cat "$service" >/dev/null; done
+if find /proc/[0-9]*/exe -lname '*/Runner.Worker' -print -quit 2>/dev/null | grep -q .; then
   echo 'A Runner job is active; retry after it finishes.' >&2
   exit 75
 fi
