@@ -116,3 +116,55 @@
 ## 跨模块注记（本批补充）
 
 - 与 `storefront` 主入口相比，`auth` 兼容端点属于“契约上仍在、路由上未闭环”的高可观察风险区；建议在 AU-047 再次复核前，先做一次独立运行验真。
+
+## AU-047（purchase 交易入口）结论
+
+### F-047-01：购买主入口存在「契约已覆盖、部署分流未闭环」的高可见风险
+
+- 严重级别：P2
+- 编号：AU-047-F-001
+- 模块：`purchase`
+- 文件：
+  - `01_core_hexin/services/commerce/src/entry/PurchaseApiMain.ts:10-21`
+  - `01_core_hexin/services/commerce/src/modules/purchase/PurchaseModules.ts:8-22`
+  - `01_core_hexin/services/commerce/src/entry/PurchaseApiEntrypoint.test.ts:59-73`
+  - `01_core_hexin/services/commerce/src/entry/WebBusinessApiEntrypoint.test.ts:44-74`
+  - `02_platform_pingtai/infrastructure/zhudatuan/aliyun/Caddyfile:107-121`
+- 当前行为：`purchase` 运行时与合同明确支持 quote/order/payment 主链路，但 Caddy 仅将 `/api/v1/payments/intents/*` 转发至 `127.0.0.1:4323`，其余 `/api/v1/*` 走 `localhost:3001`。
+- 依据：
+  - `purchase` 的 operation 集合固定为 checkout/order/payment；
+  - webbusiness 测试明确 `POST /api/v1/checkouts/quotes`、`POST /api/v1/orders` 在其 runtime 中为 null；
+  - Caddy 分流在 4323 与 3001 间按路径分隔，未见 `checkouts/orders` 的显式 purchase-only 定向。
+- 风险评估：若线上承载目标与代码假设不一致，用户下单主链路会出现可见错误；属于中高优先级运行一致性问题。
+- 是否已修复：未改动。
+- 建议方向：先做独立线上入口验真；确认后补齐分流规则或明确迁移到其他稳定入口并同步文档。
+- 复核要求：需独立复核（线上验证 + 配置复核）
+
+### F-047-02：下单主链路重试幂等边界不足
+
+- 严重级别：P3
+- 编号：AU-047-F-002
+- 模块：`purchase`
+- 文件：
+  - `01_core_hexin/packages/contract/definitions/operations.yml:1274-1491`
+  - `01_core_hexin/services/commerce/src/modules/order_dingdan/03_application_yingyong/commands_xieru/PlaceOrder.ts:58-83`
+  - `01_core_hexin/services/commerce/src/modules/purchase/PurchaseOperations.ts:74-97`
+  - `01_core_hexin/services/commerce/src/modules/purchase/PurchaseOperations.ts:108-130`
+- 当前行为：`checkout.quote.create`、`order.orders.create`、`payment.intents.create` 标为非幂等，但链路中包含库存/优惠券/订单/支付 intent 多处副作用。
+- 依据：operations 定义 `idempotent: false`；下单链路含 `checkoutSessionPort.confirm`、`cartPort.convert` 与 outbox 多步落库。
+- 风险评估：重复提交场景会放大业务偏差风险；非必然事故但需独立确认。
+- 是否已修复：未改动。
+- 建议方向：补充重试语义验收；对同一 idempotency key / 前端重试策略给出明确边界。
+
+### F-047-03：purchase 与 webbusiness 测试链路覆盖差距属运行验证缺口
+
+- 严重级别：NIT
+- 编号：AU-047-F-003
+- 模块：`purchase`
+- 文件：
+  - `01_core_hexin/services/commerce/src/entry/PurchaseApiEntrypoint.test.ts:29-74`
+  - `01_core_hexin/services/commerce/src/entry/WebBusinessApiEntrypoint.test.ts:35-74`
+- 当前行为：测试主要覆盖 `bootstrap` 运行路由，未覆盖 `api.zhudatuan.com` 实际反代层的“端到端单向验证”。
+- 风险评估：治理认知偏差风险，非直接缺陷。
+- 是否已修复：未改动。
+- 建议方向：下批将“测试断言链 + caddy 规则 +线上入口响应”三者作为统一复核动作。

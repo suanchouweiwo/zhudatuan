@@ -21,7 +21,12 @@
 ### G1 / G2 / G3 / GX（当前未入选）
 - G2（待独立复核）：
   - `01_core_hexin/services/commerce-api/src/api/publicRoutes.ts`（`handleLogin` / `handleRegisteredCredentialDiscovery` / `handleInitialPasswordChange` 等函数当前无路由分发入口；但该文件同时承载 `handleProducts`，不应直接清理整文件）
-- G1 / G3 / GX：无新增高信度候选
+- G1 / G2 / G3 / GX（本批更新）：
+  - `01_core_hexin/services/commerce/src/modules/purchase/PurchaseOperations.ts`：当前无高信度删线候选；文件承担核心交易职责，且由 `PurchaseApiMain` + `PURCHASE_MODULES` 直接承载。
+  - `01_core_hexin/services/commerce/src/modules/purchase/PurchaseModules.ts`：无可删候选，承载交易三段能力（checkout/order/payment）运行入口。
+  - `01_core_hexin/services/commerce/src/modules/purchase/module.manifest.ts`：无可删候选；声明 `purchase` 数据发布与运行入口绑定。
+  - `01_core_hexin/services/commerce/src/modules/purchase/PurchaseSessionResolver.ts`：无可删候选；为支付链路执行入口强制 audience 校验。
+  - `01_core_hexin/services/commerce/src/modules/order_dingdan/03_application_yingyong/commands_xieru/PlaceOrder.ts`：高耦合交易核心，当前保留高风险，不进入 G3。
 
 ## 复核要求
 

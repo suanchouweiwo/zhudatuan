@@ -48,6 +48,16 @@
   - 若该兼容入口当前仍为用户可达，存在“可用性降级/流程中断”风险，非直接越权风险；
   - 若已完成迁移，则应将前端与部署映射同步下线，避免形成“文档-运行”灰色区域。
 
+## purchase 新增观察
+
+- `purchase` runtime 将会话解析交给 `PurchaseSessionResolver`，并在解析后执行 `assertPurchaseTarget`，将目标 audience 限定为 `storefront`，形成“会话来源收口”。
+  - 证据：`01_core_hexin/services/commerce/src/modules/purchase/PurchaseSessionResolver.ts:9-12`、`01_core_hexin/services/commerce/src/modules/purchase/PurchasePolicy.ts:21-23`。
+- `order.orders.create` 与 `payment.intents.create` 的处理链路要求 `requireAccess` 和 `assertPurchaseAssurance(access.assurance.level)`，权限链与 assurance 约束同时生效。
+  - 证据：`01_core_hexin/services/commerce/src/modules/purchase/PurchaseOperations.ts:74-83`、`108-174`。
+- 风险与边界：
+  - 未在本批发现越权读取/写入证据，但由于 `checkout.quote.create`/`order.orders.create` 都为“关键交易入口”，其 session/assurance 约束必须与线上分流闭环保持一致；
+  - 分流不闭环将放大“正常用户可见性故障”，而不一定直接导致越权。
+
 ## 结论
 
 - 未触发明显越权写入；未发现凭据误读写入。未发现 P0 安全事故证据。
