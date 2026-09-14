@@ -33,6 +33,7 @@ done
 chmod 0700 /opt/actions-runner-build /opt/actions-runner-build/_work \
   /opt/actions-runner-build-2 /opt/actions-runner-build-2/_work
 systemctl daemon-reload
+systemctl enable --now "${SERVICES[@]}"
 systemctl restart "${SERVICES[@]}"
 for service in "${SERVICES[@]}"; do systemctl is-active --quiet "$service"; done
 echo 'Two build slots active inside one 3.5-CPU/6.8-GiB slice; heavy builds share one host lock.'

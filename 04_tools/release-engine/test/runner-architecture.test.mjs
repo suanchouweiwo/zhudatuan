@@ -46,6 +46,9 @@ test('two build slots are isolated and share one bounded host budget', async () 
   assert.doesNotMatch(transport, /Environment=HTTP_PROXY/);
   assert.match(install, /install -o "\$RUNNER_USER" -g "\$RUNNER_USER" -m 0600 "\$env_tmp" "\$RUNNER_ROOT\/\.env"/);
   assert.match(install, /EnvironmentFile=\$\{NETWORK_ENV\}/);
+  assert.match(install, /installed offline; apply the shared capacity policy before activation/);
+  assert.doesNotMatch(install, /enable --now "\$service_name"/);
+  assert.match(policy, /systemctl enable --now "\$\{SERVICES\[@\]\}"/);
 });
 
 test('build role cannot receive the production SSH credential through affected quality', async () => {

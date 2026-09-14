@@ -81,6 +81,6 @@ printf '%s\n' '[Service]' \
   > "$drop_in/20-zdt-runner.conf"
 chmod 0700 "$RUNNER_ROOT" "$RUNNER_ROOT/_work" 2>/dev/null || true
 systemctl daemon-reload
-systemctl enable --now "$service_name"
-systemctl is-active --quiet "$service_name"
-printf 'Build slot 2 active: %s\n' "$service_name"
+systemctl disable "$service_name" >/dev/null 2>&1 || true
+systemctl stop "$service_name" >/dev/null 2>&1 || true
+printf 'Build slot 2 installed offline; apply the shared capacity policy before activation: %s\n' "$service_name"
