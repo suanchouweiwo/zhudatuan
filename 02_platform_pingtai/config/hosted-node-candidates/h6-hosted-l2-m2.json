@@ -1,0 +1,105 @@
+{
+  "schema_version": "sfl.hosted-node-binding-plan.v1",
+  "plan_id": "binding-plan:hbbtzn:h6:l2:v1",
+  "plan_version": "1.0.0",
+  "candidate_ref": "candidate:hbbtzn:h6:hosted-l2:v1",
+  "lifecycle_status": "binding_candidate",
+  "traffic_status": "shadow",
+  "production_apply_allowed": false,
+  "node_id": "node:hbbtzn-h6:l2",
+  "parent_node_id": "node:hbbtzn:l1",
+  "realm_ref": {
+    "ref": "realm:hbbtzn-h6-l2",
+    "version": "1"
+  },
+  "mall_id": "mall:hbbtzn:h6:l2",
+  "active_binding_owner_node_id": "node:hbbtzn:l1",
+  "bindings": [
+    {
+      "kind": "resource",
+      "binding_ref": {
+        "ref": "resource-binding:hbbtzn:h6:l2",
+        "version": "1"
+      },
+      "logical_owner_node_id": "node:hbbtzn-h6:l2",
+      "provider_mode": "INHERIT_PARENT",
+      "provider_node_id": "node:hbbtzn:l1",
+      "source_binding_ref": {
+        "ref": "resource-binding:hbbtzn:l1",
+        "version": "1"
+      },
+      "effective_status": "PENDING_RESOLUTION"
+    },
+    {
+      "kind": "secret",
+      "binding_ref": {
+        "ref": "hbbtzn/nodes/h6-l2/secrets",
+        "version": "1"
+      },
+      "logical_owner_node_id": "node:hbbtzn-h6:l2",
+      "provider_mode": "OWN",
+      "provider_node_id": "node:hbbtzn-h6:l2",
+      "source_binding_ref": {
+        "ref": "hbbtzn/nodes/h6-l2/secrets",
+        "version": "1"
+      },
+      "effective_status": "PENDING_RESOLUTION"
+    },
+    {
+      "kind": "payment",
+      "binding_ref": {
+        "ref": "hbbtzn/nodes/h6-l2/payment",
+        "version": "1"
+      },
+      "logical_owner_node_id": "node:hbbtzn-h6:l2",
+      "provider_mode": "INHERIT_PARENT",
+      "provider_node_id": "node:hbbtzn:l1",
+      "source_binding_ref": {
+        "ref": "hbbtzn/nodes/l1/payment",
+        "version": "1"
+      },
+      "effective_status": "PENDING_RESOLUTION"
+    },
+    {
+      "kind": "callback",
+      "binding_ref": {
+        "ref": "hbbtzn/nodes/h6-l2/callbacks",
+        "version": "1"
+      },
+      "logical_owner_node_id": "node:hbbtzn-h6:l2",
+      "provider_mode": "INHERIT_PARENT",
+      "provider_node_id": "node:hbbtzn:l1",
+      "source_binding_ref": {
+        "ref": "hbbtzn/nodes/l1/callbacks",
+        "version": "1"
+      },
+      "effective_status": "PENDING_RESOLUTION"
+    }
+  ],
+  "application_binding": {
+    "mode": "REBIND_EXISTING",
+    "application_ref": {
+      "ref": "application:fa37de9da4b13b3a18882ece23d6bee2",
+      "version": "1"
+    },
+    "source_node_id": "node:hbbtzn:l1",
+    "source_mall_id": "mall:d1708f04df2dd8a61736852c4900fb43",
+    "target_node_id": "node:hbbtzn-h6:l2",
+    "target_realm_ref": {
+      "ref": "realm:hbbtzn-h6-l2",
+      "version": "1"
+    },
+    "target_mall_id": "mall:hbbtzn:h6:l2",
+    "domain": "h6.hbbtzn.com",
+    "activation_status": "SHADOW",
+    "activation_gate": "M4_DOMAIN_OWNERSHIP_TRANSFER",
+    "preserve_application_id": true
+  },
+  "activation_constraints": {
+    "no_traffic_before_m4": true,
+    "no_dual_active_domain_owner": true,
+    "require_active_l1_binding_preserved": true,
+    "require_server_authoritative_context": true,
+    "forbid_client_authority": true
+  }
+}

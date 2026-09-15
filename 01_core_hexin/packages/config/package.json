@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "npm run typecheck",
     "build": "npm run typecheck",
-    "test": "vitest run src/index.test.ts src/SflNodeKernel.test.ts src/SflNodeKernelConsole.test.ts src/SflHostedNodeRuntime.test.ts src/AdminSegmentScope.test.ts"
+    "test": "vitest run src/index.test.ts src/SflNodeKernel.test.ts src/SflNodeKernelConsole.test.ts src/SflHostedNodeRuntime.test.ts src/SflHostedNodeBindings.test.ts src/AdminSegmentScope.test.ts"
   },
   "exports": {
     "./client": "./src/ClientEnvironment.ts",
@@ -19,6 +19,7 @@
     "./sfl-console-runtime": "./src/SflNodeKernelConsole.ts",
     "./sfl-node-kernel": "./src/SflNodeKernel.ts",
     "./sfl-hosted-node-runtime": "./src/SflHostedNodeRuntime.ts",
+    "./sfl-hosted-node-bindings": "./src/SflHostedNodeBindings.ts",
     "./sfl-node-registry": "./src/SflNodeRegistry.ts",
     "./server": "./src/ServerEnvironment.ts"
   },
