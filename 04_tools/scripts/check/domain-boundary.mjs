@@ -65,6 +65,10 @@ export async function verifySflNodeDomainBoundary() {
   if (resolveNodeContextByHost(registry, 'h6.hbbtzn.com').node_id !== l1.node_id) {
     fail('SFL_EXISTING_H6_HOST_BEHAVIOR_CHANGED');
   }
+  if (h6.release_pointer_ref.ref !== '/opt/sfl/nodes/hbbtzn-l1/hosted/hbbtzn-h6-l2/current'
+    || h6.release_pointer_ref.ref === l1.release_pointer_ref.ref) {
+    fail('SFL_HOSTED_RELEASE_POINTER_NOT_ISOLATED');
+  }
 
   const fileByNode = new Map(SFL_NODE_REGISTRY.node_bindings
     .map((binding) => [binding.node_id, binding.runtime_manifest_file]));
@@ -77,7 +81,22 @@ export async function verifySflNodeDomainBoundary() {
   }
 
   await verifyEnvironmentProjection();
+  await verifyHostedNonpaymentCutoverBoundary();
   await verifySingleTruthSource();
+}
+
+async function verifyHostedNonpaymentCutoverBoundary() {
+  const forbiddenWorkloads = [
+    'purchase-api.env.example',
+    'payment-webhook-api.env.example',
+    'payment-jobs.env.example',
+  ];
+  for (const workload of forbiddenWorkloads) {
+    const path = resolve(root, '02_platform_pingtai/config/node-runtime/hbbtzn-h6-l2', workload);
+    if (await readFile(path, 'utf8').then(() => true, () => false)) {
+      fail('SFL_H6_BLOCKED_WORKLOAD_PRESENT', workload);
+    }
+  }
 }
 
 export function verifyRawRegistryNoCrossNodeFallback(value) {
