@@ -40,19 +40,20 @@ describe('payment-only Jobs runtime', () => {
     expect(jobs.map(({ id }) => id)).toEqual(PAYMENT_JOB_KINDS);
   });
 
-  it('requires the canonical shopjob role, schema, claim function, and payment write privileges', async () => {
+  it('requires the dedicated payment Job role, schema, claim function, and payment write privileges', async () => {
     const healthy = {
-      current_user: 'shopjob', role_safe: true, writable: true, schema: true, contract: true,
-      relations: true, functions: true, privileges: true,
+      current_user: 'hbbtznpaymentjob', role_safe: true, writable: true, schema: true, contract: true,
+      relations: true, functions: true, privileges: true, scope_bound: true,
     };
     const pool = (state: typeof healthy) => ({ query: vi.fn(async (sql: string) => {
       expect(sql).toContain("to_regprocedure('runtime.claim_job(text,text,integer,integer)')");
+      expect(sql).toContain("access.payment_job_mall_allowed(nullif(current_setting('app.mall_id',true),''))");
       expect(sql).toContain("has_table_privilege(current_user,'runtime.job','SELECT,UPDATE')");
       expect(sql).toContain("has_table_privilege(current_user,'payment.attempt','SELECT,INSERT,UPDATE')");
       expect(sql).toContain("has_table_privilege(current_user,'ordering.orderrecord','SELECT,UPDATE')");
       return result([state]);
     }) }) as unknown as DatabasePool;
-    await expect(assertPaymentJobsRuntimeCompatibility(pool(healthy))).resolves.toBeUndefined();
+    await expect(assertPaymentJobsRuntimeCompatibility(pool(healthy), 'hbbtznpaymentjob')).resolves.toBeUndefined();
     await expect(assertPaymentJobsRuntimeCompatibility(pool({ ...healthy, current_user: 'zhudatuanidentityjob' })))
       .rejects.toThrow('PAYMENT_JOBS_RUNTIME_COMPATIBILITY_FAILED');
     await expect(assertPaymentJobsRuntimeCompatibility(pool({ ...healthy, privileges: false })))

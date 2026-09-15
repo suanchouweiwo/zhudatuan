@@ -233,6 +233,7 @@ const REPAIR_FILES = [
   '20260914151000_restore_sfl_parent_level_rules.sql',
   '20260914231500_add_support_message_visibility.sql',
   '20260915090000_restore_l1_supplier_trial_inventory.sql',
+  '20260915210000_fix_payment_realm_isolation.sql',
 ];
 
 const mode = process.argv[2];
@@ -751,23 +752,34 @@ async function verifyObjectContract(database) {
   const roleRows = await database.query(`with roles(role) as (select unnest($2::text[])),
     table_privilege(privilege) as (values('SELECT'),('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE'),('REFERENCES'),('TRIGGER')),
     schema_privilege(privilege) as (values('USAGE'),('CREATE')),
-    schemas as (select namespace.nspname schema,namespace.nspowner::regrole::text owner
+    schemas as (select namespace.nspname schema,namespace.nspowner owner_oid,namespace.nspowner::regrole::text owner,namespace.nspacl acl
       from pg_namespace namespace where namespace.nspname=any($1::text[])),
-    tables as (select schemaname,tablename,tableowner owner from pg_tables where schemaname=any($1::text[])),
-    views as (select schemaname,viewname,viewowner owner from pg_views where schemaname=any($1::text[])),
-    functions as (select procedure.oid,procedure.oid::regprocedure::text signature,procedure.proowner::regrole::text owner
+    tables as (select namespace.nspname schemaname,relation.relname tablename,relation.relowner owner_oid,
+        relation.relowner::regrole::text owner,relation.relacl acl from pg_class relation
+      join pg_namespace namespace on namespace.oid=relation.relnamespace
+      where namespace.nspname=any($1::text[]) and relation.relkind in('r','p')),
+    views as (select namespace.nspname schemaname,relation.relname viewname,relation.relowner owner_oid,
+        relation.relowner::regrole::text owner,relation.relacl acl from pg_class relation
+      join pg_namespace namespace on namespace.oid=relation.relnamespace
+      where namespace.nspname=any($1::text[]) and relation.relkind in('v','m')),
+    functions as (select procedure.oid,procedure.oid::regprocedure::text signature,procedure.proowner owner_oid,
+        procedure.proowner::regrole::text owner,procedure.proacl acl
       from pg_proc procedure join pg_namespace namespace on namespace.oid=procedure.pronamespace where namespace.nspname=any($1::text[]))
     select role||':schema:'||schema||':'||lower(privilege) id from roles cross join schemas cross join schema_privilege
-      where role<>owner and has_schema_privilege(role,schema,privilege)
+      where role<>owner and exists(select 1 from aclexplode(coalesce(acl,acldefault('n',owner_oid))) direct
+        where direct.grantee=to_regrole(role)::oid and direct.privilege_type=privilege)
     union all
     select role||':table:'||schemaname||'.'||tablename||':'||lower(privilege) from roles cross join tables cross join table_privilege
-      where role<>owner and has_table_privilege(role,schemaname||'.'||tablename,privilege)
+      where role<>owner and exists(select 1 from aclexplode(coalesce(acl,acldefault('r',owner_oid))) direct
+        where direct.grantee=to_regrole(role)::oid and direct.privilege_type=privilege)
     union all
     select role||':view:'||schemaname||'.'||viewname||':'||lower(privilege) from roles cross join views cross join table_privilege
-      where role<>owner and has_table_privilege(role,schemaname||'.'||viewname,privilege)
+      where role<>owner and exists(select 1 from aclexplode(coalesce(acl,acldefault('r',owner_oid))) direct
+        where direct.grantee=to_regrole(role)::oid and direct.privilege_type=privilege)
     union all
     select role||':function:'||replace(signature,' ','')||':execute' from roles cross join functions
-      where role<>owner and has_function_privilege(role,oid,'EXECUTE')`, [schemas,grantRoles]);
+      where role<>owner and exists(select 1 from aclexplode(coalesce(acl,acldefault('f',owner_oid))) direct
+        where direct.grantee=to_regrole(role)::oid and direct.privilege_type='EXECUTE')`, [schemas,grantRoles]);
   compareSet('grant', expected.get('grant'), roleRows.rows.map((row) => row.id));
 }
 

@@ -26,7 +26,7 @@ create_login_role_without_password() {
   psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --set ON_ERROR_STOP=1 --command "alter role $role login noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls"
 }
 
-create_role shopapp "$SHOPAPP_PASSWORD"
+create_nologin_role shopapp
 create_role shopjob "$SHOPJOB_PASSWORD"
 create_role shopmigration "$SHOPMIGRATION_PASSWORD"
 create_nologin_role shopconsole

@@ -32,6 +32,7 @@ interface CompatibilityRow {
   readonly relations: boolean;
   readonly functions: boolean;
   readonly privileges: boolean;
+  readonly scope_bound: boolean;
 }
 
 export interface PaymentJobsRuntime {
@@ -66,7 +67,11 @@ export async function createPaymentJobsRuntime(environment: JobsEnvironment): Pr
     WechatApplicationCatalog.parse(parseSecret(applicationsSource, 'WECHAT_APPLICATION_CONFIG_INVALID')),
     paymentConfiguration,
   );
-  const pool = createPool(connection, 'jobs');
+  const pool = createPool(connection, 'jobs', undefined, {
+    dataScopeId: manifest.data_scope_ref.ref,
+    mallId: requiredValue(manifest.mall_id ?? undefined, 'PAYMENT_JOBS_MALL_MISSING'),
+    realmId: manifest.realm_ref.ref,
+  });
   try {
     await assertPaymentJobsRuntimeCompatibility(pool, requiredValue(environment.DATABASE_JOB_ROLE, 'DATABASE_JOB_ROLE_MISSING'));
     return Object.freeze({
@@ -109,7 +114,9 @@ export async function paymentJobsRuntimeCompatibility(pool: DatabasePool): Promi
       to_regclass('payment.recoverycase')
     ],null) is null relations,
     to_regprocedure('runtime.claim_job(text,text,integer,integer)') is not null
-      and has_function_privilege(current_user,'runtime.claim_job(text,text,integer,integer)','EXECUTE') functions,
+      and has_function_privilege(current_user,'runtime.claim_job(text,text,integer,integer)','EXECUTE')
+      and to_regprocedure('access.payment_job_mall_allowed(text)') is not null
+      and has_function_privilege(current_user,'access.payment_job_mall_allowed(text)','EXECUTE') functions,
     has_table_privilege(current_user,'runtime.schemaversion','SELECT')
       and has_table_privilege(current_user,'runtime.job','SELECT,UPDATE')
       and has_table_privilege(current_user,'runtime.deadletter','SELECT,INSERT,UPDATE')
@@ -123,18 +130,26 @@ export async function paymentJobsRuntimeCompatibility(pool: DatabasePool): Promi
       and has_table_privilege(current_user,'payment.providerattempt','SELECT,INSERT,UPDATE')
       and has_table_privilege(current_user,'payment.refund','SELECT,INSERT,UPDATE')
       and has_table_privilege(current_user,'payment.refundtender','SELECT,INSERT,UPDATE')
-      and has_table_privilege(current_user,'payment.recoverycase','SELECT,INSERT,UPDATE') privileges`,
+      and has_table_privilege(current_user,'payment.recoverycase','SELECT,INSERT,UPDATE')
+      and has_table_privilege(current_user,'payment.capture','SELECT,INSERT,UPDATE')
+      and has_table_privilege(current_user,'payment.allocation','SELECT,INSERT')
+      and has_table_privilege(current_user,'payment.merchantreceipt','SELECT,INSERT')
+      and has_table_privilege(current_user,'payment.observation','SELECT,INSERT')
+      and has_table_privilege(current_user,'payment.supplierrefundallocation','SELECT,INSERT,UPDATE')
+      and not has_table_privilege(current_user,'payment.intent','INSERT,DELETE')
+      and not has_table_privilege(current_user,'payment.refund','DELETE') privileges,
+    access.payment_job_mall_allowed(nullif(current_setting('app.mall_id',true),'')) scope_bound`,
   [TARGET_SCHEMA_HEAD, CONTRACT_SCHEMA_HEAD, RUNTIME_CONTRACT_CHECKSUM]);
   return Object.freeze(result.rows[0] ?? {
     current_user: '', role_safe: false, writable: false, schema: false, contract: false,
-    relations: false, functions: false, privileges: false,
+    relations: false, functions: false, privileges: false, scope_bound: false,
   });
 }
 
-export async function assertPaymentJobsRuntimeCompatibility(pool: DatabasePool, expectedRole = 'shopjob'): Promise<void> {
+export async function assertPaymentJobsRuntimeCompatibility(pool: DatabasePool, expectedRole = 'zhudatuanpaymentjob'): Promise<void> {
   const state = await paymentJobsRuntimeCompatibility(pool);
   if (state.current_user !== expectedRole || !state.role_safe || !state.writable || !state.schema
-    || !state.relations || !state.functions || !state.privileges) {
+    || !state.relations || !state.functions || !state.privileges || !state.scope_bound) {
     throw new Error(`PAYMENT_JOBS_RUNTIME_COMPATIBILITY_FAILED:${JSON.stringify(state)}`);
   }
 }

@@ -22,9 +22,10 @@ const projectRoles = [
   'anon','authenticated','service_role','shopapp','shopjob','shopmigration','shopread',
   'zhudatuanidentityapi','zhudatuanidentityjob','zhudatuanbootstrap','zhudatuanwebapi',
   'zhudatuanpurchaseapi','zhudatuanprovisioningapi','zhudatuansandboxbootstrap','zhudatuanregistrationboundary',
+  'zhudatuanpaymentjob','hbbtznpaymentjob',
 ];
 const passwordNames = [
-  'SHOPAPP_PASSWORD','SHOPJOB_PASSWORD','SHOPMIGRATION_PASSWORD','SHOPREAD_PASSWORD',
+  'SHOPJOB_PASSWORD','SHOPMIGRATION_PASSWORD','ZHUDATUAN_PAYMENT_JOB_PASSWORD','HBBTZN_PAYMENT_JOB_PASSWORD',
   'ZHUDATUAN_IDENTITY_API_PASSWORD','ZHUDATUAN_IDENTITY_JOB_PASSWORD','ZHUDATUAN_BOOTSTRAP_PASSWORD',
   'ZHUDATUAN_WEB_API_PASSWORD','ZHUDATUAN_PURCHASE_API_PASSWORD','ZHUDATUAN_PROVISIONING_API_PASSWORD',
   'ZHUDATUAN_SANDBOX_BOOTSTRAP_PASSWORD',
@@ -71,8 +72,11 @@ try {
     (select count(*) from pg_auth_members where roleid='zhudatuanregistrationboundary'::regrole
       or member='zhudatuanregistrationboundary'::regrole),
     (select count(*) from deployment.boundary),
-    (select count(*) from pg_roles where rolname=any(array[${projectRoles.map((role)=>`'${role}'`).join(',')}]))`)).stdout.trim();
-  if (proof!=='t|shopmigration|0|1|15') throw new Error(`POSTGRES_INIT_FIXTURE_FINAL_STATE_INVALID:${proof}`);
+    (select count(*) from pg_roles where rolname=any(array[${projectRoles.map((role)=>`'${role}'`).join(',')}])),
+    (select bool_and(not rolcanlogin and rolpassword is null) from pg_authid where rolname in('shopapp','shopread')),
+    (select bool_and(rolcanlogin and rolpassword is not null) from pg_authid
+      where rolname in('zhudatuanpaymentjob','hbbtznpaymentjob'))`)).stdout.trim();
+  if (proof!=='t|shopmigration|0|1|17|t|t') throw new Error(`POSTGRES_INIT_FIXTURE_FINAL_STATE_INVALID:${proof}`);
   process.stdout.write('postgres init PG16 fixture passed: positive=2 wrong-address=1 nonempty=1 wrong-sentinel=1 zero-mutation=3 boundary-memberships=0\n');
 } finally {
   await docker(['rm','-f',client],true);

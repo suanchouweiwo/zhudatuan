@@ -17,4 +17,19 @@ describe('database pool profiles', () => {
     expect(new Set([query.application_name, command.application_name, worker.application_name]).size).toBe(3);
     expect(query.options).toContain(`statement_timeout=${RUNTIME_LIMITS.pool.query.statementTimeoutMilliseconds}`);
   });
+
+  it('pins a server-owned Data Scope, Mall and Realm into a worker connection', () => {
+    const worker = poolConfiguration('worker', {
+      dataScopeId: 'organization-platform-root',
+      mallId: 'mall-zhudatuan',
+      realmId: 'realm:l0',
+    });
+    expect(worker.options).toContain('-c app.scope_id=organization-platform-root');
+    expect(worker.options).toContain('-c app.mall_id=mall-zhudatuan');
+    expect(worker.options).toContain('-c app.realm_id=realm:l0');
+    expect(worker.options).toContain('-c app.workload=jobs');
+    expect(() => poolConfiguration('worker', {
+      dataScopeId: 'mall:valid', mallId: 'mall:valid', realmId: 'realm:invalid value',
+    })).toThrow('DATABASE_SESSION_SCOPE_INVALID');
+  });
 });

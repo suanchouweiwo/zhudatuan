@@ -73,11 +73,13 @@ objects:
   - id: payment.merchantreceipt
     kind: table
     owner: payment
+    rls: true
     source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
     operationalOwner: payment
   - id: payment.supplierrefundallocation
     kind: table
     owner: payment
+    rls: true
     source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
     operationalOwner: payment
   - id: access.administrator_member_visible
@@ -1836,14 +1838,6 @@ objects:
     objectType: function
     target: invoice.decide_request(text,text,text,jsonb,bigint)
     privilege: execute
-  - id: shopapp:function:payment.webhook_scope(text,text,text):execute
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260901220000_add_payment_mall_identity.sql
-    role: shopapp
-    objectType: function
-    target: payment.webhook_scope(text,text,text)
-    privilege: execute
   - id: shopapp:function:referral.attach_withdrawal_claims(text,text,text[]):execute
     kind: grant
     owner: referral
@@ -2075,14 +2069,6 @@ objects:
     role: shopapp
     objectType: schema
     target: partner
-    privilege: usage
-  - id: shopapp:schema:payment:usage
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: schema
-    target: payment
     privilege: usage
   - id: shopapp:schema:pricing:usage
     kind: grant
@@ -6756,550 +6742,6 @@ objects:
     objectType: table
     target: partner.store
     privilege: update
-  - id: shopapp:table:payment.allocation:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.allocation
-    privilege: delete
-  - id: shopapp:table:payment.allocation:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.allocation
-    privilege: insert
-  - id: shopapp:table:payment.allocation:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.allocation
-    privilege: select
-  - id: shopapp:table:payment.allocation:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.allocation
-    privilege: update
-  - id: shopapp:table:payment.attempt:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.attempt
-    privilege: delete
-  - id: shopapp:table:payment.attempt:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.attempt
-    privilege: insert
-  - id: shopapp:table:payment.attempt:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.attempt
-    privilege: select
-  - id: shopapp:table:payment.attempt:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.attempt
-    privilege: update
-  - id: shopapp:table:payment.capture:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.capture
-    privilege: delete
-  - id: shopapp:table:payment.capture:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.capture
-    privilege: insert
-  - id: shopapp:table:payment.capture:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.capture
-    privilege: select
-  - id: shopapp:table:payment.capture:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.capture
-    privilege: update
-  - id: shopapp:table:payment.deadletterreview:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.deadletterreview
-    privilege: delete
-  - id: shopapp:table:payment.deadletterreview:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.deadletterreview
-    privilege: insert
-  - id: shopapp:table:payment.deadletterreview:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.deadletterreview
-    privilege: select
-  - id: shopapp:table:payment.deadletterreview:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.deadletterreview
-    privilege: update
-  - id: shopapp:table:payment.effect:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.effect
-    privilege: delete
-  - id: shopapp:table:payment.effect:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.effect
-    privilege: insert
-  - id: shopapp:table:payment.effect:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.effect
-    privilege: select
-  - id: shopapp:table:payment.effect:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.effect
-    privilege: update
-  - id: shopapp:table:payment.intent:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.intent
-    privilege: delete
-  - id: shopapp:table:payment.intent:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.intent
-    privilege: insert
-  - id: shopapp:table:payment.intent:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.intent
-    privilege: select
-  - id: shopapp:table:payment.intent:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.intent
-    privilege: update
-  - id: shopapp:table:payment.intenttender:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopapp
-    objectType: table
-    target: payment.intenttender
-    privilege: delete
-  - id: shopapp:table:payment.intenttender:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopapp
-    objectType: table
-    target: payment.intenttender
-    privilege: insert
-  - id: shopapp:table:payment.intenttender:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopapp
-    objectType: table
-    target: payment.intenttender
-    privilege: select
-  - id: shopapp:table:payment.intenttender:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopapp
-    objectType: table
-    target: payment.intenttender
-    privilege: update
-  - id: shopapp:table:payment.observation:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.observation
-    privilege: delete
-  - id: shopapp:table:payment.observation:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.observation
-    privilege: insert
-  - id: shopapp:table:payment.observation:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.observation
-    privilege: select
-  - id: shopapp:table:payment.observation:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.observation
-    privilege: update
-  - id: shopapp:table:payment.payment:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.payment
-    privilege: delete
-  - id: shopapp:table:payment.payment:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.payment
-    privilege: insert
-  - id: shopapp:table:payment.payment:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.payment
-    privilege: select
-  - id: shopapp:table:payment.payment:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.payment
-    privilege: update
-  - id: shopapp:table:payment.prepay:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.prepay
-    privilege: delete
-  - id: shopapp:table:payment.prepay:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.prepay
-    privilege: insert
-  - id: shopapp:table:payment.prepay:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.prepay
-    privilege: select
-  - id: shopapp:table:payment.prepay:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.prepay
-    privilege: update
-  - id: shopapp:table:payment.providerattempt:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.providerattempt
-    privilege: delete
-  - id: shopapp:table:payment.providerattempt:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.providerattempt
-    privilege: insert
-  - id: shopapp:table:payment.providerattempt:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.providerattempt
-    privilege: select
-  - id: shopapp:table:payment.providerattempt:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.providerattempt
-    privilege: update
-  - id: shopapp:table:payment.recoverycase:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.recoverycase
-    privilege: delete
-  - id: shopapp:table:payment.recoverycase:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.recoverycase
-    privilege: insert
-  - id: shopapp:table:payment.recoverycase:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.recoverycase
-    privilege: select
-  - id: shopapp:table:payment.recoverycase:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.recoverycase
-    privilege: update
-  - id: shopapp:table:payment.recoveryrequest:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.recoveryrequest
-    privilege: delete
-  - id: shopapp:table:payment.recoveryrequest:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.recoveryrequest
-    privilege: insert
-  - id: shopapp:table:payment.recoveryrequest:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.recoveryrequest
-    privilege: select
-  - id: shopapp:table:payment.recoveryrequest:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.recoveryrequest
-    privilege: update
-  - id: shopapp:table:payment.refund:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.refund
-    privilege: delete
-  - id: shopapp:table:payment.refund:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.refund
-    privilege: insert
-  - id: shopapp:table:payment.refund:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.refund
-    privilege: select
-  - id: shopapp:table:payment.refund:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.refund
-    privilege: update
-  - id: shopapp:table:payment.refundcommand:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.refundcommand
-    privilege: delete
-  - id: shopapp:table:payment.refundcommand:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.refundcommand
-    privilege: insert
-  - id: shopapp:table:payment.refundcommand:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.refundcommand
-    privilege: select
-  - id: shopapp:table:payment.refundcommand:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.refundcommand
-    privilege: update
-  - id: shopapp:table:payment.refundtender:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopapp
-    objectType: table
-    target: payment.refundtender
-    privilege: delete
-  - id: shopapp:table:payment.refundtender:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopapp
-    objectType: table
-    target: payment.refundtender
-    privilege: insert
-  - id: shopapp:table:payment.refundtender:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopapp
-    objectType: table
-    target: payment.refundtender
-    privilege: select
-  - id: shopapp:table:payment.refundtender:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopapp
-    objectType: table
-    target: payment.refundtender
-    privilege: update
-  - id: shopapp:table:payment.tender:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.tender
-    privilege: delete
-  - id: shopapp:table:payment.tender:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.tender
-    privilege: insert
-  - id: shopapp:table:payment.tender:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.tender
-    privilege: select
-  - id: shopapp:table:payment.tender:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopapp
-    objectType: table
-    target: payment.tender
-    privilege: update
   - id: shopapp:table:pricing.price:delete
     kind: grant
     owner: pricing
@@ -10827,14 +10269,6 @@ objects:
     role: shopjob
     objectType: schema
     target: partner
-    privilege: usage
-  - id: shopjob:schema:payment:usage
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: schema
-    target: payment
     privilege: usage
   - id: shopjob:schema:pricing:usage
     kind: grant
@@ -15131,550 +14565,6 @@ objects:
     role: shopjob
     objectType: table
     target: partner.store
-    privilege: update
-  - id: shopjob:table:payment.allocation:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.allocation
-    privilege: delete
-  - id: shopjob:table:payment.allocation:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.allocation
-    privilege: insert
-  - id: shopjob:table:payment.allocation:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.allocation
-    privilege: select
-  - id: shopjob:table:payment.allocation:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.allocation
-    privilege: update
-  - id: shopjob:table:payment.attempt:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.attempt
-    privilege: delete
-  - id: shopjob:table:payment.attempt:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.attempt
-    privilege: insert
-  - id: shopjob:table:payment.attempt:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.attempt
-    privilege: select
-  - id: shopjob:table:payment.attempt:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.attempt
-    privilege: update
-  - id: shopjob:table:payment.capture:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.capture
-    privilege: delete
-  - id: shopjob:table:payment.capture:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.capture
-    privilege: insert
-  - id: shopjob:table:payment.capture:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.capture
-    privilege: select
-  - id: shopjob:table:payment.capture:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.capture
-    privilege: update
-  - id: shopjob:table:payment.deadletterreview:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.deadletterreview
-    privilege: delete
-  - id: shopjob:table:payment.deadletterreview:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.deadletterreview
-    privilege: insert
-  - id: shopjob:table:payment.deadletterreview:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.deadletterreview
-    privilege: select
-  - id: shopjob:table:payment.deadletterreview:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.deadletterreview
-    privilege: update
-  - id: shopjob:table:payment.effect:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.effect
-    privilege: delete
-  - id: shopjob:table:payment.effect:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.effect
-    privilege: insert
-  - id: shopjob:table:payment.effect:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.effect
-    privilege: select
-  - id: shopjob:table:payment.effect:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.effect
-    privilege: update
-  - id: shopjob:table:payment.intent:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.intent
-    privilege: delete
-  - id: shopjob:table:payment.intent:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.intent
-    privilege: insert
-  - id: shopjob:table:payment.intent:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.intent
-    privilege: select
-  - id: shopjob:table:payment.intent:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.intent
-    privilege: update
-  - id: shopjob:table:payment.intenttender:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopjob
-    objectType: table
-    target: payment.intenttender
-    privilege: delete
-  - id: shopjob:table:payment.intenttender:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopjob
-    objectType: table
-    target: payment.intenttender
-    privilege: insert
-  - id: shopjob:table:payment.intenttender:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopjob
-    objectType: table
-    target: payment.intenttender
-    privilege: select
-  - id: shopjob:table:payment.intenttender:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopjob
-    objectType: table
-    target: payment.intenttender
-    privilege: update
-  - id: shopjob:table:payment.observation:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.observation
-    privilege: delete
-  - id: shopjob:table:payment.observation:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.observation
-    privilege: insert
-  - id: shopjob:table:payment.observation:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.observation
-    privilege: select
-  - id: shopjob:table:payment.observation:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.observation
-    privilege: update
-  - id: shopjob:table:payment.payment:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.payment
-    privilege: delete
-  - id: shopjob:table:payment.payment:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.payment
-    privilege: insert
-  - id: shopjob:table:payment.payment:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.payment
-    privilege: select
-  - id: shopjob:table:payment.payment:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.payment
-    privilege: update
-  - id: shopjob:table:payment.prepay:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.prepay
-    privilege: delete
-  - id: shopjob:table:payment.prepay:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.prepay
-    privilege: insert
-  - id: shopjob:table:payment.prepay:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.prepay
-    privilege: select
-  - id: shopjob:table:payment.prepay:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.prepay
-    privilege: update
-  - id: shopjob:table:payment.providerattempt:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.providerattempt
-    privilege: delete
-  - id: shopjob:table:payment.providerattempt:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.providerattempt
-    privilege: insert
-  - id: shopjob:table:payment.providerattempt:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.providerattempt
-    privilege: select
-  - id: shopjob:table:payment.providerattempt:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.providerattempt
-    privilege: update
-  - id: shopjob:table:payment.recoverycase:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.recoverycase
-    privilege: delete
-  - id: shopjob:table:payment.recoverycase:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.recoverycase
-    privilege: insert
-  - id: shopjob:table:payment.recoverycase:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.recoverycase
-    privilege: select
-  - id: shopjob:table:payment.recoverycase:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.recoverycase
-    privilege: update
-  - id: shopjob:table:payment.recoveryrequest:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.recoveryrequest
-    privilege: delete
-  - id: shopjob:table:payment.recoveryrequest:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.recoveryrequest
-    privilege: insert
-  - id: shopjob:table:payment.recoveryrequest:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.recoveryrequest
-    privilege: select
-  - id: shopjob:table:payment.recoveryrequest:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.recoveryrequest
-    privilege: update
-  - id: shopjob:table:payment.refund:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.refund
-    privilege: delete
-  - id: shopjob:table:payment.refund:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.refund
-    privilege: insert
-  - id: shopjob:table:payment.refund:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.refund
-    privilege: select
-  - id: shopjob:table:payment.refund:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.refund
-    privilege: update
-  - id: shopjob:table:payment.refundcommand:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.refundcommand
-    privilege: delete
-  - id: shopjob:table:payment.refundcommand:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.refundcommand
-    privilege: insert
-  - id: shopjob:table:payment.refundcommand:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.refundcommand
-    privilege: select
-  - id: shopjob:table:payment.refundcommand:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.refundcommand
-    privilege: update
-  - id: shopjob:table:payment.refundtender:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopjob
-    objectType: table
-    target: payment.refundtender
-    privilege: delete
-  - id: shopjob:table:payment.refundtender:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopjob
-    objectType: table
-    target: payment.refundtender
-    privilege: insert
-  - id: shopjob:table:payment.refundtender:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopjob
-    objectType: table
-    target: payment.refundtender
-    privilege: select
-  - id: shopjob:table:payment.refundtender:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-    role: shopjob
-    objectType: table
-    target: payment.refundtender
-    privilege: update
-  - id: shopjob:table:payment.tender:delete
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.tender
-    privilege: delete
-  - id: shopjob:table:payment.tender:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.tender
-    privilege: insert
-  - id: shopjob:table:payment.tender:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.tender
-    privilege: select
-  - id: shopjob:table:payment.tender:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-    role: shopjob
-    objectType: table
-    target: payment.tender
     privilege: update
   - id: shopjob:table:pricing.price:delete
     kind: grant
@@ -25756,14 +24646,6 @@ objects:
     kind: policy
     owner: partner
     source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.allocation.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.allocation.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
   - id: payment.allocation.zhudatuanpurchaseapiinsert
     kind: policy
     owner: payment
@@ -25772,14 +24654,6 @@ objects:
     kind: policy
     owner: payment
     source: 02_platform_pingtai/database/supabase/migrations/20260828180000_zhudatuan_purchase_access.sql
-  - id: payment.attempt.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.attempt.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
   - id: payment.attempt.zhudatuanpaymentwebhookapiselect
     kind: policy
     owner: payment
@@ -25796,14 +24670,6 @@ objects:
     kind: policy
     owner: payment
     source: 02_platform_pingtai/database/supabase/migrations/20260902011000_enable_public_mall_external_payment.sql
-  - id: payment.capture.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.capture.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
   - id: payment.capture.zhudatuanpurchaseapiinsert
     kind: policy
     owner: payment
@@ -25812,30 +24678,6 @@ objects:
     kind: policy
     owner: payment
     source: 02_platform_pingtai/database/supabase/migrations/20260828180000_zhudatuan_purchase_access.sql
-  - id: payment.deadletterreview.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.deadletterreview.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.effect.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.effect.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.intent.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.intent.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
   - id: payment.intent.zhudatuanpaymentwebhookapiselect
     kind: policy
     owner: payment
@@ -25852,14 +24694,6 @@ objects:
     kind: policy
     owner: payment
     source: 02_platform_pingtai/database/supabase/migrations/20260902011000_enable_public_mall_external_payment.sql
-  - id: payment.intenttender.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-  - id: payment.intenttender.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
   - id: payment.intenttender.zhudatuanpaymentwebhookapiselect
     kind: policy
     owner: payment
@@ -25876,22 +24710,6 @@ objects:
     kind: policy
     owner: payment
     source: 02_platform_pingtai/database/supabase/migrations/20260828180000_zhudatuan_purchase_access.sql
-  - id: payment.observation.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.observation.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.payment.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.payment.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
   - id: payment.payment.zhudatuanpaymentwebhookapiselect
     kind: policy
     owner: payment
@@ -25904,14 +24722,6 @@ objects:
     kind: policy
     owner: payment
     source: 02_platform_pingtai/database/supabase/migrations/20260828180000_zhudatuan_purchase_access.sql
-  - id: payment.prepay.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.prepay.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
   - id: payment.prepay.zhudatuanpurchaseapiinsert
     kind: policy
     owner: payment
@@ -25924,70 +24734,14 @@ objects:
     kind: policy
     owner: payment
     source: 02_platform_pingtai/database/supabase/migrations/20260902011000_enable_public_mall_external_payment.sql
-  - id: payment.providerattempt.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.providerattempt.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.recoverycase.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.recoverycase.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.recoveryrequest.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.recoveryrequest.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.refund.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.refund.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
   - id: payment.refund.zhudatuanpaymentwebhookapiselect
     kind: policy
     owner: payment
     source: 02_platform_pingtai/database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql
-  - id: payment.refundcommand.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.refundcommand.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.refundtender.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
-  - id: payment.refundtender.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821039000_checkout_atomic_order.sql
   - id: payment.refundtender.zhudatuanpaymentwebhookapiselect
     kind: policy
     owner: payment
     source: 02_platform_pingtai/database/supabase/migrations/20260903110000_zhudatuan_payment_webhook_access.sql
-  - id: payment.tender.appscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
-  - id: payment.tender.jobscope
-    kind: policy
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260821030000_revoke_public_access.sql
   - id: pricing.price.appscope
     kind: policy
     owner: pricing
@@ -29625,54 +28379,6 @@ objects:
     objectType: table
     target: partner.supplyroutestep
     privilege: update
-  - id: shopapp:table:payment.merchantreceipt:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
-    role: shopapp
-    objectType: table
-    target: payment.merchantreceipt
-    privilege: select
-  - id: shopapp:table:payment.merchantreceipt:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
-    role: shopapp
-    objectType: table
-    target: payment.merchantreceipt
-    privilege: insert
-  - id: shopapp:table:payment.merchantreceipt:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
-    role: shopapp
-    objectType: table
-    target: payment.merchantreceipt
-    privilege: update
-  - id: shopapp:table:payment.supplierrefundallocation:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
-    role: shopapp
-    objectType: table
-    target: payment.supplierrefundallocation
-    privilege: select
-  - id: shopapp:table:payment.supplierrefundallocation:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
-    role: shopapp
-    objectType: table
-    target: payment.supplierrefundallocation
-    privilege: insert
-  - id: shopapp:table:payment.supplierrefundallocation:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
-    role: shopapp
-    objectType: table
-    target: payment.supplierrefundallocation
-    privilege: update
   - id: shopjob:table:catalog.supplyoffer:select
     kind: grant
     owner: catalog
@@ -30009,54 +28715,6 @@ objects:
     objectType: table
     target: partner.supplyroutestep
     privilege: update
-  - id: shopjob:table:payment.merchantreceipt:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
-    role: shopjob
-    objectType: table
-    target: payment.merchantreceipt
-    privilege: select
-  - id: shopjob:table:payment.merchantreceipt:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
-    role: shopjob
-    objectType: table
-    target: payment.merchantreceipt
-    privilege: insert
-  - id: shopjob:table:payment.merchantreceipt:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
-    role: shopjob
-    objectType: table
-    target: payment.merchantreceipt
-    privilege: update
-  - id: shopjob:table:payment.supplierrefundallocation:select
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
-    role: shopjob
-    objectType: table
-    target: payment.supplierrefundallocation
-    privilege: select
-  - id: shopjob:table:payment.supplierrefundallocation:insert
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
-    role: shopjob
-    objectType: table
-    target: payment.supplierrefundallocation
-    privilege: insert
-  - id: shopjob:table:payment.supplierrefundallocation:update
-    kind: grant
-    owner: payment
-    source: 02_platform_pingtai/database/supabase/migrations/20260912190000_create_supplier_four_flow_ledger.sql
-    role: shopjob
-    objectType: table
-    target: payment.supplierrefundallocation
-    privilege: update
   - id: shopapp:function:access.resolve_session_membership(text,text,text,text):execute
     kind: grant
     owner: access
@@ -30392,4 +29050,710 @@ objects:
     role: shopjob
     objectType: table
     target: catalog.productmedia
+    privilege: delete
+  - id: access.paymentjobscopebinding
+    kind: table
+    owner: access
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    operationalOwner: access
+  - id: access.payment_job_mall_allowed
+    kind: function
+    owner: access
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    operationalOwner: access
+  - id: payment.allocation.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.attempt.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.capture.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.deadletterreview.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.effect.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.intent.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.intenttender.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.merchantreceipt.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.observation.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.payment.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.prepay.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.providerattempt.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.recoverycase.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.recoveryrequest.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.refund.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.refundcommand.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.refundtender.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: payment.supplierrefundallocation.paymentjobscope
+    kind: policy
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+  - id: zhudatuanpaymentjob:schema:access:usage
+    kind: grant
+    owner: access
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: schema
+    target: access
+    privilege: usage
+  - id: zhudatuanpaymentjob:schema:payment:usage
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: schema
+    target: payment
+    privilege: usage
+  - id: zhudatuanpaymentjob:function:access.payment_job_mall_allowed(text):execute
+    kind: grant
+    owner: access
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: function
+    target: access.payment_job_mall_allowed(text)
+    privilege: execute
+  - id: zhudatuanpaymentjob:table:payment.intent:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.intent
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.intent:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.intent
+    privilege: update
+  - id: zhudatuanpaymentjob:table:payment.intenttender:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.intenttender
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.intenttender:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.intenttender
+    privilege: update
+  - id: zhudatuanpaymentjob:table:payment.attempt:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.attempt
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.attempt:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.attempt
+    privilege: insert
+  - id: zhudatuanpaymentjob:table:payment.attempt:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.attempt
+    privilege: update
+  - id: zhudatuanpaymentjob:table:payment.providerattempt:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.providerattempt
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.providerattempt:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.providerattempt
+    privilege: insert
+  - id: zhudatuanpaymentjob:table:payment.providerattempt:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.providerattempt
+    privilege: update
+  - id: zhudatuanpaymentjob:table:payment.refund:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.refund
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.refund:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.refund
+    privilege: insert
+  - id: zhudatuanpaymentjob:table:payment.refund:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.refund
+    privilege: update
+  - id: zhudatuanpaymentjob:table:payment.refundtender:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.refundtender
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.refundtender:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.refundtender
+    privilege: insert
+  - id: zhudatuanpaymentjob:table:payment.refundtender:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.refundtender
+    privilege: update
+  - id: zhudatuanpaymentjob:table:payment.recoverycase:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.recoverycase
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.recoverycase:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.recoverycase
+    privilege: insert
+  - id: zhudatuanpaymentjob:table:payment.recoverycase:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.recoverycase
+    privilege: update
+  - id: zhudatuanpaymentjob:table:payment.capture:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.capture
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.capture:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.capture
+    privilege: insert
+  - id: zhudatuanpaymentjob:table:payment.capture:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.capture
+    privilege: update
+  - id: zhudatuanpaymentjob:table:payment.supplierrefundallocation:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.supplierrefundallocation
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.supplierrefundallocation:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.supplierrefundallocation
+    privilege: insert
+  - id: zhudatuanpaymentjob:table:payment.supplierrefundallocation:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.supplierrefundallocation
+    privilege: update
+  - id: zhudatuanpaymentjob:table:payment.payment:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.payment
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.payment:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.payment
+    privilege: insert
+  - id: zhudatuanpaymentjob:table:payment.payment:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.payment
+    privilege: update
+  - id: zhudatuanpaymentjob:table:payment.allocation:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.allocation
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.allocation:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.allocation
+    privilege: insert
+  - id: zhudatuanpaymentjob:table:payment.merchantreceipt:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.merchantreceipt
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.merchantreceipt:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.merchantreceipt
+    privilege: insert
+  - id: zhudatuanpaymentjob:table:payment.observation:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.observation
+    privilege: insert
+  - id: zhudatuanpaymentjob:table:payment.observation:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.observation
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.prepay:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.prepay
+    privilege: select
+  - id: zhudatuanpaymentjob:table:payment.prepay:delete
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: zhudatuanpaymentjob
+    objectType: table
+    target: payment.prepay
+    privilege: delete
+  - id: hbbtznpaymentjob:schema:access:usage
+    kind: grant
+    owner: access
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: schema
+    target: access
+    privilege: usage
+  - id: hbbtznpaymentjob:schema:payment:usage
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: schema
+    target: payment
+    privilege: usage
+  - id: hbbtznpaymentjob:function:access.payment_job_mall_allowed(text):execute
+    kind: grant
+    owner: access
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: function
+    target: access.payment_job_mall_allowed(text)
+    privilege: execute
+  - id: hbbtznpaymentjob:table:payment.intent:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.intent
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.intent:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.intent
+    privilege: update
+  - id: hbbtznpaymentjob:table:payment.intenttender:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.intenttender
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.intenttender:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.intenttender
+    privilege: update
+  - id: hbbtznpaymentjob:table:payment.attempt:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.attempt
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.attempt:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.attempt
+    privilege: insert
+  - id: hbbtznpaymentjob:table:payment.attempt:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.attempt
+    privilege: update
+  - id: hbbtznpaymentjob:table:payment.providerattempt:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.providerattempt
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.providerattempt:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.providerattempt
+    privilege: insert
+  - id: hbbtznpaymentjob:table:payment.providerattempt:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.providerattempt
+    privilege: update
+  - id: hbbtznpaymentjob:table:payment.refund:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.refund
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.refund:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.refund
+    privilege: insert
+  - id: hbbtznpaymentjob:table:payment.refund:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.refund
+    privilege: update
+  - id: hbbtznpaymentjob:table:payment.refundtender:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.refundtender
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.refundtender:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.refundtender
+    privilege: insert
+  - id: hbbtznpaymentjob:table:payment.refundtender:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.refundtender
+    privilege: update
+  - id: hbbtznpaymentjob:table:payment.recoverycase:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.recoverycase
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.recoverycase:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.recoverycase
+    privilege: insert
+  - id: hbbtznpaymentjob:table:payment.recoverycase:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.recoverycase
+    privilege: update
+  - id: hbbtznpaymentjob:table:payment.capture:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.capture
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.capture:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.capture
+    privilege: insert
+  - id: hbbtznpaymentjob:table:payment.capture:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.capture
+    privilege: update
+  - id: hbbtznpaymentjob:table:payment.supplierrefundallocation:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.supplierrefundallocation
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.supplierrefundallocation:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.supplierrefundallocation
+    privilege: insert
+  - id: hbbtznpaymentjob:table:payment.supplierrefundallocation:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.supplierrefundallocation
+    privilege: update
+  - id: hbbtznpaymentjob:table:payment.payment:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.payment
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.payment:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.payment
+    privilege: insert
+  - id: hbbtznpaymentjob:table:payment.payment:update
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.payment
+    privilege: update
+  - id: hbbtznpaymentjob:table:payment.allocation:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.allocation
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.allocation:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.allocation
+    privilege: insert
+  - id: hbbtznpaymentjob:table:payment.merchantreceipt:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.merchantreceipt
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.merchantreceipt:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.merchantreceipt
+    privilege: insert
+  - id: hbbtznpaymentjob:table:payment.observation:insert
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.observation
+    privilege: insert
+  - id: hbbtznpaymentjob:table:payment.observation:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.observation
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.prepay:select
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.prepay
+    privilege: select
+  - id: hbbtznpaymentjob:table:payment.prepay:delete
+    kind: grant
+    owner: payment
+    source: 02_platform_pingtai/database/supabase/migrations/20260915210000_fix_payment_realm_isolation.sql
+    role: hbbtznpaymentjob
+    objectType: table
+    target: payment.prepay
     privilege: delete

@@ -16,7 +16,6 @@ export const LOCAL_ENVIRONMENT_KEYS = Object.freeze({
   postgresDatabase: 'POSTGRES_DB',
   postgresUser: 'POSTGRES_USER',
   postgresPassword: 'POSTGRES_PASSWORD',
-  postgresApiPassword: 'SHOPAPP_PASSWORD',
   postgresJobsPassword: 'SHOPJOB_PASSWORD',
   postgresMigrationPassword: 'SHOPMIGRATION_PASSWORD',
   redisPassword: 'REDIS_PASSWORD',

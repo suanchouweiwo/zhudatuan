@@ -14,18 +14,38 @@ export interface DatabasePool {
 export type PoolProfile = 'api' | 'jobs' | 'migration';
 export const DATABASE_POOL = token<DatabasePool>('database.pool');
 
-export function createPool(connection: string, profile: PoolProfile, metrics = new QueryMetrics()): DatabasePool {
+export interface DatabaseSessionScope {
+  readonly dataScopeId: string;
+  readonly mallId: string;
+  readonly realmId: string;
+}
+
+export function createPool(
+  connection: string,
+  profile: PoolProfile,
+  metrics = new QueryMetrics(),
+  sessionScope?: DatabaseSessionScope,
+): DatabasePool {
   if (!connection.startsWith('postgres://') && !connection.startsWith('postgresql://')) throw new Error('DATABASE_CONNECTION_INVALID');
   const workloads: readonly DatabaseWorkload[] = profile === 'api' ? ['query', 'command'] : profile === 'jobs' ? ['worker'] : ['migration'];
-  const pools = new Map(workloads.map((workload) => [workload, new PgPool({ connectionString: connection, ...poolConfiguration(workload) })]));
+  const pools = new Map(workloads.map((workload) =>
+    [workload, new PgPool({ connectionString: connection, ...poolConfiguration(workload, sessionScope) })]));
   return new PoolSet(pools, workloads[0]!, metrics);
 }
 
-export function poolConfiguration(workload: DatabaseWorkload): Readonly<{
+export function poolConfiguration(workload: DatabaseWorkload, sessionScope?: DatabaseSessionScope): Readonly<{
   max: number; min: number; connectionTimeoutMillis: number; idleTimeoutMillis: number; keepAlive: boolean;
   keepAliveInitialDelayMillis: number; application_name: string; options: string;
 }> {
   const limits = RUNTIME_LIMITS.pool[workload];
+  const options = [`-c statement_timeout=${limits.statementTimeoutMilliseconds}`,
+    `-c idle_in_transaction_session_timeout=${limits.idleTransactionTimeoutMilliseconds}`];
+  if (sessionScope !== undefined) {
+    options.push(`-c app.scope_id=${sessionValue(sessionScope.dataScopeId)}`,
+      `-c app.mall_id=${sessionValue(sessionScope.mallId)}`,
+      `-c app.realm_id=${sessionValue(sessionScope.realmId)}`,
+      `-c app.workload=${workload === 'worker' ? 'jobs' : workload}`);
+  }
   return Object.freeze({
     max: limits.maximumConnections,
     min: workload === 'query' ? 1 : 0,
@@ -34,8 +54,13 @@ export function poolConfiguration(workload: DatabaseWorkload): Readonly<{
     keepAlive: true,
     keepAliveInitialDelayMillis: 1_000,
     application_name: `shop-${workload}`,
-    options: `-c statement_timeout=${limits.statementTimeoutMilliseconds} -c idle_in_transaction_session_timeout=${limits.idleTransactionTimeoutMilliseconds}`,
+    options: options.join(' '),
   });
+}
+
+function sessionValue(value: string): string {
+  if (!/^[A-Za-z0-9:._-]+$/.test(value)) throw new Error('DATABASE_SESSION_SCOPE_INVALID');
+  return value;
 }
 
 class PoolSet implements DatabasePool {
