@@ -6,7 +6,7 @@
   "traffic_status": "shadow",
   "active_binding_owner_node_id": "node:hbbtzn:l1",
   "line_id": "line:zhudatuan:commerce:v1",
-  "node_id": "node:hbbtzn:h6:l2",
+  "node_id": "node:hbbtzn-h6:l2",
   "parent_node_id": "node:hbbtzn:l1",
   "signed_level": "L2",
   "node_profile": "operating_mall",
@@ -15,7 +15,7 @@
   "host_sovereign_node_id": "node:hbbtzn:l1",
   "mall_id": "mall:hbbtzn:h6:l2",
   "realm_ref": {
-    "ref": "realm:hbbtzn:h6:l2",
+    "ref": "realm:hbbtzn-h6-l2",
     "version": "1"
   },
   "data_scope_ref": {

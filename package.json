@@ -72,6 +72,7 @@
     "check:sfl-multi-realm-membership": "node 04_tools/scripts/check/sfl-multi-realm-membership.pg17-fixture.mjs",
     "check:sfl-hosted-mall-opening": "node 04_tools/scripts/check/sfl-hosted-mall-opening.pg17-fixture.mjs",
     "check:sfl-hosted-zero-fanout": "node 04_tools/scripts/check/sfl-hosted-zero-fanout.pg17-fixture.mjs",
+    "check:h6-hosted-l2-m1": "node --import tsx 04_tools/scripts/check/h6-hosted-l2-m1.pg17-fixture.mjs",
     "check:sfl-sovereign-upgrade": "node 04_tools/scripts/check/sfl-sovereign-upgrade.pg17-fixture.mjs && node --import tsx --test 04_tools/scripts/provisioning/autonode-engine.test.mjs 04_tools/scripts/provisioning/autonode-sovereign-upgrade.test.mjs",
     "check:sfl-recursive-runtime": "node --import tsx --test 04_tools/scripts/provisioning/autonode-engine.test.mjs 04_tools/scripts/provisioning/autonode-recursive.test.mjs 04_tools/scripts/provisioning/autonode-activation-engine.test.mjs 04_tools/scripts/provisioning/autonode-production-provider.test.mjs",
     "autonode:activate": "node --import tsx 04_tools/scripts/provisioning/autonode-activate.mjs",

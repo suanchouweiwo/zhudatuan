@@ -10,7 +10,7 @@ describe('SFL hosted node runtime candidate', () => {
     const activeH6Binding = hbbtznL1Manifest.domain_bindings.find((binding) => binding.host === 'h6.hbbtzn.com');
 
     expect(candidate).toMatchObject({
-      node_id: 'node:hbbtzn:h6:l2',
+      node_id: 'node:hbbtzn-h6:l2',
       parent_node_id: 'node:hbbtzn:l1',
       signed_level: 'L2',
       node_profile: 'operating_mall',
@@ -53,7 +53,7 @@ describe('SFL hosted node runtime candidate', () => {
       signed_level: 'L2',
       node_profile: 'operating_mall',
       sovereignty_tier: 'hosted',
-      realm_id: 'realm:hbbtzn:h6:l2',
+      realm_id: 'realm:hbbtzn-h6-l2',
       mall_id: 'mall:hbbtzn:h6:l2',
       host_sovereign_node_id: 'node:hbbtzn:l1',
     });
