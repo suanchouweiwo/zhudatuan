@@ -21,7 +21,7 @@ import { OPERATION_AUTHORIZER, OPERATION_HANDLERS } from '../foundation/interfac
 import { createPool, DATABASE_POOL, type DatabasePool } from '../foundation/persistence/Pool';
 import { AccessPipeline } from '../foundation/security/AccessPipeline';
 import { NodeOperationAvailabilityResolver } from '../foundation/security/OperationAvailability';
-import { requireActorNodeContext } from '../foundation/security/AccessContext';
+import { requireActorNodeDataScopeId } from '../foundation/security/AccessContext';
 import { NodeBoundScopeResolver } from '../foundation/security/NodeBoundScopeResolver';
 import {
   PgAccessVersionResolver,
@@ -105,7 +105,7 @@ export async function createWebBusinessApiRuntime(
     new PgAccessVersionResolver(pool),
     new NodeBoundScopeResolver(
       scopeResolver,
-      manifest.signed_level === 'L0' ? (actor) => requireActorNodeContext(actor).scope.ref : manifest.data_scope_ref.ref,
+      requireActorNodeDataScopeId,
       (actor) => scopeResolver.resolveStorefrontScope(actor),
     ),
     new PgCapabilityResolver(pool),

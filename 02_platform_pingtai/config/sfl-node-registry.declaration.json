@@ -212,7 +212,7 @@
       "manifest_id": "manifest:hbbtzn-h6:l2:v1",
       "manifest_revision": 1,
       "generated_at": "2026-09-15T20:30:00.000+08:00",
-      "lifecycle_status": "provisioning",
+      "lifecycle_status": "active",
       "line_id": "line:zhudatuan:commerce:v1",
       "node_id": "node:hbbtzn-h6:l2",
       "parent_node_id": "node:hbbtzn:l1",
@@ -261,10 +261,8 @@
       ],
       "enabled_features": [
         { "ref": "feature:catalog", "version": "1" },
-        { "ref": "feature:checkout", "version": "1" },
         { "ref": "feature:console", "version": "1" },
-        { "ref": "feature:identity", "version": "1" },
-        { "ref": "feature:orders", "version": "1" }
+        { "ref": "feature:identity", "version": "1" }
       ],
       "api_contract_refs": [
         { "ref": "contract:commerce-api", "version": "1.0.0" }
@@ -273,12 +271,8 @@
       "data_scope_ref": { "ref": "data-scope:hbbtzn-h6:l2", "version": "1" },
       "resource_binding_set_ref": { "ref": "resource-binding:hbbtzn-h6:l2", "version": "1" },
       "secret_binding_set_ref": { "ref": "hbbtzn/nodes/h6-l2/secrets", "version": "1" },
-      "payment_binding_refs": [
-        { "ref": "hbbtzn/nodes/h6-l2/payment", "version": "1" }
-      ],
-      "callback_binding_refs": [
-        { "ref": "hbbtzn/nodes/h6-l2/callbacks", "version": "1" }
-      ],
+      "payment_binding_refs": [],
+      "callback_binding_refs": [],
       "runtime_instance_id": "runtime:hbbtzn-h6:l2:commerce",
       "runtime_config_ref": { "ref": "sfl/nodes/hbbtzn-h6-l2/runtime/v1", "version": "1" },
       "release_pointer_ref": { "ref": "/opt/sfl/nodes/hbbtzn-l1/hosted/hbbtzn-h6-l2/current", "version": "1" }

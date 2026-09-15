@@ -1,6 +1,6 @@
 import type { Scope } from '@shop/authz';
 import { describe, expect, it } from 'vitest';
-import type { Actor } from './AccessContext';
+import { requireActorNodeDataScopeId, type Actor } from './AccessContext';
 import { NodeBoundScopeResolver } from './NodeBoundScopeResolver';
 
 describe('node-bound scope resolver', () => {
@@ -10,6 +10,19 @@ describe('node-bound scope resolver', () => {
   it('returns the exact node scope', async () => {
     const resolver = new NodeBoundScopeResolver({ resolve: async () => scope }, scope.id);
     await expect(resolver.resolve(actor, 'catalog.imports.create')).resolves.toBe(scope);
+  });
+
+  it('selects the expected scope from the server-bound actor NodeContext', async () => {
+    const hostedScope = { ...scope, id: 'data-scope:hbbtzn-h6:l2' } satisfies Scope;
+    const hostedActor = {
+      nodeContext: { scope: { ref: hostedScope.id } },
+    } as Actor;
+    const resolver = new NodeBoundScopeResolver(
+      { resolve: async () => hostedScope },
+      requireActorNodeDataScopeId,
+    );
+
+    await expect(resolver.resolve(hostedActor, 'catalog.imports.create')).resolves.toBe(hostedScope);
   });
 
   it('returns an owner scope belonging to the node mall', async () => {

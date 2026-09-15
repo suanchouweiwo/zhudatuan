@@ -119,8 +119,9 @@ describe('SFL Console runtime adapter', () => {
       expect(manifest.realm_ref.ref).toMatch(/^realm:(?:l[01]|hbbtzn-h6-l2)$/);
       expect(manifest.resource_binding_set_ref.ref).toMatch(/^resource-binding:/);
       expect(manifest.secret_binding_set_ref.ref).toMatch(/\/secrets$/);
-      expect(manifest.payment_binding_refs).toHaveLength(1);
-      expect(manifest.callback_binding_refs).toHaveLength(1);
+      const checkoutEnabled = manifest.enabled_features.some(({ ref }) => ref === 'feature:checkout');
+      expect(manifest.payment_binding_refs).toHaveLength(checkoutEnabled ? 1 : 0);
+      expect(manifest.callback_binding_refs).toHaveLength(checkoutEnabled ? 1 : 0);
     }
   });
 

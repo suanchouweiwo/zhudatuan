@@ -27,7 +27,11 @@ export async function verifySflNodeDomainBoundary() {
     || h6.parent_node_id !== l1.node_id || h6.host_node_id !== l1.node_id) fail('SFL_PRODUCTION_TOPOLOGY_INVALID');
   verifyNodeOwnership(l0, 'fufu.wang', 'zhudatuan');
   verifyNodeOwnership(l1, 'hbbtzn.com', 'hbbtzn');
-  verifyNodeOwnership(h6, 'hbbtzn.invalid', 'h6', 'provisioning');
+  verifyNodeOwnership(h6, 'hbbtzn.invalid', 'h6');
+  if (h6.payment_binding_refs.length !== 0 || h6.callback_binding_refs.length !== 0
+    || h6.enabled_features.some((feature) => ['feature:checkout', 'feature:orders'].includes(feature.ref))) {
+    fail('SFL_H6_NONPAYMENT_SHADOW_BOUNDARY_INVALID');
+  }
   const l0Hosts = new Set(l0.domain_bindings.map((binding) => binding.host));
   if (l1.domain_bindings.some((binding) => l0Hosts.has(binding.host))) fail('SFL_PRODUCTION_HOST_OWNERSHIP_AMBIGUOUS');
 
@@ -127,41 +131,59 @@ async function verifyEnvironmentProjection() {
       namespace: 'hbbtzn/nodes/l1/',
       runtimeRoot: '/opt/sfl/nodes/hbbtzn-l1',
     }],
+    ['node:hbbtzn-h6:l2', {
+      identity: '02_platform_pingtai/config/node-runtime/hbbtzn-h6-l2/identity-api.env.example',
+      catalog: '02_platform_pingtai/config/node-runtime/hbbtzn-h6-l2/catalog-api.env.example',
+      web: '02_platform_pingtai/config/node-runtime/hbbtzn-h6-l2/web-api.env.example',
+      catalogJobs: '02_platform_pingtai/config/node-runtime/hbbtzn-h6-l2/catalog-jobs.env.example',
+      namespace: 'hbbtzn/nodes/h6-l2/',
+      runtimeRoot: '/opt/sfl/nodes/hbbtzn-l1/hosted/hbbtzn-h6-l2',
+    }],
   ]);
   for (const manifest of SFL_NODE_REGISTRY.manifests.filter((candidate) => candidate.lifecycle_status === 'active')) {
     const files = environmentFiles.get(manifest.node_id);
     if (!files) fail('SFL_NODE_ENVIRONMENT_BINDING_MISSING', manifest.node_id);
     const identity = await readFile(resolve(root, files.identity), 'utf8');
-    const purchase = await readFile(resolve(root, files.purchase), 'utf8');
-    const webhook = await readFile(resolve(root, files.webhook), 'utf8');
-    const jobs = await readFile(resolve(root, files.jobs), 'utf8');
+    const optionalSources = await Promise.all(['purchase', 'webhook', 'jobs', 'catalog', 'web', 'catalogJobs']
+      .filter((key) => files[key] !== undefined)
+      .map((key) => readFile(resolve(root, files[key]), 'utf8')));
+    const allSources = [identity, ...optionalSources];
     if (/^AUTH_RETURN_TARGETS=/m.test(identity)) fail('SFL_IDENTITY_STATIC_RETURN_TARGETS_FORBIDDEN', manifest.node_id);
     verifyOrigins(identity, manifest.domain_bindings.filter((binding) => binding.surface_ref !== 'surface:api'),
       'SFL_IDENTITY_ALLOWED_ORIGINS_DRIFT', manifest.node_id);
-    verifyOrigins(purchase, manifest.domain_bindings.filter((binding) => binding.surface_ref === 'surface:storefront'),
-      'SFL_PURCHASE_ALLOWED_ORIGINS_DRIFT', manifest.node_id);
-    if ([identity, purchase, webhook, jobs]
+    if (files.purchase !== undefined) {
+      const purchase = await readFile(resolve(root, files.purchase), 'utf8');
+      verifyOrigins(purchase, manifest.domain_bindings.filter((binding) => binding.surface_ref === 'surface:storefront'),
+        'SFL_PURCHASE_ALLOWED_ORIGINS_DRIFT', manifest.node_id);
+    }
+    if (allSources
       .some((source) => lineValue(source, 'NODE_MANIFEST_ID') !== manifest.manifest_id)) {
       fail('SFL_NODE_ENVIRONMENT_MANIFEST_MISMATCH', manifest.node_id);
     }
-    if ([identity, purchase, webhook, jobs]
+    if (allSources
       .some((source) => lineValue(source, 'NODE_MANIFEST_PATH') !== `${files.runtimeRoot}/manifest.json`
         || lineValue(source, 'NODE_RELEASE_POINTER_REF') !== `${files.runtimeRoot}/current`)) {
       fail('SFL_NODE_ENVIRONMENT_RUNTIME_REFERENCE_MISMATCH', manifest.node_id);
     }
     const identityRefs = ['DATABASE_API_CONNECTION_REF', 'SESSION_KEY_REF', 'IDENTITY_KEY_REF',
       'WECHAT_APPLICATION_CONFIG_REF', 'WECHAT_IDENTITY_CONFIG_REF'].map((key) => lineValue(identity, key));
-    const purchaseRefs = ['DATABASE_API_CONNECTION_REF', 'QUOTE_KEY_REF'].map((key) => lineValue(purchase, key));
-    const webhookRefs = ['DATABASE_API_CONNECTION_REF'].map((key) => lineValue(webhook, key));
-    const jobRefs = ['DATABASE_JOB_CONNECTION_REF'].map((key) => lineValue(jobs, key));
-    if ([...identityRefs, ...purchaseRefs, ...webhookRefs, ...jobRefs]
+    const workloadRefs = optionalSources.flatMap((source) => ['DATABASE_API_CONNECTION_REF', 'DATABASE_JOB_CONNECTION_REF']
+      .filter((key) => new RegExp(`^${key}=`, 'm').test(source))
+      .map((key) => lineValue(source, key)));
+    if ([...identityRefs, ...workloadRefs]
       .some((reference) => !reference.startsWith(files.namespace))) {
       fail('SFL_NODE_ENVIRONMENT_SECRET_CROSS_REFERENCE', manifest.node_id);
     }
-    const paymentRefs = [purchase, webhook, jobs].flatMap((source) =>
-      ['WECHAT_APPLICATION_CONFIG_REF', 'WECHAT_PAYMENT_CONFIG_REF'].map((key) => lineValue(source, key)));
-    if (paymentRefs.some((reference) => !reference.startsWith(`${files.namespace}payment/`))) {
-      fail('SFL_NODE_ENVIRONMENT_PAYMENT_CROSS_REFERENCE', manifest.node_id);
+    if (files.purchase !== undefined && files.webhook !== undefined && files.jobs !== undefined) {
+      const paymentSources = await Promise.all([files.purchase, files.webhook, files.jobs]
+        .map((file) => readFile(resolve(root, file), 'utf8')));
+      const paymentRefs = paymentSources.flatMap((source) =>
+        ['WECHAT_APPLICATION_CONFIG_REF', 'WECHAT_PAYMENT_CONFIG_REF'].map((key) => lineValue(source, key)));
+      if (paymentRefs.some((reference) => !reference.startsWith(`${files.namespace}payment/`))) {
+        fail('SFL_NODE_ENVIRONMENT_PAYMENT_CROSS_REFERENCE', manifest.node_id);
+      }
+    } else if (manifest.payment_binding_refs.length > 0 || manifest.callback_binding_refs.length > 0) {
+      fail('SFL_NODE_PAYMENT_RUNTIME_BINDING_MISSING', manifest.node_id);
     }
   }
 
@@ -228,5 +250,5 @@ function fail(code, detail) {
 
 if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   await verifySflNodeDomainBoundary();
-  console.log('SFL 1.7 node/domain boundary verified: one registry, two active sovereign nodes, one hosted shadow node, zero default fallback.');
+  console.log('SFL 1.7 node/domain boundary verified: one registry, two active sovereign nodes, one active hosted nonpayment shadow node, zero default fallback.');
 }

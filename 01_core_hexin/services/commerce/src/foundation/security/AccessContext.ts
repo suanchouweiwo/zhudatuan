@@ -100,6 +100,11 @@ export function requireActorNodeContext(actor: Actor): ResolvedNodeContext {
   return actor.nodeContext;
 }
 
+/** Data scope is selected by the verified request host, never by the process manifest. */
+export function requireActorNodeDataScopeId(actor: Actor): string {
+  return requireActorNodeContext(actor).scope.ref;
+}
+
 export function requireMembershipConsumptionContext(actor: Actor): MembershipConsumptionContext {
   if (!actor.realm || !actor.membershipClient || !actor.governanceOrganization) {
     throw new Error('AUTH_MEMBERSHIP_CONTEXT_MISSING');

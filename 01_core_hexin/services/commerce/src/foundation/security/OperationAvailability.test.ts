@@ -45,6 +45,21 @@ describe('node operation availability', () => {
     await expect(resolver.resourceReady(actor(context), 'member.profile.read', 'member:one')).resolves.toBe(false);
     expect(ready).toHaveBeenCalledWith(context, 'member.profile.read', 'member:one');
   });
+
+  it('opens only the declared nonpayment modules for the hosted H6 shadow', async () => {
+    const context = resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, 'api.h6.shadow.hbbtzn.invalid');
+    const resolver = new NodeOperationAvailabilityResolver();
+
+    await expect(resolver.resolveFeature(actor(context), 'member.profile.read')).resolves
+      .toMatchObject({ featureDeclared: true, requiredFeatures: ['identity'] });
+    await expect(resolver.resolveFeature(actor(context), 'catalog.listings.read')).resolves
+      .toMatchObject({ featureDeclared: true, requiredFeatures: ['catalog'] });
+    await expect(resolver.resolveFeature(actor(context), 'payment.intents.create')).resolves
+      .toMatchObject({ featureDeclared: false, requiredFeatures: ['checkout'] });
+    await expect(resolver.resolveFeature(actor(context), 'order.orders.read')).resolves
+      .toMatchObject({ featureDeclared: false, requiredFeatures: ['orders'] });
+    await expect(resolver.resourceReady(actor(context), 'catalog.listings.read')).resolves.toBe(true);
+  });
 });
 
 function actor(nodeContext: ReturnType<typeof resolveNodeContextByHost>): Actor {

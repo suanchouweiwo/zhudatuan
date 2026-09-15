@@ -21,7 +21,7 @@ import { OPERATION_AUTHORIZER, OPERATION_HANDLERS } from '../foundation/interfac
 import { createPool, DATABASE_POOL, type DatabasePool } from '../foundation/persistence/Pool';
 import { AccessPipeline } from '../foundation/security/AccessPipeline';
 import { NodeOperationAvailabilityResolver } from '../foundation/security/OperationAvailability';
-import { requireActorNodeContext } from '../foundation/security/AccessContext';
+import { requireActorNodeDataScopeId } from '../foundation/security/AccessContext';
 import { NodeBoundScopeResolver } from '../foundation/security/NodeBoundScopeResolver';
 import { PgAccessVersionResolver, PgCapabilityResolver, PgMembershipResolver, PgScopeResolver, PgSessionResolver } from '../foundation/security/PgAccessResolvers';
 import { PgGovernanceResolver } from '../foundation/security/GovernanceResolver';
@@ -95,8 +95,7 @@ export async function createCatalogOperatorApiRuntime(
     new PgSessionResolver(pool),
     new PgMembershipResolver(pool),
     new PgAccessVersionResolver(pool),
-    new NodeBoundScopeResolver(new PgScopeResolver(pool),
-      manifest.signed_level === 'L0' ? (actor) => requireActorNodeContext(actor).scope.ref : manifest.data_scope_ref.ref),
+    new NodeBoundScopeResolver(new PgScopeResolver(pool), requireActorNodeDataScopeId),
     new PgCapabilityResolver(pool),
     new NodeOperationAvailabilityResolver(),
     new SystemClock(),

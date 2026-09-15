@@ -2,7 +2,7 @@
   "schema_version": "sfl.node-manifest.v1",
   "manifest_id": "manifest:zhudatuan:l0:v1",
   "manifest_version": "1.0.2",
-  "manifest_digest": "sha256:5dd672d1da66d0fab454d20148fb7b375cd52fa087555e289841c17dfbac3c17",
+  "manifest_digest": "sha256:8bab84260f09861c22dfc334f746ac74cbcef38c0d862da123ecc98dd1fd4d9e",
   "generated_at": "2026-09-15T12:30:00.000Z",
   "lifecycle_status": "active",
   "line_id": "line:zhudatuan:commerce:v1",
@@ -199,9 +199,9 @@
   "release_pointer_ref": {
     "ref": "/opt/sfl/nodes/zhudatuan-l0/current",
     "version": "1",
-    "source_sha": "087838480bd4672216b7634350b3726bb5ee7607681db5a09ea7ea7ddaad4c3e",
-    "build_id": "node-manifest-declaration:087838480bd4672216b7634350b3726bb5ee7607681db5a09ea7ea7ddaad4c3e",
+    "source_sha": "d69fee1c26c595a34ccc24702c6c67dd14f7686a331dac34896c65207e329d60",
+    "build_id": "node-manifest-declaration:d69fee1c26c595a34ccc24702c6c67dd14f7686a331dac34896c65207e329d60",
     "build_count": 1,
-    "immutable_artifact_digest": "sha256:087838480bd4672216b7634350b3726bb5ee7607681db5a09ea7ea7ddaad4c3e"
+    "immutable_artifact_digest": "sha256:d69fee1c26c595a34ccc24702c6c67dd14f7686a331dac34896c65207e329d60"
   }
 }

@@ -2,9 +2,9 @@
   "schema_version": "sfl.node-manifest.v1",
   "manifest_id": "manifest:hbbtzn-h6:l2:v1",
   "manifest_version": "1.0.1",
-  "manifest_digest": "sha256:c4611702d079637f31382dd51b2e4b2c5ac9151bfe227ebb6c6d8af921ed9eb5",
+  "manifest_digest": "sha256:a3115df249d41c5c59cae1edd87c887f3f11713db19679ad604d03e7233f2cc8",
   "generated_at": "2026-09-15T12:30:00.000Z",
-  "lifecycle_status": "provisioning",
+  "lifecycle_status": "active",
   "line_id": "line:zhudatuan:commerce:v1",
   "node_id": "node:hbbtzn-h6:l2",
   "parent_node_id": "node:hbbtzn:l1",
@@ -96,19 +96,11 @@
       "version": "1"
     },
     {
-      "ref": "feature:checkout",
-      "version": "1"
-    },
-    {
       "ref": "feature:console",
       "version": "1"
     },
     {
       "ref": "feature:identity",
-      "version": "1"
-    },
-    {
-      "ref": "feature:orders",
       "version": "1"
     }
   ],
@@ -134,18 +126,8 @@
     "ref": "hbbtzn/nodes/h6-l2/secrets",
     "version": "1"
   },
-  "payment_binding_refs": [
-    {
-      "ref": "hbbtzn/nodes/h6-l2/payment",
-      "version": "1"
-    }
-  ],
-  "callback_binding_refs": [
-    {
-      "ref": "hbbtzn/nodes/h6-l2/callbacks",
-      "version": "1"
-    }
-  ],
+  "payment_binding_refs": [],
+  "callback_binding_refs": [],
   "runtime_instance_id": "runtime:hbbtzn-h6:l2:commerce",
   "runtime_config_ref": {
     "ref": "sfl/nodes/hbbtzn-h6-l2/runtime/v1",
@@ -154,9 +136,9 @@
   "release_pointer_ref": {
     "ref": "/opt/sfl/nodes/hbbtzn-l1/hosted/hbbtzn-h6-l2/current",
     "version": "1",
-    "source_sha": "087838480bd4672216b7634350b3726bb5ee7607681db5a09ea7ea7ddaad4c3e",
-    "build_id": "node-manifest-declaration:087838480bd4672216b7634350b3726bb5ee7607681db5a09ea7ea7ddaad4c3e",
+    "source_sha": "d69fee1c26c595a34ccc24702c6c67dd14f7686a331dac34896c65207e329d60",
+    "build_id": "node-manifest-declaration:d69fee1c26c595a34ccc24702c6c67dd14f7686a331dac34896c65207e329d60",
     "build_count": 1,
-    "immutable_artifact_digest": "sha256:087838480bd4672216b7634350b3726bb5ee7607681db5a09ea7ea7ddaad4c3e"
+    "immutable_artifact_digest": "sha256:d69fee1c26c595a34ccc24702c6c67dd14f7686a331dac34896c65207e329d60"
   }
 }

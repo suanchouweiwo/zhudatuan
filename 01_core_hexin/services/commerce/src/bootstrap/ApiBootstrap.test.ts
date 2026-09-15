@@ -67,4 +67,23 @@ describe('API bootstrap SFL NodeContext assembly', () => {
     expect(denied.status).toBe(403);
     await expect(denied.json()).resolves.toMatchObject({ code: 'ORIGIN_DENIED' });
   });
+
+  it('resolves a hosted L2 shadow host to its logical node and L1 execution host', async () => {
+    const bootstrapped = await bootstrapApi({
+      modules: [],
+      extensions: new ExtensionRegistry({ verify: async () => true } as never),
+      configure: bindServerNodeManifestRegistry,
+      allowedOrigins: [],
+      telemetry: commerceTelemetry(),
+      operationIds: [],
+    });
+
+    const context = await bootstrapped.nodeContextResolver?.resolve('api.h6.shadow.hbbtzn.invalid');
+    expect(context).toMatchObject({
+      node_id: 'node:hbbtzn-h6:l2',
+      logical_owner_node_id: 'node:hbbtzn-h6:l2',
+      execution_host_node_id: 'node:hbbtzn:l1',
+      scope: { ref: 'data-scope:hbbtzn-h6:l2' },
+    });
+  });
 });

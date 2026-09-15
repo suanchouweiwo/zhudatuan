@@ -38,7 +38,13 @@ describe('HttpApp contract handshake', () => {
 
     const response = await app.handle(new Request('https://api.hbbtzn.com/api/v1/identity/sessions', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-contract-version': CONTRACT_VERSION },
+      headers: {
+        'content-type': 'application/json',
+        'x-contract-version': CONTRACT_VERSION,
+        'x-sfl-node-id': 'node:forged:l9',
+        'x-sfl-realm-id': 'realm:forged',
+        'x-sfl-data-scope-id': 'data-scope:forged',
+      },
       body: '{}',
     }));
 
