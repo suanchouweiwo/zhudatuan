@@ -22,14 +22,18 @@ const identityNodeManifest = Object.freeze({
     return Object.freeze({
       nodeId: manifest.node_id,
       realmId: manifest.realm_ref.ref,
-      status: manifest.lifecycle_status,
+      status: manifest.lifecycle_status === 'active' ? 'active' : 'disabled',
       nodeProfile: manifest.node_profile,
       mallId: manifest.mall_id,
-      hostNodeId: manifest.host_node_id,
+      hostNodeId: manifest.node_profile === 'consumer' ? manifest.host_node_id : null,
       entries: nodeBinding.identity_entry_binding_refs.map((bindingRef) => {
         const binding = manifest.domain_bindings.find((candidate) => candidate.binding_ref.ref === bindingRef);
         if (!binding) throw new Error(`IDENTITY_NODE_ENTRY_BINDING_MISSING:${manifest.node_id}:${bindingRef}`);
-        return Object.freeze({ host: binding.host, kind: bindingKind(binding), status: manifest.lifecycle_status });
+        return Object.freeze({
+          host: binding.host,
+          kind: bindingKind(binding),
+          status: manifest.lifecycle_status === 'active' ? 'active' : 'disabled',
+        });
       }),
       targets: nodeBinding.targets.map((target) => Object.freeze({
         surface: target.surface,

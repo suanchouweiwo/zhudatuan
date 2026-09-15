@@ -1,0 +1,162 @@
+{
+  "schema_version": "sfl.node-manifest.v1",
+  "manifest_id": "manifest:hbbtzn-h6:l2:v1",
+  "manifest_version": "1.0.1",
+  "manifest_digest": "sha256:c4611702d079637f31382dd51b2e4b2c5ac9151bfe227ebb6c6d8af921ed9eb5",
+  "generated_at": "2026-09-15T12:30:00.000Z",
+  "lifecycle_status": "provisioning",
+  "line_id": "line:zhudatuan:commerce:v1",
+  "node_id": "node:hbbtzn-h6:l2",
+  "parent_node_id": "node:hbbtzn:l1",
+  "signed_level": "L2",
+  "node_profile": "operating_mall",
+  "mall_id": "mall:hbbtzn-h6:l2",
+  "host_node_id": "node:hbbtzn:l1",
+  "domain_bindings": [
+    {
+      "host": "accounts.h6.shadow.hbbtzn.invalid",
+      "binding_ref": {
+        "ref": "domain:hbbtzn-h6:l2:identity:shadow",
+        "version": "1"
+      },
+      "application_ref": "application:identity",
+      "surface_ref": "surface:identity"
+    },
+    {
+      "host": "api.h6.shadow.hbbtzn.invalid",
+      "binding_ref": {
+        "ref": "domain:hbbtzn-h6:l2:api:shadow",
+        "version": "1"
+      },
+      "application_ref": "application:commerce-api",
+      "surface_ref": "surface:api"
+    },
+    {
+      "host": "console.h6.shadow.hbbtzn.invalid",
+      "binding_ref": {
+        "ref": "domain:hbbtzn-h6:l2:console:shadow",
+        "version": "1"
+      },
+      "application_ref": "application:console",
+      "surface_ref": "surface:console"
+    },
+    {
+      "host": "h6.shadow.hbbtzn.invalid",
+      "binding_ref": {
+        "ref": "domain:hbbtzn-h6:l2:storefront:shadow",
+        "version": "1"
+      },
+      "application_ref": "application:hbbtzn-h6-shadow",
+      "surface_ref": "surface:storefront"
+    }
+  ],
+  "brand_ref": {
+    "ref": "brand:hbbtzn-h6",
+    "version": "1"
+  },
+  "applications": [
+    {
+      "ref": "application:commerce-api",
+      "version": "1"
+    },
+    {
+      "ref": "application:console",
+      "version": "1"
+    },
+    {
+      "ref": "application:hbbtzn-h6-shadow",
+      "version": "1"
+    },
+    {
+      "ref": "application:identity",
+      "version": "1"
+    }
+  ],
+  "surfaces": [
+    {
+      "ref": "surface:api",
+      "version": "1"
+    },
+    {
+      "ref": "surface:console",
+      "version": "1"
+    },
+    {
+      "ref": "surface:identity",
+      "version": "1"
+    },
+    {
+      "ref": "surface:storefront",
+      "version": "1"
+    }
+  ],
+  "enabled_features": [
+    {
+      "ref": "feature:catalog",
+      "version": "1"
+    },
+    {
+      "ref": "feature:checkout",
+      "version": "1"
+    },
+    {
+      "ref": "feature:console",
+      "version": "1"
+    },
+    {
+      "ref": "feature:identity",
+      "version": "1"
+    },
+    {
+      "ref": "feature:orders",
+      "version": "1"
+    }
+  ],
+  "api_contract_refs": [
+    {
+      "ref": "contract:commerce-api",
+      "version": "1.0.0"
+    }
+  ],
+  "realm_ref": {
+    "ref": "realm:hbbtzn-h6-l2",
+    "version": "1"
+  },
+  "data_scope_ref": {
+    "ref": "data-scope:hbbtzn-h6:l2",
+    "version": "1"
+  },
+  "resource_binding_set_ref": {
+    "ref": "resource-binding:hbbtzn-h6:l2",
+    "version": "1"
+  },
+  "secret_binding_set_ref": {
+    "ref": "hbbtzn/nodes/h6-l2/secrets",
+    "version": "1"
+  },
+  "payment_binding_refs": [
+    {
+      "ref": "hbbtzn/nodes/h6-l2/payment",
+      "version": "1"
+    }
+  ],
+  "callback_binding_refs": [
+    {
+      "ref": "hbbtzn/nodes/h6-l2/callbacks",
+      "version": "1"
+    }
+  ],
+  "runtime_instance_id": "runtime:hbbtzn-h6:l2:commerce",
+  "runtime_config_ref": {
+    "ref": "sfl/nodes/hbbtzn-h6-l2/runtime/v1",
+    "version": "1"
+  },
+  "release_pointer_ref": {
+    "ref": "/opt/sfl/nodes/hbbtzn-l1/hosted/hbbtzn-h6-l2/current",
+    "version": "1",
+    "source_sha": "087838480bd4672216b7634350b3726bb5ee7607681db5a09ea7ea7ddaad4c3e",
+    "build_id": "node-manifest-declaration:087838480bd4672216b7634350b3726bb5ee7607681db5a09ea7ea7ddaad4c3e",
+    "build_count": 1,
+    "immutable_artifact_digest": "sha256:087838480bd4672216b7634350b3726bb5ee7607681db5a09ea7ea7ddaad4c3e"
+  }
+}

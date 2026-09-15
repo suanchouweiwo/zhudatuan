@@ -5,12 +5,13 @@ import { IDENTITY_NODE_MANIFEST } from '../../../01_core_hexin/packages/config/s
 import { SFL_NODE_REGISTRY } from '../../../01_core_hexin/packages/config/src/SflNodeRegistry.ts';
 import { verifyRawRegistryNoCrossNodeFallback, verifySflNodeDomainBoundary } from './domain-boundary.mjs';
 
-test('canonical SFL registry owns L0 and L1 without a default node', async () => {
+test('canonical SFL registry owns L0, L1, and the hosted H6 shadow without a default node', async () => {
   await verifySflNodeDomainBoundary();
   assert.equal('defaultNodeId' in IDENTITY_NODE_MANIFEST, false);
   assert.deepEqual(IDENTITY_NODE_MANIFEST.nodes.map((node) => node.nodeId), [
     'node:zhudatuan:l0',
     'node:hbbtzn:l1',
+    'node:hbbtzn-h6:l2',
   ]);
 });
 

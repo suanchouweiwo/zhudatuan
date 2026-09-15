@@ -364,6 +364,10 @@ export interface NodeManifestReleaseEvidence {
 }
 
 export interface ResolvedNodeContext extends NodeContext {
+  /** The node that owns the request and its business data. */
+  readonly logical_owner_node_id: string;
+  /** The node whose physical runtime executes the request. */
+  readonly execution_host_node_id: string;
   readonly root_node_id: string;
   readonly ancestry: readonly string[];
   readonly level: number;
@@ -1279,6 +1283,8 @@ export function resolveNodeContextByHost(registry: NodeManifestRegistry, host: s
     node_profile: manifest.node_profile,
     mall_id: manifest.mall_id,
     host_node_id: manifest.host_node_id,
+    logical_owner_node_id: manifest.node_id,
+    execution_host_node_id: manifest.host_node_id ?? manifest.node_id,
     ...hierarchy,
     host: hostBinding.host,
     surface: hostBinding.surface_ref,
@@ -1415,11 +1421,17 @@ function validateNodeContext(context: NodeContext): void {
     }
     return;
   }
-  if (context.node_profile !== 'operating_mall' || context.mall_id === null || context.host_node_id !== null) {
-    throw new Error('SFL_SOVEREIGN_MANIFEST_CONTEXT_INVALID');
+  if (context.node_profile !== 'operating_mall' || context.mall_id === null) {
+    throw new Error('SFL_OPERATING_MALL_MANIFEST_CONTEXT_INVALID');
   }
   if (context.signed_level === 'L0' ? context.parent_node_id !== null : context.parent_node_id === null) {
-    throw new Error('SFL_SOVEREIGN_MANIFEST_PARENT_INVALID');
+    throw new Error('SFL_OPERATING_MALL_MANIFEST_PARENT_INVALID');
+  }
+  if (context.signed_level === 'L0' && context.host_node_id !== null) {
+    throw new Error('SFL_ROOT_EXECUTION_HOST_INVALID');
+  }
+  if (context.host_node_id === context.node_id) {
+    throw new Error('SFL_EXECUTION_HOST_SELF_REFERENCE');
   }
 }
 
@@ -1504,6 +1516,14 @@ function validateNodeManifestRegistry(registry: NodeManifestRegistry): void {
     const parent = manifestsByNode.get(manifest.parent_node_id!);
     if (parent !== undefined && (parent.line_id !== manifest.line_id || signedLevelNumber(parent.signed_level) >= level)) {
       throw new Error(`SFL_SOVEREIGN_MANIFEST_PARENT_INVALID:${manifest.node_id}`);
+    }
+    if (manifest.host_node_id !== null) {
+      const host = manifestsByNode.get(manifest.host_node_id);
+      if (host === undefined || host.line_id !== manifest.line_id
+        || signedLevelNumber(host.signed_level) >= level
+        || !resolveNodeHierarchy(registry, manifest.node_id).ancestry.includes(host.node_id)) {
+        throw new Error(`SFL_EXECUTION_HOST_INVALID:${manifest.node_id}`);
+      }
     }
   }
 }

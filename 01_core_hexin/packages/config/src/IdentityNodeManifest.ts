@@ -28,7 +28,10 @@ export interface IdentityNodeManifestTarget {
 
 export interface IdentityNodeManifestNode {
   readonly nodeId: string;
+  readonly logicalOwnerNodeId: string;
+  readonly executionHostNodeId: string;
   readonly realmId: string;
+  readonly dataScopeId: string;
   readonly status: 'active' | 'disabled';
   readonly nodeProfile: IdentityNodeManifestProfile;
   readonly mallId: string | null;
@@ -75,7 +78,11 @@ function identityNodeManifestProjection(): IdentityNodeManifest {
         ? 'accounts'
         : domain.surface_ref === 'surface:api' ? 'api' : domain.surface_ref === 'surface:storefront' ? 'storefront' : null;
       if (kind === null) throw new Error(`SFL_IDENTITY_ENTRY_SURFACE_INVALID:${manifest.node_id}:${reference}`);
-      return Object.freeze({ host: domain.host, kind, status: 'active' as const });
+      return Object.freeze({
+        host: domain.host,
+        kind,
+        status: manifest.lifecycle_status === 'active' ? 'active' as const : 'disabled' as const,
+      });
     });
     const targets = resources.targets.map((target) => Object.freeze({
       surface: target.surface,
@@ -87,11 +94,14 @@ function identityNodeManifestProjection(): IdentityNodeManifest {
     }));
     return Object.freeze({
       nodeId: manifest.node_id,
+      logicalOwnerNodeId: manifest.node_id,
+      executionHostNodeId: manifest.host_node_id ?? manifest.node_id,
       realmId: manifest.realm_ref.ref,
+      dataScopeId: manifest.data_scope_ref.ref,
       status: manifest.lifecycle_status === 'active' ? 'active' as const : 'disabled' as const,
       nodeProfile: manifest.node_profile!,
       mallId: manifest.mall_id,
-      hostNodeId: manifest.host_node_id,
+      hostNodeId: manifest.node_profile === 'consumer' ? manifest.host_node_id : null,
       displayName: resources.display_name,
       mallName: resources.mall_name,
       brandName: resources.brand_name,

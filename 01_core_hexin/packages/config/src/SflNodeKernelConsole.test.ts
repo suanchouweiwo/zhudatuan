@@ -75,7 +75,7 @@ describe('SFL Console runtime adapter', () => {
     const second = await materializeNodeManifestRegistryDeclaration(SFL_NODE_MANIFEST_REGISTRY_DECLARATION);
 
     expect(first).toEqual(second);
-    expect(first.manifests).toHaveLength(2);
+    expect(first.manifests).toHaveLength(3);
     expect(first.manifests[0]!.release_pointer_ref).toMatchObject({ build_count: 1 });
     expect(first.manifests[0]!.release_pointer_ref.source_sha).toMatch(/^[0-9a-f]{64}$/);
   });
@@ -101,8 +101,8 @@ describe('SFL Console runtime adapter', () => {
     }
   });
 
-  it('materializes two complete generic NodeManifests from one source and artifact', () => {
-    expect(artifact.node_manifest_registry.manifests).toHaveLength(2);
+  it('materializes three complete generic NodeManifests from one source and artifact', () => {
+    expect(artifact.node_manifest_registry.manifests).toHaveLength(3);
     for (const manifest of artifact.node_manifest_registry.manifests) {
       expect(manifest).toMatchObject({
         schema_version: 'sfl.node-manifest.v1',
@@ -116,7 +116,7 @@ describe('SFL Console runtime adapter', () => {
         },
       });
       expect(manifest.manifest_digest).toMatch(/^sha256:[0-9a-f]{64}$/);
-      expect(manifest.realm_ref.ref).toMatch(/^realm:l[01]$/);
+      expect(manifest.realm_ref.ref).toMatch(/^realm:(?:l[01]|hbbtzn-h6-l2)$/);
       expect(manifest.resource_binding_set_ref.ref).toMatch(/^resource-binding:/);
       expect(manifest.secret_binding_set_ref.ref).toMatch(/\/secrets$/);
       expect(manifest.payment_binding_refs).toHaveLength(1);

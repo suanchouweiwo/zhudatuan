@@ -6,6 +6,7 @@ import { IDENTITY_NODE_MANIFEST } from '../../../01_core_hexin/packages/config/s
 import {
   materializeNodeManifestRegistryDeclaration,
   parseNodeManifest,
+  resolveNodeContextByHost,
 } from '../../../01_core_hexin/packages/config/src/SflNodeKernel.ts';
 import {
   SFL_NODE_MANIFEST_REGISTRY_DECLARATION,
@@ -18,12 +19,15 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 export async function verifySflNodeDomainBoundary() {
   const registry = await materializeNodeManifestRegistryDeclaration(SFL_NODE_MANIFEST_REGISTRY_DECLARATION);
-  if (registry.registry_version !== '1.6.1' || registry.manifests.length !== 2) fail('SFL_PRODUCTION_NODE_SET_INVALID');
+  if (registry.registry_version !== '1.7.0' || registry.manifests.length !== 3) fail('SFL_PRODUCTION_NODE_SET_INVALID');
   const l0 = registry.manifests.find((manifest) => manifest.node_id === 'node:zhudatuan:l0');
   const l1 = registry.manifests.find((manifest) => manifest.node_id === 'node:hbbtzn:l1');
-  if (l0 === undefined || l1 === undefined || l1.parent_node_id !== l0.node_id) fail('SFL_PRODUCTION_TOPOLOGY_INVALID');
+  const h6 = registry.manifests.find((manifest) => manifest.node_id === 'node:hbbtzn-h6:l2');
+  if (l0 === undefined || l1 === undefined || h6 === undefined || l1.parent_node_id !== l0.node_id
+    || h6.parent_node_id !== l1.node_id || h6.host_node_id !== l1.node_id) fail('SFL_PRODUCTION_TOPOLOGY_INVALID');
   verifyNodeOwnership(l0, 'fufu.wang', 'zhudatuan');
   verifyNodeOwnership(l1, 'hbbtzn.com', 'hbbtzn');
+  verifyNodeOwnership(h6, 'hbbtzn.invalid', 'h6', 'provisioning');
   const l0Hosts = new Set(l0.domain_bindings.map((binding) => binding.host));
   if (l1.domain_bindings.some((binding) => l0Hosts.has(binding.host))) fail('SFL_PRODUCTION_HOST_OWNERSHIP_AMBIGUOUS');
 
@@ -31,7 +35,10 @@ export async function verifySflNodeDomainBoundary() {
   if (IDENTITY_NODE_MANIFEST.nodes.length !== registry.manifests.length) fail('SFL_IDENTITY_PROJECTION_NODE_MISMATCH');
   for (const identity of IDENTITY_NODE_MANIFEST.nodes) {
     const manifest = registry.manifests.find((candidate) => candidate.node_id === identity.nodeId);
-    if (manifest === undefined || identity.realmId !== manifest.realm_ref.ref || identity.mallId !== manifest.mall_id) {
+    if (manifest === undefined || identity.logicalOwnerNodeId !== manifest.node_id
+      || identity.executionHostNodeId !== (manifest.host_node_id ?? manifest.node_id)
+      || identity.realmId !== manifest.realm_ref.ref || identity.dataScopeId !== manifest.data_scope_ref.ref
+      || identity.mallId !== manifest.mall_id) {
       fail('SFL_IDENTITY_PROJECTION_CONTEXT_MISMATCH', identity.nodeId);
     }
     const hosts = new Set(manifest.domain_bindings.map((binding) => binding.host));
@@ -44,6 +51,15 @@ export async function verifySflNodeDomainBoundary() {
     if (identity.consumerApiOrigin !== identity.apiOrigin) {
       fail('SFL_IDENTITY_PUBLIC_API_HOST_BYPASS', identity.nodeId);
     }
+  }
+
+  const h6Shadow = resolveNodeContextByHost(registry, 'h6.shadow.hbbtzn.invalid');
+  if (h6Shadow.logical_owner_node_id !== h6.node_id || h6Shadow.execution_host_node_id !== l1.node_id
+    || h6Shadow.realm.ref !== 'realm:hbbtzn-h6-l2' || h6Shadow.scope.ref !== 'data-scope:hbbtzn-h6:l2') {
+    fail('SFL_HOSTED_SHADOW_CONTEXT_INVALID');
+  }
+  if (resolveNodeContextByHost(registry, 'h6.hbbtzn.com').node_id !== l1.node_id) {
+    fail('SFL_EXISTING_H6_HOST_BEHAVIOR_CHANGED');
   }
 
   const fileByNode = new Map(SFL_NODE_REGISTRY.node_bindings
@@ -78,8 +94,8 @@ export function verifyRawRegistryNoCrossNodeFallback(value) {
   }
 }
 
-function verifyNodeOwnership(manifest, rootHost, bindingNamespace) {
-  if (manifest.lifecycle_status !== 'active' || manifest.node_profile !== 'operating_mall') {
+function verifyNodeOwnership(manifest, rootHost, bindingNamespace, lifecycleStatus = 'active') {
+  if (manifest.lifecycle_status !== lifecycleStatus || manifest.node_profile !== 'operating_mall') {
     fail('SFL_PRODUCTION_NODE_NOT_ACTIVE', manifest.node_id);
   }
   if (manifest.domain_bindings.some((binding) => binding.host !== rootHost && !binding.host.endsWith(`.${rootHost}`))) {
@@ -112,7 +128,7 @@ async function verifyEnvironmentProjection() {
       runtimeRoot: '/opt/sfl/nodes/hbbtzn-l1',
     }],
   ]);
-  for (const manifest of SFL_NODE_REGISTRY.manifests) {
+  for (const manifest of SFL_NODE_REGISTRY.manifests.filter((candidate) => candidate.lifecycle_status === 'active')) {
     const files = environmentFiles.get(manifest.node_id);
     if (!files) fail('SFL_NODE_ENVIRONMENT_BINDING_MISSING', manifest.node_id);
     const identity = await readFile(resolve(root, files.identity), 'utf8');
@@ -212,5 +228,5 @@ function fail(code, detail) {
 
 if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   await verifySflNodeDomainBoundary();
-  console.log('SFL 1.6 node/domain boundary verified: one registry, two sovereign API domains, zero default fallback.');
+  console.log('SFL 1.7 node/domain boundary verified: one registry, two active sovereign nodes, one hosted shadow node, zero default fallback.');
 }

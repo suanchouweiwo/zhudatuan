@@ -1,7 +1,7 @@
 {
   "schema_version": "sfl.node-registry-declaration.v1",
-  "registry_version": "1.6.1",
-  "generated_at": "2026-09-09T20:30:00.000+08:00",
+  "registry_version": "1.7.0",
+  "generated_at": "2026-09-15T20:30:00.000+08:00",
   "manifests": [
     {
       "manifest_id": "manifest:zhudatuan:l0:v1",
@@ -207,6 +207,81 @@
       "runtime_instance_id": "runtime:hbbtzn:l1:commerce",
       "runtime_config_ref": { "ref": "sfl/nodes/hbbtzn-l1/runtime/v1", "version": "1" },
       "release_pointer_ref": { "ref": "/opt/sfl/nodes/hbbtzn-l1/current", "version": "1" }
+    },
+    {
+      "manifest_id": "manifest:hbbtzn-h6:l2:v1",
+      "manifest_revision": 1,
+      "generated_at": "2026-09-15T20:30:00.000+08:00",
+      "lifecycle_status": "provisioning",
+      "line_id": "line:zhudatuan:commerce:v1",
+      "node_id": "node:hbbtzn-h6:l2",
+      "parent_node_id": "node:hbbtzn:l1",
+      "signed_level": "L2",
+      "node_profile": "operating_mall",
+      "mall_id": "mall:hbbtzn-h6:l2",
+      "host_node_id": "node:hbbtzn:l1",
+      "domain_bindings": [
+        {
+          "host": "accounts.h6.shadow.hbbtzn.invalid",
+          "binding_ref": { "ref": "domain:hbbtzn-h6:l2:identity:shadow", "version": "1" },
+          "application_ref": "application:identity",
+          "surface_ref": "surface:identity"
+        },
+        {
+          "host": "api.h6.shadow.hbbtzn.invalid",
+          "binding_ref": { "ref": "domain:hbbtzn-h6:l2:api:shadow", "version": "1" },
+          "application_ref": "application:commerce-api",
+          "surface_ref": "surface:api"
+        },
+        {
+          "host": "console.h6.shadow.hbbtzn.invalid",
+          "binding_ref": { "ref": "domain:hbbtzn-h6:l2:console:shadow", "version": "1" },
+          "application_ref": "application:console",
+          "surface_ref": "surface:console"
+        },
+        {
+          "host": "h6.shadow.hbbtzn.invalid",
+          "binding_ref": { "ref": "domain:hbbtzn-h6:l2:storefront:shadow", "version": "1" },
+          "application_ref": "application:hbbtzn-h6-shadow",
+          "surface_ref": "surface:storefront"
+        }
+      ],
+      "brand_ref": { "ref": "brand:hbbtzn-h6", "version": "1" },
+      "applications": [
+        { "ref": "application:commerce-api", "version": "1" },
+        { "ref": "application:console", "version": "1" },
+        { "ref": "application:hbbtzn-h6-shadow", "version": "1" },
+        { "ref": "application:identity", "version": "1" }
+      ],
+      "surfaces": [
+        { "ref": "surface:api", "version": "1" },
+        { "ref": "surface:console", "version": "1" },
+        { "ref": "surface:identity", "version": "1" },
+        { "ref": "surface:storefront", "version": "1" }
+      ],
+      "enabled_features": [
+        { "ref": "feature:catalog", "version": "1" },
+        { "ref": "feature:checkout", "version": "1" },
+        { "ref": "feature:console", "version": "1" },
+        { "ref": "feature:identity", "version": "1" },
+        { "ref": "feature:orders", "version": "1" }
+      ],
+      "api_contract_refs": [
+        { "ref": "contract:commerce-api", "version": "1.0.0" }
+      ],
+      "realm_ref": { "ref": "realm:hbbtzn-h6-l2", "version": "1" },
+      "data_scope_ref": { "ref": "data-scope:hbbtzn-h6:l2", "version": "1" },
+      "resource_binding_set_ref": { "ref": "resource-binding:hbbtzn-h6:l2", "version": "1" },
+      "secret_binding_set_ref": { "ref": "hbbtzn/nodes/h6-l2/secrets", "version": "1" },
+      "payment_binding_refs": [
+        { "ref": "hbbtzn/nodes/h6-l2/payment", "version": "1" }
+      ],
+      "callback_binding_refs": [
+        { "ref": "hbbtzn/nodes/h6-l2/callbacks", "version": "1" }
+      ],
+      "runtime_instance_id": "runtime:hbbtzn-h6:l2:commerce",
+      "runtime_config_ref": { "ref": "sfl/nodes/hbbtzn-h6-l2/runtime/v1", "version": "1" },
+      "release_pointer_ref": { "ref": "/opt/sfl/nodes/hbbtzn-l1/hosted/hbbtzn-h6-l2/current", "version": "1" }
     }
   ],
   "node_bindings": [
@@ -313,6 +388,49 @@
       "console": {
         "api_binding_ref": "domain:hbbtzn:l1:api",
         "identity_binding_ref": "domain:hbbtzn:l1:identity",
+        "identity_target": "console",
+        "scope_kind": "mall"
+      }
+    },
+    {
+      "node_id": "node:hbbtzn-h6:l2",
+      "runtime_manifest_file": "hbbtzn-h6-l2.json",
+      "display_name": "H6 Hosted L2 运营后台",
+      "mall_name": "H6 商城",
+      "brand_name": "宏泰甄选 H6",
+      "primary_storefront_binding_ref": "domain:hbbtzn-h6:l2:storefront:shadow",
+      "consumer_api_binding_ref": "domain:hbbtzn-h6:l2:api:shadow",
+      "purchase_origin_binding_refs": [
+        "domain:hbbtzn-h6:l2:storefront:shadow"
+      ],
+      "identity_entry_binding_refs": [
+        "domain:hbbtzn-h6:l2:identity:shadow",
+        "domain:hbbtzn-h6:l2:api:shadow",
+        "domain:hbbtzn-h6:l2:storefront:shadow"
+      ],
+      "targets": [
+        {
+          "surface": "admin",
+          "target": "console",
+          "membership_client": "operator",
+          "membership_organization_id": "mall:hbbtzn-h6:l2",
+          "application": null,
+          "return_binding_ref": "domain:hbbtzn-h6:l2:console:shadow",
+          "return_path": ""
+        },
+        {
+          "surface": "consumer",
+          "target": "storefront",
+          "membership_client": "storefront",
+          "membership_organization_id": "mall:hbbtzn-h6:l2",
+          "application": "hbbtzn-h6-shadow",
+          "return_binding_ref": "domain:hbbtzn-h6:l2:storefront:shadow",
+          "return_path": ""
+        }
+      ],
+      "console": {
+        "api_binding_ref": "domain:hbbtzn-h6:l2:api:shadow",
+        "identity_binding_ref": "domain:hbbtzn-h6:l2:identity:shadow",
         "identity_target": "console",
         "scope_kind": "mall"
       }
