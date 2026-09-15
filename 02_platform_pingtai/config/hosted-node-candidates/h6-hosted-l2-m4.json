@@ -1,0 +1,78 @@
+{
+  "schema_version": "sfl.hosted-node-domain-activation.v1",
+  "activation_id": "domain-activation:hbbtzn:h6:l2:v1",
+  "activation_version": "1.0.0",
+  "candidate_ref": "candidate:hbbtzn:h6:hosted-l2:v1",
+  "lifecycle_status": "activation_prepared",
+  "traffic_status": "l1_active_h6_shadow",
+  "execution_scope": "local_atomic_proof",
+  "production_apply_allowed": false,
+  "domain": "h6.hbbtzn.com",
+  "source": {
+    "owner_node_id": "node:hbbtzn:l1",
+    "binding_ref": {
+      "ref": "domain:hbbtzn:l1:storefront:h6",
+      "version": "1"
+    },
+    "application_ref": {
+      "ref": "application:fa37de9da4b13b3a18882ece23d6bee2",
+      "version": "1"
+    },
+    "mall_id": "mall:d1708f04df2dd8a61736852c4900fb43",
+    "realm_ref": null
+  },
+  "target": {
+    "owner_node_id": "node:hbbtzn-h6:l2",
+    "binding_ref": {
+      "ref": "domain:hbbtzn:h6:l2:storefront",
+      "version": "1"
+    },
+    "application_ref": {
+      "ref": "application:fa37de9da4b13b3a18882ece23d6bee2",
+      "version": "1"
+    },
+    "mall_id": "mall:hbbtzn:h6:l2",
+    "realm_ref": {
+      "ref": "realm:hbbtzn-h6-l2",
+      "version": "1"
+    }
+  },
+  "artifact_gate": {
+    "identity_source": "sealed_l1_storefront_release_at_apply",
+    "source_current_ref": {
+      "ref": "/opt/sfl/nodes/hbbtzn-l1/targets/storefront/current",
+      "version": "1"
+    },
+    "target_current_ref": {
+      "ref": "/opt/sfl/nodes/hbbtzn-l1/hosted/h6-l2/targets/storefront/current",
+      "version": "1"
+    },
+    "target_previous_ref": {
+      "ref": "/opt/sfl/nodes/hbbtzn-l1/hosted/h6-l2/targets/storefront/previous",
+      "version": "1"
+    },
+    "require_same_release_target": true,
+    "require_same_source_sha": true,
+    "require_same_artifact_digest": true,
+    "require_single_build": true
+  },
+  "transition_constraints": {
+    "atomic_domain_and_application_binding": true,
+    "no_dual_active_domain_owner": true,
+    "no_unowned_domain_window": true,
+    "preserve_application_id": true,
+    "require_explicit_production_command": true
+  },
+  "rollback_constraints": {
+    "restore_source_owner_atomically": true,
+    "preserve_h6_data": true,
+    "preserve_h6_binding_history": true,
+    "leave_l1_release_pointer_unchanged": true
+  },
+  "network_constraints": {
+    "preserve_public_host": true,
+    "no_dns_change": true,
+    "no_cdn_change": true,
+    "no_caddy_change": true
+  }
+}
