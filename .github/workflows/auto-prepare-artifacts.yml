@@ -13,6 +13,10 @@ on:
         description: Historical zdt-next lineage merge to re-evaluate with the latest control plane
         required: true
         type: string
+      base_sha:
+        description: Optional ancestor SHA used to recover a prior failed automatic closure
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -39,11 +43,12 @@ jobs:
       - name: Build automatic preparation matrix
         id: matrix
         env:
-          BEFORE_SHA: ${{ github.event.before }}
+          BEFORE_SHA: ${{ inputs.base_sha || github.event.before }}
           SOURCE_SHA: ${{ inputs.head_sha || github.sha }}
         shell: bash
         run: |
           node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
           import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
           import { loadAdapter } from './04_tools/release-engine/src/adapter.mjs';
           import { automaticClosureManifest, automaticClosureSelection } from './04_tools/release-engine/src/automatic-preparation.mjs';
@@ -55,6 +60,11 @@ jobs:
           const eventBefore = process.env.BEFORE_SHA ?? '';
           const before = eventBefore !== '' && !/^[0]+$/.test(eventBefore) ? eventBefore : commit.parents[0];
           if (!before) throw new Error('Automatic closure source has no first parent');
+          try {
+            execFileSync('git', ['merge-base', '--is-ancestor', before, process.env.SOURCE_SHA], { stdio: 'ignore' });
+          } catch {
+            throw new Error('Automatic closure base must be an ancestor of the exact source SHA');
+          }
           const plan = await createPlan(adapter, { from: before, to: process.env.SOURCE_SHA });
           const selection = automaticClosureSelection(adapter, {
             plannedTargets: plan.deploymentOrder,
