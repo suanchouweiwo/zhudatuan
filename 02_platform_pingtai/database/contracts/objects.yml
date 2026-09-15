@@ -28220,6 +28220,11 @@ objects:
     owner: organization
     source: 02_platform_pingtai/database/supabase/migrations/20260911210000_create_sfl_hosted_node_provisioning.sql
     rls: false
+  - id: organization.hostednoderuntimebinding
+    kind: table
+    owner: organization
+    source: 02_platform_pingtai/database/supabase/migrations/20260915100000_provision_h6_hosted_l2_scope.sql
+    rls: false
   - id: organization.hostedmallconfiguration
     kind: table
     owner: organization
