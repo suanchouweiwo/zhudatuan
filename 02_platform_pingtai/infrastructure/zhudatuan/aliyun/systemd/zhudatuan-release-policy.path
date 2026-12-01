@@ -3,8 +3,7 @@ Description=Collect superseded releases after a production pointer changes
 
 [Path]
 PathChanged=/opt/zhudatuan/current
-PathChanged=/opt/sfl/nodes/hbbtzn-l1/current
-PathChanged=/opt/sfl/nodes/hbbtzn-l1/console/current
+PathChanged=/opt/zhudatuan/targets/console/current
 Unit=zhudatuan-release-policy.service
 
 [Install]

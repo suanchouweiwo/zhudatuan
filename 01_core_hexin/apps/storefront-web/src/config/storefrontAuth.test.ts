@@ -1,3 +1,4 @@
+import { exampleL1IdentityRegistry } from '../../../../../03_quality_ceshi/fixtures/ExampleL1Registry';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseIdentityNodeRegistry } from '@shop/sdk/identity-node';
 import { resolveStorefrontAuthOrigin, storefrontAuthHref } from './storefrontAuth';
@@ -10,11 +11,11 @@ describe('storefront auth origin boundary', () => {
   });
 
   it('uses only the account origin owned by the selected production node', () => {
-    const l1 = resolveStorefrontNode('hbbtzn.com');
-    expect(resolveStorefrontAuthOrigin(undefined, 'production', l1)).toBe('https://accounts.hbbtzn.com');
-    expect(resolveStorefrontAuthOrigin('https://accounts.hbbtzn.com', 'production', l1)).toBe('https://accounts.hbbtzn.com');
-    expect(resolveStorefrontAuthOrigin('http://127.0.0.1:3002', 'production', l1)).toBe('https://accounts.hbbtzn.com');
-    expect(resolveStorefrontAuthOrigin('https://accounts.fufu.wang', 'production', l1)).toBe('https://accounts.hbbtzn.com');
+    const l1 = resolveStorefrontNode('example.com', exampleL1IdentityRegistry);
+    expect(resolveStorefrontAuthOrigin(undefined, 'production', l1)).toBe('https://accounts.example.com');
+    expect(resolveStorefrontAuthOrigin('https://accounts.example.com', 'production', l1)).toBe('https://accounts.example.com');
+    expect(resolveStorefrontAuthOrigin('http://127.0.0.1:3002', 'production', l1)).toBe('https://accounts.example.com');
+    expect(resolveStorefrontAuthOrigin('https://accounts.zhudatuan.com', 'production', l1)).toBe('https://accounts.example.com');
   });
 
   it('allows only the configured local account center during development', () => {
@@ -25,30 +26,31 @@ describe('storefront auth origin boundary', () => {
   });
 
   it('opens the configured account center in consumer mode', () => {
-    const target = new URL(storefrontAuthHref('internal.fufu.wang'));
+    const target = new URL(storefrontAuthHref('internal.zhudatuan.com'));
     expect(target.searchParams.get('target')).toBe('storefront');
     expect(target.searchParams.get('surface')).toBe('web');
     expect(target.searchParams.get('application')).toBe('zhudatuan-storefront');
   });
 
-  it('keeps existing L0 and L1 storefront identities separate through registry rows', () => {
+  it('keeps L0 and a synthetic L1 storefront separate through registry rows', () => {
+    vi.stubEnv('SFL_STOREFRONT_IDENTITY_NODE_REGISTRY', JSON.stringify(exampleL1IdentityRegistry));
     vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('NEXT_PUBLIC_AUTH_ORIGIN', 'https://accounts.fufu.wang');
-    expect(resolveStorefrontApplication('fufu.wang')).toBe('zhudatuan-storefront');
-    expect(resolveStorefrontApplication('internal.fufu.wang')).toBe('zhudatuan-storefront');
-    expect(resolveStorefrontApplication('beta.fufu.wang')).toBe('zhudatuan-storefront');
-    expect(resolveStorefrontApplication('mall.hbbtzn.com')).toBe('zdt-l1-verify');
-    expect(resolveStorefrontApplication('h5.hbbtzn.com')).toBe('zdt-l1-verify');
-    expect(resolveStorefrontApplication('h6.hbbtzn.com')).toBe('h6');
-    expect(resolveStorefrontApplication('h27.hbbtzn.com')).toBe('h27');
-    const zhudatuan = new URL(storefrontAuthHref('fufu.wang'));
-    const hongtai = new URL(storefrontAuthHref('hbbtzn.com'));
-    expect(zhudatuan.origin).toBe('https://accounts.fufu.wang');
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ORIGIN', 'https://accounts.zhudatuan.com');
+    expect(resolveStorefrontApplication('zhudatuan.com')).toBe('zhudatuan-storefront');
+    expect(resolveStorefrontApplication('internal.zhudatuan.com')).toBe('zhudatuan-storefront');
+    expect(resolveStorefrontApplication('beta.zhudatuan.com')).toBe('zhudatuan-storefront');
+    expect(resolveStorefrontApplication('mall.example.com')).toBe('example-storefront');
+    expect(resolveStorefrontApplication('h5.example.com')).toBe('example-storefront');
+    expect(resolveStorefrontApplication('h6.zhudatuan.com')).toBe('h6');
+    expect(resolveStorefrontApplication('h27.zhudatuan.com')).toBe('h27');
+    const zhudatuan = new URL(storefrontAuthHref('zhudatuan.com'));
+    const hongtai = new URL(storefrontAuthHref('example.com'));
+    expect(zhudatuan.origin).toBe('https://accounts.zhudatuan.com');
     expect(zhudatuan.searchParams.get('target')).toBe('storefront');
-    expect(hongtai.origin).toBe('https://accounts.hbbtzn.com');
+    expect(hongtai.origin).toBe('https://accounts.example.com');
     expect(hongtai.searchParams.get('target')).toBe('storefront');
-    expect(resolveStorefrontPresentationIdentity('hbbtzn.com')).toEqual({ mallName: '宏泰甄选', brandName: '宏泰甄选' });
-    expect(resolveStorefrontPresentationIdentity('fufu.wang')).toEqual({ mallName: '筑大团商城', brandName: '筑大团' });
+    expect(resolveStorefrontPresentationIdentity('example.com')).toEqual({ mallName: '示例商城', brandName: '示例商城' });
+    expect(resolveStorefrontPresentationIdentity('zhudatuan.com')).toEqual({ mallName: '主打团商城', brandName: '主打团' });
   });
 
   it('opens an L11 identity entry added only through registry data', () => {

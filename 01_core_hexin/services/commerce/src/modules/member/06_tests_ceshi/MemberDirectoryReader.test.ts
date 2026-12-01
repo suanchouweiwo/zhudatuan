@@ -5,7 +5,7 @@ import { readMemberDirectory } from '../03_application_yingyong/MemberDirectoryR
 describe('shared member directory reader', () => {
   it('uses the same MB-only query with simulated node databases and local scopes', async () => {
     const statements: string[] = [];
-    for (const scope of ['mall:zhudatuan', 'mall:hbbtzn', 'mall:h6'] as const) {
+    for (const scope of ['mall:zhudatuan', 'mall:example', 'mall:h6'] as const) {
       const query = vi.fn(async (_sql: string, _values: readonly unknown[]) => ({ rows: [{ membership_id: scope }] }));
       const result = await readMemberDirectory({ query } as unknown as OperationDatabase, scope, '王小明', null, 25, null);
       const [sql, values] = query.mock.calls[0]!;

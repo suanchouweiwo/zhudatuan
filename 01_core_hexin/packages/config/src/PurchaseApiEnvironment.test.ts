@@ -68,16 +68,16 @@ describe('purchase API environment', () => {
     const environment = purchaseApiEnvironment({
       ...valid(),
       API_PORT: '4434',
-      API_ALLOWED_ORIGINS: 'https://h5.hbbtzn.com,https://hbbtzn.com,https://mall.hbbtzn.com,https://www.hbbtzn.com',
-      DATABASE_API_CONNECTION_REF: 'hbbtzn/nodes/l1/database/purchase-api',
-      QUOTE_KEY_REF: 'hbbtzn/nodes/l1/purchase/checkout/quote',
-      WECHAT_APPLICATION_CONFIG_REF: 'hbbtzn/nodes/l1/payment/wechat-applications',
-      WECHAT_PAYMENT_CONFIG_REF: 'hbbtzn/nodes/l1/payment/wechat',
-      NODE_MANIFEST_PATH: '/opt/sfl/nodes/hbbtzn-l1/manifest.json',
-      NODE_MANIFEST_ID: 'manifest:hbbtzn:l1:v1',
-      NODE_RUNTIME_INSTANCE_ID: 'runtime:hbbtzn:l1:commerce',
-      NODE_RUNTIME_CONFIG_REF: 'sfl/nodes/hbbtzn-l1/runtime/v1',
-      NODE_RELEASE_POINTER_REF: '/opt/sfl/nodes/hbbtzn-l1/current',
+      API_ALLOWED_ORIGINS: 'https://h5.zhudatuan.com,https://zhudatuan.com,https://mall.zhudatuan.com,https://www.zhudatuan.com',
+      DATABASE_API_CONNECTION_REF: 'zhudatuan/nodes/l0/database/purchase-api',
+      QUOTE_KEY_REF: 'zhudatuan/nodes/l0/purchase/checkout/quote',
+      WECHAT_APPLICATION_CONFIG_REF: 'zhudatuan/nodes/l0/payment/wechat-applications',
+      WECHAT_PAYMENT_CONFIG_REF: 'zhudatuan/nodes/l0/payment/wechat',
+      NODE_MANIFEST_PATH: '/opt/sfl/nodes/zhudatuan-l0/manifest.json',
+      NODE_MANIFEST_ID: 'manifest:zhudatuan:l0:v1',
+      NODE_RUNTIME_INSTANCE_ID: 'runtime:zhudatuan:l0:commerce',
+      NODE_RUNTIME_CONFIG_REF: 'sfl/nodes/zhudatuan-l0/runtime/v1',
+      NODE_RELEASE_POINTER_REF: '/opt/sfl/nodes/zhudatuan-l0/current',
     });
     expect(purchaseApiPort(environment)).toBe(4434);
     expect(purchaseApiAllowedOrigins(environment)).not.toContain('https://fufu.wang');

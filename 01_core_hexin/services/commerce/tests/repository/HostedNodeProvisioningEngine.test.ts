@@ -10,7 +10,7 @@ const endpointAvailable = runtimeConnection !== undefined && adminConnection !==
 
 describe.runIf(endpointAvailable)('SFL hosted node provisioning engine', () => {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
-  const parentNodeId = 'node:hbbtzn:l1';
+  const parentNodeId = 'node:example:l1';
   const effectiveAt = '2026-09-11T00:00:00.000Z';
   const admin = new Client({ connectionString: adminConnection });
   const port = new HostedNodeProvisioningPort();

@@ -1,3 +1,5 @@
+import targetHistory from './console-release-target-history.json' with { type: 'json' };
+
 export type ConsoleReleaseChangeKind = '新增' | '优化' | '修复';
 
 export interface ConsoleReleaseChangeGroup {
@@ -29,7 +31,7 @@ export const CONSOLE_RELEASES = Object.freeze([
       { kind: '优化', items: ['个人中心升级为 ZHU-VI 1.5', '个人中心、工程与架构、服务中心统一排列', '左下角增加当前生产版本入口'] },
     ],
     channel: '1.3',
-    target: 'hbbtzn-l1 / console',
+    target: targetHistory.console_1_1_0,
   },
   {
     version: 'v1.0.4',
@@ -41,7 +43,7 @@ export const CONSOLE_RELEASES = Object.freeze([
       { kind: '优化', items: ['移除无效运行配置请求', '登录首屏不再等待品牌字体', '登录 HTML 使用精确边缘缓存规则'] },
     ],
     channel: '1.2',
-    target: 'hbbtzn-l1 / auth-web',
+    target: targetHistory.auth_web_1_0_4,
     sourceSha: '0c9c7fb9f2040da8d1e10a37c036b0358da88587',
   },
   {

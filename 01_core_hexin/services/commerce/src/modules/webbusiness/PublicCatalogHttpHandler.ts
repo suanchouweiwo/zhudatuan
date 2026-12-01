@@ -54,7 +54,7 @@ export class PublicCatalogHttpHandler implements HttpRequestHandler {
     const url = new URL(request.url);
     const origin = request.headers.get('origin');
     if (origin && !this.origins.has(origin)) return response(403, { code: 'ORIGIN_DENIED', requestId }, requestId);
-    const hostApplicationSlug = hbbtznH5Application(url.hostname)
+    const hostApplicationSlug = numberedH5Application(url.hostname)
       ?? this.applicationSlugByHost[url.hostname.toLowerCase()];
     const selectedApplicationSlug = hostApplicationSlug ?? this.defaultApplicationSlug;
     const requestedApplicationSlug = url.searchParams.get('mall')?.trim();
@@ -90,8 +90,8 @@ export class PublicCatalogHttpHandler implements HttpRequestHandler {
   }
 }
 
-function hbbtznH5Application(hostname: string): string | undefined {
-  const match = /^h([0-9]+)\.hbbtzn\.com$/i.exec(hostname.trim());
+function numberedH5Application(hostname: string): string | undefined {
+  const match = /^h([0-9]+)\.zhudatuan\.com$/i.exec(hostname.trim());
   if (!match || Number(match[1]) < 6) return undefined;
   return `h${Number(match[1])}`;
 }

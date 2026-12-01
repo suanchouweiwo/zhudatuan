@@ -1,8 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import replay from '../../../02_platform_pingtai/database/contracts/retired-node-replay.json' with { type: 'json' };
 
-const registryDeclaration = JSON.parse(readFileSync(resolve(import.meta.dirname,
-  '../../../02_platform_pingtai/config/sfl-node-registry.declaration.json'), 'utf8'));
+const registryDeclaration = replay.registry;
 const manifestsByNode = new Map(registryDeclaration.manifests.map((manifest) => [manifest.node_id, manifest]));
 const bindingKind = (binding) => binding.surface_ref === 'surface:api'
   ? 'api'
@@ -43,7 +41,7 @@ const identityNodeManifest = Object.freeze({
   }),
 });
 const canonicalL0 = identityNodeManifest.nodes.find((node) => node.nodeId === 'node:zhudatuan:l0');
-const canonicalL1 = identityNodeManifest.nodes.find((node) => node.nodeId === 'node:hbbtzn:l1');
+const canonicalL1 = identityNodeManifest.nodes.find((node) => node.nodeId === replay.l1NodeId);
 if (!canonicalL0 || !canonicalL1) throw new Error('IDENTITY_CANONICAL_NODE_MISSING');
 const accountsHost = (node) => node.entries.find((entry) => entry.kind === 'accounts')?.host
   ?? (() => { throw new Error(`IDENTITY_ACCOUNTS_ENTRY_MISSING:${node.nodeId}`); })();
@@ -77,7 +75,7 @@ export async function verifyIdentityRealmIsolation(database, options = {}) {
       insert into identity_realm_fixture
       select level,case level
           when 0 then 'node:zhudatuan:l0'
-          when 1 then 'node:hbbtzn:l1'
+          when 1 then '${canonicalL1.nodeId}'
           else 'node:fixture:l'||level
         end,'realm:l'||level,
         case when level<=5 then 'operating_mall' else 'consumer' end,
@@ -134,8 +132,8 @@ export async function verifyIdentityRealmIsolation(database, options = {}) {
         relation_version,effective_at
       )
       select root.line_id,fixture.node_id,
-        case when fixture.level=2 then 'node:hbbtzn:l1' else 'node:fixture:l'||(fixture.level-1) end,
-        case when fixture.level=2 then 'node:hbbtzn:l1' else 'node:fixture:l'||(fixture.level-1) end,
+        case when fixture.level=2 then '${canonicalL1.nodeId}' else 'node:fixture:l'||(fixture.level-1) end,
+        case when fixture.level=2 then '${canonicalL1.nodeId}' else 'node:fixture:l'||(fixture.level-1) end,
         'L'||fixture.level,root.id,1,clock_timestamp()
       from identity_realm_fixture fixture
       cross join organization.node root
@@ -305,7 +303,7 @@ export async function verifyIdentityRealmIsolation(database, options = {}) {
       cross join lateral identity.issue_login_intent(
         'loginintent:00000000-0000-0000-0000-000000000001',repeat('7',64),
         source.session_id,source.account_id,source.realm_id,
-        'node:hbbtzn:l1','consumer','zdt-l1-verify'
+        '${canonicalL1.nodeId}','consumer','zdt-l1-verify'
       ) issued
       where source.level=0;
 
@@ -347,7 +345,7 @@ export async function verifyIdentityRealmIsolation(database, options = {}) {
       'IDENTITY_LOGIN_INTENT_REPLAY_ACCEPTED');
     await expectScalar(database, `select count(*)::integer value from identity.loginintent
       where id='loginintent:00000000-0000-0000-0000-000000000001'
-        and source_node_id='node:zhudatuan:l0' and target_node_id='node:hbbtzn:l1'
+        and source_node_id='node:zhudatuan:l0' and target_node_id='${canonicalL1.nodeId}'
         and consumed_at is not null and target_session_id='session:realm-isolation:l1:consumer'`, 1,
       'IDENTITY_LOGIN_INTENT_AUDIT_EVIDENCE_INVALID');
 

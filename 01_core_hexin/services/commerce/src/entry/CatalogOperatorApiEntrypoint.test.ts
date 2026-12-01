@@ -18,7 +18,7 @@ import { CatalogOperatorRuntimeModule } from '../modules/runtime/CatalogOperator
 
 describe('catalog operator API entrypoint', () => {
   it('owns catalog routes without identity or member routes', async () => {
-    const manifestPath = new URL('../../../../../02_platform_pingtai/config/node-manifests/hbbtzn-l1.json', import.meta.url);
+    const manifestPath = new URL('../../../../../02_platform_pingtai/config/node-manifests/zhudatuan-l0.json', import.meta.url);
     const manifest = await parseNodeManifest(JSON.parse(await readFile(manifestPath, 'utf8')));
     const pool = { workload: () => pool } as unknown as DatabasePool;
     const operationIds = [...CATALOG_OPERATOR_RUNTIME_OPERATION_IDS, ...CATALOG_OPERATOR_OPERATION_IDS];
@@ -26,7 +26,7 @@ describe('catalog operator API entrypoint', () => {
       modules: [CatalogOperatorRuntimeModule, CatalogOperatorModule],
       operationIds,
       extensions: new ExtensionRegistry({ verify: async () => false }),
-      allowedOrigins: ['https://console.hbbtzn.com'],
+      allowedOrigins: ['https://console.zhudatuan.com'],
       telemetry: commerceTelemetry(),
       runtimeNodeIds: [manifest.node_id],
       configure(container) {
@@ -43,7 +43,7 @@ describe('catalog operator API entrypoint', () => {
           authorize: async () => { throw new Error('OBJECT_AUTHORIZE_NOT_CALLED'); },
         });
         container.bind(NODE_MANIFEST, manifest);
-        container.bind(NODE_DATABASE_ROLE, 'hbbtzncatalogapi');
+        container.bind(NODE_DATABASE_ROLE, 'zhudatuancatalogapi');
       },
     });
 
@@ -55,8 +55,8 @@ describe('catalog operator API entrypoint', () => {
     expect(bootstrapped.routes.match('GET', '/api/v1/members')).toBeNull();
     expect(bootstrapped.arch.inspect(manifest.node_id, bootstrapped.routes.catalog().map(({ operation }) => operation))
       .every(({ state }) => state === 'connected')).toBe(true);
-    expect(bootstrapped.arch.state('node:zhudatuan:l0', CATALOG_OPERATOR_OPERATION_IDS[0]!)).toBe('unmounted');
-    expect(() => bootstrapped.nodeContextResolver?.resolve('api.fufu.wang'))
-      .toThrow('SFL_NODE_MANIFEST_HOST_RUNTIME_MISMATCH');
+    expect(bootstrapped.arch.state('node:example:l1', CATALOG_OPERATOR_OPERATION_IDS[0]!)).toBe('unmounted');
+    expect(() => bootstrapped.nodeContextResolver?.resolve('api.example.com'))
+      .toThrow('SFL_NODE_MANIFEST_HOST_UNKNOWN');
   });
 });

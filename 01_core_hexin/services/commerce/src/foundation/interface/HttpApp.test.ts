@@ -1,13 +1,15 @@
+import { materializeExampleL1Registry } from '../../../../../../03_quality_ceshi/fixtures/ExampleL1Registry';
 import { CONTRACT_VERSION } from '@shop/contract';
 import { resolveNodeContextByHost, type NodeContextResolver, type ResolvedNodeContext } from '@shop/config/sfl-node-kernel';
 import { ArchBoard } from '@shop/l-kernel/arch';
 import { createTelemetry } from '@shop/telemetry';
 import { describe, expect, it, vi } from 'vitest';
-import { SERVER_NODE_MANIFEST_REGISTRY } from '../../bootstrap/ApiBootstrap';
 import type { RouteHandler, RouteRegistry } from '../../bootstrap/RouteRegistry';
 import { requireRequestNodeContext } from '../security/AccessContext';
 import { OperationMetrics } from '../telemetry/OperationMetrics';
 import { HttpApp } from './HttpApp';
+
+const fixtureRegistry = await materializeExampleL1Registry();
 
 function routes(handler: RouteHandler = async () => ({ status: 200, body: { accepted: true } })): RouteRegistry {
   return {
@@ -36,10 +38,10 @@ describe('HttpApp contract handshake', () => {
     let resolved: ResolvedNodeContext | undefined;
     let observed: ResolvedNodeContext | undefined;
     const resolver: NodeContextResolver = {
-      registry: SERVER_NODE_MANIFEST_REGISTRY,
+      registry: fixtureRegistry,
       resolve(host) {
         resolveCount += 1;
-        resolved = resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, host);
+        resolved = resolveNodeContextByHost(fixtureRegistry, host);
         return resolved;
       },
     };
@@ -48,7 +50,7 @@ describe('HttpApp contract handshake', () => {
       return { status: 200, body: { node: observed.node_id } };
     }), [], undefined, undefined, undefined, undefined, resolver);
 
-    const response = await app.handle(new Request('https://api.hbbtzn.com/api/v1/identity/sessions', {
+    const response = await app.handle(new Request('https://api.example.com/api/v1/identity/sessions', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-contract-version': CONTRACT_VERSION },
       body: '{}',
@@ -58,10 +60,10 @@ describe('HttpApp contract handshake', () => {
     expect(resolveCount).toBe(1);
     expect(observed).toBe(resolved);
     expect(observed).toMatchObject({
-      node_id: 'node:hbbtzn:l1',
+      node_id: 'node:example:l1',
       signed_level: 'L1',
       surface: 'surface:api',
-      scope: { ref: 'mall:d1708f04df2dd8a61736852c4900fb43' },
+      scope: { ref: 'mall:example' },
     });
   });
 
@@ -75,7 +77,7 @@ describe('HttpApp contract handshake', () => {
       }),
     } as unknown as RouteRegistry;
     const resolver: NodeContextResolver = {
-      registry: SERVER_NODE_MANIFEST_REGISTRY,
+      registry: fixtureRegistry,
       resolve() {
         resolveCount += 1;
         throw new Error('NODE_CONTEXT_NOT_EXPECTED');
@@ -145,13 +147,13 @@ describe('HttpApp contract handshake', () => {
       observedBody = request.body;
       observedHeaders = request.headers;
       return { status: 200, body: { accepted: true } };
-    }), ['https://accounts.hbbtzn.com']);
-    const response = await app.handle(new Request('https://api.hbbtzn.com/api/v1/identity/sessions', {
+    }), ['https://accounts.example.com']);
+    const response = await app.handle(new Request('https://api.example.com/api/v1/identity/sessions', {
       method: 'POST',
       headers: {
         'content-type': 'text/plain;charset=UTF-8',
         cookie: 'shop_session=stale-session; shop_csrf=stale-csrf',
-        origin: 'https://accounts.hbbtzn.com',
+        origin: 'https://accounts.example.com',
       },
       body: JSON.stringify({
         provider: 'password',
@@ -171,8 +173,8 @@ describe('HttpApp contract handshake', () => {
 
   it('validates only the console CSRF pair when storefront cookies also exist', async () => {
     const resolver: NodeContextResolver = {
-      registry: SERVER_NODE_MANIFEST_REGISTRY,
-      resolve: (host) => resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, host),
+      registry: fixtureRegistry,
+      resolve: (host) => resolveNodeContextByHost(fixtureRegistry, host),
     };
     const accessRoutes = {
       match: () => ({
@@ -181,17 +183,17 @@ describe('HttpApp contract handshake', () => {
         handler: async () => ({ status: 200, body: { accepted: true } }),
       }),
     } as unknown as RouteRegistry;
-    const request = (csrf: string) => new Request('https://api.hbbtzn.com/api/v1/access/roles/role:one', {
+    const request = (csrf: string) => new Request('https://api.example.com/api/v1/access/roles/role:one', {
       method: 'PUT',
       headers: {
         'content-type': 'application/json',
-        origin: 'https://console.hbbtzn.com',
+        origin: 'https://console.example.com',
         cookie: 'shop_console_session=console-session; shop_console_csrf=console-csrf; shop_storefront_session=storefront-session; shop_storefront_csrf=storefront-csrf',
         'x-csrf-token': csrf,
       },
       body: '{}',
     });
-    const app = new HttpApp(accessRoutes, ['https://console.hbbtzn.com'], undefined, undefined, undefined, undefined, resolver);
+    const app = new HttpApp(accessRoutes, ['https://console.example.com'], undefined, undefined, undefined, undefined, resolver);
 
     await expect(app.handle(request('console-csrf'))).resolves.toMatchObject({ status: 200 });
     await expect(app.handle(request('storefront-csrf'))).resolves.toMatchObject({ status: 403 });
@@ -201,9 +203,9 @@ describe('HttpApp contract handshake', () => {
     const challengeRoutes = {
       match: () => ({ operation: 'identity.challenges.create', parameters: {}, handler: async () => ({ status: 200, body: {} }) }),
     } as unknown as RouteRegistry;
-    const response = await new HttpApp(challengeRoutes, ['https://accounts.hbbtzn.com'])
-      .handle(new Request('https://api.hbbtzn.com/api/v1/identity/challenges', {
-        method: 'POST', headers: { 'content-type': 'text/plain', origin: 'https://accounts.hbbtzn.com' }, body: '{}',
+    const response = await new HttpApp(challengeRoutes, ['https://accounts.example.com'])
+      .handle(new Request('https://api.example.com/api/v1/identity/challenges', {
+        method: 'POST', headers: { 'content-type': 'text/plain', origin: 'https://accounts.example.com' }, body: '{}',
       }));
 
     expect(response.status).toBe(415);
@@ -233,13 +235,13 @@ describe('HttpApp contract handshake', () => {
   it('records the identity node, realm, operation, version and failing phase without request secrets', async () => {
     const records: Readonly<Record<string, unknown>>[] = [];
     const metrics = new OperationMetrics(createTelemetry((record) => { records.push(record); }));
-    const response = await new HttpApp(routes(), ['https://accounts.hbbtzn.com'], undefined, undefined, metrics)
-      .handle(new Request('https://api.hbbtzn.com/api/v1/identity/sessions', {
+    const response = await new HttpApp(routes(), ['https://accounts.example.com'], undefined, undefined, metrics)
+      .handle(new Request('https://api.example.com/api/v1/identity/sessions', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
           cookie: 'shop_session=private-session; shop_csrf=private-csrf',
-          origin: 'https://accounts.hbbtzn.com',
+          origin: 'https://accounts.example.com',
           authorization: 'Bearer private-bearer-token',
           'x-contract-version': CONTRACT_VERSION,
         },

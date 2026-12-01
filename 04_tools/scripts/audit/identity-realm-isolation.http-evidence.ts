@@ -1,23 +1,26 @@
+import replay from '../../../02_platform_pingtai/database/contracts/retired-node-replay.json' with { type: 'json' };
 import { request as httpRequest } from 'node:http';
 import { writeFile } from 'node:fs/promises';
 import {
+  materializeNodeManifestRegistryDeclaration,
   resolveNodeContextByHost,
+  type NodeManifestRegistryDeclaration,
   type NodeContextResolver,
   type NodeManifestRegistry,
   type ResolvedNodeContext,
 } from '@shop/config/sfl-node-kernel';
-import { SERVER_NODE_MANIFEST_REGISTRY } from '../../../01_core_hexin/services/commerce/src/bootstrap/ApiBootstrap';
 import { listen } from '../../../01_core_hexin/services/commerce/src/foundation/interface/NodeServer';
 import { requireRequestNodeContext } from '../../../01_core_hexin/services/commerce/src/foundation/security/AccessContext';
 
 const outputPath = option('--output');
-const nodeAManifest = manifest('node:hbbtzn:l1');
+const replayRegistry = await materializeNodeManifestRegistryDeclaration(replay.registry as NodeManifestRegistryDeclaration);
+const nodeAManifest = manifest(replay.l1NodeId);
 const nodeBManifest = manifest('node:zhudatuan:l0');
 const nodeAHost = apiHost(nodeAManifest);
 const nodeBHost = apiHost(nodeBManifest);
 const nodeA = authority(nodeAManifest, nodeAHost);
 const nodeB = authority(nodeBManifest, nodeBHost);
-const canonicalResolver = resolver(SERVER_NODE_MANIFEST_REGISTRY);
+const canonicalResolver = resolver(replayRegistry);
 const ambiguousResolver = resolver(ambiguousRegistry(nodeAHost));
 
 const positiveCases = [
@@ -61,7 +64,7 @@ function option(name: string): string {
 }
 
 function manifest(nodeId: string) {
-  const found = SERVER_NODE_MANIFEST_REGISTRY.manifests.find((candidate) => candidate.node_id === nodeId);
+  const found = replayRegistry.manifests.find((candidate) => candidate.node_id === nodeId);
   if (!found) throw new Error(`E12_HTTP_MANIFEST_MISSING:${nodeId}`);
   return found;
 }
@@ -100,7 +103,7 @@ function ambiguousRegistry(host: string): NodeManifestRegistry {
     })]),
   });
   return Object.freeze({
-    ...SERVER_NODE_MANIFEST_REGISTRY,
+    ...replayRegistry,
     registry_version: 'e12-ambiguous-host-fixture',
     manifests: Object.freeze([nodeAManifest, conflicting]),
   }) as NodeManifestRegistry;

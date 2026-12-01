@@ -40,10 +40,10 @@ describe('Auth build-time origin policy', () => {
 
 describe('canonical identity return origin policy', () => {
   it('preserves the approved admin and storefront origins after leaving the legacy auth module', () => {
-    expect(resolveAdminLoginOrigin()).toBe('https://console.fufu.wang');
-    expect(resolveAdminLoginOrigin('https://console.hbbtzn.com')).toBe('https://console.hbbtzn.com');
-    expect(resolveStorefrontLoginOrigin()).toBe('https://fufu.wang');
-    expect(resolveStorefrontLoginOrigin('https://hbbtzn.com')).toBe('https://hbbtzn.com');
+    expect(resolveAdminLoginOrigin()).toBe('http://127.0.0.1:4173');
+    expect(resolveAdminLoginOrigin('https://console.zhudatuan.com')).toBe('https://console.zhudatuan.com');
+    expect(resolveStorefrontLoginOrigin()).toBe('http://127.0.0.1:3000');
+    expect(resolveStorefrontLoginOrigin('https://www.zhudatuan.com')).toBe('https://www.zhudatuan.com');
   });
 
   it('keeps canonical identity physically disconnected from the legacy auth and static origin modules', () => {

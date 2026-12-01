@@ -13,7 +13,7 @@ const endpointAvailable = runtimeConnection !== undefined && adminConnection !==
 describe.runIf(endpointAvailable)('SFL NodeContext and Scope Resolver engine', () => {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
   const rootNodeId = 'node:zhudatuan:l0';
-  const sovereignL1NodeId = 'node:hbbtzn:l1';
+  const sovereignL1NodeId = 'node:example:l1';
   const effectiveAt = '2026-09-12T00:00:00.000Z';
   const changedAt = '2026-09-12T01:00:00.000Z';
   const admin = new Client({ connectionString: adminConnection });

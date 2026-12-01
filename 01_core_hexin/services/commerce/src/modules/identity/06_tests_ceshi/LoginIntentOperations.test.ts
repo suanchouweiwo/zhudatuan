@@ -1,24 +1,26 @@
+import { materializeExampleL1Registry } from '../../../../../../../03_quality_ceshi/fixtures/ExampleL1Registry';
 import { resolveNodeContextByHost } from '@shop/config/sfl-node-kernel';
 import type { QueryResult } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
-import { SERVER_NODE_MANIFEST_REGISTRY } from '../../../bootstrap/ApiBootstrap';
 import type { OperationRequest } from '../../../foundation/application/OperationHandler';
 import { sessionTicketOperations } from '../05_interface_jieru/http/SessionTicketOperations';
+
+const fixtureRegistry = await materializeExampleL1Registry();
 
 describe('active cross-node login intent', () => {
   it('uses an authenticated source node and enters the target node own accounts domain', async () => {
     const query = vi.fn().mockResolvedValue(result([{
-      target_realm_id: 'realm:hbbtzn:l1',
-      target_accounts_host: 'accounts.hbbtzn.com',
+      target_realm_id: 'realm:example:l1',
+      target_accounts_host: 'accounts.example.com',
       target_target: 'storefront',
-      target_application: 'zdt-l1-verify',
-      target_return_origin: 'https://hbbtzn.com',
+      target_application: 'example-storefront',
+      target_return_origin: 'https://example.com',
     }]));
 
     const response = await action()(request({
-      targetNodeId: 'node:hbbtzn:l1',
+      targetNodeId: 'node:example:l1',
       targetSurface: 'consumer',
-      targetApplication: 'zdt-l1-verify',
+      targetApplication: 'example-storefront',
       targetAccountsHost: 'accounts.zhudatuan.com',
     }), { query });
 
@@ -26,17 +28,17 @@ describe('active cross-node login intent', () => {
       status: 201,
       body: {
         sourceNode: 'node:zhudatuan:l0',
-        targetNode: 'node:hbbtzn:l1',
-        targetRealm: 'realm:hbbtzn:l1',
+        targetNode: 'node:example:l1',
+        targetRealm: 'realm:example:l1',
         targetSurface: 'consumer',
-        returnOrigin: 'https://hbbtzn.com',
+        returnOrigin: 'https://example.com',
         expiresIn: 300,
       },
     });
     const loginUrl = new URL(String((response.body as { loginUrl: string }).loginUrl));
-    expect(loginUrl.origin).toBe('https://accounts.hbbtzn.com');
+    expect(loginUrl.origin).toBe('https://accounts.example.com');
     expect(loginUrl.searchParams.get('target')).toBe('storefront');
-    expect(loginUrl.searchParams.get('application')).toBe('zdt-l1-verify');
+    expect(loginUrl.searchParams.get('application')).toBe('example-storefront');
     expect(loginUrl.searchParams.get('login_intent')).toMatch(/^[A-Za-z0-9_-]{64}$/);
     expect(loginUrl.href).not.toContain('zhudatuan.com');
     expect(query).toHaveBeenCalledWith(expect.stringContaining('identity.issue_login_intent'), [
@@ -45,9 +47,9 @@ describe('active cross-node login intent', () => {
       'session:l0',
       'account:l0',
       'realm:l0',
-      'node:hbbtzn:l1',
+      'node:example:l1',
       'consumer',
-      'zdt-l1-verify',
+      'example-storefront',
     ]);
   });
 
@@ -62,7 +64,7 @@ describe('active cross-node login intent', () => {
 
   it('cannot be issued by a bare unauthenticated target request', async () => {
     const query = vi.fn();
-    const input = request({ targetNodeId: 'node:hbbtzn:l1', targetSurface: 'admin' });
+    const input = request({ targetNodeId: 'node:example:l1', targetSurface: 'admin' });
     await expect(action()({ ...input, access: null }, { query })).rejects.toThrow('AUTHENTICATION_REQUIRED');
     expect(query).not.toHaveBeenCalled();
   });
@@ -75,7 +77,7 @@ function action() {
 }
 
 function request(body: Record<string, unknown>): OperationRequest {
-  const nodeContext = resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, 'api.fufu.wang');
+  const nodeContext = resolveNodeContextByHost(fixtureRegistry, 'api.zhudatuan.com');
   const scope = { kind: 'platform' as const, id: 'organization-platform-root', path: [] };
   return {
     type: 'identity.loginintents.create',
@@ -102,7 +104,7 @@ function request(body: Record<string, unknown>): OperationRequest {
     input: {
       path: {},
       query: {},
-      headers: { host: 'api.fufu.wang' },
+      headers: { host: 'api.zhudatuan.com' },
       body,
       rawBody: JSON.stringify(body),
       deadline: Date.now() + 1_000,

@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { allocateMemberSuffixes, allocateStorefrontSegment, formatMemberIdentityCode } from './MemberIdentityCode';
 
-const st = 'node:hbbtzn:l1';
+const st = 'node:zhudatuan:l0';
 
 describe('MB 4+4 identity code rules', () => {
   it('keeps fixed vectors, length and the unambiguous alphabet', () => {
     const prefix = allocateStorefrontSegment(st, null, new Set());
     const suffixes = allocateMemberSuffixes(st, ['membership:b', 'membership:a'], new Map(), new Set());
-    expect(prefix).toBe('QS1K');
-    expect(suffixes.get('membership:a')).toBe('JR6R');
-    expect(suffixes.get('membership:b')).toBe('NA8Q');
-    expect(formatMemberIdentityCode(prefix, suffixes.get('membership:a')!)).toBe('MB-QS1KJR6R');
+    expect(prefix).toBe('DK6A');
+    expect(suffixes.get('membership:a')).toBe('J98M');
+    expect(suffixes.get('membership:b')).toBe('RKR3');
+    expect(formatMemberIdentityCode(prefix, suffixes.get('membership:a')!)).toBe('MB-DK6AJ98M');
     expect(prefix).toMatch(/^[0-9A-HJKMNP-Z]{4}$/);
   });
 
@@ -41,7 +41,7 @@ describe('MB 4+4 identity code rules', () => {
   });
 
   it('rejects malformed display segments', () => {
-    expect(() => formatMemberIdentityCode('OP-7K2M', 'JR6R')).toThrow('MB_IDENTITY_CODE_SEGMENT_INVALID');
-    expect(() => formatMemberIdentityCode('QS1K', 'O0IL')).toThrow('MB_IDENTITY_CODE_SEGMENT_INVALID');
+    expect(() => formatMemberIdentityCode('OP-7K2M', 'J98M')).toThrow('MB_IDENTITY_CODE_SEGMENT_INVALID');
+    expect(() => formatMemberIdentityCode('DK6A', 'O0IL')).toThrow('MB_IDENTITY_CODE_SEGMENT_INVALID');
   });
 });

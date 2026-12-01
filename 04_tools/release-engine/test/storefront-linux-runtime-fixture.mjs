@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const distRoot = resolve(process.env.STOREFRONT_DIST ?? 'dist');
 const port = Number.parseInt(process.env.STOREFRONT_PORT ?? '4410', 10);
-const hostHeader = process.env.STOREFRONT_HOST_HEADER ?? 'hbbtzn.com';
+const hostHeader = process.env.STOREFRONT_HOST_HEADER ?? 'zhudatuan.com';
 const startedAt = performance.now();
 let output = '';
 const server = spawn(process.execPath, [join(distRoot, 'start.mjs')], {

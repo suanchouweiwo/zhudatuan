@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 describe('canonical storefront production API', () => {
-  it('loads identity, profile, benefits, ledgers and orders from api.hbbtzn.com with cookie credentials', async () => {
+  it('loads identity, profile, benefits, ledgers and orders from api.zhudatuan.com with cookie credentials', async () => {
     const fetcher = apiFetch();
     vi.stubGlobal('fetch', fetcher);
     const { productionApi } = await import('./productionApi');
@@ -62,7 +62,7 @@ describe('canonical storefront production API', () => {
     expect(snapshot.bootstrap.actor).toMatchObject({ userId: 'member:one', displayName: 'Ethan', phoneMasked: '138****0000' });
     expect(snapshot.bootstrap.scope.mallName).toBe('宏泰甄选');
     expect(snapshot.accounts.items.map((item) => item.balanceCents)).toEqual([20_000, 5_000]);
-    expect(fetcher).toHaveBeenCalledWith('https://api.hbbtzn.com/api/v1/identity/session', expect.objectContaining({ credentials: 'include', redirect: 'error' }));
+    expect(fetcher).toHaveBeenCalledWith('https://api.zhudatuan.com/api/v1/identity/session', expect.objectContaining({ credentials: 'include', redirect: 'error' }));
     const headers = requestHeaders(fetcher, '/api/v1/identity/session');
     expect(headers).toMatchObject({
       'x-client-version': process.env.NEXT_PUBLIC_CLIENT_VERSION ?? '0.0.0',
@@ -81,13 +81,13 @@ describe('canonical storefront production API', () => {
   });
 
   it('publishes the identity shell first and reuses it for the heavier home snapshot', async () => {
-    vi.stubEnv('NEXT_PUBLIC_STOREFRONT_APPLICATION', 'zdt-l1-verify');
+    vi.stubEnv('NEXT_PUBLIC_STOREFRONT_APPLICATION', 'zhudatuan-storefront');
     const fetcher = apiFetch({ profile: { ...PROFILE, organization_name: undefined } });
     vi.stubGlobal('fetch', fetcher);
     const { productionApi } = await import('./productionApi');
 
     const session = await productionApi.getSession();
-    expect(session.bootstrap.scope).toMatchObject({ mallName: '宏泰甄选', brandName: '宏泰甄选' });
+    expect(session.bootstrap.scope).toMatchObject({ mallName: '主打团商城', brandName: '主打团' });
     expect(requestPaths(fetcher)).toEqual(['/api/v1/identity/session', '/api/v1/members/me']);
 
     await productionApi.getHomeSnapshot(session.bootstrap);
@@ -107,7 +107,7 @@ describe('canonical storefront production API', () => {
   });
 
   it('binds password login to the current storefront application', async () => {
-    vi.stubEnv('NEXT_PUBLIC_STOREFRONT_APPLICATION', 'zdt-l1-verify');
+    vi.stubEnv('NEXT_PUBLIC_STOREFRONT_APPLICATION', 'zhudatuan-storefront');
     const fetcher = apiFetch();
     vi.stubGlobal('fetch', fetcher);
     const { productionApi } = await import('./productionApi');
@@ -116,7 +116,7 @@ describe('canonical storefront production API', () => {
 
     const request = requestInit(fetcher, '/api/v1/identity/sessions', 'POST');
     expect(JSON.parse(String(request.body))).toMatchObject({
-      provider: 'password', target: 'storefront', application: 'zdt-l1-verify', subject: '13800138000',
+      provider: 'password', target: 'storefront', application: 'zhudatuan-storefront', subject: '13800138000',
     });
   });
 
@@ -214,7 +214,7 @@ describe('canonical storefront production API', () => {
   });
 
   it('obtains and binds a WeChat identity grant to the authenticated L6 membership', async () => {
-    vi.stubEnv('NEXT_PUBLIC_STOREFRONT_APPLICATION', 'zdt-l1-verify');
+    vi.stubEnv('NEXT_PUBLIC_STOREFRONT_APPLICATION', 'zhudatuan-storefront');
     const fetcher = apiFetch();
     vi.stubGlobal('fetch', fetcher);
     const { productionApi } = await import('./productionApi');
@@ -238,7 +238,7 @@ describe('canonical storefront production API', () => {
       expect(JSON.parse(String(init?.body))).toMatchObject({ mode: 'authenticated' });
     }
     expect(JSON.parse(String(sessions[1]?.[1]?.body))).toMatchObject({
-      application: 'zdt-l1-verify', target: 'storefront',
+      application: 'zhudatuan-storefront', target: 'storefront',
     });
   });
 
@@ -249,7 +249,7 @@ describe('canonical storefront production API', () => {
     const { requestH5WechatJsSdkConfiguration } = await import('./h5WechatIdentity');
     await productionApi.getHomeSnapshot();
 
-    await expect(requestH5WechatJsSdkConfiguration('https://hbbtzn.com/?source=wechat')).resolves.toEqual({
+    await expect(requestH5WechatJsSdkConfiguration('https://zhudatuan.com/?source=wechat')).resolves.toEqual({
       appId: 'wx4df4137881a1d2bd',
       timestamp: 1_788_800_000,
       nonceStr: 'nonce-one',
@@ -258,7 +258,7 @@ describe('canonical storefront production API', () => {
     });
     const request = requestInit(fetcher, '/api/v1/identity/wechat/sessions', 'POST');
     expect(JSON.parse(String(request.body))).toMatchObject({
-      scene: 'jsapi', action: 'jssdk_config', url: 'https://hbbtzn.com/?source=wechat',
+      scene: 'jsapi', action: 'jssdk_config', url: 'https://zhudatuan.com/?source=wechat',
     });
   });
 
@@ -408,7 +408,11 @@ function apiFetch(options: { personalMinor?: number; paymentState?: string; prof
         : json({ bindingToken: 'wechat-binding-token', expiresIn: 600, state: 'registration_required' }, 202);
     }
     if (path === '/api/v1/identity/wechat/bindings' && method === 'POST') return json({ identity: 'wechat:one', status: 'active' });
-    if (path === '/api/v1/checkouts/quotes' && method === 'POST') return json({ quote: { id: 'quote:one', personalMinor: options.personalMinor ?? 0, rejections: [] } }, 201);
+    if (path === '/api/v1/checkouts/quotes' && method === 'POST') {
+      const { items } = JSON.parse(String(init?.body)) as { items: Array<{ listingId: string; quantity: number }> };
+      const lines = items.map(({ listingId, quantity }) => ({ listing: listingId, quantity }));
+      return json({ quote: { id: 'quote:one', personalMinor: options.personalMinor ?? 0, rejections: [], lines } }, 201);
+    }
     if (path === '/api/v1/orders' && method === 'POST') return json({ id: 'order:one', payment: {
       intent: 'intent:one', personalMinor: options.personalMinor ?? 0,
     } }, 201);

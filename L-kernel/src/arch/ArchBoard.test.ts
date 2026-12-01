@@ -5,30 +5,30 @@ describe('ArchBoard', () => {
   it('mounts one interface, passes data to its owner, and isolates switches by node and interface', async () => {
     const arch = new ArchBoard();
     const owner = vi.fn(async (input: { value: number }) => ({ doubled: input.value * 2 }));
-    expect(arch.state('node:hbbtzn:l1', 'member.read')).toBe('unmounted');
-    arch.mount('node:hbbtzn:l1', 'member.read');
-    expect(await arch.exchange('node:hbbtzn:l1', 'member.read', { value: 2 }, owner))
+    expect(arch.state('node:example:l1', 'member.read')).toBe('unmounted');
+    arch.mount('node:example:l1', 'member.read');
+    expect(await arch.exchange('node:example:l1', 'member.read', { value: 2 }, owner))
       .toEqual({ connected: true, output: { doubled: 4 } });
-    arch.setConnected('node:hbbtzn:l1', 'member.read', false);
-    expect(await arch.exchange('node:hbbtzn:l1', 'member.read', { value: 3 }, owner))
+    arch.setConnected('node:example:l1', 'member.read', false);
+    expect(await arch.exchange('node:example:l1', 'member.read', { value: 3 }, owner))
       .toEqual({ connected: false });
-    expect(arch.state('node:hbbtzn:l1', 'member.write')).toBe('unmounted');
-    expect(await arch.exchange('node:hbbtzn:l1', 'member.write', { value: 4 }, owner))
+    expect(arch.state('node:example:l1', 'member.write')).toBe('unmounted');
+    expect(await arch.exchange('node:example:l1', 'member.write', { value: 4 }, owner))
       .toEqual({ connected: true, output: { doubled: 8 } });
     expect(await arch.exchange('node:other:l1', 'member.read', { value: 5 }, owner))
       .toEqual({ connected: true, output: { doubled: 10 } });
-    expect(arch.inspect('node:hbbtzn:l1', ['member.read', 'member.write'])).toEqual([
-      { nodeId: 'node:hbbtzn:l1', interfaceId: 'member.read', state: 'disconnected' },
-      { nodeId: 'node:hbbtzn:l1', interfaceId: 'member.write', state: 'unmounted' },
+    expect(arch.inspect('node:example:l1', ['member.read', 'member.write'])).toEqual([
+      { nodeId: 'node:example:l1', interfaceId: 'member.read', state: 'disconnected' },
+      { nodeId: 'node:example:l1', interfaceId: 'member.write', state: 'unmounted' },
     ]);
-    arch.setConnected('node:hbbtzn:l1', 'member.read', true);
-    expect(arch.state('node:hbbtzn:l1', 'member.read')).toBe('connected');
-    arch.unmount('node:hbbtzn:l1', 'member.read');
-    expect(arch.state('node:hbbtzn:l1', 'member.read')).toBe('removed');
-    expect(await arch.exchange('node:hbbtzn:l1', 'member.read', { value: 6 }, owner))
+    arch.setConnected('node:example:l1', 'member.read', true);
+    expect(arch.state('node:example:l1', 'member.read')).toBe('connected');
+    arch.unmount('node:example:l1', 'member.read');
+    expect(arch.state('node:example:l1', 'member.read')).toBe('removed');
+    expect(await arch.exchange('node:example:l1', 'member.read', { value: 6 }, owner))
       .toEqual({ connected: false });
-    arch.setConnected('node:hbbtzn:l1', 'member.read', true);
-    expect(arch.state('node:hbbtzn:l1', 'member.read')).toBe('removed');
+    arch.setConnected('node:example:l1', 'member.read', true);
+    expect(arch.state('node:example:l1', 'member.read')).toBe('removed');
     expect(owner).toHaveBeenCalledTimes(3);
   });
 

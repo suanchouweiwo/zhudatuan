@@ -9,25 +9,25 @@ import {
 } from './PaymentWebhookApiRuntime';
 
 describe('payment webhook API runtime', () => {
-  it('binds the provider callback process to the L1 manifest and API host', async () => {
-    const path = new URL('../../../../../02_platform_pingtai/config/node-manifests/hbbtzn-l1.json', import.meta.url);
+  it('binds the provider callback process to the L0 manifest and API host', async () => {
+    const path = new URL('../../../../../02_platform_pingtai/config/node-manifests/zhudatuan-l0.json', import.meta.url);
     const manifest = await parseNodeManifest(JSON.parse(await readFile(path, 'utf8')));
     const environment = {
       APP_ENV: 'production',
-      DATABASE_API_CONNECTION_REF: 'hbbtzn/nodes/l1/database/payment-webhook-api',
-      WECHAT_APPLICATION_CONFIG_REF: 'hbbtzn/nodes/l1/payment/wechat-applications',
-      WECHAT_PAYMENT_CONFIG_REF: 'hbbtzn/nodes/l1/payment/wechat',
+      DATABASE_API_CONNECTION_REF: 'zhudatuan/nodes/l0/database/payment-webhook-api',
+      WECHAT_APPLICATION_CONFIG_REF: 'zhudatuan/nodes/l0/payment/wechat-applications',
+      WECHAT_PAYMENT_CONFIG_REF: 'zhudatuan/nodes/l0/payment/wechat',
     };
     expect(() => assertPaymentWebhookNodeManifest(manifest, environment)).not.toThrow();
     expect(() => assertPaymentWebhookNodeManifest(manifest, {
-      ...environment, WECHAT_PAYMENT_CONFIG_REF: 'zhudatuan/nodes/l0/payment/wechat',
+      ...environment, WECHAT_PAYMENT_CONFIG_REF: 'example/nodes/l1/payment/wechat',
     })).toThrow('PAYMENT_WEBHOOK_NODE_PAYMENT_BINDING_MISMATCH');
     const configuration = {
-      notifyUrl: 'https://api.hbbtzn.com/api/v1/webhooks/wechat/payment', notifyUrlsByScope: {},
+      notifyUrl: 'https://api.zhudatuan.com/api/v1/webhooks/wechat/payment', notifyUrlsByScope: {},
     } as unknown as WechatPayConfig;
     expect(() => assertPaymentWebhookConfiguration(manifest, configuration)).not.toThrow();
     expect(() => assertPaymentWebhookConfiguration(manifest, {
-      ...configuration, notifyUrl: 'https://api.zhudatuan.com/api/v1/webhooks/wechat/payment',
+      ...configuration, notifyUrl: 'https://api.example.com/api/v1/webhooks/wechat/payment',
     })).toThrow('PAYMENT_WEBHOOK_CALLBACK_HOST_MISMATCH');
   });
 

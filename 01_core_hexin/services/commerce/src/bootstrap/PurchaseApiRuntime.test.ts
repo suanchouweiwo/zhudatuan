@@ -14,32 +14,34 @@ import {
 
 describe('purchase API runtime', () => {
   it('binds purchase origins, secrets, payment, and callbacks to one node', async () => {
-    const path = new URL('../../../../../02_platform_pingtai/config/node-manifests/hbbtzn-l1.json', import.meta.url);
+    const path = new URL('../../../../../02_platform_pingtai/config/node-manifests/zhudatuan-l0.json', import.meta.url);
     const manifest = await parseNodeManifest(JSON.parse(await readFile(path, 'utf8')));
     const environment = {
       APP_ENV: 'production',
-      API_ALLOWED_ORIGINS: 'https://h5.hbbtzn.com,https://h6.hbbtzn.com,https://hbbtzn.com,https://mall.hbbtzn.com,https://www.hbbtzn.com',
-      DATABASE_API_CONNECTION_REF: 'hbbtzn/nodes/l1/database/purchase-api',
-      QUOTE_KEY_REF: 'hbbtzn/nodes/l1/purchase/checkout/quote',
+      API_ALLOWED_ORIGINS: manifest.domain_bindings
+        .filter((binding) => binding.surface_ref === 'surface:storefront')
+        .map((binding) => `https://${binding.host}`).join(','),
+      DATABASE_API_CONNECTION_REF: 'zhudatuan/nodes/l0/database/purchase-api',
+      QUOTE_KEY_REF: 'zhudatuan/nodes/l0/purchase/checkout/quote',
       KMS_ENDPOINT: 'https://127.0.0.1:8544',
       KMS_BEARER_TOKEN: 'k'.repeat(43),
-      WECHAT_APPLICATION_CONFIG_REF: 'hbbtzn/nodes/l1/payment/wechat-applications',
-      WECHAT_PAYMENT_CONFIG_REF: 'hbbtzn/nodes/l1/payment/wechat',
+      WECHAT_APPLICATION_CONFIG_REF: 'zhudatuan/nodes/l0/payment/wechat-applications',
+      WECHAT_PAYMENT_CONFIG_REF: 'zhudatuan/nodes/l0/payment/wechat',
     };
     expect(() => assertPurchaseNodeManifest(manifest, environment)).not.toThrow();
     expect(() => assertPurchaseNodeManifest(manifest, {
-      ...environment, API_ALLOWED_ORIGINS: `${environment.API_ALLOWED_ORIGINS},https://zhudatuan.com`,
+      ...environment, API_ALLOWED_ORIGINS: `${environment.API_ALLOWED_ORIGINS},https://example.com`,
     })).toThrow('PURCHASE_NODE_ORIGIN_MISMATCH');
     expect(() => assertPurchaseNodeManifest(manifest, {
-      ...environment, WECHAT_PAYMENT_CONFIG_REF: 'zhudatuan/nodes/l0/payment/wechat',
+      ...environment, WECHAT_PAYMENT_CONFIG_REF: 'example/nodes/l1/payment/wechat',
     })).toThrow('PURCHASE_NODE_PAYMENT_BINDING_MISMATCH');
     const configuration = {
-      notifyUrl: 'https://api.hbbtzn.com/api/v1/webhooks/wechat/payment',
-      notifyUrlsByScope: { [manifest.data_scope_ref.ref]: 'https://api.hbbtzn.com/api/v1/webhooks/wechat/payment' },
+      notifyUrl: 'https://api.zhudatuan.com/api/v1/webhooks/wechat/payment',
+      notifyUrlsByScope: { [manifest.data_scope_ref.ref]: 'https://api.zhudatuan.com/api/v1/webhooks/wechat/payment' },
     } as unknown as WechatPayConfig;
     expect(() => assertPurchasePaymentConfiguration(manifest, configuration)).not.toThrow();
     expect(() => assertPurchasePaymentConfiguration(manifest, {
-      ...configuration, notifyUrl: 'https://api.zhudatuan.com/api/v1/webhooks/wechat/payment',
+      ...configuration, notifyUrl: 'https://api.example.com/api/v1/webhooks/wechat/payment',
     })).toThrow('PURCHASE_NODE_CALLBACK_HOST_MISMATCH');
   });
 

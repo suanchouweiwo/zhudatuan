@@ -49,7 +49,7 @@ afterEach(() => {
 describe('operator invitation registration', () => {
   it('explains why an existing identity does not receive new password fields', async () => {
     render(React.createElement(OperatorIdentityPage, {
-      target: 'console', expectedOrigin: 'https://console.hbbtzn.com', displayName: '宏泰甄选', brand: 'hongtai', onAudienceSwitch: vi.fn(),
+      target: 'console', expectedOrigin: 'https://console.zhudatuan.com', displayName: '宏泰甄选', brand: 'hongtai', onAudienceSwitch: vi.fn(),
     }));
     await waitFor(() => expect(registration.resolveInvite).toHaveBeenCalled());
     fireEvent.change(screen.getByLabelText('手机号'), { target: { value: '19287247586' } });
@@ -64,7 +64,7 @@ describe('operator invitation registration', () => {
   it('clears a login password before another identity flow is opened', () => {
     window.history.replaceState({}, '', '/');
     render(React.createElement(OperatorIdentityPage, {
-      target: 'console', expectedOrigin: 'https://console.hbbtzn.com', displayName: '宏泰甄选', brand: 'hongtai', onAudienceSwitch: vi.fn(),
+      target: 'console', expectedOrigin: 'https://console.zhudatuan.com', displayName: '宏泰甄选', brand: 'hongtai', onAudienceSwitch: vi.fn(),
     }));
     fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'temporary-password' } });
     fireEvent.click(screen.getByRole('tab', { name: '邀请注册' }));

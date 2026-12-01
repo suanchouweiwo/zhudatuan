@@ -35,7 +35,7 @@ describe('identity notification Jobs runtime', () => {
 
   it('claims only jobs routed to its SFL node', async () => {
     const controller = new AbortController();
-    const scope = 'node:hbbtzn:l1';
+    const scope = 'node:zhudatuan:l0';
     let claimed = false;
     const query = vi.fn(async (statement: string, _values?: readonly unknown[]) => {
       if (statement.includes('with candidates as')) {
@@ -49,7 +49,7 @@ describe('identity notification Jobs runtime', () => {
     });
     const dispatch = vi.fn(async () => { controller.abort('test-complete'); });
     const job = createIdentityNotificationJob({ query } as unknown as DatabasePool,
-      { challenge: dispatch }, 'hbbtzn-l1-identity-notification-1', undefined, scope);
+      { challenge: dispatch }, 'zhudatuan-l0-identity-notification-1', undefined, scope);
 
     await job.execute(undefined, { id: 'identitynotification', attempt: 1, signal: controller.signal });
 
@@ -78,12 +78,12 @@ describe('identity notification Jobs runtime', () => {
       node_profile: 'operating_mall',
       lifecycle_status: 'active',
       enabled_features: [{ ref: 'feature:identity', version: '1' }],
-      secret_binding_set_ref: { ref: 'hbbtzn/nodes/l1/secrets', version: '1' },
+      secret_binding_set_ref: { ref: 'zhudatuan/nodes/l0/secrets', version: '1' },
     } as never;
     const environment = {
       APP_ENV: 'production',
-      DATABASE_JOB_CONNECTION_REF: 'hbbtzn/nodes/l1/database/identity-notification-jobs',
-      IDENTITY_NOTIFICATION_CONFIG_REF: 'hbbtzn/nodes/l1/notification/aliyun-sms',
+      DATABASE_JOB_CONNECTION_REF: 'zhudatuan/nodes/l0/database/identity-notification-jobs',
+      IDENTITY_NOTIFICATION_CONFIG_REF: 'zhudatuan/nodes/l0/notification/aliyun-sms',
     };
 
     expect(() => assertIdentityNotificationJobsNodeManifest(manifest, environment)).not.toThrow();

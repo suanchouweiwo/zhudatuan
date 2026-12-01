@@ -6,7 +6,7 @@ import type { ConsoleContext, ConsoleScope } from '../../entity/session/ConsoleS
 import { prefetchMembers } from './MemberPrefetch';
 import { belongsToMemberPartition, memberKey } from './MemberQuery';
 
-const mall: ConsoleScope = { kind: 'mall', id: 'mall-hbbtzn', tenant: 'tenant-zhudatuan', name: '宏泰商城' };
+const mall: ConsoleScope = { kind: 'mall', id: 'mall-example', tenant: 'tenant-zhudatuan', name: '宏泰商城' };
 const context = memberContext(mall, 'membership:owner');
 let requests = 0;
 let requestedLimit: string | null = null;
@@ -38,13 +38,13 @@ describe('member page prefetch', () => {
   });
 
   it('partitions cached pages by login session and mall', () => {
-    const hbbtznKey = memberKey(context);
+    const exampleKey = memberKey(context);
     const otherMall = memberContext({ ...mall, id: 'mall-zhudatuan', name: '主打团商城' }, 'membership:owner');
     const otherSession = memberContext(mall, 'membership:other');
 
-    expect(belongsToMemberPartition(hbbtznKey, context)).toBe(true);
-    expect(belongsToMemberPartition(hbbtznKey, otherMall)).toBe(false);
-    expect(belongsToMemberPartition(hbbtznKey, otherSession)).toBe(false);
+    expect(belongsToMemberPartition(exampleKey, context)).toBe(true);
+    expect(belongsToMemberPartition(exampleKey, otherMall)).toBe(false);
+    expect(belongsToMemberPartition(exampleKey, otherSession)).toBe(false);
   });
 
   it('does not prefetch outside a mall scope', () => {

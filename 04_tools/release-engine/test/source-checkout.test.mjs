@@ -4,11 +4,12 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
 import { sourceCheckoutPaths } from '../source-checkout-1-7.mjs';
 
-const root = resolve(new URL('../../..', import.meta.url).pathname);
+const root = fileURLToPath(new URL('../../..', import.meta.url));
 
 test('exact commerce targets use a Source scope that retains build and test inputs', async () => {
   const project = JSON.parse(await readFile(join(root, '02_platform_pingtai/infrastructure/release/zdt-next.release.json')));
@@ -91,7 +92,7 @@ test('team entry checks out only the latest dispatch scripts', async () => {
     });
     assert.match(withoutSha, /CONTROL_SPARSE_OK:status/);
     const sourceSha = 'a'.repeat(40);
-    const batch = ['identity-api', 'hbbtzn-l1', 'database-migration', 'zhudatuan-l0'];
+    const batch = ['identity-api', 'example-l1', 'database-migration', 'zhudatuan-l0'];
     const release = execFileSync('bash', [join(root, '02_platform_pingtai/infrastructure/github-actions-runner/zdt-delivery'), 'release', sourceSha, ...batch], {
       env: { ...process.env, ZDT_GIT_ANCHOR: repository }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
     });

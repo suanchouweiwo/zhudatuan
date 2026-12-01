@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const mall = Object.freeze({ kind: 'mall', id: 'mall-hbbtzn', tenant: 'tenant-zhudatuan', name: '宏泰商城' });
+const mall = Object.freeze({ kind: 'mall', id: 'mall-zhudatuan', tenant: 'tenant-zhudatuan', name: '宏泰商城' });
 const session = Object.freeze({
   actor: 'principal:member-perf-owner', membership: 'membership:member-perf-owner', scope: mall, scopes: [mall],
   accessVersion: 12, permissions: [], capabilities: ['member.members.read'], assurance: { level: 2 },
@@ -17,7 +17,7 @@ test('商城会员缓存命中连续 10 次在首帧反馈并后台刷新', asyn
     }, memberRequests === 1 ? 'memberPrefetchReady' : 'memberRefreshAt');
     return memberPage();
   });
-  await page.goto('/scopes/mall/mall-hbbtzn/settings/profile');
+  await page.goto('/scopes/mall/mall-zhudatuan/settings/profile');
   await expect(page.locator('button[data-module="access"]')).toBeVisible();
   await expect.poll(() => page.locator('html').getAttribute('data-member-prefetch-ready')).not.toBeNull();
 
@@ -54,7 +54,7 @@ test('商城会员无缓存冷请求单列真实等待时间', async ({ page }) 
     });
     return memberPage();
   });
-  await page.goto('/scopes/mall/mall-hbbtzn/settings/profile');
+  await page.goto('/scopes/mall/mall-zhudatuan/settings/profile');
   await expect(page.locator('button[data-module="access"]')).toBeVisible();
   await installTimingObserver(page);
   await page.locator('button[data-module="access"]').click();

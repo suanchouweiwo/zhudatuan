@@ -1,3 +1,4 @@
+import retiredNode from '../../../02_platform_pingtai/database/contracts/retired-node-replay.json' with { type: 'json' };
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -330,7 +331,7 @@ if (paymentInfrastructure.some((file) => !file.endsWith('/modules/payment_zhifu/
 for (const file of closure) {
   const source = readFileSync(file, 'utf8');
   const permittedWechatAdapter = file.endsWith('/modules/payment_zhifu/04_adapters_shixian/providers_waibu/WechatGateway.ts');
-  if (source.includes('commerce-api') || source.includes('hbbtzn')
+  if (source.includes('commerce-api') || source.includes(retiredNode.l1NodeId.split(':')[1])
     || (/@shop\/(?:provider|wechatpayment)/.test(source) && !permittedWechatAdapter)
     || /(?:^|\/)apps\//.test(file)) throw new Error(`PURCHASE_FORBIDDEN_SOURCE_TOKEN:${file}`);
 }

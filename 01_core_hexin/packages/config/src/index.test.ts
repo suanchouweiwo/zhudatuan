@@ -1,3 +1,4 @@
+import { materializeExampleL1Registry } from '../../../../03_quality_ceshi/fixtures/ExampleL1Registry';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
 import { clientEnvironment } from './ClientEnvironment';
@@ -9,17 +10,17 @@ const kmsBearerToken = 'k'.repeat(43);
 const objectsBearerToken = 'o'.repeat(43);
 
 describe('runtime configuration schema', () => {
-  it('loads both generated production nodes from the canonical SFL registry', async () => {
+  it('loads the production L0 and a synthetic L1 from the canonical SFL registry', async () => {
     const directory = new URL('../../../../02_platform_pingtai/config/node-manifests/', import.meta.url);
     const l0 = await parseNodeManifest(JSON.parse(await readFile(new URL('zhudatuan-l0.json', directory), 'utf8')));
-    const l1 = await parseNodeManifest(JSON.parse(await readFile(new URL('hbbtzn-l1.json', directory), 'utf8')));
+    const l1 = (await materializeExampleL1Registry()).manifests.find((node) => node.node_id === 'node:example:l1')!;
     expect([l0.signed_level, l0.node_profile, l0.data_scope_ref.ref]).toEqual(['L0', 'operating_mall', 'organization-platform-root']);
     expect([l1.signed_level, l1.node_profile, l1.parent_node_id]).toEqual(['L1', 'operating_mall', l0.node_id]);
-    expect(l1.data_scope_ref.ref).toBe('mall:d1708f04df2dd8a61736852c4900fb43');
+    expect(l1.data_scope_ref.ref).toBe('mall:example');
   });
 
   it('rejects a generated node manifest whose published payload was changed', async () => {
-    const path = new URL('../../../../02_platform_pingtai/config/node-manifests/hbbtzn-l1.json', import.meta.url);
+    const path = new URL('../../../../02_platform_pingtai/config/node-manifests/zhudatuan-l0.json', import.meta.url);
     const manifest = JSON.parse(await readFile(path, 'utf8'));
     await expect(parseNodeManifest({ ...manifest, data_scope_ref: { ...manifest.data_scope_ref, ref: 'mall-zhudatuan' } }))
       .rejects.toThrow('SFL_NODE_MANIFEST_DIGEST_MISMATCH');
@@ -50,25 +51,25 @@ describe('runtime configuration schema', () => {
       API_BIND_HOST: '127.0.0.1',
       APP_ENV: 'production',
       SERVICE_VERSION: '1.0.0',
-      API_ALLOWED_ORIGINS: 'https://console.hbbtzn.com',
-      DATABASE_API_CONNECTION_REF: 'hbbtzn/nodes/l1/database/catalog-api',
-      DATABASE_API_ROLE: 'hbbtzncatalogapi',
+      API_ALLOWED_ORIGINS: 'https://console.zhudatuan.com',
+      DATABASE_API_CONNECTION_REF: 'zhudatuan/nodes/l0/database/catalog-api',
+      DATABASE_API_ROLE: 'zhudatuancatalogapi',
       OBJECT_STORE_ENDPOINT: 'https://127.0.0.1:8655',
       OBJECT_STORE_BEARER_TOKEN: objectsBearerToken,
       SECRET_STORE_ENDPOINT: 'https://127.0.0.1:8543',
       SECRET_STORE_BEARER_TOKEN: secretStoreBearerToken,
-      NODE_MANIFEST_PATH: '/opt/hbbtzn/nodes/l1/manifest.json',
-      NODE_MANIFEST_ID: 'manifest:hbbtzn:l1:v1',
+      NODE_MANIFEST_PATH: '/opt/zhudatuan/nodes/l0/manifest.json',
+      NODE_MANIFEST_ID: 'manifest:zhudatuan:l0:v1',
       NODE_MANIFEST_DIGEST: `sha256:${'a'.repeat(64)}`,
-      NODE_RUNTIME_INSTANCE_ID: 'runtime:hbbtzn:l1:commerce',
-      NODE_RUNTIME_CONFIG_REF: 'hbbtzn/nodes/l1/runtime/v1',
+      NODE_RUNTIME_INSTANCE_ID: 'runtime:zhudatuan:l0:commerce',
+      NODE_RUNTIME_CONFIG_REF: 'zhudatuan/nodes/l0/runtime/v1',
       NODE_RESOURCE_BINDING_VERSION: '1',
-      NODE_RELEASE_POINTER_REF: '/opt/hbbtzn/nodes/l1/current',
+      NODE_RELEASE_POINTER_REF: '/opt/zhudatuan/nodes/l0/current',
       NODE_EXTRA_CA_CERTS: '/opt/zhudatuan/shared/tls/internal-ca.crt',
     };
-    expect(catalogOperatorApiEnvironment(catalog).API_ALLOWED_ORIGINS).toBe('https://console.hbbtzn.com');
+    expect(catalogOperatorApiEnvironment(catalog).API_ALLOWED_ORIGINS).toBe('https://console.zhudatuan.com');
     expect(() => catalogOperatorApiEnvironment({ ...catalog,
-      API_ALLOWED_ORIGINS: 'https://console.hbbtzn.com,https://console.fufu.wang' }))
+      API_ALLOWED_ORIGINS: 'https://console.zhudatuan.com,https://console.fufu.wang' }))
       .toThrow('CATALOG_OPERATOR_API_ORIGINS_INVALID');
     expect(() => catalogOperatorApiEnvironment({ ...catalog, SESSION_KEY_REF: 'shared/session' }))
       .toThrow('CATALOG_OPERATOR_API_KEY_FORBIDDEN:SESSION_KEY_REF');
@@ -320,15 +321,15 @@ describe('runtime configuration schema', () => {
       .toThrow('WORKLOAD_BEARER_TOKENS_MUST_DIFFER');
     const nodeBoundIdentity = {
       ...identity,
-      DATABASE_JOB_CONNECTION_REF: 'hbbtzn/nodes/l1/database/identity-notification-jobs',
-      IDENTITY_NOTIFICATION_CONFIG_REF: 'hbbtzn/nodes/l1/notification/aliyun-sms',
-      NODE_MANIFEST_PATH: '/opt/sfl/nodes/hbbtzn-l1/manifest.json',
-      NODE_MANIFEST_ID: 'manifest:hbbtzn:l1:v1',
+      DATABASE_JOB_CONNECTION_REF: 'zhudatuan/nodes/l0/database/identity-notification-jobs',
+      IDENTITY_NOTIFICATION_CONFIG_REF: 'zhudatuan/nodes/l0/notification/aliyun-sms',
+      NODE_MANIFEST_PATH: '/opt/sfl/nodes/zhudatuan-l0/manifest.json',
+      NODE_MANIFEST_ID: 'manifest:zhudatuan:l0:v1',
       NODE_MANIFEST_DIGEST: `sha256:${'a'.repeat(64)}`,
-      NODE_RUNTIME_INSTANCE_ID: 'runtime:hbbtzn:l1:commerce',
-      NODE_RUNTIME_CONFIG_REF: 'sfl/nodes/hbbtzn-l1/runtime/v1',
+      NODE_RUNTIME_INSTANCE_ID: 'runtime:zhudatuan:l0:commerce',
+      NODE_RUNTIME_CONFIG_REF: 'sfl/nodes/zhudatuan-l0/runtime/v1',
       NODE_RESOURCE_BINDING_VERSION: '1',
-      NODE_RELEASE_POINTER_REF: '/opt/sfl/nodes/hbbtzn-l1/current',
+      NODE_RELEASE_POINTER_REF: '/opt/sfl/nodes/zhudatuan-l0/current',
     };
     expect(() => validateJobsEnvironment(nodeBoundIdentity)).not.toThrow();
     expect(() => validateJobsEnvironment({ ...nodeBoundIdentity, NODE_MANIFEST_ID: undefined }))
@@ -368,12 +369,10 @@ describe('runtime configuration schema', () => {
   it('fails closed for incomplete browser, storefront, and miniapp deployment identity', () => {
     const client = { VITE_API_BASE_URL: 'https://api.example.com', VITE_AUTH_BASE_URL: 'https://auth.example.com', VITE_CLIENT_VERSION: '2.4.1' };
     expect(clientEnvironment(client).clientVersion).toBe('2.4.1');
-    const productionClient = { ...client, APP_ENV: 'production', VITE_API_BASE_URL: 'https://api.fufu.wang', VITE_AUTH_BASE_URL: 'https://accounts.fufu.wang' };
-    expect(clientEnvironment(productionClient).apiBaseUrl).toBe('https://api.fufu.wang');
-    expect(clientEnvironment({ ...productionClient, VITE_API_BASE_URL: 'https://api.hbbtzn.com', VITE_AUTH_BASE_URL: 'https://accounts.hbbtzn.com' }).apiBaseUrl)
-      .toBe('https://api.hbbtzn.com');
-    expect(() => clientEnvironment({ ...productionClient, VITE_API_BASE_URL: 'https://api.hbbtzn.com' })).toThrow('CLIENT_NODE_BINDING_INVALID');
-    expect(() => clientEnvironment({ ...productionClient, VITE_AUTH_BASE_URL: 'https://accounts.hbbtzn.com' })).toThrow('CLIENT_NODE_BINDING_INVALID');
+    const productionClient = { ...client, APP_ENV: 'production', VITE_API_BASE_URL: 'https://api.zhudatuan.com', VITE_AUTH_BASE_URL: 'https://accounts.zhudatuan.com' };
+    expect(clientEnvironment(productionClient).apiBaseUrl).toBe('https://api.zhudatuan.com');
+    expect(() => clientEnvironment({ ...productionClient, VITE_API_BASE_URL: 'https://api.example.com' })).toThrow('CLIENT_NODE_BINDING_INVALID');
+    expect(() => clientEnvironment({ ...productionClient, VITE_AUTH_BASE_URL: 'https://accounts.example.com' })).toThrow('CLIENT_NODE_BINDING_INVALID');
     expect(() => clientEnvironment({ ...client, VITE_CLIENT_VERSION: '' })).toThrow('CLIENT_VERSION_MISSING');
     expect(() => clientEnvironment({ NEXT_PUBLIC_API_BASE_URL: 'https://api.example.com', NEXT_PUBLIC_AUTH_BASE_URL: 'https://auth.example.com', NEXT_PUBLIC_CLIENT_VERSION: '2.4.1' })).toThrow('CLIENT_API_BASE_URL_MISSING');
     expect(() => miniappEnvironment({ apiBaseUrl: 'https://api.example.com', mallId: '', clientVersion: '2.4.1' })).toThrow('MINIAPP_MALL_ID_INVALID');
@@ -385,7 +384,7 @@ describe('runtime configuration schema', () => {
       AUTH_MODE: 'membership',
       SERVICE_VERSION: '1.0.0',
       API_ALLOWED_ORIGINS: 'https://console.example.com',
-      AUTH_RETURN_TARGETS: '{"console":"https://console.example.com","console-hbbtzn":"https://console-hbbtzn.example.com","storefront":"https://storefront.example.com","storefront-hbbtzn":"https://storefront-hbbtzn.example.com","store":"https://store.example.com","supplier":"https://supplier.example.com"}',
+      AUTH_RETURN_TARGETS: '{"console":"https://console.example.com","console-zhudatuan":"https://console-zhudatuan.example.com","storefront":"https://storefront.example.com","storefront-zhudatuan":"https://storefront-zhudatuan.example.com","store":"https://store.example.com","supplier":"https://supplier.example.com"}',
       DATABASE_API_CONNECTION_REF: 'secret/database/api',
       REDIS_CONNECTION_REF: 'secret/redis/query',
       SESSION_KEY_REF: 'secret/session/signing',

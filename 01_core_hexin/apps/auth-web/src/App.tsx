@@ -43,14 +43,14 @@ export default function App() {
               expectedOrigin={entry.adminOrigin}
               displayName={node?.mallName ?? entry.displayName}
               brandName={brandName}
-              brand={entry.nodeId === 'node:hbbtzn:l1' ? 'hongtai' : 'morvia'}
+              brand="morvia"
               onAudienceSwitch={switchAudience}
             />
           : <ConsumerIdentityPage
               application={entry.application}
               brandName={brandName}
               mallName={node?.mallName}
-              brand={entry.nodeId === 'node:hbbtzn:l1' ? 'hongtai' : 'morvia'}
+              brand="morvia"
               onAudienceSwitch={switchAudience}
             />}
     </MallProvider>

@@ -1,3 +1,5 @@
+import { parseIdentityNodeRegistry } from '@shop/sdk/identity-node';
+import { exampleL1IdentityRegistry } from '../../../../../03_quality_ceshi/fixtures/ExampleL1Registry';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createCanonicalMember,
@@ -10,6 +12,10 @@ import {
 const TERMS_HASH = 'a'.repeat(64);
 
 beforeEach(() => {
+  vi.stubEnv('VITE_IDENTITY_NODE_REGISTRY', JSON.stringify({ ...exampleL1IdentityRegistry, nodes: [
+    ...parseIdentityNodeRegistry(import.meta.env.VITE_IDENTITY_NODE_REGISTRY).nodes.filter((node) => node.accountsHost === 'localhost'),
+    ...exampleL1IdentityRegistry.nodes,
+  ] }));
   const values = new Map<string, string>();
   vi.stubGlobal('window', {
     location: { hostname: 'localhost' },
@@ -30,39 +36,40 @@ function setWindowSearch(search: string): void {
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
 describe('canonical registration', () => {
   it('routes the L1 accounts host to its own L1 API even when a local build value leaked in', () => {
-    expect(resolveCanonicalRegistrationApiOrigin('accounts.hbbtzn.com'))
-      .toBe('https://api.hbbtzn.com');
+    expect(resolveCanonicalRegistrationApiOrigin('accounts.example.com'))
+      .toBe('https://api.example.com');
   });
 
   it('routes the L0 accounts host to its own L0 API even when an L1 build value leaked in', () => {
-    expect(resolveCanonicalRegistrationApiOrigin('accounts.fufu.wang'))
-      .toBe('https://api.fufu.wang');
+    expect(resolveCanonicalRegistrationApiOrigin('accounts.zhudatuan.com'))
+      .toBe('https://api.zhudatuan.com');
   });
 
   it('resolves a storefront application into its authoritative organization and terms', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse(storefrontRegistration()));
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(resolveCanonicalStorefrontRegistration('zdt-l1-verify')).resolves.toEqual({
+    await expect(resolveCanonicalStorefrontRegistration('example-storefront')).resolves.toEqual({
       termsTitle: '主打团用户服务协议',
       termsBody: '服务协议正文',
       privacyTitle: '主打团隐私政策',
       privacyBody: '隐私政策正文',
       termsHash: TERMS_HASH,
-      applicationId: 'application:zdt-l1-verify',
-      applicationSlug: 'zdt-l1-verify',
+      applicationId: 'application:example-storefront',
+      applicationSlug: 'example-storefront',
       organizationId: 'mall:l1-hongtai',
       organizationName: '宏泰甄选',
       target: 'storefront',
     });
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe('http://127.0.0.1:3001/api/v1/identity/storefronts/resolve');
-    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ application: 'zdt-l1-verify' });
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ application: 'example-storefront' });
   });
 
   it('resolves an invitation and maps the authoritative terms without leaking the invite into the URL', async () => {
@@ -209,7 +216,7 @@ describe('canonical registration', () => {
   });
 
   it('uses the registration OTP to establish and exchange the new storefront session immediately', async () => {
-    setWindowHostname('accounts.hbbtzn.com');
+    setWindowHostname('accounts.example.com');
     const loginIntent = 'r'.repeat(64);
     setWindowSearch(`?login_intent=${loginIntent}`);
     const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
@@ -231,7 +238,7 @@ describe('canonical registration', () => {
       }
       return jsonResponse({
         returnTarget: {
-          url: 'https://hbbtzn.com/',
+          url: 'https://example.com/',
           proof: 'signed-return-target-proof',
           expiresAt: '2099-01-01T00:00:00.000Z',
           route_class: 'storefront',
@@ -257,10 +264,10 @@ describe('canonical registration', () => {
     expect(result).toMatchObject({
       membership: 'membership:storefront-one',
       target: 'storefront',
-      redirectUrl: 'https://hbbtzn.com/',
+      redirectUrl: 'https://example.com/',
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://api.hbbtzn.com/api/v1/identity/members');
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://api.example.com/api/v1/identity/members');
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ credentials: 'include' });
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
       subject: '+8613800138000',
@@ -270,7 +277,7 @@ describe('canonical registration', () => {
       loginIntent,
       authorization: { state: expect.any(String), nonce: expect.any(String), challenge: expect.any(String) },
     });
-    expect(String(fetchMock.mock.calls[1]?.[0])).toBe('https://api.hbbtzn.com/api/v1/identity/tickets/exchange');
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe('https://api.example.com/api/v1/identity/tickets/exchange');
     expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ credentials: 'include' });
   });
 
@@ -324,7 +331,7 @@ describe('canonical registration', () => {
       subject: '13800138000',
       password: 'Generated!Password2',
       displayName: 'L6消费者8000',
-      applicationSlug: 'zdt-l1-verify',
+      applicationSlug: 'example-storefront',
       deferPhoneVerification: true,
       termsAccepted: true,
       termsHash: TERMS_HASH,
@@ -332,7 +339,7 @@ describe('canonical registration', () => {
 
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
       subject: '+8613800138000',
-      application: 'zdt-l1-verify',
+      application: 'example-storefront',
       phoneVerification: 'checkout',
     });
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).not.toHaveProperty('challenge');
@@ -444,8 +451,8 @@ function storefrontRegistration(): Readonly<Record<string, unknown>> {
     privacy_title: '主打团隐私政策',
     privacy_body: '隐私政策正文',
     terms_hash: TERMS_HASH,
-    application_id: 'application:zdt-l1-verify',
-    application_slug: 'zdt-l1-verify',
+    application_id: 'application:example-storefront',
+    application_slug: 'example-storefront',
     organization_id: 'mall:l1-hongtai',
     organization_name: '宏泰甄选',
     target_client: 'storefront',

@@ -3,7 +3,7 @@ import { allocateIdentityCodes, identityCodeCandidate, type IdentityCode } from 
 
 describe('identity display codes', () => {
   it('keeps fixed vectors stable and uses the intended lengths', () => {
-    expect(identityCodeCandidate('mall:hbbtzn', 'operator', 'membership:operator:ethan')).toBe('OP-3MFC');
+    expect(identityCodeCandidate('mall:zhudatuan', 'operator', 'membership:operator:ethan')).toBe('OP-EPFA');
   });
 
   it('resolves a collision without changing the code shape', () => {

@@ -5,7 +5,7 @@ import { createConsoleStaticTransferPlan } from '../src/shared/config/ConsoleSta
 const repositoryRoot = resolve(import.meta.dirname, '../../../..');
 const dist = resolve(import.meta.dirname, '../dist');
 const host = 'root@123.57.232.253';
-const productionDirectory = '/opt/sfl/nodes/hbbtzn-l1/targets/console/current/static';
+const productionDirectory = '/opt/zhudatuan/targets/console/current/static';
 
 for (const step of createConsoleStaticTransferPlan(dist, host, productionDirectory)) {
   const transfer = spawnSync(step.command, step.args, { cwd: repositoryRoot, stdio: 'inherit' });

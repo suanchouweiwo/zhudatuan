@@ -363,7 +363,7 @@ describe('identity challenge notification queue', () => {
     let notificationValues: readonly unknown[] = [];
     const client = {
       query: async (text: string, values: readonly unknown[] = []) => {
-        if (text.includes('from identity.realmentry entry')) return result([{ realm_id: 'realm:l1', node_id: 'node:hbbtzn:l1' }]);
+        if (text.includes('from identity.realmentry entry')) return result([{ realm_id: 'realm:l1', node_id: 'node:zhudatuan:l0' }]);
         if (text.includes('insert into runtime.idempotency')) requestHash = String(values[3]);
       if (text.includes("update runtime.idempotency set state='completed'")) return { rows: [], rowCount: 1 } as unknown as QueryResult;
         if (text.startsWith('select request_hash,state,response')) {
@@ -392,7 +392,7 @@ describe('identity challenge notification queue', () => {
       input: {
         path: {},
         query: {},
-        headers: { host: 'api.hbbtzn.com' },
+        headers: { host: 'api.zhudatuan.com' },
         body: { destination: '+8613800138000', invite: 'invitation-secret', purpose: 'registration' },
         rawBody: '',
         deadline: Date.now() + 1_000,
@@ -404,7 +404,7 @@ describe('identity challenge notification queue', () => {
     expect(response).toMatchObject({ status: 202, body: { purpose: 'registration' } });
     expect(notificationSql).toContain("'identitynotification','identity'");
     expect(notificationSql).not.toContain("'notification','identity'");
-    expect(notificationValues[1]).toBe('node:hbbtzn:l1');
+    expect(notificationValues[1]).toBe('node:zhudatuan:l0');
   });
 });
 

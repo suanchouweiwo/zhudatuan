@@ -4,7 +4,7 @@ import { ArchBoard } from '@shop/l-kernel/arch';
 import type { DatabasePool } from '../../foundation/persistence/Pool';
 import { PUBLIC_CATALOG_INTERFACE, PublicCatalogHttpHandler } from './PublicCatalogHttpHandler';
 
-const NODE_ID = 'node:hbbtzn:l1';
+const NODE_ID = 'node:zhudatuan:l0';
 
 describe('public catalog HTTP handler', () => {
   it('returns published products without a session and keeps purchasing locked until login', async () => {
@@ -13,10 +13,10 @@ describe('public catalog HTTP handler', () => {
       cover_url: null, amount_minor: '1', compare_minor: null, available_stock: '10', supplier_name: '平台自营', is_test: false,
     }]));
     const next = { handle: vi.fn(async () => new Response(null, { status: 404 })) };
-    const handler = new PublicCatalogHttpHandler(next, pool(query), 'zdt-l1-verify', ['https://hbbtzn.com'], {}, connectedArch(), NODE_ID);
+    const handler = new PublicCatalogHttpHandler(next, pool(query), 'zdt-l1-verify', ['https://zhudatuan.com'], {}, connectedArch(), NODE_ID);
 
-    const response = await handler.handle(new Request('https://hbbtzn.com/api/v1/catalog/public/products', {
-      headers: { origin: 'https://hbbtzn.com' },
+    const response = await handler.handle(new Request('https://zhudatuan.com/api/v1/catalog/public/products', {
+      headers: { origin: 'https://zhudatuan.com' },
     }));
 
     expect(response.status).toBe(200);
@@ -44,19 +44,19 @@ describe('public catalog HTTP handler', () => {
       { handle: vi.fn(async () => new Response(null, { status: 404 })) },
       pool(query),
       'zdt-l1-verify',
-      ['https://hbbtzn.com'],
+      ['https://zhudatuan.com'],
       {}, connectedArch(), NODE_ID,
     );
 
     const crossNode = await handler.handle(new Request(
-      'https://hbbtzn.com/api/v1/catalog/public/products?mall=zhudatuan-storefront',
-      { headers: { origin: 'https://hbbtzn.com' } },
+      'https://zhudatuan.com/api/v1/catalog/public/products?mall=zhudatuan-storefront',
+      { headers: { origin: 'https://zhudatuan.com' } },
     ));
     expect(crossNode.status).toBe(404);
     expect(query).not.toHaveBeenCalled();
 
-    const ownNode = await handler.handle(new Request('https://hbbtzn.com/api/v1/catalog/public/products', {
-      headers: { origin: 'https://hbbtzn.com' },
+    const ownNode = await handler.handle(new Request('https://zhudatuan.com/api/v1/catalog/public/products', {
+      headers: { origin: 'https://zhudatuan.com' },
     }));
     expect(ownNode.status).toBe(200);
     expect(query).toHaveBeenCalledOnce();
@@ -70,14 +70,14 @@ describe('public catalog HTTP handler', () => {
       { handle: vi.fn(async () => new Response(null, { status: 404 })) },
       pool(query),
       'zhudatuan-storefront',
-      ['https://hbbtzn.com'],
-      { 'hbbtzn.com': 'zdt-l1-verify' },
+      ['https://zhudatuan.com'],
+      { 'zhudatuan.com': 'zdt-l1-verify' },
       connectedArch(), NODE_ID,
     );
 
     const response = await handler.handle(new Request(
-      'https://hbbtzn.com/api/v1/catalog/public/products?mall=zdt-l1-verify',
-      { headers: { origin: 'https://hbbtzn.com' } },
+      'https://zhudatuan.com/api/v1/catalog/public/products?mall=zdt-l1-verify',
+      { headers: { origin: 'https://zhudatuan.com' } },
     ));
 
     expect(response.status).toBe(200);
@@ -85,20 +85,20 @@ describe('public catalog HTTP handler', () => {
       ['zdt-l1-verify', 24, 0, null]);
   });
 
-  it('derives sequential hbbtzn H5 applications from their hostnames', async () => {
+  it('derives sequential zhudatuan H5 applications from their hostnames', async () => {
     const query = vi.fn(async () => result([]));
     const handler = new PublicCatalogHttpHandler(
       { handle: vi.fn(async () => new Response(null, { status: 404 })) },
       pool(query),
       'zdt-l1-verify',
-      ['https://h6.hbbtzn.com'],
-      { 'h6.hbbtzn.com': 'zdt-l1-verify' },
+      ['https://h6.zhudatuan.com'],
+      { 'h6.zhudatuan.com': 'zdt-l1-verify' },
       connectedArch(), NODE_ID,
     );
 
     const response = await handler.handle(new Request(
-      'https://h6.hbbtzn.com/api/v1/catalog/public/products',
-      { headers: { origin: 'https://h6.hbbtzn.com' } },
+      'https://h6.zhudatuan.com/api/v1/catalog/public/products',
+      { headers: { origin: 'https://h6.zhudatuan.com' } },
     ));
 
     expect(response.status).toBe(200);
@@ -113,13 +113,13 @@ describe('public catalog HTTP handler', () => {
     arch.setConnected(NODE_ID, PUBLIC_CATALOG_INTERFACE, false);
     const handler = new PublicCatalogHttpHandler(next, pool(query), 'zdt-l1-verify', [], {}, arch, NODE_ID);
 
-    const disconnected = await handler.handle(new Request('https://hbbtzn.com/api/v1/catalog/public/products'));
+    const disconnected = await handler.handle(new Request('https://zhudatuan.com/api/v1/catalog/public/products'));
     expect(disconnected.status).toBe(404);
     expect(query).not.toHaveBeenCalled();
     expect(next.handle).not.toHaveBeenCalled();
 
     arch.setConnected(NODE_ID, PUBLIC_CATALOG_INTERFACE, true);
-    const connected = await handler.handle(new Request('https://hbbtzn.com/api/v1/catalog/public/products'));
+    const connected = await handler.handle(new Request('https://zhudatuan.com/api/v1/catalog/public/products'));
     expect(connected.status).toBe(200);
     expect(query).toHaveBeenCalledOnce();
   });

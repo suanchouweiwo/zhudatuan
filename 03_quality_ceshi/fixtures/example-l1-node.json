@@ -1,0 +1,244 @@
+{
+  "manifest": {
+    "manifest_id": "manifest:example:l1:v1",
+    "manifest_revision": 1,
+    "generated_at": "2026-09-08T00:00:00.000Z",
+    "lifecycle_status": "active",
+    "line_id": "line:zhudatuan:commerce:v1",
+    "node_id": "node:example:l1",
+    "parent_node_id": "node:zhudatuan:l0",
+    "signed_level": "L1",
+    "node_profile": "operating_mall",
+    "mall_id": "mall:example",
+    "host_node_id": null,
+    "domain_bindings": [
+      {
+        "host": "accounts.example.com",
+        "binding_ref": {
+          "ref": "domain:example:l1:identity",
+          "version": "1"
+        },
+        "application_ref": "application:identity",
+        "surface_ref": "surface:identity"
+      },
+      {
+        "host": "api.example.com",
+        "binding_ref": {
+          "ref": "domain:example:l1:api",
+          "version": "1"
+        },
+        "application_ref": "application:commerce-api",
+        "surface_ref": "surface:api"
+      },
+      {
+        "host": "console.example.com",
+        "binding_ref": {
+          "ref": "domain:example:l1:console",
+          "version": "1"
+        },
+        "application_ref": "application:console",
+        "surface_ref": "surface:console"
+      },
+      {
+        "host": "example.com",
+        "binding_ref": {
+          "ref": "domain:example:l1:storefront",
+          "version": "1"
+        },
+        "application_ref": "application:efea797b2469a1280086d3d9f1fe1355",
+        "surface_ref": "surface:storefront"
+      },
+      {
+        "host": "www.example.com",
+        "binding_ref": {
+          "ref": "domain:example:l1:storefront:www",
+          "version": "1"
+        },
+        "application_ref": "application:efea797b2469a1280086d3d9f1fe1355",
+        "surface_ref": "surface:storefront"
+      },
+      {
+        "host": "h5.example.com",
+        "binding_ref": {
+          "ref": "domain:example:l1:storefront:h5",
+          "version": "1"
+        },
+        "application_ref": "application:efea797b2469a1280086d3d9f1fe1355",
+        "surface_ref": "surface:storefront"
+      },
+      {
+        "host": "h6.example.com",
+        "binding_ref": {
+          "ref": "domain:example:l1:storefront:h6",
+          "version": "1"
+        },
+        "application_ref": "application:fa37de9da4b13b3a18882ece23d6bee2",
+        "surface_ref": "surface:storefront"
+      },
+      {
+        "host": "mall.example.com",
+        "binding_ref": {
+          "ref": "domain:example:l1:storefront:mall",
+          "version": "1"
+        },
+        "application_ref": "application:efea797b2469a1280086d3d9f1fe1355",
+        "surface_ref": "surface:storefront"
+      }
+    ],
+    "brand_ref": {
+      "ref": "brand:example",
+      "version": "1"
+    },
+    "applications": [
+      {
+        "ref": "application:commerce-api",
+        "version": "1"
+      },
+      {
+        "ref": "application:console",
+        "version": "1"
+      },
+      {
+        "ref": "application:efea797b2469a1280086d3d9f1fe1355",
+        "version": "1"
+      },
+      {
+        "ref": "application:fa37de9da4b13b3a18882ece23d6bee2",
+        "version": "1"
+      },
+      {
+        "ref": "application:identity",
+        "version": "1"
+      }
+    ],
+    "surfaces": [
+      {
+        "ref": "surface:api",
+        "version": "1"
+      },
+      {
+        "ref": "surface:console",
+        "version": "1"
+      },
+      {
+        "ref": "surface:identity",
+        "version": "1"
+      },
+      {
+        "ref": "surface:storefront",
+        "version": "1"
+      }
+    ],
+    "enabled_features": [
+      {
+        "ref": "feature:catalog",
+        "version": "1"
+      },
+      {
+        "ref": "feature:checkout",
+        "version": "1"
+      },
+      {
+        "ref": "feature:console",
+        "version": "1"
+      },
+      {
+        "ref": "feature:identity",
+        "version": "1"
+      },
+      {
+        "ref": "feature:orders",
+        "version": "1"
+      }
+    ],
+    "api_contract_refs": [
+      {
+        "ref": "contract:commerce-api",
+        "version": "1.0.0"
+      }
+    ],
+    "realm_ref": {
+      "ref": "realm:l1",
+      "version": "1"
+    },
+    "data_scope_ref": {
+      "ref": "mall:example",
+      "version": "1"
+    },
+    "resource_binding_set_ref": {
+      "ref": "resource-binding:example:l1",
+      "version": "1"
+    },
+    "secret_binding_set_ref": {
+      "ref": "example/nodes/l1/secrets",
+      "version": "1"
+    },
+    "payment_binding_refs": [
+      {
+        "ref": "example/nodes/l1/payment",
+        "version": "1"
+      }
+    ],
+    "callback_binding_refs": [
+      {
+        "ref": "example/nodes/l1/callbacks",
+        "version": "1"
+      }
+    ],
+    "runtime_instance_id": "runtime:example:l1:commerce",
+    "runtime_config_ref": {
+      "ref": "sfl/nodes/example-l1/runtime/v1",
+      "version": "1"
+    },
+    "release_pointer_ref": {
+      "ref": "/opt/sfl/nodes/example-l1/current",
+      "version": "1"
+    }
+  },
+  "nodeBinding": {
+    "node_id": "node:example:l1",
+    "runtime_manifest_file": "example-l1.json",
+    "display_name": "示例商城运营后台",
+    "mall_name": "示例商城",
+    "brand_name": "示例商城",
+    "primary_storefront_binding_ref": "domain:example:l1:storefront",
+    "consumer_api_binding_ref": "domain:example:l1:api",
+    "purchase_origin_binding_refs": [
+      "domain:example:l1:storefront",
+      "domain:example:l1:storefront:www",
+      "domain:example:l1:storefront:h5",
+      "domain:example:l1:storefront:mall"
+    ],
+    "identity_entry_binding_refs": [
+      "domain:example:l1:identity",
+      "domain:example:l1:api",
+      "domain:example:l1:storefront"
+    ],
+    "targets": [
+      {
+        "surface": "admin",
+        "target": "console",
+        "membership_client": "operator",
+        "membership_organization_id": "mall:example",
+        "application": null,
+        "return_binding_ref": "domain:example:l1:console",
+        "return_path": ""
+      },
+      {
+        "surface": "consumer",
+        "target": "storefront",
+        "membership_client": "storefront",
+        "membership_organization_id": "mall:example",
+        "application": "example-storefront",
+        "return_binding_ref": "domain:example:l1:storefront",
+        "return_path": ""
+      }
+    ],
+    "console": {
+      "api_binding_ref": "domain:example:l1:api",
+      "identity_binding_ref": "domain:example:l1:identity",
+      "identity_target": "console",
+      "scope_kind": "mall"
+    }
+  }
+}

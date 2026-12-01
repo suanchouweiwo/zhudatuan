@@ -418,8 +418,6 @@
       "validationOnly": true,
       "targets": [],
       "include": [
-        "02_platform_pingtai/config/node-runtime/hbbtzn-l1/api-gateway.Caddyfile",
-        "02_platform_pingtai/infrastructure/projects_xiangmu/hbbtzn/deployment/aliyun.yml",
         "02_platform_pingtai/infrastructure/release/zdt-next.release.json",
         "02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json"
       ],

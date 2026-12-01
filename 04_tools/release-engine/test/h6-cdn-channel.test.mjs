@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 import { classifyRoute, runChannel } from '../adapters/zdt-next/h6-cdn-channel.mjs';
 
-const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const manifest = JSON.parse(await readFile(join(projectRoot,
-  '02_platform_pingtai/infrastructure/projects_xiangmu/hbbtzn/deployment/h6-cdn.json'), 'utf8'));
+const manifest = JSON.parse(await readFile(new URL('./h6-cdn-fixture.json', import.meta.url), 'utf8'));
 const sourceSha = 'a'.repeat(40);
 
 test('H6 channel reports a cutover-ready CDN while preserving the tunnel route', async () => {
@@ -72,12 +68,12 @@ function context(action, extra = {}) {
     adapter: { project: 'zdt-next' },
     channel: { id: 'h6-cdn' },
     manifest,
-    options: { target: 'h6-cdn', node: 'hbbtzn-l1', action, ...extra },
+    options: { target: 'h6-cdn', node: 'example-l1', action, ...extra },
   };
 }
 
 function createFixture(route) {
-  const cname = 'h6.hbbtzn.com.w.kunlunaq.com';
+  const cname = 'h6.example.com.w.kunlunaq.com';
   const calls = { setConfigurations: 0, setCertificate: 0, startDomain: 0 };
   const dns = { id: 'record-id', type: 'CNAME', name: manifest.domain, content: '', proxied: false, ttl: 60 };
   const setRoute = (next) => {

@@ -1,14 +1,15 @@
+import { exampleL1IdentityRegistry } from '../../../../../03_quality_ceshi/fixtures/ExampleL1Registry';
 import { describe, expect, it } from 'vitest';
 import {
   resolveConsumerIdentityEntry,
   resolveIdentityEntry,
 } from './consumerIdentityEntry';
-import { configuredIdentityNodeRegistry, currentLoginIntent } from './identityNodeEnvironment';
-import { parseIdentityNodeRegistry, PRODUCTION_IDENTITY_NODE_REGISTRY_SOURCE } from '@shop/sdk/identity-node';
+import { currentLoginIntent } from './identityNodeEnvironment';
+import { parseIdentityNodeRegistry } from '@shop/sdk/identity-node';
 
-const registry = configuredIdentityNodeRegistry(PRODUCTION_IDENTITY_NODE_REGISTRY_SOURCE);
+const registry = exampleL1IdentityRegistry;
 const l0 = registry.nodes.find((node) => node.nodeId === 'node:zhudatuan:l0')!;
-const l1 = registry.nodes.find((node) => node.nodeId === 'node:hbbtzn:l1')!;
+const l1 = registry.nodes.find((node) => node.nodeId === 'node:example:l1')!;
 
 describe('cross-node login intent', () => {
   it('accepts one opaque intent and rejects malformed or duplicated values', () => {
@@ -22,62 +23,62 @@ describe('cross-node login intent', () => {
 
 describe('consumer identity entry', () => {
   it('routes a declared storefront application to the consumer adapter', () => {
-    expect(resolveConsumerIdentityEntry('?target=storefront&surface=web&application=zdt-l1-verify', l1)).toEqual({
-      application: 'zdt-l1-verify',
+    expect(resolveConsumerIdentityEntry('?target=storefront&surface=web&application=example-storefront', l1)).toEqual({
+      application: 'example-storefront',
       target: 'storefront',
     });
     expect(resolveConsumerIdentityEntry('?target=storefront&application=zhudatuan-storefront', l0)).toEqual({
       application: 'zhudatuan-storefront',
       target: 'storefront',
     });
-    expect(resolveConsumerIdentityEntry('?target=storefront-hbbtzn&application=zdt-l1-verify', l1)).toBeNull();
-    expect(resolveConsumerIdentityEntry('?target=storefront-hbbtzn&application=zhudatuan-storefront', l0)).toBeNull();
+    expect(resolveConsumerIdentityEntry('?target=storefront-example&application=example-storefront', l1)).toBeNull();
+    expect(resolveConsumerIdentityEntry('?target=storefront-example&application=zhudatuan-storefront', l0)).toBeNull();
     expect(resolveConsumerIdentityEntry('?target=storefront&application=another-mall', l0)).toBeNull();
     expect(resolveConsumerIdentityEntry('?target=storefront&application=INVALID_APP', l0)).toBeNull();
-    expect(resolveConsumerIdentityEntry('?client=console&application=zdt-l1-verify', l1)).toBeNull();
+    expect(resolveConsumerIdentityEntry('?client=console&application=example-storefront', l1)).toBeNull();
   });
 });
 
 describe('node-bound identity entry', () => {
   it('accepts only the consumer application belonging to the current accounts host', () => {
     expect(resolveIdentityEntry(
-      '?target=storefront&application=zhudatuan-storefront', 'accounts.fufu.wang',
+      '?target=storefront&application=zhudatuan-storefront', 'accounts.zhudatuan.com', registry,
     )).toMatchObject({ kind: 'consumer', target: 'storefront' });
     expect(resolveIdentityEntry(
-      '?target=storefront&application=zdt-l1-verify', 'accounts.hbbtzn.com',
+      '?target=storefront&application=example-storefront', 'accounts.example.com', registry,
     )).toMatchObject({ kind: 'consumer', target: 'storefront' });
     expect(resolveIdentityEntry(
-      '?target=storefront&application=zhudatuan-storefront', 'accounts.hbbtzn.com',
+      '?target=storefront&application=zhudatuan-storefront', 'accounts.example.com', registry,
     )).toBeNull();
     expect(resolveIdentityEntry(
-      '?target=storefront&application=zdt-l1-verify', 'accounts.fufu.wang',
+      '?target=storefront&application=example-storefront', 'accounts.zhudatuan.com', registry,
     )).toBeNull();
   });
 
   it('binds operator targets to the current accounts host', () => {
-    expect(resolveIdentityEntry('', 'accounts.fufu.wang')).toMatchObject({ kind: 'operator', nodeId: 'node:zhudatuan:l0', target: 'console' });
-    expect(resolveIdentityEntry('', 'accounts.hbbtzn.com')).toMatchObject({ kind: 'operator', nodeId: 'node:hbbtzn:l1', target: 'console' });
-    expect(resolveIdentityEntry('?target=console', 'accounts.hbbtzn.com')).toMatchObject({ kind: 'operator', nodeId: 'node:hbbtzn:l1' });
-    expect(resolveIdentityEntry('?target=console-hbbtzn', 'accounts.fufu.wang')).toBeNull();
-    expect(resolveIdentityEntry('?target=console&client=console-hbbtzn', 'accounts.fufu.wang')).toBeNull();
+    expect(resolveIdentityEntry('', 'accounts.zhudatuan.com', registry)).toMatchObject({ kind: 'operator', nodeId: 'node:zhudatuan:l0', target: 'console' });
+    expect(resolveIdentityEntry('', 'accounts.example.com', registry)).toMatchObject({ kind: 'operator', nodeId: 'node:example:l1', target: 'console' });
+    expect(resolveIdentityEntry('?target=console', 'accounts.example.com', registry)).toMatchObject({ kind: 'operator', nodeId: 'node:example:l1' });
+    expect(resolveIdentityEntry('?target=console-example', 'accounts.zhudatuan.com', registry)).toBeNull();
+    expect(resolveIdentityEntry('?target=console&client=console-example', 'accounts.zhudatuan.com', registry)).toBeNull();
     expect(resolveIdentityEntry(
-      '?target=console&client=console&admin_origin=https%3A%2F%2Fconsole.hbbtzn.com', 'accounts.fufu.wang',
+      '?target=console&client=console&admin_origin=https%3A%2F%2Fconsole.example.com', 'accounts.zhudatuan.com', registry,
     )).toBeNull();
     expect(resolveIdentityEntry(
-      '?target=console-hbbtzn&client=console-hbbtzn&admin_origin=https%3A%2F%2Fconsole.fufu.wang', 'accounts.hbbtzn.com',
+      '?target=console-example&client=console-example&admin_origin=https%3A%2F%2Fconsole.zhudatuan.com', 'accounts.example.com', registry,
     )).toBeNull();
-    expect(resolveIdentityEntry('', 'untrusted.example.com')).toBeNull();
+    expect(resolveIdentityEntry('', 'untrusted.example.com', registry)).toBeNull();
   });
 
   it('rejects unsigned cross-node parameters instead of rewriting them', () => {
     expect(resolveIdentityEntry(
-      '?target=storefront&surface=web&application=zdt-l1-verify', 'accounts.fufu.wang',
+      '?target=storefront&surface=web&application=example-storefront', 'accounts.zhudatuan.com', registry,
     )).toBeNull();
     expect(resolveIdentityEntry(
-      '?target=storefront&surface=web&application=zhudatuan-storefront', 'accounts.hbbtzn.com',
+      '?target=storefront&surface=web&application=zhudatuan-storefront', 'accounts.example.com', registry,
     )).toBeNull();
     expect(resolveIdentityEntry(
-      '?target=console&client=console&admin_origin=https%3A%2F%2Fconsole.hbbtzn.com', 'accounts.fufu.wang',
+      '?target=console&client=console&admin_origin=https%3A%2F%2Fconsole.example.com', 'accounts.zhudatuan.com', registry,
     )).toBeNull();
   });
 
