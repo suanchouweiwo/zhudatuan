@@ -188,7 +188,7 @@ export interface Order {
   status: OrderStatus;
   createTime: string;
   items: OrderItem[];
-  hasAftersale?: boolean;
+  aftersales?: OrderAftersaleReceipt[];
   address?: DeliveryAddress;
   payment: OrderPaymentDetail;
   invoice?: InvoiceInfo;

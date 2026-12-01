@@ -112,22 +112,15 @@ export function beginPaymentRecovery(input: BeginPaymentRecoveryInput, options: 
   return persist(record, options.storage);
 }
 
-export function resumeOrderPaymentRecovery(input: Pick<PaymentRecoveryRecord, 'scope' | 'amountMinor' | 'currency' | 'mallName'> & {
-  readonly orderId: string;
+export function beginOrderPaymentRecovery(input: {
+  scope: string; orderId: string; paymentId: string | null; amountMinor: number; currency: string; mallName: string;
 }): PaymentRecoveryRecord {
+  const stored = [loadCartPaymentRecovery(input.scope), readRecovery(input.scope, ORDER_STORAGE_KEY, browserStorage())]
+    .find((record) => record?.orderId === input.orderId && record.stage !== 'captured');
+  if (stored) return updatePaymentRecovery(stored, { paymentId: stored.paymentId ?? input.paymentId, amountMinor: input.amountMinor, currency: input.currency });
   const now = new Date().toISOString();
-  return persist(Object.freeze({
-    schema: 'storefront.payment-recovery.v1',
-    ...input,
-    paymentId: null,
-    createdAt: now,
-    updatedAt: now,
-    idempotencyKey: `resume:${input.orderId}`,
-    cartFingerprint: '',
-    cartItemIds: [],
-    stage: 'recovery',
-    retryCount: 0,
-  }));
+  return persist(Object.freeze({ ...input, schema: 'storefront.payment-recovery.v1', source: 'order', createdAt: now, updatedAt: now,
+    idempotencyKey: `order-payment:${input.orderId}`, cartFingerprint: '', cartItemIds: Object.freeze([]), stage: 'recovery', retryCount: 0 }));
 }
 
 export function updatePaymentRecovery(

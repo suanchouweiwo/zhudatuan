@@ -66,24 +66,15 @@ export function mapCanonicalOrders(value: unknown): { items: ApiOrder[]; nextCur
   };
 }
 
-export function mapCanonicalOrderReturns(value: unknown, orderId: string): ApiOrderReturn[] {
-  const order = pageItems(value, 'order.orders').find(({ id }) => id === orderId);
-  if (!order) return [];
-  const lines = records(order.lines ?? [], 'order.lines');
-  const payment = order.payment_fact == null ? undefined : record(order.payment_fact, 'order.payment_fact');
-  const refunds = records(payment?.refunds ?? [], 'order.payment_fact.refunds');
-  return records(order.aftersales ?? [], 'order.aftersales').filter(({ kind }) => kind === 'return').map((sale) => {
-    const id = text(sale.id, 'order.aftersale.id');
-    const line = lines.find(({ id: lineId }) => lineId === sale.lineId);
+export function mapOrderAftersales(value: unknown): NonNullable<ApiOrder['aftersales']> {
+  return records(value, 'order.aftersales').map((item) => {
+    const amount = item.amountMinor ?? item.amount_minor;
     return {
-      id,
-      title: optionalText(line?.title) ?? (sale.lineId == null ? '整单退货' : '退货商品'),
-      state: text(sale.state, 'order.aftersale.state'),
-      refunds: refunds.filter((refund) => refund.aftersaleId === id && refund.state === 'succeeded').map((refund) => ({
-        id: text(refund.id, 'order.refund.id'),
-        amountMinor: nonNegativeInteger(refund.amountMinor, 'order.refund.amountMinor'),
-        currency: text(refund.currency, 'order.refund.currency'),
-      })),
+      id: text(item.id, 'order.aftersale.id'),
+      lineId: optionalText(item.lineId ?? item.line_id),
+      kind: text(item.kind, 'order.aftersale.kind'),
+      state: text(item.state, 'order.aftersale.state'),
+      amountMinor: amount == null ? null : nonNegativeInteger(amount, 'order.aftersale.amountMinor'),
     };
   });
 }
@@ -92,10 +83,9 @@ function mapOrder(item: Record<string, unknown>): ApiOrder {
   const total = nonNegativeInteger(item.total_minor, 'order.total_minor');
   const paymentState = optionalText(item.payment_state) ?? 'unpaid';
   const lines = records(item.lines ?? [], 'order.lines');
-  const benefitPaid = paymentState === 'paid' ? benefitTenderAmount(item.evidence, total) : 0;
-  const benefitAllocations = paymentState === 'paid' ? paidBenefitAllocations(item.evidence) : undefined;
-  const personalPayableCents = personalTenderAmount(item.evidence);
-  const trackingNo = optionalText(item.tracking_no);
+  const benefitPaid = paymentState === 'paid' ? tenderAmount(item.evidence, 'benefit') ?? total : 0;
+  const wechatPayable = tenderAmount(item.evidence, 'wechat');
+  const intentId = item.payment_fact == null ? null : optionalText(record(item.payment_fact, 'order.payment_fact').intentId);
   return {
     id: text(item.id, 'order.id'),
     orderNo: text(item.order_number, 'order.order_number'),
@@ -106,7 +96,8 @@ function mapOrder(item: Record<string, unknown>): ApiOrder {
     goodsAmountCents: lines.reduce((sum, line) => sum + nonNegativeInteger(line.totalMinor, 'order.line.totalMinor'), 0),
     discountCents: lines.reduce((sum, line) => sum + nonNegativeInteger(line.discountMinor, 'order.line.discountMinor'), 0),
     payableCents: total,
-    ...(personalPayableCents === undefined ? {} : { personalPayableCents }),
+    ...(wechatPayable === undefined ? {} : { wechatPayableCents: wechatPayable }),
+    ...(intentId === null ? {} : { paymentIntentId: intentId }),
     paidCents: paymentState === 'paid' || paymentState.includes('refund') ? total : 0,
     welfarePaidCents: benefitPaid,
     mealPaidCents: 0,
@@ -141,37 +132,8 @@ function orderStatus(item: Record<string, unknown>): string {
   return 'paid';
 }
 
-function personalTenderAmount(value: unknown): number | undefined {
-  if (value === null || typeof value !== 'object' || !('tenders' in value)) return undefined;
-  const tenders = value.tenders;
-  if (!Array.isArray(tenders) || tenders.length === 0) return undefined;
-  let total = 0;
-  for (const tender of tenders) {
-    if (tender?.kind !== 'wechat') continue;
-    const amount = tender.amountMinor;
-    if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < 0) return undefined;
-    total += amount;
-  }
-  return Number.isSafeInteger(total) ? total : undefined;
-}
-
-function paidBenefitAllocations(value: unknown): ApiOrder['benefitAllocations'] {
-  if (value === null || typeof value !== 'object') return undefined;
-  const tenders = Reflect.get(value, 'tenders');
-  if (!Array.isArray(tenders) || tenders.length === 0) return undefined;
-  const allocations = [];
-  for (const tender of tenders) {
-    if (!tender || typeof tender.kind !== 'string') return undefined;
-    if (tender.kind !== 'benefit') continue;
-    const { reference, amountMinor } = tender;
-    if (typeof reference !== 'string' || !reference || !Number.isSafeInteger(amountMinor) || amountMinor < 0) return undefined;
-    allocations.push({ accountId: reference, amountCents: amountMinor });
-  }
-  return allocations;
-}
-
-function benefitTenderAmount(value: unknown, fallback: number): number {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return fallback;
+function tenderAmount(value: unknown, kind: 'benefit' | 'wechat'): number | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
   const tenders = Reflect.get(value, 'tenders');
   if (!Array.isArray(tenders)) return undefined;
   return tenders.reduce((sum, raw) => {

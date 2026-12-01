@@ -41,7 +41,8 @@ export interface ApiOrder {
   goodsAmountCents: number;
   discountCents: number;
   payableCents: number;
-  personalPayableCents?: number;
+  wechatPayableCents?: number;
+  paymentIntentId?: string;
   paidCents: number;
   welfarePaidCents?: number;
   mealPaidCents?: number;
@@ -57,13 +58,6 @@ export interface OrderAftersaleInput {
   readonly kind: 'return' | 'refund';
   readonly reason: string;
   readonly returnMethod?: 'pickup' | 'self_send';
-}
-
-export interface ApiOrderReturn {
-  id: string;
-  title: string;
-  state: string;
-  refunds: Array<{ id: string; amountMinor: number; currency: string }>;
 }
 
 export type ApiPaymentResultState = 'preparing' | 'pending' | 'recovery' | 'captured' | 'failed' | 'expired';

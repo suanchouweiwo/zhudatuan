@@ -73,7 +73,7 @@ export function sessionTicketOperations(runtime: RealmOperationContext): Operati
             issueTicket: (sessionId, realmId, accountId, target: typeof realm.target, transaction) =>
               tickets.issue(database, sessionId, realmId, accountId, target, transaction),
             consumeTicket: (value, token, entryRealmId) => tickets.consume(database, value, token, entryRealmId),
-          });
+          }, loginIntent === undefined ? undefined : (action) => atomicIdentityMutation(database, action));
           const result = await login.createSession({
             realm,
             credential: provider === 'password'

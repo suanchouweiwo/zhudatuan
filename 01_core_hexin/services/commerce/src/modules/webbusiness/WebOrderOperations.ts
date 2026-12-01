@@ -65,7 +65,7 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
           'participantNodeId',line.participant_node_id,'participantMembershipId',line.participant_membership_id,
           'supplierId',line.supplier_id,'supplierRelationshipId',line.supplier_relationship_id,'contractId',line.contract_id,
           'contractHash',line.contract_hash,'fulfillmentPartyId',line.fulfillment_party_id,'settlementPartyId',line.settlement_party_id,
-          'invoicePartyId',line.invoice_party_id,'routeSnapshot',line.route_snapshot) else '{}'::jsonb end) order by line.id)
+          'invoicePartyId',line.invoice_party_id,'routeSnapshot',line.route_snapshot) order by line.id)
           filter(where $15::boolean or $1::boolean),'[]'::jsonb) items,
           case when count(*)=0 then null else jsonb_build_object(
             'title',(array_agg(line.title_snapshot order by line.id))[1],

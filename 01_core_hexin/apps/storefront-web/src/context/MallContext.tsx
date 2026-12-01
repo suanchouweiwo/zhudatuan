@@ -594,16 +594,12 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       void refreshServerCartRef.current().catch(() => undefined);
     }
     showToastRef.current('支付成功，订单已为你保留', 'success');
-    void loadProductionApi().then(async (productionApi) => {
-      await Promise.allSettled(captured.cartItemIds.map((itemId) => productionApi.deleteCartItem(itemId)));
-      await Promise.allSettled([refreshServerCartRef.current(), refreshProductionDataRef.current()]);
-    }).catch(() => undefined);
-  }, []);
+    void refreshProductionData().catch(() => undefined);
+  }, [refreshProductionData]);
 
   const recordPaymentResult = useCallback((result: ApiPaymentResult) => {
     const current = activePaymentSessionRef.current;
-    if (!current || current.stage === 'captured' || (current.orderId !== null && current.orderId !== result.orderId)
-      || (current.paymentId !== null && current.paymentId !== result.intentId)) return;
+    if (!current || current.orderId !== result.orderId || (current.paymentId !== null && current.paymentId !== result.intentId)) return;
     if (result.state === 'captured') {
       completeCapturedPayment(result.intentId, { amountMinor: result.amountMinor, currency: result.currency });
       return;
@@ -755,11 +751,11 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     }
   };
 
-  const continueActivePayment = async (): Promise<void> => {
-    const current = activePaymentSessionRef.current;
-    if (!current) return;
-    if (!current.orderId) {
-      await submitSelectedCart(user, current.checkoutAddressId);
+  const continueActivePayment = async (orderId?: string): Promise<void> => {
+    let current = activePaymentSessionRef.current;
+    if (!orderId && !current) return;
+    if (!orderId && !current?.orderId) {
+      await submitSelectedCart(user);
       return;
     }
     if (!tryBeginPaymentSubmission(paymentInFlightRef)) return;
@@ -777,7 +773,9 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       }
       if (!current?.orderId) return;
       if (current.paymentId) {
-        const result = await readPaymentResult(current.paymentId);
+        const result = await productionApi.readPaymentResult(current.paymentId);
+        if (sessionGeneration !== sessionGenerationRef.current) return;
+        if (result.orderId !== current.orderId) throw new Error('支付状态与订单不一致');
         recordPaymentResult(result);
         if (result.state === 'captured') return;
         if (result.action) {
@@ -966,11 +964,8 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
           dismissedPaymentKeyRef.current = activePaymentSessionRef.current?.idempotencyKey ?? null;
           activatePaymentSession(null);
         },
-        refreshCheckoutAfterCartChange,
-        checkoutPublicationError: checkoutPublicationFailure?.scope === currentPaymentScope ? checkoutPublicationFailure.message : null,
-        continueActivePayment,
-        continueOrderPayment,
-        readPaymentResult,
+        continueActivePayment: () => continueActivePayment(),
+        continueOrderPayment: (orderId) => continueActivePayment(orderId),
         recordPaymentResult,
         checkoutSelectedCart,
         refreshCheckoutAddresses,

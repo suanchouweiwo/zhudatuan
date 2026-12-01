@@ -125,8 +125,7 @@ export function PaymentResultPage({ paymentId, session, compact = false, onViewC
     setRefreshing(true);
     void readPaymentResult(resolvedPaymentId).then((next) => {
       if (!active) return;
-      readingResult.current = false;
-      setResult((previous) => selectPaymentResult(previous, next));
+      setSnapshot((previous) => ({ key: resultKey, result: selectPaymentResult(previous?.key === resultKey ? previous.result : null, next) }));
       recordPaymentResult(next);
       setError(null);
       setRefreshing(false);
@@ -147,7 +146,7 @@ export function PaymentResultPage({ paymentId, session, compact = false, onViewC
       readingResult.current = false;
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [cycle, readPaymentResult, recordPaymentResult, resolvedPaymentId, shouldReadResult]);
+  }, [cycle, recordPaymentResult, resolvedPaymentId, resultKey]);
 
   useEffect(() => {
     const reveal = window.setTimeout(() => setShowStatusAction(true), 8_000);

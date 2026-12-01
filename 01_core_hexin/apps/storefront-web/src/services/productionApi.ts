@@ -4,7 +4,7 @@ import { createSecureId } from '@shop/sdk/context';
 import { checkoutWithCanonicalPayment, continueWithCanonicalPayment } from './canonicalCheckout';
 import { readCanonicalPaymentResult } from './canonicalPaymentResult';
 import { mapCanonicalProductPage } from './canonicalCatalogMapper';
-import { mapCanonicalAccounts, mapCanonicalCart, mapCanonicalLedgers, mapCanonicalOrders, mapCanonicalOrderReturns } from './canonicalCommerceMapper';
+import { mapCanonicalAccounts, mapCanonicalCart, mapCanonicalLedgers, mapCanonicalOrders, mapOrderAftersales } from './canonicalCommerceMapper';
 import { mapCanonicalAddresses, mapCanonicalBootstrap, mapCanonicalSession } from './canonicalIdentityMapper';
 import { boolean, nextCursor, nonNegativeInteger, optionalText, pageItems, record, text } from './canonicalShape';
 import { ProductionApiError } from './productionApi.error';
@@ -206,9 +206,18 @@ export const productionApi = {
     return { items: await orders() };
   },
 
-  async readOrderReturns(orderId: string) {
+  async readOrder(orderId: string): Promise<ApiOrder> {
     const value = await canonicalCall(() => canonicalClient().order.ordersRead({ query: { order: orderId, limit: 1 } }, sessionContext()));
-    return mapCanonicalOrderReturns(value, orderId);
+    const order = mapCanonicalOrders(value).items.find(({ id }) => id === orderId);
+    if (!order) throw new ProductionApiError('订单不存在或已不可用', 404, 'RESOURCE_NOT_FOUND');
+    return order;
+  },
+
+  async applyOrderAftersale(orderId: string, input: OrderAftersaleInput, idempotencyKey: string) {
+    const value = await canonicalCall(() => canonicalClient().order.aftersalesApply({
+      path: { orderid: orderId }, body: { ...input },
+    }, sessionContext({ write: true, idempotencyKey })));
+    return mapOrderAftersales(record(value, 'order.aftersales.apply').items);
   },
 
   async listCart(): Promise<{ items: ApiCartItem[] }> {
