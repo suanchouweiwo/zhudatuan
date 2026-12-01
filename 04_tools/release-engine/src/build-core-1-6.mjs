@@ -16,7 +16,7 @@ export async function createReleasePlan(adapter, options) {
   return { ...plan, runId: run.runId, planPath: join(run.directory, 'plan.json') };
 }
 
-export async function buildRelease(adapter, planPath) {
+export async function buildRelease(adapter, planPath, onCommand = () => {}) {
   const started = performance.now();
   const plan = await readJson(planPath);
   invariant(plan.project === adapter.project, 'BUILD_PROJECT_MISMATCH', 'Plan belongs to another project');
@@ -27,9 +27,11 @@ export async function buildRelease(adapter, planPath) {
   const runPhase = async (phase) => {
     let index = 0;
     for (const command of plan.actions[phase]) {
+      onCommand({ phase, event: 'start', name: command.name, target: command.target ?? null });
       const result = await runCommand(command, commandContext(adapter, plan, runDirectory, command.target, `${phase}-${index++}-${command.name}`));
       phases[phase].push(result);
       timings[phase] += result.durationMs;
+      onCommand({ phase, event: 'complete', name: command.name, target: command.target ?? null, durationMs: result.durationMs });
     }
   };
   await runPhase('preflight');
@@ -96,7 +98,30 @@ export async function packageRelease(adapter, buildPath) {
 }
 
 function commandContext(adapter, plan, runDirectory, target, logName) {
-  return { projectRoot: adapter.projectRoot, environment: {}, changedFiles: plan.changes.map((change) => change.path), sourceSha: plan.to.sha, node: '', target: target ?? '', logPath: join(runDirectory, 'logs', `${logName}.log`) };
+  return { projectRoot: adapter.projectRoot, environment: {}, changedFiles: plan.changes.map((change) => change.path), sourceSha: plan.to.sha, node: '', target: target ?? '', typecheckCacheDirectory: typecheckCacheDirectory(adapter.projectRoot), logPath: join(runDirectory, 'logs', `${logName}.log`) };
+}
+
+function instanceOutputDirectory(adapter, target) {
+  if (target === 'database-migration') return join(adapter.projectRoot, '01_core_hexin/services/commerce/dist');
+  const directory = { console: 'console', 'auth-web': 'auth-web', storefront: 'storefront-web',
+    'identity-api': 'services/identity-api', 'web-api': 'services/web-api', 'purchase-api': 'services/purchase-api' }[target];
+  return directory ? join(adapter.instanceRoot, 'dist', directory) : null;
+}
+
+function instanceRuntimeCommand(adapter, plan, target, artifactDigest) {
+  return {
+    name: `instance-runtime:${target}`,
+    argv: ['node', '--import', 'tsx', '04_tools/scripts/release/generate-node-manifests.mjs',
+      '--instance-root', adapter.instanceRoot,
+      '--release-output', join(adapter.instanceRoot, 'dist/config/targets', target, 'node-manifests'),
+      '--source-sha', plan.to.sha, '--artifact-digest', artifactDigest,
+      '--build-id', `r16-${plan.to.sha}`, '--generated-at', new Date().toISOString()],
+    timeoutMs: 120_000,
+  };
+}
+
+export function typecheckCacheDirectory(projectRoot, githubWorkspace = process.env.GITHUB_WORKSPACE) {
+  return githubWorkspace ? join(githubWorkspace, '.runner-1-6') : join(projectRoot, 'node_modules');
 }
 
 function instanceOutputDirectory(adapter, target) {

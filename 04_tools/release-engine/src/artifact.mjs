@@ -92,6 +92,7 @@ export async function packageTarget(adapter, plan, buildEvidence, runDirectory, 
     target: targetId,
     targetKind: target.kind,
     sourceSha: plan.to.sha,
+    instanceCacheKey: adapter.instanceCacheKey ?? null,
     contractTransition: {
       mode: 'contract-pool-pending',
       legacyRuntimeAuthority: 'disabled',

@@ -20,9 +20,9 @@ export async function createPlan(adapter, options = {}) {
   const requestedTargets = options.target === undefined ? [] : [options.target];
   for (const target of requestedTargets) invariant(Boolean(adapter.targets[target]), 'PLAN_TARGET_UNKNOWN', `Unknown target ${target}`);
   const [fromSha, toSha] = await Promise.all([resolveGitRef(adapter.projectRoot, fromRef), resolveGitRef(adapter.projectRoot, toRef)]);
-  const changes = await changedFiles(adapter.projectRoot, fromSha, toSha, options.files ?? []);
+  const changes = options.changes ?? await changedFiles(adapter.projectRoot, fromSha, toSha, options.files ?? []);
   const initial = classifyChanges(adapter, changes);
-  const refined = await refineDynamicImpact(adapter, initial, changes, { fromSha, toSha });
+  const refined = await refineDynamicImpact(adapter, initial, changes, { fromSha, toSha, forcedSingleTarget });
   const classification =
     requestedTargets.length > 0
       ? forcedSingleTarget
@@ -43,7 +43,7 @@ export async function createPlan(adapter, options = {}) {
   for (const node of requestedNodes) {
     for (const target of targets) invariant(Boolean(adapter.nodes[node].deployments[target]), 'PLAN_NODE_TARGET_UNSUPPORTED', `${node} does not deploy ${target}`);
   }
-  const actions = materializeActions(adapter, targets, requestedNodes, scopedChanges, classification.validations, direct);
+  const actions = materializeActions(adapter, targets, requestedNodes, scopedChanges, classification.validations, direct || prepare);
   const deploymentOrder = orderTargets(adapter, targets);
   const plan = {
     schema: 'ai.delivery.plan.v2',
@@ -214,7 +214,7 @@ function expandTargetDependencies(adapter, targets) {
   return [...selected].sort();
 }
 
-function orderTargets(adapter, targets) {
+export function orderTargets(adapter, targets) {
   const selected = new Set(targets),
     ordered = [],
     visiting = new Set(),

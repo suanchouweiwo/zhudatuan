@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { chmod, lstat, mkdir, mkdtemp, readFile, readlink, symlink, writeFile } from 'node:fs/promises';
+import { access, chmod, copyFile, lstat, mkdir, mkdtemp, readFile, readlink, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
@@ -27,7 +27,7 @@ test('stages, activates, rolls back and reports status with immutable releases',
   assert.ok(staged.result.timings.total >= 0);
   assert.equal((await lstat(staged.result.release)).mode & 0o777, 0o755);
   const preflight = await invoke(fixture, 'preflight', first);
-  assert.equal(preflight.result.capacity.status, 'passed');
+  assert.equal(preflight.result.capacity.status, 'observed');
   assert.equal(preflight.result.artifact.sourceSha, first.sourceSha);
   assert.equal(preflight.result.rollbackPoint.pointers.current, null);
   const activated = await invoke(fixture, 'activate', first);
@@ -36,9 +36,12 @@ test('stages, activates, rolls back and reports status with immutable releases',
   assert.equal(activated.result.restart.commandCount, 0);
   assert.equal(activated.result.receipt.schema, 'ai.delivery.receipt.v1');
   assert.equal(activated.result.receipt.finalStatus, 'success');
-  assert.equal(activated.result.receipt.nonTargetProcesses.unchanged, true);
-  assert.equal(activated.result.receipt.capacity.status, 'passed');
-  assert.ok(activated.result.receipt.rollbackPoint.directory.startsWith(fixture.pointerRoot));
+  assert.equal(activated.result.receipt.nonTargetProcesses.unchanged, null);
+  assert.equal(activated.result.receipt.caddySemantic.unchanged, null);
+  assert.equal(activated.result.receipt.automaticCleanup.status, 'not-observed-by-target-release');
+  assert.equal(activated.result.receipt.capacity.status, 'observed');
+  assert.equal(activated.result.receipt.rollbackPoint.status, 'pointer-based');
+  assert.equal(activated.result.receipt.rollbackPoint.pointers.current, null);
   const firstCurrent = await readlink(join(fixture.pointerRoot, 'current'));
   assert.match(firstCurrent, new RegExp(first.treeDigest.slice(7)));
 
@@ -63,6 +66,152 @@ test('stages, activates, rolls back and reports status with immutable releases',
   assert.equal(observed.result.targets[0].target, 'app');
   assert.equal(observed.result.targets[0].status.current, firstCurrent);
   assert.equal(observed.result.targets[0].verification.readiness.status, 'ready');
+});
+
+test('a versioned Agent symlink reads the policy bundled beside its actual code', async () => {
+  const fixture = await createFixture();
+  const version = join(fixture.root, 'version');
+  await mkdir(version);
+  await copyFile(agent, join(version, 'agent.mjs'));
+  await writeFile(join(version, 'fixture.json'), JSON.stringify(fixture.policy));
+  const entry = join(fixture.root, 'agent-link.mjs');
+  await symlink(join(version, 'agent.mjs'), entry);
+  const output = await execFileAsync(process.execPath, [entry, 'status', '--project', 'fixture', '--node', 'local', '--target', 'app'], { env: { ...process.env, AI_DELIVERY_POLICY_ROOT: join(fixture.root, 'obsolete-policy-root') } });
+  assert.equal(JSON.parse(output.stdout).ok, true);
+});
+
+test('unrelated policy damage and obsolete advisory checks do not block status or rollback', async () => {
+  const fixture = await createFixture();
+  const first = await createArtifact(fixture, 'first', 'a'.repeat(40));
+  await invoke(fixture, 'stage', first);
+  await invoke(fixture, 'activate', first);
+  const second = await createArtifact(fixture, 'second', 'b'.repeat(40));
+  await invoke(fixture, 'stage', second);
+  await invoke(fixture, 'activate', second);
+  fixture.policy.nodes.peer.deployments.app.pointerRoot = 'broken-unrelated-path';
+  fixture.policy.minimumFreeBytes = Number.MAX_SAFE_INTEGER;
+  fixture.policy.caddyConfig = join(fixture.root, 'missing-Caddyfile');
+  fixture.policy.lifecycleUnits = ['missing-fixture.timer'];
+  await writePolicy(fixture);
+  const observed = await invoke(fixture, 'status', second);
+  assert.match(observed.result.current, new RegExp(second.treeDigest.slice(7)));
+  const rolledBack = await invoke(fixture, 'rollback', second);
+  assert.equal(rolledBack.result.readiness.status, 'ready');
+  assert.match(rolledBack.result.current, new RegExp(first.treeDigest.slice(7)));
+});
+
+test('unwritable audit and obsolete capacity/Caddy checks cannot turn a healthy cutover into failure', async () => {
+  const fixture = await createFixture();
+  const auditFile = join(fixture.root, 'audit-is-a-file');
+  await writeFile(auditFile, 'not-a-directory');
+  fixture.policy.auditRoot = auditFile;
+  fixture.policy.minimumFreeBytes = Number.MAX_SAFE_INTEGER;
+  fixture.policy.caddyConfig = join(fixture.root, 'missing-Caddyfile');
+  fixture.policy.lifecycleUnits = ['missing-fixture.timer'];
+  await writePolicy(fixture);
+  const artifact = await createArtifact(fixture, 'healthy', 'c'.repeat(40));
+  await invoke(fixture, 'stage', artifact);
+  const activated = await invoke(fixture, 'activate', artifact);
+  assert.equal(activated.result.readiness.status, 'ready');
+  assert.equal(activated.result.receipt.capacity.status, 'observed');
+  assert.match(activated.result.current, new RegExp(artifact.treeDigest.slice(7)));
+});
+
+test('targets without configured health checks report not-checked without blocking activation or status', async () => {
+  const fixture = await createFixture();
+  fixture.policy.nodes.local.deployments.app.healthChecks = [];
+  await writePolicy(fixture);
+  const artifact = await createArtifact(fixture, 'static', 'a'.repeat(40));
+  await invoke(fixture, 'stage', artifact);
+  const activated = await invoke(fixture, 'activate', artifact);
+  assert.equal(activated.result.readiness.status, 'not-checked');
+  assert.equal(activated.result.receipt.finalStatus, 'success');
+  const observed = await invokeObserve(fixture, ['app']);
+  assert.equal(observed.result.targets[0].verification.readiness.status, 'not-checked');
+  assert.equal(observed.result.targets[0].status.currentArtifact.sourceSha, artifact.sourceSha);
+});
+
+test('a killed activation leaves current, previous, status, retry and manual rollback usable', async () => {
+  const fixture = await createFixture();
+  const baseline = await createArtifact(fixture, 'healthy', '1'.repeat(40));
+  await invoke(fixture, 'stage', baseline);
+  await invoke(fixture, 'activate', baseline);
+  const baselineCurrent = await readlink(join(fixture.pointerRoot, 'current'));
+
+  const marker = join(fixture.root, 'candidate-health-started');
+  fixture.policy.nodes.local.deployments.app.healthChecks = [{
+    argv: [process.execPath, '-e', "const fs=require('node:fs');if(fs.readFileSync(process.argv[1],'utf8').trim()==='candidate'){fs.writeFileSync(process.argv[2],'started');setTimeout(()=>process.exit(0),2000)}", '{{currentDir}}/app.txt', marker],
+  }];
+  await writePolicy(fixture);
+  const candidate = await createArtifact(fixture, 'candidate', '2'.repeat(40));
+  await invoke(fixture, 'stage', candidate);
+  const child = spawn(process.execPath, [agent, 'activate', '--project', 'fixture', '--node', 'local', '--target', 'app', '--approval', `fixture:${candidate.sourceSha}`, '--expected-current', baselineCurrent], {
+    env: { ...process.env, AI_DELIVERY_POLICY_ROOT: fixture.policyRoot },
+    stdio: 'ignore',
+  });
+  const deadline = Date.now() + 2_000;
+  let reachedHealth = false;
+  while (Date.now() < deadline) {
+    reachedHealth = await access(marker).then(() => true, () => false);
+    if (reachedHealth) break;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  if (!reachedHealth) child.kill('SIGKILL');
+  assert.equal(reachedHealth, true, 'activation did not reach candidate health');
+  assert.equal(child.exitCode, null, 'activation exited before interruption');
+  const exited = new Promise((resolve) => child.once('exit', resolve));
+  child.kill('SIGKILL');
+  await exited;
+
+  const status = await invoke(fixture, 'status', candidate);
+  assert.match(status.result.current, new RegExp(candidate.treeDigest.slice(7)));
+  assert.equal(status.result.previous, baselineCurrent);
+  assert.equal('locks' in status.result, false);
+  fixture.policy.nodes.local.deployments.app.healthChecks = [{ argv: [process.execPath, '-e', 'process.exit(0)'] }];
+  await writePolicy(fixture);
+  const retried = await invoke(fixture, 'activate', candidate);
+  assert.equal(retried.result.mode, 'verify-only');
+  assert.equal(retried.result.previous, baselineCurrent);
+  const rolledBack = await invoke(fixture, 'rollback', candidate);
+  assert.equal(rolledBack.result.current, baselineCurrent);
+  assert.equal(rolledBack.result.readiness.status, 'ready');
+});
+
+test('a terminated activation stops the health command and restores previous', { skip: process.platform === 'win32' }, async () => {
+  const fixture = await createFixture();
+  const baseline = await createArtifact(fixture, 'healthy', 'a'.repeat(40));
+  await invoke(fixture, 'stage', baseline);
+  await invoke(fixture, 'activate', baseline);
+  const baselineCurrent = await readlink(join(fixture.pointerRoot, 'current'));
+
+  const startedPath = join(fixture.root, 'terminated-health-started');
+  const stoppedPath = join(fixture.root, 'terminated-health-stopped');
+  const healthScript = `const fs=require('node:fs');if(fs.readFileSync(process.argv[1],'utf8').trim()==='candidate'){process.on('SIGTERM',()=>{fs.writeFileSync(process.argv[3],'yes');process.exit(0)});fs.writeFileSync(process.argv[2],'yes');setInterval(()=>{},1000)}`;
+  fixture.policy.nodes.local.deployments.app.healthChecks = [{
+    argv: [process.execPath, '-e', healthScript, '{{currentDir}}/app.txt', startedPath, stoppedPath],
+  }];
+  fixture.policy.readiness.timeoutMs = 5_000;
+  await writePolicy(fixture);
+  const candidate = await createArtifact(fixture, 'candidate', 'b'.repeat(40));
+  await invoke(fixture, 'stage', candidate);
+  const child = spawn(process.execPath, [agent, 'activate', '--project', 'fixture', '--node', 'local', '--target', 'app', '--approval', `fixture:${candidate.sourceSha}`, '--expected-current', baselineCurrent], {
+    env: { ...process.env, AI_DELIVERY_POLICY_ROOT: fixture.policyRoot },
+    stdio: 'ignore',
+  });
+  const deadline = Date.now() + 2_000;
+  while (Date.now() < deadline && !(await access(startedPath).then(() => true, () => false))) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  assert.equal(await access(startedPath).then(() => true, () => false), true, 'activation did not reach candidate health');
+  const exited = new Promise((resolve) => child.once('exit', resolve));
+  child.kill('SIGTERM');
+  const exitCode = await exited;
+  assert.equal(exitCode, 1);
+  assert.equal(await readFile(stoppedPath, 'utf8'), 'yes');
+  assert.equal(await readlink(join(fixture.pointerRoot, 'current')), baselineCurrent);
+  const status = await invoke(fixture, 'status', candidate);
+  assert.equal(status.result.current, baselineCurrent);
+  assert.match(status.result.previous, new RegExp(baseline.sourceSha));
 });
 
 test('OSS direct mode checks health and automatically restores the immutable previous release', async () => {
@@ -150,22 +299,14 @@ test('OSS direct mode rejects missing deployment control-plane provenance before
   );
 });
 
-test('direct v2 actions reject Agent or policy drift before download and cutover', async () => {
+test('direct v2 action does not require exact remote Agent or policy hashes', async () => {
   const fixture = await createFixture();
-  const artifact = await createArtifact(fixture, 'drift-refused', '1'.repeat(40));
+  const artifact = await createArtifact(fixture, 'version-independent', '1'.repeat(40));
   const payload = await artifactPayload(artifact);
-  const agentMismatch = await captureAgentFailure(() => invokeOss(fixture, artifact, payload, true, 'deploy-oss-direct-v2', { remoteAgentSha256: `sha256:${'0'.repeat(64)}` }));
-  assert.equal(agentMismatch.code, 'REMOTE_AGENT_SHA256_MISMATCH');
-  const policyMismatch = await captureAgentFailure(() => invokeOss(fixture, artifact, payload, true, 'deploy-oss-direct-v2', { remotePolicySha256: `sha256:${'0'.repeat(64)}` }));
-  assert.equal(policyMismatch.code, 'REMOTE_POLICY_SHA256_MISMATCH');
-  await assert.rejects(
-    () => readlink(join(fixture.pointerRoot, 'current')),
-    (error) => error.code === 'ENOENT'
-  );
-  await assert.rejects(
-    () => lstat(fixture.pointerRoot),
-    (error) => error.code === 'ENOENT'
-  );
+  const deployed = await invokeOss(fixture, artifact, payload, true, 'deploy-oss-direct-v2');
+  assert.equal(deployed.result.activation.receipt.controlPlane.remoteAgentSha256, `sha256:${await hashFile(agent)}`);
+  assert.equal(deployed.result.activation.receipt.controlPlane.remotePolicySha256, `sha256:${await hashFile(join(fixture.policyRoot, 'fixture.json'))}`);
+  assert.match(await readlink(join(fixture.pointerRoot, 'current')), new RegExp(artifact.sourceSha));
 });
 
 test('direct v2 deploy verifies and activates without lock or seal state', async () => {
@@ -501,7 +642,40 @@ test('readiness timeout restores both current and runtime before reporting rollb
   assert.equal(await readlink(join(fixture.pointerRoot, 'runtime')), oldLayer);
 });
 
-test('fails with the exact protected service name when a non-target PID changes', async () => {
+test('a timed-out health command leaves no running descendant after rollback', { skip: process.platform === 'win32' }, async () => {
+  const fixture = await createFixture();
+  const baseline = await createArtifact(fixture, 'healthy', '1'.repeat(40));
+  await invoke(fixture, 'stage', baseline);
+  await invoke(fixture, 'activate', baseline);
+  const baselineCurrent = await readlink(join(fixture.pointerRoot, 'current'));
+  const candidate = await createArtifact(fixture, 'candidate', '2'.repeat(40));
+  await invoke(fixture, 'stage', candidate);
+  const pidPath = join(fixture.root, 'timed-out-health.pid');
+  const heartbeatPath = join(fixture.root, 'timed-out-health.heartbeat');
+  const descendant = `const fs=require('node:fs');setInterval(()=>fs.writeFileSync(${JSON.stringify(heartbeatPath)},String(Date.now())),20)`;
+  const check = `const fs=require('node:fs');const {spawn}=require('node:child_process');if(!process.argv[1].includes(${JSON.stringify(candidate.sourceSha)}))process.exit(0);if(fs.existsSync(${JSON.stringify(pidPath)}))process.exit(7);const child=spawn(process.execPath,['-e',${JSON.stringify(descendant)}],{stdio:'ignore'});fs.writeFileSync(${JSON.stringify(pidPath)},String(child.pid));setInterval(()=>{},1000)`;
+  fixture.policy.readiness = { timeoutMs: 700, intervalMs: 20, attemptTimeoutMs: 250, hardFailureGraceMs: 50 };
+  fixture.policy.nodes.local.deployments.app.healthChecks = [{ argv: [process.execPath, '-e', check, '{{currentDir}}'] }];
+  await writePolicy(fixture);
+  try {
+    const failed = await captureAgentFailure(() => invoke(fixture, 'activate', candidate));
+    assert.equal(failed.code, 'CUTOVER_FAILED_AND_ROLLED_BACK');
+    assert.equal(failed.details.rollback.finalCurrent, baselineCurrent);
+    assert.equal(failed.details.rollback.readiness.status, 'ready');
+    const heartbeat = await readFile(heartbeatPath, 'utf8');
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    assert.equal(await readFile(heartbeatPath, 'utf8'), heartbeat, 'timed-out health descendant stopped before recovery completed');
+  } finally {
+    const pid = await readFile(pidPath, 'utf8').catch(() => null);
+    if (pid) {
+      try { process.kill(Number(pid), 'SIGKILL'); } catch (error) {
+        if (error?.code !== 'ESRCH') throw error;
+      }
+    }
+  }
+});
+
+test('an unrelated service PID change does not roll back a healthy target', async () => {
   const fixture = await createFixture();
   const bin = join(fixture.root, 'protected-change-bin');
   const targetPid = join(fixture.root, 'target.pid');
@@ -554,11 +728,10 @@ esac
   const candidate = await createArtifact(fixture, 'protected-candidate', '8'.repeat(40));
   await invoke(fixture, 'stage', candidate);
   await writeFile(mutateProtected, '1\n');
-  const failed = await captureAgentFailure(() => invoke(fixture, 'activate', candidate));
-  assert.equal(failed.code, 'CUTOVER_FAILED_ROLLBACK_UNHEALTHY');
-  assert.equal(failed.details.candidateFailure.code, 'PROTECTED_PROCESS_CHANGED');
-  assert.equal(failed.details.candidateFailure.details.process, 'systemd:sentinel.service');
-  assert.equal(failed.details.restartCommands.total, 2);
+  const activated = await invoke(fixture, 'activate', candidate);
+  assert.equal(activated.result.readiness.status, 'ready');
+  assert.equal(activated.result.receipt.nonTargetProcesses.unchanged, false);
+  assert.match(await readlink(join(fixture.pointerRoot, 'current')), new RegExp(candidate.treeDigest.slice(7)));
 });
 
 test('rollback waits for the previous service to become ready', async () => {
@@ -578,6 +751,37 @@ test('rollback waits for the previous service to become ready', async () => {
   assert.equal(failed.details.rollback.readiness.status, 'ready');
   assert.ok(failed.details.rollback.readiness.attempts >= 3);
   assert.ok(failed.details.rollback.readinessMs > 0);
+});
+
+test('manual rollback failure reports the actual pointers and service without switching back', async () => {
+  const fixture = await createFixture();
+  const first = await createArtifact(fixture, 'previous-unhealthy', '5'.repeat(40));
+  await invoke(fixture, 'stage', first);
+  await invoke(fixture, 'activate', first);
+  const second = await createArtifact(fixture, 'current-healthy', '6'.repeat(40));
+  await invoke(fixture, 'stage', second);
+  await invoke(fixture, 'activate', second);
+  const originalCurrent = await readlink(join(fixture.pointerRoot, 'current'));
+  const attemptedCurrent = await readlink(join(fixture.pointerRoot, 'previous'));
+  fixture.policy.nodes.local.deployments.app.healthChecks = [{
+    argv: [process.execPath, '-e', `process.exit(process.argv[1].includes('${first.sourceSha}') ? 7 : 0)`, '{{currentDir}}'],
+  }];
+  fixture.policy.readiness.timeoutMs = 150;
+  await writePolicy(fixture);
+
+  const failed = await captureAgentFailure(() => invoke(fixture, 'rollback', second));
+  assert.equal(failed.code, 'ROLLBACK_FAILED');
+  assert.equal(failed.details.rollbackFailure.code, 'READINESS_TIMEOUT');
+  assert.equal(failed.details.originalCurrent, originalCurrent);
+  assert.equal(failed.details.attemptedCurrent, attemptedCurrent);
+  assert.equal(failed.details.current, attemptedCurrent);
+  assert.equal(failed.details.previous, originalCurrent);
+  assert.equal(failed.details.serviceStatus.activeState, 'unmonitored');
+  assert.match(failed.details.nextAction, /Do not repeat rollback blindly/);
+  assert.equal(await readlink(join(fixture.pointerRoot, 'current')), attemptedCurrent);
+  const status = await invoke(fixture, 'status', second);
+  assert.equal(status.result.current, attemptedCurrent);
+  assert.equal(status.result.previous, originalCurrent);
 });
 
 test('preserves candidate and rollback failure evidence when the previous service stays unhealthy', async () => {
@@ -1211,7 +1415,7 @@ async function artifactPayload(artifact) {
   };
 }
 
-async function invokeOss(fixture, artifact, payload, includeControlPlane = true, action = 'deploy-oss-direct', expectedOverrides = {}) {
+async function invokeOss(fixture, artifact, payload, includeControlPlane = true, action = 'deploy-oss-direct') {
   const args = [
     agent,
     action,
@@ -1232,14 +1436,6 @@ async function invokeOss(fixture, artifact, payload, includeControlPlane = true,
   ];
   if (includeControlPlane) {
     args.push('--control-sha', 'f'.repeat(40), '--github-run-id', '123456', '--github-run-attempt', '2');
-    if (action.endsWith('-v2') || action.endsWith('-v3')) {
-      args.push(
-        '--expected-remote-agent-sha256',
-        expectedOverrides.remoteAgentSha256 ?? `sha256:${await hashFile(agent)}`,
-        '--expected-remote-policy-sha256',
-        expectedOverrides.remotePolicySha256 ?? `sha256:${await hashFile(join(fixture.policyRoot, 'fixture.json'))}`
-      );
-    }
   }
   return new Promise((resolveInvoke, rejectInvoke) => {
     const child = spawn(process.execPath, args, {

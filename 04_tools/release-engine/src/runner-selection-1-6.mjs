@@ -1,24 +1,27 @@
-const ALIYUN_LABEL = 'zdt-aliyun-build';
+const PORTABLE_LABEL = 'zdt-build';
 
 export function selectExecutionRunner(observation) {
-  if (!observation || observation.error) return hosted('aliyun-status-unavailable');
+  if (!observation || observation.error) return hosted('self-hosted-status-unavailable');
   const runners = Array.isArray(observation.runners) ? observation.runners : [];
-  const candidates = runners.filter((runner) => runnerLabels(runner).some((label) => label.toLowerCase() === ALIYUN_LABEL));
+  const candidates = runners.filter((runner) => hasLabel(runner, PORTABLE_LABEL));
   const available = candidates.find((runner) => runner.status === 'online' && runner.busy !== true);
   if (!available) {
-    const reason = candidates.length === 0 ? 'aliyun-runner-missing' : candidates.some((runner) => runner.status !== 'online') ? 'aliyun-runner-offline' : 'aliyun-runner-busy';
+    const reason = candidates.length === 0 ? 'self-hosted-runner-missing' : candidates.some((runner) => runner.status !== 'online') ? 'self-hosted-runner-offline' : 'self-hosted-runner-busy';
     return hosted(reason);
   }
   const labels = runnerLabels(available);
-  const slot = labels.find((label) => /^zdt-aliyun-build-[1-9][0-9]*$/i.test(label));
   const linux = labels.find((label) => label.toLowerCase() === 'linux') ?? 'linux';
   const x64 = labels.find((label) => label.toLowerCase() === 'x64') ?? 'x64';
   return {
-    runnerClass: 'aliyun',
+    runnerClass: 'self-hosted',
     runnerName: available.name,
-    reason: 'aliyun-ready',
-    runsOn: ['self-hosted', linux, x64, ALIYUN_LABEL, ...(slot ? [slot] : [])],
+    reason: 'self-hosted-ready',
+    runsOn: ['self-hosted', linux, x64, PORTABLE_LABEL],
   };
+}
+
+function hasLabel(runner, expected) {
+  return runnerLabels(runner).some((label) => label.toLowerCase() === expected);
 }
 
 function runnerLabels(runner) {

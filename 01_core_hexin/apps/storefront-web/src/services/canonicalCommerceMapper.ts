@@ -113,7 +113,10 @@ function mapOrder(item: Record<string, unknown>): ApiOrder {
     ...(benefitAllocations === undefined ? {} : { benefitAllocations }),
     createdAt: asDate(item.created_at),
     updatedAt: asDate(item.updated_at),
+    aftersales: mapOrderAftersales(item.aftersales ?? []),
     items: lines.map((line) => ({
+      ...(typeof line.id === 'string' ? { orderLineId: line.id } : {}),
+      ...(line.payableMinor == null ? {} : { payableCents: nonNegativeInteger(line.payableMinor, 'order.line.payableMinor') }),
       productId: text(line.listing, 'order.line.listing'),
       productTitle: text(line.title, 'order.line.title'),
       productImage: optionalText(line.coverUrl),
@@ -170,9 +173,9 @@ function paidBenefitAllocations(value: unknown): ApiOrder['benefitAllocations'] 
 function benefitTenderAmount(value: unknown, fallback: number): number {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return fallback;
   const tenders = Reflect.get(value, 'tenders');
-  if (!Array.isArray(tenders)) return fallback;
+  if (!Array.isArray(tenders)) return undefined;
   return tenders.reduce((sum, raw) => {
-    if (raw === null || typeof raw !== 'object' || Array.isArray(raw) || Reflect.get(raw, 'kind') !== 'benefit') return sum;
+    if (raw === null || typeof raw !== 'object' || Array.isArray(raw) || Reflect.get(raw, 'kind') !== kind) return sum;
     const amount = Reflect.get(raw, 'amountMinor');
     return typeof amount === 'number' && Number.isSafeInteger(amount) && amount >= 0 ? sum + amount : sum;
   }, 0);

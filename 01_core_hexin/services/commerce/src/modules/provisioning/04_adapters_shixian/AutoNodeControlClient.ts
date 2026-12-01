@@ -1,10 +1,13 @@
 import type { NodeManifest, SignedLevel } from '@shop/config/sfl-node-kernel';
+import zhudatuanL0 from '../../../../../../../02_platform_pingtai/config/release-inputs/zhudatuan-l0/sfl-node-registry.declaration.json' with { type: 'json' };
 import { token } from '../../../bootstrap/Container';
 import type { AccessContext } from '../../../foundation/security/AccessContext';
 import { requireAccessNodeContext } from '../../../foundation/security/AccessContext';
 import type { CreatedMall } from '../01_public_gongkai/MallOwnerProvisioningPort';
 
 export const AUTONODE_CONTROL_CLIENT = token<AutoNodeControlPort>('provisioning.autonode-control-client');
+export interface InstanceAdministrator { readonly username: string; readonly displayName: string; readonly passwordHash: string; }
+
 export interface InstanceAdministrator { readonly username: string; readonly displayName: string; readonly passwordHash: string; }
 
 export type AutoNodeTaskStatus = 'QUEUED' | 'RUNNING' | 'WAITING_EXTERNAL' | 'FAILED_RETRYABLE' | 'SUCCEEDED';
@@ -91,6 +94,32 @@ export class AutoNodeControlClient implements AutoNodeControlPort {
     });
   }
 
+  async submitMall(mall: CreatedMall, createdAt: string, access: AccessContext, idempotencyKey: string): Promise<AutoNodeTaskReceipt> {
+    const taskId = `task:${mall.mallId}`;
+    try {
+      const node = requireAccessNodeContext(access).manifest;
+      const level = nextLevel(node.signed_level);
+      const nodeSlug = mall.publicSlug.toLowerCase();
+      return await this.send('/v1/tasks', 'POST', {
+        schema_version: 'sfl.autonode-control-task-request.v1',
+        task_id: taskId,
+        idempotency_key: `node:${idempotencyKey}`,
+        action: 'ACTIVATE',
+        node_id: `node:${nodeSlug}:${level.toLowerCase()}`,
+        requested_by: {
+          actor_id: access.actor.id,
+          membership_id: access.membership.id,
+        },
+        activation_request: activationRequest(mall, createdAt, node, level, this.sourceSha, access, idempotencyKey),
+      });
+    } catch (cause) {
+      // A lost reply or a newer release can leave the original task in the registry.
+      const task = await this.read(taskId).catch(() => null);
+      if (task?.task_id === taskId && task.action === 'ACTIVATE' && task.platform.mall_id === mall.mallId) return task;
+      throw cause;
+    }
+  }
+
   async read(taskId: string): Promise<AutoNodeTaskReceipt> {
     return await this.send(`/v1/tasks/${encodeURIComponent(taskId)}`, 'GET');
   }
@@ -129,6 +158,12 @@ function activationRequest(
 ): Readonly<Record<string, unknown>> {
   if (!/^[0-9a-f]{40}$/.test(sourceSha)) throw new Error('AUTONODE_SOURCE_SHA_INVALID');
   const slug = mall.publicSlug.toLowerCase();
+  const provisioningDomain = zhudatuanProvisioningDomain(parent.node_id);
+  const baseDomain = provisioningDomain ?? 'hbbtzn.com';
+  const storefrontHost = `${slug}.${baseDomain}`;
+  const serviceHost = (service: string) => provisioningDomain
+    ? `${service}-${storefrontHost}`
+    : `${service}.${storefrontHost}`;
   const parentPayment = parent.payment_binding_refs[0];
   const storefrontHost = parent.domain_bindings
     .filter((binding) => binding.surface_ref === 'surface:storefront')
@@ -206,10 +241,21 @@ function activationRequest(
       environment: 'production',
       node_root: '/opt/sfl/nodes',
       release_directory: parent.release_pointer_ref.ref,
-      runtime_profile_ref: '/opt/sfl/control/autonode/runtime-profile.json',
+      runtime_profile_ref: provisioningDomain
+        ? '/opt/sfl/control/autonode/zhudatuan-l0-runtime-profile.json'
+        : '/opt/sfl/control/autonode/runtime-profile.json',
       systemd_unit_root: '/etc/systemd/system',
     },
   });
+}
+
+function zhudatuanProvisioningDomain(parentNodeId: string): string | undefined {
+  if (parentNodeId !== 'node:zhudatuan:l0') return undefined;
+  const parent = zhudatuanL0.manifests.find((manifest) => manifest.node_id === parentNodeId);
+  // The apex binding supplies the DNS zone. The primary storefront binding is the www entry.
+  const apex = parent?.domain_bindings.find((binding) => binding.binding_ref.ref === 'domain:zhudatuan:l0:storefront');
+  if (!apex) throw new Error('AUTONODE_PROVISIONING_DOMAIN_MISSING');
+  return apex.host;
 }
 
 function nextLevel(level: SignedLevel): SignedLevel {

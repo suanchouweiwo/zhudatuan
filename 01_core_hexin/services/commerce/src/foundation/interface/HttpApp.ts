@@ -29,6 +29,7 @@ export class HttpApp {
     private readonly gateEngine?: GateEngine, private readonly nodeContexts?: NodeContextResolver,
     private readonly arch?: ArchBoard) {
     if (!Number.isSafeInteger(deadlineMilliseconds) || deadlineMilliseconds < 1) throw new Error('HTTP_DEADLINE_INVALID');
+    if (process.env.NODE_ENV === 'production' && arch === undefined) throw new Error('L_ARCH_BOARD_REQUIRED');
     this.origins = new Set(origins);
   }
 
@@ -56,6 +57,14 @@ export class HttpApp {
         ? undefined
         : requestNodeContext(request.headers) ?? this.nodeContexts?.resolve(request.headers.get('host') ?? url.host);
       observedNodeContext = nodeContext;
+      const archNodeId = nodeContext?.node_id ?? 'unresolved';
+      if (this.arch !== undefined && !operation.id.startsWith('runtime.health.')
+        && this.arch.state(archNodeId, operation.id) !== 'connected') {
+        observedPhase = 'arch';
+        observedStatus = 404;
+        observedError = 'NOT_FOUND';
+        return secure(404, { code: 'NOT_FOUND', message: 'NOT_FOUND', requestId }, requestId, origin);
+      }
       const simpleSession = isSimpleIdentitySession(request, operation.id);
       if (simpleSession && !origin) throw new Error('ORIGIN_REQUIRED');
       const parsed = await parseBody(request, simpleSession);

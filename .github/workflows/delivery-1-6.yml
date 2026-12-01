@@ -1,24 +1,46 @@
-name: Delivery Control 1.6
-run-name: Runner 1.6 ${{ inputs.operation }} ${{ inputs.identifier }} ${{ inputs.release_target }} ${{ inputs.physical_node }}
+name: Delivery Control 1.7
+run-name: ${{ inputs.request_id && format('Runner 1.7 [{0}]', inputs.request_id) || 'Runner 1.7' }} ${{ inputs.operation }} ${{ inputs.identifier || 'none' }} ${{ inputs.release_target || 'none' }} ${{ inputs.physical_node || 'none' }}
 
 on:
   workflow_dispatch:
     inputs:
       operation:
-        description: One Runner 1.6 operation
+        description: One Runner 1.7 operation; use zdt-delivery for pre-core startup fallback
         required: true
         type: choice
-        options: [release, status, retry, rollback, control-update]
+        options: [release, status, retry, rollback]
       identifier:
         description: Full Source SHA or r16 release id; empty for rollback
         required: false
         type: string
       release_target:
-        description: Optional with physical node for fast exact release/retry; required for rollback
+        description: Optional fast exact release/retry target(s), comma-paired with physical node(s); required for rollback
         required: false
         type: string
       physical_node:
-        description: Optional with release target for fast exact release/retry; required for rollback
+        description: Optional fast exact release/retry node(s), comma-paired with target(s); required for rollback
+        required: false
+        type: string
+      instance_path:
+        description: Optional public instance snapshot directory in the selected Source SHA
+        required: false
+        type: string
+      sync_instances:
+        description: Explicitly synchronize inherited instances after the requested L0 release
+        required: false
+        default: false
+        type: boolean
+      cloudflare_domain:
+        description: Optional read-only Cloudflare domain lookup during status
+        required: false
+        type: string
+      domain_switch:
+        description: Update this instance's existing domain bindings with the normal release
+        required: false
+        default: false
+        type: boolean
+      cloudflare_zone:
+        description: Optional actual Zone ID to compare with the saved release configuration
         required: false
         type: string
       execution_location:
@@ -27,6 +49,10 @@ on:
         default: auto
         type: choice
         options: [auto, github-hosted]
+      request_id:
+        description: Command correlation and stable rollback request identity
+        required: false
+        type: string
 
 permissions:
   actions: read
@@ -47,7 +73,6 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
-          filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /04_tools/release-engine/select-runner-1-6.mjs
@@ -66,7 +91,8 @@ jobs:
             release|status)
               if [[ "$IDENTIFIER" =~ ^[0-9a-f]{40}$ ]]; then source_sha="$IDENTIFIER"
               elif [[ "$IDENTIFIER" =~ ^r16-([0-9a-f]{40})$ ]]; then source_sha="${BASH_REMATCH[1]}"
-              else echo 'release/status requires a full Source SHA or r16 release id' >&2; exit 64; fi
+              elif [ "$OPERATION" = status ] && [ -z "$IDENTIFIER" ]; then source_sha=''
+              else echo 'release requires a full Source SHA or r16 release id; status accepts an optional identity' >&2; exit 64; fi
               if [ "$OPERATION" = release ] && { [ -n "$RELEASE_TARGET" ] || [ -n "$PHYSICAL_NODE" ]; }; then
                 [ -n "$RELEASE_TARGET" ] && [ -n "$PHYSICAL_NODE" ] || { echo 'exact release requires both target and physical node' >&2; exit 64; }
               fi
@@ -82,20 +108,22 @@ jobs:
               [ -n "$RELEASE_TARGET" ] && [ -n "$PHYSICAL_NODE" ] || { echo 'rollback requires target and physical node' >&2; exit 64; }
               source_sha=''
               ;;
-            control-update)
-              source_sha=''
-              ;;
           esac
           echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
-      - name: Observe Aliyun runners
+      - name: Observe self-hosted runners
         id: observe
         if: ${{ inputs.execution_location != 'github-hosted' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.ZDT_RUNNER_READ_TOKEN }}
         shell: bash
-        run: gh api "repos/${GITHUB_REPOSITORY}/actions/runners" > "$RUNNER_TEMP/runners.json"
-      - name: Select Aliyun first or GitHub Hosted fallback
+        run: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            printf '{"error":"runner-read-token-missing"}\n' > "$RUNNER_TEMP/runners.json"
+            exit 0
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runners" > "$RUNNER_TEMP/runners.json"
+      - name: Select portable runner or GitHub Hosted
         id: route
         shell: bash
         run: |
@@ -115,7 +143,7 @@ jobs:
     runs-on: ${{ fromJSON(needs.route.outputs.runs_on) }}
     timeout-minutes: 40
     outputs:
-      core_started: ${{ steps.release.outputs.started || steps.status_release.outputs.started }}
+      core_started: ${{ steps.started.outputs.value }}
     env:
       ALIYUN_OSS_ACCESS_KEY_ID: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }}
       ALIYUN_OSS_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }}
@@ -127,6 +155,7 @@ jobs:
       CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
       ZDT_RELEASE_SSH_KEY: ${{ secrets.ZDT_RELEASE_SSH_KEY }}
       CONTROL_SHA: ${{ github.sha }}
+      ZDT_DELIVERY_REQUEST_ID: ${{ inputs.request_id }}
     steps:
       - uses: actions/checkout@v6
         if: ${{ inputs.operation == 'status' }}
@@ -134,7 +163,6 @@ jobs:
           ref: ${{ github.sha }}
           path: .runner-1-6/status-control
           fetch-depth: 1
-          filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/actions/runner-1-6/
@@ -147,23 +175,53 @@ jobs:
           ref: ${{ github.sha }}
           path: .runner-1-6/control-release
           fetch-depth: 1
-      - name: Run shared release core
-        id: release
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/actions/runner-1-6/
+            /02_platform_pingtai/infrastructure/release/
+            /04_tools/release-engine/
+            /scripts/runner-1-6.sh
+      - name: Prepare shared release core
         if: ${{ inputs.operation != 'status' }}
         uses: ./.runner-1-6/control-release/.github/actions/runner-1-6
         with:
+          phase: prepare
+          operation: ${{ inputs.operation }}
+          source-sha: ${{ needs.route.outputs.source_sha }}
+          target: ${{ inputs.release_target }}
+          instance-path: ${{ inputs.instance_path }}
+          runner-class: ${{ needs.route.outputs.runner_class }}
+          control-root: ${{ github.workspace }}/.runner-1-6/control-release
+      - name: Prepare live status core
+        if: ${{ inputs.operation == 'status' }}
+        uses: ./.runner-1-6/status-control/.github/actions/runner-1-6
+        with:
+          phase: prepare
+          operation: status
+          runner-class: ${{ needs.route.outputs.runner_class }}
+          control-root: ${{ github.workspace }}/.runner-1-6/status-control
+      - name: Mark shared release core started
+        id: started
+        shell: bash
+        run: echo 'value=true' >> "$GITHUB_OUTPUT"
+      - name: Run shared release core
+        if: ${{ inputs.operation != 'status' }}
+        uses: ./.runner-1-6/control-release/.github/actions/runner-1-6
+        with:
+          phase: run
           operation: ${{ inputs.operation }}
           identifier: ${{ inputs.identifier }}
           source-sha: ${{ needs.route.outputs.source_sha }}
           target: ${{ inputs.release_target }}
           physical-node: ${{ inputs.physical_node }}
+          instance-path: ${{ inputs.instance_path }}
           runner-class: ${{ needs.route.outputs.runner_class }}
           control-root: ${{ github.workspace }}/.runner-1-6/control-release
       - name: Read live status with the same core
-        id: status_release
         if: ${{ inputs.operation == 'status' }}
         uses: ./.runner-1-6/status-control/.github/actions/runner-1-6
         with:
+          phase: run
           operation: status
           identifier: ${{ inputs.identifier }}
           source-sha: ${{ needs.route.outputs.source_sha }}
@@ -173,7 +231,7 @@ jobs:
   hosted-startup-fallback:
     name: Retry pre-core startup on GitHub Hosted
     needs: [route, execute]
-    if: ${{ always() && needs.route.outputs.runner_class == 'aliyun' && needs.execute.result == 'failure' && needs.execute.outputs.core_started != 'true' }}
+    if: ${{ always() && needs.route.outputs.runner_class == 'self-hosted' && needs.execute.result == 'failure' && needs.execute.outputs.core_started != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -187,6 +245,7 @@ jobs:
       CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
       ZDT_RELEASE_SSH_KEY: ${{ secrets.ZDT_RELEASE_SSH_KEY }}
       CONTROL_SHA: ${{ github.sha }}
+      ZDT_DELIVERY_REQUEST_ID: ${{ inputs.request_id }}
     steps:
       - uses: actions/checkout@v6
         if: ${{ inputs.operation == 'status' }}
@@ -194,7 +253,6 @@ jobs:
           ref: ${{ github.sha }}
           path: .runner-1-6/status-control
           fetch-depth: 1
-          filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/actions/runner-1-6/
@@ -207,21 +265,52 @@ jobs:
           ref: ${{ github.sha }}
           path: .runner-1-6/control-release
           fetch-depth: 1
-      - name: Run the same release core after Aliyun startup failure
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/actions/runner-1-6/
+            /02_platform_pingtai/infrastructure/release/
+            /04_tools/release-engine/
+            /scripts/runner-1-6.sh
+      - name: Prepare shared release core on Hosted
         if: ${{ inputs.operation != 'status' }}
         uses: ./.runner-1-6/control-release/.github/actions/runner-1-6
         with:
+          phase: prepare
+          operation: ${{ inputs.operation }}
+          source-sha: ${{ needs.route.outputs.source_sha }}
+          target: ${{ inputs.release_target }}
+          instance-path: ${{ inputs.instance_path }}
+          runner-class: github-hosted
+          control-root: ${{ github.workspace }}/.runner-1-6/control-release
+      - name: Prepare live status core on Hosted
+        if: ${{ inputs.operation == 'status' }}
+        uses: ./.runner-1-6/status-control/.github/actions/runner-1-6
+        with:
+          phase: prepare
+          operation: status
+          runner-class: github-hosted
+          control-root: ${{ github.workspace }}/.runner-1-6/status-control
+      - name: Mark shared release core started
+        shell: bash
+        run: echo 'value=true' >> "$GITHUB_OUTPUT"
+      - name: Run the same release core after portable runner startup failure
+        if: ${{ inputs.operation != 'status' }}
+        uses: ./.runner-1-6/control-release/.github/actions/runner-1-6
+        with:
+          phase: run
           operation: ${{ inputs.operation }}
           identifier: ${{ inputs.identifier }}
           source-sha: ${{ needs.route.outputs.source_sha }}
           target: ${{ inputs.release_target }}
           physical-node: ${{ inputs.physical_node }}
+          instance-path: ${{ inputs.instance_path }}
           runner-class: github-hosted
           control-root: ${{ github.workspace }}/.runner-1-6/control-release
-      - name: Read live status with the same core after Aliyun startup failure
+      - name: Read live status with the same core after portable runner startup failure
         if: ${{ inputs.operation == 'status' }}
         uses: ./.runner-1-6/status-control/.github/actions/runner-1-6
         with:
+          phase: run
           operation: status
           identifier: ${{ inputs.identifier }}
           source-sha: ${{ needs.route.outputs.source_sha }}

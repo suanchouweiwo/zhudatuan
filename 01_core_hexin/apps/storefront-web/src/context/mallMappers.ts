@@ -115,7 +115,10 @@ export function mapApiOrder(order: ApiOrder, scope: { enterpriseId: string; ente
     ...(order.hasShipment ? { hasShipment: true } : {}),
     ...(order.trackingNo ? { trackingNo: order.trackingNo } : {}),
     createTime: order.createdAt,
+    ...(order.aftersales === undefined ? {} : { aftersales: order.aftersales }),
     items: (order.items ?? []).map((item) => ({
+      ...(item.orderLineId === undefined ? {} : { orderLineId: item.orderLineId }),
+      ...(item.payableCents === undefined ? {} : { payableMinor: item.payableCents }),
       productId: item.productId,
       productTitle: item.productTitle,
       productImage: item.productImage ?? FALLBACK_IMAGE,
@@ -136,6 +139,7 @@ export function mapApiOrder(order: ApiOrder, scope: { enterpriseId: string; ente
       mealDeducted: (order.mealPaidCents ?? 0) / 100,
       ...(deductions === undefined ? {} : { confirmedCardDeductions: deductions }),
       wechatPaid: 0,
+      ...(order.wechatPayableCents === undefined ? {} : { wechatPayableMinor: order.wechatPayableCents }),
       finalPaidAmount: order.paidCents / 100,
       payMethodText: order.paidCents > 0 ? '内部福利账户支付' : '待支付',
     },

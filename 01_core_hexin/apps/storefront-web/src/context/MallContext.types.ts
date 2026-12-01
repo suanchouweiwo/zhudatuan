@@ -91,6 +91,7 @@ export interface MallContextType {
   presentationCategories: FrontendCategory[];
   accountLogs: AccountLog[];
   sessionStatus: SessionStatus;
+  isShowcase: boolean;
   catalogSyncStatus: CatalogSyncStatus;
   sessionError: string | null;
   login: (credentials: LoginCredentials) => Promise<boolean>;

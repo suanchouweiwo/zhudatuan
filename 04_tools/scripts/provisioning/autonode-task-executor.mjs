@@ -7,6 +7,11 @@ import { initializeInstanceAdministrator } from './autonode-administrator.mjs';
 
 const L0_APPLICATION_TARGETS = Object.freeze(['identity-api', 'web-api', 'purchase-api', 'storefront', 'auth-web', 'console']);
 
+import { ProductionNodeOperationsProvider } from './autonode-operations-provider.mjs';
+import { initializeInstanceAdministrator } from './autonode-administrator.mjs';
+
+const L0_APPLICATION_TARGETS = Object.freeze(['identity-api', 'web-api', 'purchase-api', 'storefront', 'auth-web', 'console']);
+
 const MAX_OUTPUT_BYTES = 4 * 1024 * 1024;
 
 export class AutoNodeActivationCliExecutor {

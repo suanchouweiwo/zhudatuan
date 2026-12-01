@@ -8,7 +8,7 @@ import { mapCanonicalAccounts, mapCanonicalCart, mapCanonicalLedgers, mapCanonic
 import { mapCanonicalAddresses, mapCanonicalBootstrap, mapCanonicalSession } from './canonicalIdentityMapper';
 import { boolean, nextCursor, nonNegativeInteger, optionalText, pageItems, record, text } from './canonicalShape';
 import { ProductionApiError } from './productionApi.error';
-import type { ApiAccount, ApiAccountLedger, ApiActor, ApiBootstrap, ApiCartItem, ApiDeliveryAddress, ApiHomeSnapshot, ApiOrder, ApiProduct, LoginRequest } from './productionApi.types';
+import type { ApiAccount, ApiAccountLedger, ApiActor, ApiBootstrap, ApiCartItem, ApiDeliveryAddress, ApiHomeSnapshot, ApiOrder, ApiProduct, LoginRequest, OrderAftersaleInput } from './productionApi.types';
 import { resolveStorefrontApplication, resolveStorefrontAuthTarget, resolveStorefrontPresentationIdentity } from '../config/storefrontIdentity';
 import { listPublicProducts } from './publicCatalogApi';
 

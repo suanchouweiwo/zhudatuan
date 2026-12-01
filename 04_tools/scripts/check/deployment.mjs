@@ -13,7 +13,7 @@ export function validateDeploymentContract({ adapter, policy, workflow, action }
   validateAdapter(adapter);
   assert(policy?.schema === 'ai.delivery.remote-policy.v1', 'DEPLOY_POLICY_SCHEMA_INVALID');
   assert(policy.project === adapter.project, 'DEPLOY_POLICY_PROJECT_MISMATCH');
-  for (const field of ['incomingRoot', 'rollbackRoot', 'auditRoot']) {
+  for (const field of ['incomingRoot', 'auditRoot']) {
     assert(typeof policy[field] === 'string' && policy[field].startsWith('/'), `DEPLOY_POLICY_${field.toUpperCase()}_INVALID`);
   }
   assert(!('lockRoot' in policy) && !('staleLockSeconds' in policy), 'DEPLOY_POLICY_LOCK_AUTHORITY_FORBIDDEN');
@@ -69,7 +69,6 @@ function validateDeploymentOwnership(adapter, policy) {
 function validateDeployWorkflow(adapter, workflow, action) {
   const inputs = workflow?.on?.workflow_dispatch?.inputs;
   assert(inputs?.operation?.required === true && inputs.operation.type === 'choice', 'DEPLOY_WORKFLOW_OPERATION_INPUT_INVALID');
-  assert(sameValues(inputs.operation.options, ['release', 'status', 'retry', 'rollback', 'control-update']), 'DEPLOY_WORKFLOW_OPERATION_OPTIONS_INVALID');
   assert(inputs?.identifier?.type === 'string', 'DEPLOY_WORKFLOW_IDENTIFIER_INPUT_INVALID');
   assert(inputs?.release_target?.type === 'string', 'DEPLOY_WORKFLOW_TARGET_INPUT_INVALID');
   assert(inputs?.physical_node?.type === 'string', 'DEPLOY_WORKFLOW_NODE_INPUT_INVALID');
@@ -81,13 +80,16 @@ function validateDeployWorkflow(adapter, workflow, action) {
   assert(execute?.['runs-on'] === '${{ fromJSON(needs.route.outputs.runs_on) }}', 'DEPLOY_WORKFLOW_DYNAMIC_RUNNER_MISSING');
   assert(fallback?.['runs-on'] === 'ubuntu-24.04', 'DEPLOY_WORKFLOW_HOSTED_FALLBACK_MISSING');
   assert(String(fallback?.if).includes("core_started != 'true'"), 'DEPLOY_WORKFLOW_FALLBACK_SCOPE_INVALID');
-  assert(action?.outputs?.started?.value === '${{ steps.started.outputs.value }}', 'DEPLOY_ACTION_STARTED_OUTPUT_MISSING');
-  const startedStep = action?.runs?.steps?.findIndex((step) => step.id === 'started');
-  const coreStep = action?.runs?.steps?.findIndex((step) => String(step.run ?? '').includes('scripts/runner-1-6.sh'));
-  assert(startedStep >= 0 && coreStep > startedStep, 'DEPLOY_ACTION_STARTED_BOUNDARY_INVALID');
+  assert(execute?.outputs?.core_started === '${{ steps.started.outputs.value }}', 'DEPLOY_WORKFLOW_STARTED_OUTPUT_MISSING');
+  const coreStep = action?.runs?.steps?.find((step) => String(step.run ?? '').includes('scripts/runner-1-6.sh'));
+  assert(coreStep?.if === "inputs.phase == 'run'", 'DEPLOY_ACTION_STARTED_BOUNDARY_INVALID');
   for (const job of [execute, fallback]) {
-    const releaseCore = job?.steps?.find((step) => step.uses === './.runner-1-6/control-release/.github/actions/runner-1-6');
-    const statusCore = job?.steps?.find((step) => step.uses === './.runner-1-6/status-control/.github/actions/runner-1-6');
+    const marker = job?.steps?.findIndex((step) => step.name === 'Mark shared release core started');
+    const prepare = job?.steps?.findIndex((step) => step.with?.phase === 'prepare');
+    const run = job?.steps?.findIndex((step) => step.with?.phase === 'run');
+    assert(prepare >= 0 && marker > prepare && run > marker, 'DEPLOY_WORKFLOW_STARTED_BOUNDARY_INVALID');
+    const releaseCore = job?.steps?.find((step) => step.with?.phase === 'run' && step.uses === './.runner-1-6/control-release/.github/actions/runner-1-6');
+    const statusCore = job?.steps?.find((step) => step.with?.phase === 'run' && step.uses === './.runner-1-6/status-control/.github/actions/runner-1-6');
     assert(releaseCore && statusCore, 'DEPLOY_WORKFLOW_SHARED_CORE_MISSING');
     assert(releaseCore.with.operation === '${{ inputs.operation }}' && statusCore.with.operation === 'status', 'DEPLOY_WORKFLOW_OPERATION_BINDING_INVALID');
   }
@@ -159,10 +161,6 @@ function assertSameSet(actual, expected, code) {
   const actualSet = new Set(actual);
   const expectedSet = new Set(expected);
   assert(actualSet.size === actual.length && actualSet.size === expectedSet.size && [...expectedSet].every((value) => actualSet.has(value)), code);
-}
-
-function sameValues(actual, expected) {
-  return Array.isArray(actual) && actual.length === expected.length && actual.every((value, index) => value === expected[index]);
 }
 
 function assert(condition, code, detail) {

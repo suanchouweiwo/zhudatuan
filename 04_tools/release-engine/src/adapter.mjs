@@ -1,15 +1,26 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, isAbsolute, resolve } from 'node:path';
+import { parseEnv } from 'node:util';
 
 import { invariant } from './errors.mjs';
 import { sha256 } from './stable.mjs';
 
 export const ADAPTER_SCHEMA = 'ai.delivery.project.v1';
 
-export async function loadAdapter(adapterPath, invocationRoot = process.cwd()) {
+export async function loadAdapter(adapterPath, invocationRoot = process.cwd(), { observationOrRecovery = false } = {}) {
   const absolutePath = isAbsolute(adapterPath) ? adapterPath : resolve(invocationRoot, adapterPath);
   const adapter = JSON.parse(await readFile(absolutePath, 'utf8'));
-  validateAdapter(adapter);
+  if (observationOrRecovery) {
+    invariant(adapter?.schema === ADAPTER_SCHEMA && safeIdentifier(adapter.project), 'ADAPTER_IDENTITY_INVALID', 'Adapter identity is required');
+    invariant(adapter.targets && typeof adapter.targets === 'object' && adapter.nodes && typeof adapter.nodes === 'object', 'ADAPTER_PLACEMENTS_INVALID', 'Adapter placements are required');
+    for (const target of Object.keys(adapter.targets)) invariant(safeIdentifier(target), 'ADAPTER_TARGET_ID_INVALID', `Target id is unsafe: ${target}`);
+    for (const [node, definition] of Object.entries(adapter.nodes)) {
+      invariant(safeIdentifier(node), 'ADAPTER_NODE_KEY_INVALID', `Node key is unsafe: ${node}`);
+      for (const [target, deployment] of Object.entries(definition?.deployments ?? {})) {
+        invariant(safeIdentifier(target) && (!deployment?.hostedBy || safeIdentifier(deployment.hostedBy)), 'ADAPTER_PLACEMENT_ID_INVALID', `Placement id is unsafe: ${node}/${target}`);
+      }
+    }
+  } else validateAdapter(adapter);
   const configuredRoot = adapter.projectRoot ?? '../../..';
   const projectRoot = resolve(dirname(absolutePath), configuredRoot);
   return Object.freeze({ ...(await bindInstance(adapter)), adapterPath: absolutePath, projectRoot });
@@ -107,8 +118,9 @@ export function validateAdapter(adapter) {
   invariant(adapter.targets && typeof adapter.targets === 'object', 'ADAPTER_TARGETS_INVALID', 'Adapter targets are required');
   invariant(Array.isArray(adapter.rules) && adapter.rules.length > 0, 'ADAPTER_RULES_INVALID', 'Adapter classification rules are required');
   invariant(adapter.nodes && typeof adapter.nodes === 'object', 'ADAPTER_NODES_INVALID', 'Adapter nodes are required');
-  invariant(Array.isArray(adapter.productionAcceptance?.domains) && adapter.productionAcceptance.domains.length === 8, 'ADAPTER_PRODUCTION_DOMAINS_INVALID', 'Adapter requires exactly 8 retained production acceptance domains');
-  invariant(new Set(adapter.productionAcceptance.domains).size === 8, 'ADAPTER_PRODUCTION_DOMAINS_DUPLICATE', 'Production acceptance domains must be unique');
+  invariant(Array.isArray(adapter.productionAcceptance?.domains), 'ADAPTER_PRODUCTION_DOMAINS_INVALID', 'Production acceptance domains must be an array');
+  invariant(new Set(adapter.productionAcceptance.domains).size === adapter.productionAcceptance.domains.length,
+    'ADAPTER_PRODUCTION_DOMAINS_DUPLICATE', 'Production acceptance domains must be unique');
   for (const [channelId, channel] of Object.entries(adapter.channels ?? {})) {
     invariant(safeIdentifier(channelId), 'ADAPTER_CHANNEL_ID_INVALID', `Channel id is unsafe: ${channelId}`);
     invariant(channel?.id === channelId, 'ADAPTER_CHANNEL_ID_MISMATCH', `Channel ${channelId} must repeat its id`);
@@ -176,7 +188,7 @@ export function validateAdapter(adapter) {
 }
 
 export function resolveDeployment(adapter, nodeKey, targetId) {
-  const requested = adapter.nodes[nodeKey]?.deployments?.[targetId];
+  const requested = adapter.nodes[nodeKey]?.deployments?.[targetId] ?? adapter.hostedAliases?.[nodeKey]?.[targetId];
   invariant(Boolean(requested), 'ADAPTER_NODE_TARGET_UNKNOWN', `${nodeKey} does not deploy ${targetId}`);
   const executionNode = requested.hostedBy ?? nodeKey;
   return Object.freeze({
