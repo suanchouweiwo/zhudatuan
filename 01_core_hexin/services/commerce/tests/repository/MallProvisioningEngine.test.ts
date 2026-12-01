@@ -46,6 +46,8 @@ describe.runIf(endpointAvailable)('L0 owner creates an L1 Mall Core through form
         container.bind(DATABASE_POOL, pool);
         container.bind(AUDIT_SINK, { record: async () => undefined, access: async () => undefined });
         container.bind(AUTONODE_CONTROL_CLIENT, {
+          instances: async () => { throw new Error('NOT_CALLED'); },
+          lifecycle: async () => { throw new Error('NOT_CALLED'); },
           submitMall: async (mall) => taskReceipt(mall.mallId),
           read: async (taskId) => taskReceipt(taskId.replace(/^task:/, '')),
           retry: async (taskId) => taskReceipt(taskId.replace(/^task:/, '')),

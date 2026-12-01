@@ -48,6 +48,8 @@ describe('mall provisioning API entrypoint', () => {
         container.bind(DATABASE_POOL, pool);
         container.bind(AUDIT_SINK, { record: async () => undefined, access: async () => undefined });
         container.bind(AUTONODE_CONTROL_CLIENT, {
+          instances: async () => { throw new Error('NOT_CALLED'); },
+          lifecycle: async () => { throw new Error('NOT_CALLED'); },
           submitMall: async () => { throw new Error('NOT_CALLED'); },
           read: async () => { throw new Error('NOT_CALLED'); },
           retry: async () => { throw new Error('NOT_CALLED'); },

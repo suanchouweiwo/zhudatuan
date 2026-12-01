@@ -13,7 +13,7 @@ describe('catalog import persistence phases', () => {
     const imports = new PgCatalogImport(pool(calls, (text) => text.includes('from catalog.category')
       ? [{ id: 'category:personal' }] : []));
 
-    await imports.stage(target('uploaded'), document);
+    await imports.stage(target('uploaded'), document, new AbortController().signal);
 
     expect(calls.some(({ text }) => /insert into (catalog\.product|catalog\.sku|catalog\.listing|pricing\.|inventory\.)/.test(text))).toBe(false);
     const ready = calls.find(({ text }) => text.includes("set state='ready'"));
@@ -47,7 +47,7 @@ describe('catalog import persistence phases', () => {
     const invalidDocument = { ...document, rows: [{ ...document.rows[0]!, title: '' }] };
     const stageCalls: QueryCall[] = [];
     const imports = new PgCatalogImport(pool(stageCalls, () => []));
-    await imports.stage(target('uploaded'), invalidDocument);
+    await imports.stage(target('uploaded'), invalidDocument, new AbortController().signal);
     const error = stageCalls.find(({ text }) => text.includes('insert into catalog.importerror'));
     expect(error?.values.slice(2)).toEqual([2, 'CATALOG_TITLE_REQUIRED', 'product.title', 'product.title 必填且长度不能超过 300']);
     const summary = stageCalls.find(({ text }) => text.includes("set state='ready'"));
