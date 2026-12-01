@@ -239,14 +239,18 @@ const generatedSeeds = Array.from({ length: PRODUCT_PREVIEW_TOTAL - referenceSee
 
 export const productPreviewListings: readonly ProductPreviewListing[] = Object.freeze([...referenceSeeds, ...generatedSeeds].map((value, index) => listing(index, value)));
 
-const facets = Object.freeze({
-  categories: facet(productPreviewListings, (row) => ({ value: row.preview.categoryId, label: row.preview.categoryName })),
-  suppliers: facet(productPreviewListings, (row) => ({ value: row.preview.supplier.id, label: row.preview.supplier.name })),
-  malls: facetMany(productPreviewListings, (row) => row.preview.malls.map((value) => ({ value: value.id, label: value.name }))),
-  statuses: facet(productPreviewListings, (row) => ({ value: row.status, label: statusLabel(row.status) })),
-}) satisfies ProductPreviewFacets;
+const facets = previewFacets(productPreviewListings);
 
-export function productPreviewPage(search: URLSearchParams): ProductPreviewPage {
+function previewFacets(rows: readonly ProductPreviewListing[]): ProductPreviewFacets {
+  return Object.freeze({
+    categories: facet(rows, (row) => ({ value: row.preview.categoryId, label: row.preview.categoryName })),
+    suppliers: facet(rows, (row) => ({ value: row.preview.supplier.id, label: row.preview.supplier.name })),
+    malls: facetMany(rows, (row) => row.preview.malls.map((value) => ({ value: value.id, label: value.name }))),
+    statuses: facet(rows, (row) => ({ value: row.status, label: statusLabel(row.status) })),
+  });
+}
+
+export function productPreviewPage(search: URLSearchParams, rows = productPreviewListings): ProductPreviewPage {
   const query = Object.freeze({
     q: textQuery(search, 'q').toLowerCase(),
     category: textQuery(search, 'category'),
@@ -257,7 +261,7 @@ export function productPreviewPage(search: URLSearchParams): ProductPreviewPage 
   });
   const fingerprint = JSON.stringify(query);
   const offset = queryOffset(search.get('cursor'), fingerprint);
-  const filtered = productPreviewListings.filter((row) => matches(row, query));
+  const filtered = rows.filter((row) => matches(row, query));
   const items = Object.freeze(filtered.slice(offset, offset + query.limit));
   const nextOffset = offset + items.length;
   const nextCursor = nextOffset < filtered.length ? encodeCursor(nextOffset, fingerprint) : undefined;
@@ -265,7 +269,8 @@ export function productPreviewPage(search: URLSearchParams): ProductPreviewPage 
     items,
     count: items.length,
     ...(nextCursor === undefined ? {} : { nextCursor }),
-    preview: Object.freeze({ kind: PRODUCT_PREVIEW_KIND, totalCount: filtered.length, asOf: PRODUCT_PREVIEW_AS_OF, facets }),
+    preview: Object.freeze({ kind: PRODUCT_PREVIEW_KIND, totalCount: filtered.length, asOf: PRODUCT_PREVIEW_AS_OF,
+      facets: rows === productPreviewListings ? facets : previewFacets(rows) }),
   });
 }
 

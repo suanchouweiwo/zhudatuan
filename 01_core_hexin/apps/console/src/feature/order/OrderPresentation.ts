@@ -44,7 +44,12 @@ export const lifecycleLabel = (value: string): string => lifecycleLabels[value] 
 
 export function financeLabel(order: OrderRecord): string {
   if (order.payment_state === 'paid') return '现金已确认，待结算核验';
-  if (order.payment_state === 'partially_refunded' || order.payment_state === 'refunded') return '退款冲销待核验';
+  if (order.payment_state === 'partially_refunded' || order.payment_state === 'refunded') {
+    const refunds = order.payment_fact?.refunds.filter(({ state }) => state === 'succeeded') ?? [];
+    const matched = import.meta.env.DEV && refunds.length > 0 && refunds.every(({ id }) =>
+      order.preview_refund_reconciliations?.some(({ refundId }) => refundId === id));
+    return matched ? '退款冲销已核验' : '退款冲销待核验';
+  }
   if (order.payment_state === 'failed') return '现金异常，待核账';
   return '应收尚未实现';
 }

@@ -208,7 +208,7 @@ export function useProductionSync(setters: ProductionSyncSetters, enabled = true
         // Keep the static guest shell when the public storefront identity is unavailable.
       }
       try {
-        publisher.commitPublic(await publicCatalogRequest);
+        await publicCatalogRequest;
       } catch {
         if (syncVersion === syncVersionRef.current) setters.setCatalogSyncStatus('error');
       }

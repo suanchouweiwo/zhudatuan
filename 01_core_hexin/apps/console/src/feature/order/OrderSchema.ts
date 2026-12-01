@@ -139,6 +139,12 @@ export const OrderSchema = z.object({
         quantity: z.nullable(DatabaseIntegerSchema),
         amountMinor: z.nullable(DatabaseIntegerSchema),
         reason: z.string(),
+        returnMethod: z.optional(z.nullable(z.string())),
+        version: z.optional(DatabaseIntegerSchema),
+        returnRecords: z.optional(z.array(z.object({
+          id: z.string(), state: z.string(), trackingNumber: z.nullable(z.string()), version: DatabaseIntegerSchema,
+          inspectionNote: z.optional(z.nullable(z.string())),
+        }))),
         requestedAt: z.string().check(z.minLength(1)),
         updatedAt: z.string().check(z.minLength(1)),
         routeSnapshot: z.optional(z.nullable(z.record(z.string(), z.unknown()))),
@@ -150,7 +156,9 @@ export const OrderSchema = z.object({
     storeId: z.nullable(z.string()), kind: z.string(), state: z.string(), externalReference: z.nullable(z.string()),
     paymentId: z.nullable(z.string()), amountMinor: z.nullable(DatabaseIntegerSchema), createdAt: z.nullable(z.string()),
     updatedAt: z.nullable(z.string()), lines: z.array(z.object({ lineId: z.string(), quantity: DatabaseIntegerSchema })),
-    milestones: z.array(z.object({ id: z.string(), kind: z.string(), state: z.string(), occurredAt: z.string() })),
+    milestones: z.array(z.object({
+      id: z.string(), kind: z.string(), state: z.string(), occurredAt: z.string(), tracking: z.optional(z.nullable(z.string())),
+    })),
   }))),
   payment_fact: z.optional(z.nullable(z.object({
     intentId: z.string(), intentState: z.string(), amountMinor: DatabaseIntegerSchema, currency: z.string(),
@@ -164,9 +172,17 @@ export const OrderSchema = z.object({
     id: z.string(), referenceType: z.string(), referenceId: z.string(), state: z.string(), currency: z.string(),
     postedAt: z.nullable(z.string()), entries: z.array(z.object({ accountId: z.string(), side: z.string(), amountMinor: DatabaseIntegerSchema })),
   }))),
+  preview_refund_reconciliations: z.optional(z.array(z.object({
+    refundId: z.string(), journalId: z.string(), matchedAt: z.string(),
+  }))),
+  preview_inventory_movements: z.optional(z.array(z.object({
+    id: z.string(), lineId: z.string(), returnId: z.string(), warehouse: z.string(), quantity: DatabaseIntegerSchema,
+    onHandBefore: DatabaseIntegerSchema, onHandAfter: DatabaseIntegerSchema, occurredAt: z.string(),
+  }))),
   operations: z.optional(z.array(z.object({
     id: z.string().check(z.minLength(1)),
-    kind: z.enum(['placed', 'shipment', 'aftersale_request', 'aftersale_approved', 'aftersale_rejected']),
+    kind: z.enum(['placed', 'shipment', 'receipt', 'aftersale_request', 'aftersale_approved', 'aftersale_rejected',
+      'return_shipped', 'return_received', 'return_inspected', 'return_refunded', 'refund_reconciled']),
     actor_id: z.nullable(z.string()),
     actor_name: z.nullable(z.string()),
     membership_id: z.nullable(z.string()),

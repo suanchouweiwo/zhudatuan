@@ -1,5 +1,5 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { dirname, isAbsolute } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 export const L_ARCH_STATE_VERSION = 'l-arch-state.v1';
@@ -9,7 +9,7 @@ export class LArchStateFile {
   #queue = Promise.resolve();
 
   constructor(path = DEFAULT_L_ARCH_STATE_PATH) {
-    if (typeof path !== 'string' || !path.startsWith('/')) throw new Error('L_ARCH_STATE_PATH_INVALID');
+    if (typeof path !== 'string' || !isAbsolute(path)) throw new Error('L_ARCH_STATE_PATH_INVALID');
     this.path = path;
   }
 

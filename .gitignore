@@ -5,6 +5,7 @@ dist/
 coverage/
 storybook-static/
 .codex-temp/
+/archives/
 *.tsbuildinfo
 .DS_Store
 *.log

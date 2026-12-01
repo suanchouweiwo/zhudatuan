@@ -7,11 +7,12 @@ const execFileAsync = promisify(execFile);
 
 export async function resolveImpact({ adapter, changes, refs }) {
   const graph = await readWorkspaceGraph(adapter.projectRoot);
+  const workspacesBySpecificity = [...graph.byDirectory.entries()]
+    .sort(([left], [right]) => right.length - left.length);
   const changed = new Set();
   for (const path of changes.flatMap((change) => [change.path, change.sourcePath].filter(Boolean))) {
     if (isValidationOnly(path)) continue;
-    const workspace = [...graph.byDirectory.entries()]
-      .sort(([left], [right]) => right.length - left.length)
+    const workspace = workspacesBySpecificity
       .find(([directory]) => path === directory || path.startsWith(`${directory}/`));
     if (workspace) changed.add(workspace[1]);
   }

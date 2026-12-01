@@ -2337,6 +2337,133 @@ const definitions = [
     ]
   },
   {
+    "id": "provisioning.instances.read",
+    "method": "GET",
+    "path": "/api/v1/provisioning/instances",
+    "module": "provisioning",
+    "audience": "operator",
+    "permission": "organization.layer.read",
+    "idempotent": true,
+    "idempotency": "none",
+    "expectedVersion": "none",
+    "execution": "sync",
+    "availability": "runtime",
+    "summary": "provisioning.instances.read",
+    "risk": "low",
+    "stepup": false,
+    "scopeKinds": [
+      "platform",
+      "distributor",
+      "tenant",
+      "enterprise",
+      "mall",
+      "department"
+    ],
+    "schema": "named",
+    "title": "provisioning.instances.read",
+    "targets": [
+      "console"
+    ],
+    "node_profiles_allowed": [
+      "operating_mall",
+      "consumer"
+    ],
+    "requestSchema": "ProvisioningInstancesReadRequest",
+    "responseSchema": "ProvisioningInstancesReadResponse",
+    "errorUnion": [
+      "CONTRACT_REQUEST_INVALID",
+      "CONTRACT_RESPONSE_INVALID",
+      "IDEMPOTENCY_KEY_REQUIRED",
+      "IDEMPOTENCY_KEY_REUSED",
+      "STATE_INVALID",
+      "SCOPE_DENIED",
+      "VERSION_CONFLICT"
+    ],
+    "capability": "organization.layer.read",
+    "scope_resolver_ref": "access.resolve_scope.v1",
+    "idempotencyScope": "none",
+    "assuranceLevel": 1,
+    "makerChecker": false,
+    "sensitiveFields": [],
+    "csrfPolicy": "none",
+    "originPolicy": "same-node",
+    "targetPolicy": "resolved-node",
+    "responseMode": "json",
+    "cachePolicy": "private",
+    "rateClass": "low",
+    "timeout": 10000,
+    "sdk": "01_core_hexin/packages/sdk/src/operations/provisioning.ts",
+    "writePath": "none",
+    "stateMachine": "none",
+    "businessNumber": "none",
+    "operationHash": "7c6859d444d5204f76f114a7c96156c62294f410e7a6255a6dc1caa35ea10184",
+    "requirements": [
+      "MVP06",
+      "MVP15"
+    ]
+  },
+  {
+    "id": "provisioning.instances.manage",
+    "method": "POST",
+    "path": "/api/v1/provisioning/instances/{instanceid}/actions",
+    "module": "provisioning",
+    "audience": "operator",
+    "permission": "organization.layer.manage",
+    "idempotent": false,
+    "idempotency": "required",
+    "expectedVersion": "optional",
+    "execution": "sync",
+    "availability": "runtime",
+    "summary": "provisioning.instances.manage",
+    "risk": "critical",
+    "stepup": false,
+    "scopeKinds": [
+      "platform"
+    ],
+    "schema": "named",
+    "title": "provisioning.instances.manage",
+    "targets": [
+      "console"
+    ],
+    "node_profiles_allowed": [
+      "operating_mall",
+      "consumer"
+    ],
+    "requestSchema": "ProvisioningInstancesManageRequest",
+    "responseSchema": "ProvisioningInstancesManageResponse",
+    "errorUnion": [
+      "CONTRACT_REQUEST_INVALID",
+      "CONTRACT_RESPONSE_INVALID",
+      "IDEMPOTENCY_KEY_REQUIRED",
+      "IDEMPOTENCY_KEY_REUSED",
+      "STATE_INVALID",
+      "SCOPE_DENIED",
+      "VERSION_CONFLICT"
+    ],
+    "capability": "organization.layer.manage",
+    "scope_resolver_ref": "access.resolve_scope.v1",
+    "idempotencyScope": "operation+realm+node+membership+business-key",
+    "assuranceLevel": 1,
+    "makerChecker": false,
+    "sensitiveFields": [],
+    "csrfPolicy": "session",
+    "originPolicy": "same-node",
+    "targetPolicy": "resolved-node",
+    "responseMode": "json",
+    "cachePolicy": "none",
+    "rateClass": "critical",
+    "timeout": 10000,
+    "sdk": "01_core_hexin/packages/sdk/src/operations/provisioning.ts",
+    "writePath": "transactional",
+    "stateMachine": "provisioning.instances.manage.execution.v1",
+    "businessNumber": "SFL-PROVISIONING-{sha256:16}",
+    "operationHash": "b35dfa2d247deaf4bd1c27ae746e3b38dad8517b0418914e25f89782f2c840f6",
+    "requirements": [
+      "MVP06",
+      "MVP15"
+    ]
+  },
+  {
     "id": "access.center.read",
     "method": "GET",
     "path": "/api/v1/access/center",
@@ -8550,7 +8677,7 @@ const definitions = [
     "writePath": "transactional",
     "stateMachine": "order.aftersales.apply.execution.v1",
     "businessNumber": "SFL-ORDER-{sha256:16}",
-    "operationHash": "368520eaf3001b5319e7234dbf432fbd933a8335431c667b710ed683d6cabdd5",
+    "operationHash": "ad5f65bd9243cb68380668adf573b898bb7db1dbf5339fa5a02b3743d67996a9",
     "requirements": [
       "MVP08",
       "MVP17",
@@ -8764,6 +8891,76 @@ const definitions = [
     "requirements": [
       "MVP08",
       "MVP17"
+    ]
+  },
+  {
+    "id": "fulfillment.shipments.receive",
+    "method": "PUT",
+    "path": "/api/v1/fulfillments/{fulfillmentid}/receipt",
+    "module": "fulfillment",
+    "audience": "operator",
+    "permission": "fulfillment.ship",
+    "idempotent": true,
+    "idempotency": "required",
+    "expectedVersion": "optional",
+    "execution": "sync",
+    "availability": "runtime",
+    "summary": "Confirm receipt of a shipped fulfillment",
+    "risk": "high",
+    "stepup": false,
+    "scopeKinds": [
+      "platform",
+      "distributor",
+      "tenant",
+      "enterprise",
+      "mall",
+      "department",
+      "store",
+      "supplier",
+      "brand"
+    ],
+    "schema": "named",
+    "title": "Confirm receipt of a shipped fulfillment",
+    "targets": [
+      "console"
+    ],
+    "node_profiles_allowed": [
+      "operating_mall",
+      "consumer"
+    ],
+    "requestSchema": "FulfillmentShipmentsReceiveRequest",
+    "responseSchema": "FulfillmentShipmentsReceiveResponse",
+    "errorUnion": [
+      "CONTRACT_REQUEST_INVALID",
+      "CONTRACT_RESPONSE_INVALID",
+      "IDEMPOTENCY_KEY_REQUIRED",
+      "IDEMPOTENCY_KEY_REUSED",
+      "STATE_INVALID",
+      "SCOPE_DENIED",
+      "VERSION_CONFLICT"
+    ],
+    "capability": "fulfillment.ship",
+    "scope_resolver_ref": "access.resolve_scope.v1",
+    "idempotencyScope": "none",
+    "assuranceLevel": 1,
+    "makerChecker": false,
+    "sensitiveFields": [],
+    "csrfPolicy": "session",
+    "originPolicy": "same-node",
+    "targetPolicy": "resolved-node",
+    "responseMode": "json",
+    "cachePolicy": "none",
+    "rateClass": "high",
+    "timeout": 10000,
+    "sdk": "01_core_hexin/packages/sdk/src/operations/fulfillment.ts",
+    "writePath": "none",
+    "stateMachine": "none",
+    "businessNumber": "none",
+    "operationHash": "8031cd62a693e233ed95e40ef9d95f599f7c226c01377a6979d1645f3502e015",
+    "requirements": [
+      "MVP08",
+      "MVP17",
+      "OMS-004"
     ]
   },
   {

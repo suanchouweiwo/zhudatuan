@@ -36,8 +36,16 @@ export async function readFinanceProfessional(
   switch (section) {
     case 'entries': {
       const page = EntryPageSchema.parse(await entriesRead(input, request));
-      return mapPage(page, (row) => ({ id: row.id, label: row.code, reference: `${row.reference_type}:${row.reference_id}`,
-        amountMinor: row.amount_minor, currency: row.currency, state: row.side, occurredAt: row.posted_at ?? null, version: null }));
+      const returnPreview = import.meta.env.DEV && context.scope.id === 'platform:preview'
+        && document.documentElement.hasAttribute('data-return-preview');
+      return mapPage(page, (row) => {
+        const simulatedRefund = returnPreview && row.reference_type === 'payment.refunded' && row.reference_id.startsWith('SIM-REFUND-');
+        return { id: row.id, label: simulatedRefund ? `${row.code} · ${row.description}` : row.code,
+          reference: simulatedRefund ? row.reference_id : `${row.reference_type}:${row.reference_id}`,
+          amountMinor: row.amount_minor, currency: row.currency,
+          state: simulatedRefund && row.posted_at ? `${row.side === 'debit' ? '借方' : '贷方'} · 已记账` : row.side,
+          occurredAt: row.posted_at ?? null, version: null };
+      });
     }
     case 'statements': {
       const page = StatementPageSchema.parse(await statementsRead(input, request));

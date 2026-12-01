@@ -154,9 +154,10 @@ async function readProfile(
   signal: AbortSignal,
 ): Promise<Readonly<{ profile: ConsoleProfile; state: 'ready' | 'unavailable' }>> {
   try {
-    if (session.profile !== undefined) return Object.freeze({ profile: session.profile, state: 'ready' });
+    const sessionProfile = parseProfile(session.profile);
+    if (sessionProfile?.status !== undefined) return Object.freeze({ profile: sessionProfile, state: 'ready' });
     const parsed = parseProfile(prefetched);
-    if (parsed !== undefined) return Object.freeze({ profile: parsed, state: 'ready' });
+    if (parsed?.status !== undefined) return Object.freeze({ profile: parsed, state: 'ready' });
     const { memberProfileRead, consoleRequest } = await consoleClient();
     const value = await memberProfileRead({}, consoleRequest(undefined, signal, session.accessVersion));
     const profile = parseProfile(value);
@@ -165,7 +166,7 @@ async function readProfile(
   } catch (cause) {
     if (signal.aborted || apiErrorStatus(cause) === 401) throw cause;
     return Object.freeze({
-      profile: Object.freeze({ display_name: '当前用户', employee_no: null }),
+      profile: session.profile ?? Object.freeze({ display_name: '当前用户', employee_no: null }),
       state: 'unavailable',
     });
   }
@@ -203,20 +204,27 @@ async function readLayers(
   const allowed = session.permissions.includes('organization.layer.read')
     && session.capabilities.includes('organization.layers.read');
   if (!allowed) return [];
-  const pages = await Promise.all(roots.map(async (scope) => {
+  const rootLayers = await Promise.all(roots.map(async (scope) => {
     const candidate = prefetched?.find((item) => item.scopeKind === scope.kind && item.scopeId === scope.id);
-    const parsed = parseScopePage(candidate?.value);
-    if (parsed !== undefined) return parsed.items.filter(isConsoleScope);
+    const firstPage = parseScopePage(candidate?.value);
+    const layers = firstPage?.items.filter(isConsoleScope) ?? [];
+    if (firstPage !== undefined && firstPage.nextCursor === undefined) return layers;
+
     const { organizationLayersRead, consoleRequest } = await consoleClient();
-    const value = await organizationLayersRead(
-      { query: { limit: 1000 } },
-      consoleRequest(scope, signal, session.accessVersion),
-    );
-    const page = parseScopePage(value);
-    if (page === undefined) throw new Error('CONSOLE_SCOPE_PAGE_SCHEMA_INVALID');
-    return page.items.filter(isConsoleScope);
+    let cursor = firstPage?.nextCursor;
+    do {
+      const value = await organizationLayersRead(
+        { query: { limit: 1000, ...(cursor === undefined ? {} : { cursor }) } },
+        consoleRequest(scope, signal, session.accessVersion),
+      );
+      const page = parseScopePage(value);
+      if (page === undefined) throw new Error('CONSOLE_SCOPE_PAGE_SCHEMA_INVALID');
+      layers.push(...page.items.filter(isConsoleScope));
+      cursor = page.nextCursor;
+    } while (cursor !== undefined);
+    return layers;
   }));
-  return Object.freeze(pages.flat());
+  return Object.freeze(rootLayers.flat());
 }
 
 async function readSessionFromSdk(signal: AbortSignal): Promise<ConsoleSession> {

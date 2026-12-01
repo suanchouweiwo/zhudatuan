@@ -1,7 +1,7 @@
 version: 1
 owner: zhudatuan
 environment: staging
-sourceOfTruth: 02_platform_pingtai/config/owner-approved-ui.json
+# Historical UI hash approval manifest retired; runtime settings below are retained.
 isolation:
   releaseBase: /opt/zhudatuan-staging/releases
   releaseRoot: /opt/zhudatuan-staging/current

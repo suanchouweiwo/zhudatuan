@@ -2,21 +2,26 @@ import { readFile, readdir } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 
 import { serviceEntryDirectory, serviceTargets } from './service-targets.mjs';
+
 export async function resolveImpact({ adapter, changes }) {
+  const changed = new Set(changes
+    .flatMap((change) => [change.path, change.sourcePath].filter(Boolean))
+    .filter((path) => !isTestFile(path)));
+  if (changed.size === 0) return { targets: [], reasons: ['changed commerce files are validation-only'] };
+
   const workspaces = await workspaceIndex(adapter.projectRoot);
+  const importedSources = new Map();
   const graphs = await Promise.all(
     Object.entries(serviceTargets).map(async ([target, names]) => [
       target,
       await sourceClosure(
         adapter.projectRoot,
         names.map((name) => resolve(adapter.projectRoot, serviceEntryDirectory, `${name}.ts`)),
-        workspaces
+        workspaces,
+        importedSources,
       ),
     ])
   );
-  const changed = new Set(changes
-    .flatMap((change) => [change.path, change.sourcePath].filter(Boolean))
-    .filter((path) => !isTestFile(path)));
   const impacted = new Set();
   const found = new Set();
   for (const [target, inputs] of graphs) {
@@ -38,7 +43,6 @@ export async function resolveImpact({ adapter, changes }) {
       : `${selection}; ${unresolved.length} changed file(s) are outside production entry graphs`;
     return { targets, reasons: [reason] };
   }
-  if (changed.size === 0) return { targets: [], reasons: ['changed commerce files are validation-only'] };
   return {
     targets: Object.keys(serviceTargets).sort(),
     reasons: [unresolved.length > 0
@@ -47,26 +51,37 @@ export async function resolveImpact({ adapter, changes }) {
   };
 }
 
-async function sourceClosure(projectRoot, entries, workspaces) {
+async function sourceClosure(projectRoot, entries, workspaces, importedSources) {
   const pending = [...entries];
   const visited = new Set();
   while (pending.length > 0) {
     const file = pending.pop();
     if (!file || visited.has(file)) continue;
     visited.add(file);
-    let source;
-    try {
-      source = await readFile(file, 'utf8');
-    } catch (error) {
-      if (error?.code === 'ENOENT') continue;
-      throw error;
+    let imports = importedSources.get(file);
+    if (!imports) {
+      imports = readImportedSources(file, workspaces);
+      importedSources.set(file, imports);
     }
-    for (const specifier of importSpecifiers(source)) {
-      const resolved = await resolveImport(file, specifier, workspaces);
-      if (resolved) pending.push(resolved);
-    }
+    for (const dependency of await imports) pending.push(dependency);
   }
   return new Set([...visited].map((file) => relative(projectRoot, file).replaceAll('\\', '/')));
+}
+
+async function readImportedSources(file, workspaces) {
+  let source;
+  try {
+    source = await readFile(file, 'utf8');
+  } catch (error) {
+    if (error?.code === 'ENOENT') return [];
+    throw error;
+  }
+  const imports = [];
+  for (const specifier of importSpecifiers(source)) {
+    const resolved = await resolveImport(file, specifier, workspaces);
+    if (resolved) imports.push(resolved);
+  }
+  return imports;
 }
 
 function importSpecifiers(source) {

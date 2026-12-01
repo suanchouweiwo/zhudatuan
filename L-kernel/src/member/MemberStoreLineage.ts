@@ -15,25 +15,22 @@ export function referencedMemberRelations(
 ): readonly NodeRelationRecord[] {
   const parsed = parseSflNodeTopology(topology);
   const instant = parseCanonicalTimestamp(at);
-  const active = parsed.relations.filter((relation) => relation.effective_at <= instant
-    && (relation.superseded_at === null || instant < relation.superseded_at));
   const children = new Map<string, NodeRelationRecord[]>();
-  const byNode = new Map(active.map((relation) => [relation.node_id, relation]));
-  for (const relation of active) {
+  let member: NodeRelationRecord | undefined;
+  for (const relation of parsed.relations) {
+    if (relation.effective_at > instant || (relation.superseded_at !== null && instant >= relation.superseded_at)) continue;
+    if (relation.node_id === reference.member_node_id) member = relation;
     if (relation.parent_node_id === null) continue;
     const siblings = children.get(relation.parent_node_id) ?? [];
     siblings.push(relation);
     children.set(relation.parent_node_id, siblings);
   }
-  if (!byNode.has(reference.member_node_id)) {
+  if (member === undefined) {
     throw new Error(`SFL_NODE_RELATION_NOT_UNIQUE:${reference.member_node_id}:${instant}`);
   }
-  const result: NodeRelationRecord[] = [];
-  const pending = [reference.member_node_id];
-  for (let index = 0; index < pending.length; index += 1) {
-    const nodeId = pending[index]!;
-    result.push(byNode.get(nodeId)!);
-    pending.push(...(children.get(nodeId) ?? []).map((relation) => relation.node_id));
+  const result = [member];
+  for (const relation of result) {
+    for (const child of children.get(relation.node_id) ?? []) result.push(child);
   }
   return Object.freeze(result);
 }

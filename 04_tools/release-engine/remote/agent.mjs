@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 import { createHash, randomBytes } from 'node:crypto';
+import { setDefaultAutoSelectFamily } from 'node:net';
+import { setDefaultResultOrder } from 'node:dns';
+
 import { createReadStream } from 'node:fs';
 import { appendFile, chmod, copyFile, cp, link, lstat, mkdir, readFile, readlink, readdir, realpath, rename, rm, statfs, symlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve } from 'node:path';
@@ -7,6 +10,10 @@ import { spawn } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// Deployment hosts use IPv4; avoid aborting reachable addresses during IPv6 fallback.
+setDefaultAutoSelectFamily(false);
+setDefaultResultOrder('ipv4first');
 
 let actionName = 'unknown';
 let loadedPolicy = null;
@@ -900,6 +907,8 @@ async function initializeNodeIngress(context, candidate, artifact) {
   const nodeManifest = await readJson(join(candidate, 'node-runtime/manifest.json'));
   const apiToken = context.cloudflare?.apiToken?.trim();
   if (!apiToken) throw new Error('CLOUDFLARE_INGRESS_CREDENTIALS_MISSING');
+  await mkdir('/opt/sfl/control/autonode', { recursive: true, mode: 0o750 });
+  await writeFile('/opt/sfl/control/autonode/cloudflare-token', apiToken, { mode: 0o600 });
   const zoneResponse = await fetch(`https://api.cloudflare.com/client/v4/zones?per_page=50`, {
     headers: { authorization: `Bearer ${apiToken}` }, signal: AbortSignal.timeout(30000),
   });
@@ -925,6 +934,7 @@ async function initializeNodeIngress(context, candidate, artifact) {
   const client = new AutoNodeCloudflareClient({ accountId: matchedZone.account.id, zoneId, apiToken });
   const secret = createHash('sha256').update(`${credentials.POSTGRES_PASSWORD}\0LK_TUNNEL:${context.node}`).digest('base64');
   const tunnel = await client.ensureTunnel(setup.tunnelName, secret);
+  await recordNodeResources(context, { cloudflare: { accountId: matchedZone.account.id, tunnelId: tunnel.id } });
   const tunnelDirectory = join(root, 'tunnel');
   await mkdir(tunnelDirectory, { recursive: true, mode: 0o750 });
   const credentialFile = join(tunnelDirectory, 'credentials.json');
@@ -963,7 +973,32 @@ async function initializeNodeIngress(context, candidate, artifact) {
     const hostZone = zoneFor(host);
     if (!hostZone) throw new Error(`CLOUDFLARE_ZONE_NOT_FOUND:${host}`);
     const dnsClient = new AutoNodeCloudflareClient({ accountId: hostZone.account.id, zoneId: hostZone.id, apiToken });
-    records.push(await dnsClient.ensureCname(host, `${tunnel.id}.cfargotunnel.com`, `LK ${context.node}`));
+    const record = await dnsClient.ensureCname(host, `${tunnel.id}.cfargotunnel.com`, `LK ${context.node}`);
+    records.push(record);
+    await recordNodeResources(context, { dnsRecord: { zoneId: hostZone.id, id: record.id, name: host } });
+  }
+  if (context.domainSwitch) {
+    const inventoryFile = join('/var/lib/sfl-autonode-control/resources', `${context.node}.json`);
+    const inventory = await readJson(inventoryFile);
+    for (const record of inventory?.dnsRecords ?? []) {
+      if (hosts.includes(record.name)) continue;
+      const dnsClient = new AutoNodeCloudflareClient({ accountId: matchedZone.account.id, zoneId: record.zoneId, apiToken });
+      await dnsClient.deleteDnsRecord(record.id);
+    }
+    if (inventory) {
+      inventory.dnsRecords = inventory.dnsRecords.filter((record) => hosts.includes(record.name));
+      await writeFile(inventoryFile, JSON.stringify(inventory, null, 2) + '\n', { mode: 0o600 });
+    }
+    const configurationFile = '/opt/sfl/control/autonode/instances.json';
+    const configuration = await readJson(configurationFile);
+    const instance = configuration?.instances.find((item) => item.instance === context.node);
+    if (instance) {
+      instance.sourceSha = artifact.sourceSha;
+      instance.access_entries = nodeManifest.domain_bindings.filter((binding) =>
+        ['surface:console', 'surface:storefront'].includes(binding.surface_ref))
+        .map((binding) => ({ surface_ref: binding.surface_ref, url: `https://${binding.host}` }));
+      await writeFile(configurationFile, JSON.stringify(configuration, null, 2) + '\n', { mode: 0o600 });
+    }
   }
   const serviceState = (await command(['systemctl', 'is-active', ...services])).stdout.trim().split(/\s+/);
   const apiHost = nodeManifest.domain_bindings.find((binding) => binding.surface_ref === 'surface:api').host;
@@ -998,6 +1033,7 @@ async function initializeNodeDatabase(context, candidate, manifest) {
   await copyFile(join(bootstrap, 'postgres-init.sh'), initFile);
   await chmod(initFile, 0o644);
   const container = `${context.node}-postgres`;
+  await recordNodeResources(context, { database: { container, dataDirectory: join(database, 'data') } });
   const composeFile = join(database, 'compose.yml');
   const compose = (await readFile(join(bootstrap, 'registration-compose.yml'), 'utf8'))
     .replace('name: zhudatuan-registration', `name: ${context.node}`)
@@ -1148,6 +1184,23 @@ async function executeDatabaseMigration(context, candidate, manifest) {
   if (context.domainSwitch) {
     const nodeManifest = await readJson(join(candidate, 'node-runtime/manifest.json'));
     const projection = await readJson(join(candidate, 'node-runtime/identity-node-projection.json'));
+    const root = join('/opt/sfl/nodes', context.node);
+    const previousManifest = await readJson(join(root, 'manifest.json'));
+    const replacements = (previousManifest?.domain_bindings ?? []).map((binding) => [binding.host,
+      nodeManifest.domain_bindings.find((next) => next.surface_ref === binding.surface_ref)?.host]).filter(([, host]) => host);
+    for (const target of ['identity-api', 'web-api', 'storefront', 'object-store']) {
+      const file = join(root, 'runtime', `${target}.env`);
+      if (!(await exists(file))) continue;
+      const env = parseEnvironmentFile(await readFile(file, 'utf8'));
+      for (const key of Object.keys(env)) {
+        if (!/(ORIGIN|HOST|URL)/.test(key) || key === 'IDENTITY_CONTROLLER_ORIGIN') continue;
+        for (const [before, after] of replacements) env[key] = env[key].split(before).join(after);
+      }
+      Object.assign(env, { NODE_MANIFEST_DIGEST: nodeManifest.manifest_digest,
+        NODE_RESOURCE_BINDING_VERSION: nodeManifest.resource_binding_set_ref.version });
+      await writeFile(file, environmentText(env), { mode: 0o640 });
+    }
+    await copyFile(join(candidate, 'node-runtime/manifest.json'), join(root, 'manifest.json'));
     const node = projection.nodes.find((item) => item.nodeId === nodeManifest.node_id);
     const credentials = parseEnvironmentFile(await readFile(context.deployment.databaseMigration.credentialFile, 'utf8'));
     const literal = (value) => `'${String(value).replaceAll("'", "''")}'`;
@@ -1173,9 +1226,7 @@ async function executeDatabaseMigration(context, candidate, manifest) {
   }
   const definition = context.deployment.databaseMigration;
   if (definition.initialize?.applyBusiness) {
-    if (!(await exists(definition.credentialFile))) {
-      await initializeNodeDatabase(context, candidate, manifest);
-    }
+    await initializeNodeDatabase(context, candidate, manifest);
     const nodeRoot = join('/opt/sfl/nodes',context.node);
     const credentials = parseEnvironmentFile(await readFile(definition.credentialFile,'utf8'));
     await command(['chgrp',definition.runtimeGroup,join(nodeRoot,'database')]);
@@ -1327,6 +1378,33 @@ async function executeDatabaseMigration(context, candidate, manifest) {
           };
     throw failure('DATABASE_MIGRATION_EXECUTOR_FAILED', { databaseMigration });
   }
+}
+
+async function recordNodeResources(context, update) {
+  const directory = '/var/lib/sfl-autonode-control/resources';
+  const file = join(directory, `${context.node}.json`);
+  const stored = await readJson(file);
+  const previous = stored?.state === 'DELETED' ? {} : stored ?? {};
+  const nodeRoot = join('/opt/sfl/nodes', context.node);
+  const services = ['storefront', 'identity-api', 'web-api', 'catalog-api', 'purchase-api',
+    'payment-webhook-api', 'catalog-jobs', 'payment-jobs', 'catalog-object-store',
+    'secret-store', 'api-gateway', 'cloudflared'].map((name) => `sfl-${name}@${context.node}.service`);
+  const dnsRecords = [...(previous.dnsRecords ?? [])];
+  if (update.dnsRecord && !dnsRecords.some((entry) => entry.zoneId === update.dnsRecord.zoneId && entry.id === update.dnsRecord.id)) {
+    dnsRecords.push(update.dnsRecord);
+  }
+  const { dnsRecord, ...fields } = update;
+  const resource = {
+    database: { container: `${context.node}-postgres`, dataDirectory: join(nodeRoot, 'database/data') },
+    ...previous, ...fields, state: 'PROVISIONED', node: context.node, nodeRoot, services, dnsRecords,
+    objectDirectory: `/var/lib/sfl-${context.node}-objects`,
+    networks: [`${context.node}_registration`, `${context.node}-database-link`],
+    updatedAt: new Date().toISOString(),
+  };
+  await mkdir(directory, { recursive: true, mode: 0o750 });
+  const temporary = `${file}.${process.pid}.tmp`;
+  await writeFile(temporary, `${JSON.stringify(resource, null, 2)}\n`, { mode: 0o600 });
+  await rename(temporary, file);
 }
 
 function parseEnvironmentFile(source) {

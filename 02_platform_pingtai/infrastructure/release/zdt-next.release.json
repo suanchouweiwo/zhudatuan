@@ -9,7 +9,7 @@
   ],
   "transport": {
     "kind": "ssh",
-    "host": "root@123.57.232.253",
+    "host": "root@47.96.160.168",
     "hostEnv": "ZDT_RELEASE_SSH_HOST",
     "agent": "/usr/local/lib/ai-delivery/agent.mjs",
     "incomingRoot": "/opt/ai-delivery/incoming",
@@ -347,8 +347,10 @@
         {"source":"04_tools/scripts/provisioning/autonode-operations-provider.mjs","destination":"runtime/autonode-operations-provider.mjs"},
         {"source":"04_tools/scripts/provisioning/autonode-control-main.mjs","destination":"runtime/autonode-control-main.mjs"},
         {"source":"04_tools/scripts/provisioning/autonode-control-server.mjs","destination":"runtime/autonode-control-server.mjs"},
+        {"source":"04_tools/scripts/provisioning/l-arch-state-file.mjs","destination":"runtime/l-arch-state-file.mjs"},
         {"source":"04_tools/scripts/provisioning/autonode-task-engine.mjs","destination":"runtime/autonode-task-engine.mjs"},
         {"source":"04_tools/scripts/provisioning/autonode-task-executor.mjs","destination":"runtime/autonode-task-executor.mjs"},
+        {"source":"04_tools/scripts/provisioning/autonode-administrator.mjs","destination":"runtime/autonode-administrator.mjs"},
         {"source":"04_tools/release-engine/dist/node-operations/autonode-activate-runtime.mjs","destination":"runtime/autonode-activate-runtime.mjs"},
         {"source":"04_tools/scripts/release/sfl-autonode-control.service","destination":"systemd/sfl-autonode-control.service"}
       ],
@@ -404,6 +406,7 @@
         "04_tools/scripts/provisioning/autonode-operations-provider.mjs",
         "04_tools/scripts/provisioning/autonode-control-main.mjs",
         "04_tools/scripts/provisioning/autonode-control-server.mjs",
+        "04_tools/scripts/provisioning/l-arch-state-file.mjs",
         "04_tools/scripts/provisioning/autonode-task-engine.mjs",
         "04_tools/scripts/provisioning/autonode-task-executor.mjs",
         "04_tools/scripts/provisioning/autonode-activate.mjs",
@@ -635,7 +638,7 @@
     {
       "id": "delivery-tooling",
       "targets": [],
-      "include": [".github/workflows/delivery-1-6.yml",".github/actions/runner-1-6/**",".github/workflows/quality-aliyun.yml",".github/workflows/legacy-oss-recovery-aliyun.yml","scripts/delivery-dispatch.sh","scripts/runner-1-6.sh","AI-DELIVERY.md","RECOVERY.md","04_tools/release-engine/**","02_platform_pingtai/infrastructure/github-actions-runner/**","02_platform_pingtai/infrastructure/release/install-ai-delivery-agent.sh","02_platform_pingtai/infrastructure/release/zdt-next.release.json","02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json"],
+      "include": [".github/workflows/delivery-1-6.yml",".github/actions/runner-1-6/**",".github/workflows/legacy-oss-recovery-aliyun.yml","scripts/delivery-dispatch.sh","scripts/runner-1-6.sh","AI-DELIVERY.md","RECOVERY.md","04_tools/release-engine/**","02_platform_pingtai/infrastructure/github-actions-runner/**","02_platform_pingtai/infrastructure/release/install-ai-delivery-agent.sh","02_platform_pingtai/infrastructure/release/zdt-next.release.json","02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json"],
       "reason": "delivery tooling is validated in the planning job and is not a production artifact"
     },
     {
@@ -647,14 +650,14 @@
     {
       "id": "governance-and-legacy-release-transition",
       "targets": [],
-      "include": ["AGENTS.md","CLAUDE.md","02_platform_pingtai/infrastructure/aliyun/deploy.sh"],
-      "reason": "governance notice and retired legacy release entry do not form a business artifact"
+      "include": ["AGENTS.md","CLAUDE.md"],
+      "reason": "governance notices do not form a business artifact"
     },
     {
       "id": "database-and-infrastructure",
       "targets": [],
       "include": ["02_platform_pingtai/**","03_quality_ceshi/**","04_tools/**","package.json","package-lock.json","AI-DELIVERY.md"],
-      "exclude": ["02_platform_pingtai/infrastructure/release/install-ai-delivery-agent.sh","02_platform_pingtai/infrastructure/release/zdt-next.release.json","02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json","02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/**","02_platform_pingtai/infrastructure/aliyun/deploy.sh","04_tools/release-engine/**","package.json","package-lock.json","02_platform_pingtai/database/**/migrations/*.sql"],
+      "exclude": ["02_platform_pingtai/infrastructure/release/install-ai-delivery-agent.sh","02_platform_pingtai/infrastructure/release/zdt-next.release.json","02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json","02_platform_pingtai/infrastructure/zhudatuan/aliyun/systemd/**","04_tools/release-engine/**","package.json","package-lock.json","02_platform_pingtai/database/**/migrations/*.sql"],
       "reason": "core, database or infrastructure change"
     },
     {
@@ -735,6 +738,10 @@
           "service": "none",
           "restart": "none",
           "pointerRoot": "/opt/sfl/nodes/l0-2-l0/targets/auth-web"
+        },
+        "purchase-api": {
+          "pointerRoot": "/opt/sfl/nodes/l0-2-l0/targets/purchase-api",
+          "service": "sfl-purchase-api@l0-2-l0.service"
         },
         "web-api": {
           "pointerRoot": "/opt/sfl/nodes/l0-2-l0/targets/web-api",

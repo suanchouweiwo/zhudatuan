@@ -8,6 +8,7 @@ export {
 export { CheckoutPort } from './04_adapters_shixian/providers_waibu/CheckoutPort';
 export { AddressPort, addressPort, type AddressInput } from './04_adapters_shixian/persistence_cunchu/AddressPort';
 export { CheckoutSessionPort, checkoutSessionPort } from './04_adapters_shixian/persistence_cunchu/CheckoutSessionPort';
+export { saveCheckoutQuote } from './03_application_yingyong/commands_xieru/SaveCheckoutQuote';
 export {
   QuoteReader,
   quoteDigest,

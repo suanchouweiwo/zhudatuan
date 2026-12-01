@@ -27,14 +27,11 @@ $buildRoot = Join-Path ([IO.Path]::GetTempPath()) ('zhudatuan-apk-' + [guid]::Ne
 
 New-Item -ItemType Directory -Path $buildRoot | Out-Null
 try {
-    $resources = Join-Path $buildRoot 'res'
-    $icons = Join-Path $resources 'drawable-nodpi'
+    $resources = Join-Path $PSScriptRoot 'res'
     $generated = Join-Path $buildRoot 'generated'
     $classes = Join-Path $buildRoot 'classes'
     $dex = Join-Path $buildRoot 'dex'
-    New-Item -ItemType Directory -Path $icons,$generated,$classes,$dex -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'res/values') -Destination $resources -Recurse
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../storefront-web/app/icon2.png') -Destination (Join-Path $icons 'storefront.png')
+    New-Item -ItemType Directory -Path $generated,$classes,$dex -Force | Out-Null
 
     $compiled = Join-Path $buildRoot 'resources.zip'
     $unsigned = Join-Path $buildRoot 'unsigned.apk'

@@ -10,6 +10,7 @@ export const fulfillmentManifest = defineModuleManifest({
   operations: [
     'fulfillment.tracking.read',
     'fulfillment.shipments.create',
+    'fulfillment.shipments.receive',
     'fulfillment.returns.receive',
     'fulfillment.returns.inspect',
   ],

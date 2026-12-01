@@ -1,0 +1,52 @@
+@import 'tailwindcss';
+@import './design-system/console-theme.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, .dark, .dark *));
+
+@layer base {
+  body {
+    font-family: var(--console-font-sans);
+    font-size: var(--console-font-size);
+    color: var(--console-text);
+    background: var(--console-canvas);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+@layer components {
+  .enterprise-card {
+    background: var(--console-surface);
+    color: var(--console-text);
+    border: 1px solid var(--console-border);
+    border-radius: var(--console-radius);
+    box-shadow: var(--console-shadow-subtle);
+  }
+  .enterprise-divider { border-color: var(--console-border); }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--console-border-strong);
+  border-radius: var(--console-radius);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--console-text-muted); }
+
+.table-touch-scroller {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+@media (max-width: 768px) {
+  html, body { overflow-x: hidden; width: 100%; }
+  .mobile-table-cell { white-space: nowrap; min-width: 100px; }
+  .mobile-stack-container { flex-direction: column; align-items: stretch; }
+}

@@ -1,5 +1,7 @@
 import {
   identityNodeForStorefrontHost,
+  LEGACY_H5_BASE_HOST,
+  legacyH5StorefrontApplication,
   parseIdentityNodeRegistry,
   PRODUCTION_IDENTITY_NODE_REGISTRY_SOURCE,
   type IdentityNodeDefinition,
@@ -13,10 +15,8 @@ export interface StorefrontPresentationIdentity {
   readonly brandName: string;
 }
 
-export function hbbtznH5Application(hostname: string): string | undefined {
-  const level = /^h([6-9]|\d\d+)\.hbbtzn\.com$/i.exec(hostname.trim())?.[1];
-  return level && `h${Number(level)}`;
-}
+export const hbbtznH5Application = legacyH5StorefrontApplication;
+let registryCache: { source: string; registry: IdentityNodeRegistry } | undefined;
 
 function currentStorefrontHostname(): string {
   if (typeof window !== 'undefined' && window.location?.hostname) return window.location.hostname;
@@ -33,7 +33,10 @@ export function storefrontIdentityNodeRegistry(
     || process.env.NEXT_PUBLIC_IDENTITY_NODE_REGISTRY?.trim()
     || PRODUCTION_IDENTITY_NODE_REGISTRY_SOURCE;
   if (!selected) throw new Error('IDENTITY_NODE_REGISTRY_MISSING');
-  return parseIdentityNodeRegistry(selected);
+  if (registryCache?.source === selected) return registryCache.registry;
+  const registry = parseIdentityNodeRegistry(selected);
+  registryCache = { source: selected, registry };
+  return registry;
 }
 
 export function resolveStorefrontNode(
@@ -44,7 +47,7 @@ export function resolveStorefrontNode(
   const node = identityNodeForStorefrontHost(registry, selectedHostname)
     ?? (hbbtznH5Application(selectedHostname) === undefined
       ? null
-      : identityNodeForStorefrontHost(registry, 'hbbtzn.com'));
+      : identityNodeForStorefrontHost(registry, LEGACY_H5_BASE_HOST));
   if (node === null) throw new Error('商城身份节点无效');
   return node;
 }

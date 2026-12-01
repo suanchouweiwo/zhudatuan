@@ -165,7 +165,9 @@ export class PgReportingRepository implements ReportingPort {
 
   async shipOrder(order: string, state: string, watermark: string): Promise<void> {
     const delivered = state === 'delivered';
-    const result = await this.database.query(`update reporting.orderprojection set fulfillment_state=$2,lifecycle_state=case when $3 then 'completed' else lifecycle_state end,
+    const result = await this.database.query(`update reporting.orderprojection set
+      fulfillment_state=case when fulfillment_state='delivered' then fulfillment_state else $2 end,
+      lifecycle_state=case when $3 then 'completed' else lifecycle_state end,
       watermark=greatest(watermark,$4),projection_version=projection_version+1 where order_id=$1`, [order, delivered ? 'delivered' : 'shipped', delivered, watermark]);
     if (result.rowCount === 0) throw new Error('REPORT_ORDER_PROJECTION_MISSING');
   }

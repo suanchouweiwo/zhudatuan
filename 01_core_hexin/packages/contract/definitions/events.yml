@@ -153,7 +153,7 @@ events:
     schema: contract://events/order.received/v1
     serializer: 01_core_hexin/packages/contract/src/EventSerializer.ts
     schemaRegistry: 01_core_hexin/services/commerce/src/app/events.ts
-    handlers: [referral]
+    handlers: [projection, referral]
   - id: order.cancelled
     owner: order
     version: 1

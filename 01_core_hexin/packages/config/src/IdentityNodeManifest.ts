@@ -1,3 +1,5 @@
+export { LEGACY_H5_BASE_HOST, legacyH5StorefrontApplication, legacyH5CatalogApplication } from './LegacyH5Host';
+
 import {
   SFL_NODE_REGISTRY,
   nodeDomainBinding,

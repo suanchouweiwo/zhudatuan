@@ -1,4 +1,5 @@
 import { IDENTITY_NODE_MANIFEST, type IdentityNodeManifest } from '@shop/config/identity-node-manifest';
+export { LEGACY_H5_BASE_HOST, legacyH5StorefrontApplication } from '@shop/config/identity-node-manifest';
 
 export type IdentityNodeProfile = 'operating_mall' | 'consumer';
 
@@ -99,10 +100,7 @@ export function identityNodeRegistryFromManifest(
       adminTarget: operator.target,
     };
   });
-  return parseIdentityNodeRegistry(JSON.stringify({
-    version: manifest.version,
-    nodes,
-  }));
+  return normalizeIdentityNodeRegistry({ version: manifest.version, nodes });
 }
 
 export const PRODUCTION_IDENTITY_NODE_REGISTRY = identityNodeRegistryFromManifest();
@@ -115,18 +113,23 @@ export function parseIdentityNodeRegistry(source: string): IdentityNodeRegistry 
   } catch {
     throw new Error('IDENTITY_NODE_REGISTRY_INVALID');
   }
+  return normalizeIdentityNodeRegistry(value);
+}
+
+function normalizeIdentityNodeRegistry(value: unknown): IdentityNodeRegistry {
   if (!isRecord(value) || value.version !== 2 || !Array.isArray(value.nodes) || value.nodes.length === 0) {
     throw new Error('IDENTITY_NODE_REGISTRY_INVALID');
   }
   const nodes = value.nodes.map(parseNode);
-  unique(nodes.map((node) => node.nodeId), 'IDENTITY_NODE_ID_DUPLICATE');
+  const nodesById = new Map(nodes.map((node) => [node.nodeId, node]));
+  if (nodesById.size !== nodes.length) throw new Error('IDENTITY_NODE_ID_DUPLICATE');
   unique(nodes.map((node) => node.accountsHost), 'IDENTITY_NODE_ACCOUNTS_HOST_DUPLICATE');
   unique(nodes.flatMap((node) => node.storefrontHosts), 'IDENTITY_NODE_STOREFRONT_HOST_DUPLICATE');
   unique(nodes.flatMap((node) => node.adminOrigin === null ? [] : [new URL(node.adminOrigin).hostname]),
     'IDENTITY_NODE_ADMIN_HOST_DUPLICATE');
   for (const node of nodes) {
     if (node.nodeProfile !== 'consumer') continue;
-    const host = nodes.find((candidate) => candidate.nodeId === node.hostNodeId);
+    const host = nodesById.get(node.hostNodeId);
     if (host?.nodeProfile !== 'operating_mall') throw new Error('IDENTITY_CONSUMER_HOST_NODE_INVALID');
   }
   return Object.freeze({ version: 2, nodes: Object.freeze(nodes) });

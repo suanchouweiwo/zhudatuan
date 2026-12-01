@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { legacyH5CatalogApplication } from '@shop/config/identity-node-manifest';
 import type { DatabasePool } from '../../foundation/persistence/Pool';
 
 const PUBLIC_CATALOG_PATH = '/api/v1/catalog/public/products';
@@ -6,6 +7,7 @@ const PUBLIC_CATALOG_PATH = '/api/v1/catalog/public/products';
 interface CatalogRow {
   readonly id: string;
   readonly sku_id: string;
+  readonly sku_code?: string;
   readonly name: string;
   readonly subtitle: string | null;
   readonly product_type: string;
@@ -41,7 +43,7 @@ export class PublicCatalogHttpHandler implements HttpRequestHandler {
     const requestId = request.headers.get('x-request-id') ?? randomUUID();
     const origin = request.headers.get('origin');
     if (origin && !this.origins.has(origin)) return response(403, { code: 'ORIGIN_DENIED', requestId }, requestId);
-    const hostApplicationSlug = hbbtznH5Application(url.hostname)
+    const hostApplicationSlug = legacyH5CatalogApplication(url.hostname)
       ?? this.applicationSlugByHost[url.hostname.toLowerCase()];
     const selectedApplicationSlug = hostApplicationSlug ?? this.defaultApplicationSlug;
     const requestedApplicationSlug = url.searchParams.get('mall')?.trim();
@@ -57,10 +59,17 @@ export class PublicCatalogHttpHandler implements HttpRequestHandler {
     if (limit === null || offset === null) return response(400, { code: 'PAGINATION_INVALID', requestId }, requestId, origin);
     const category = url.searchParams.get('category')?.trim() || null;
 
-    const result = await this.pool.workload('query').query<CatalogRow>(
-      'select * from catalog.public_storefront_catalog($1,$2,$3,$4)',
-      [applicationSlug, limit, offset, category],
-    );
+    const searchQuery = url.searchParams.get('q')?.normalize('NFKC').trim();
+    const database = this.pool.workload('query');
+    const result = searchQuery
+      ? await database.query<CatalogRow>(
+        'select * from catalog.search_public_storefront_catalog($1,$2,$3,$4,$5)',
+        [applicationSlug, limit, offset, category, searchQuery],
+      )
+      : await database.query<CatalogRow>(
+        'select * from catalog.public_storefront_catalog($1,$2,$3,$4)',
+        [applicationSlug, limit, offset, category],
+      );
     const items = result.rows.map((row) => product(row));
     return response(200, {
       items,
@@ -68,12 +77,6 @@ export class PublicCatalogHttpHandler implements HttpRequestHandler {
       pagination: { nextCursor: items.length === limit ? String(offset + items.length) : null },
     }, requestId, origin, 'public, max-age=30');
   }
-}
-
-function hbbtznH5Application(hostname: string): string | undefined {
-  const match = /^h([0-9]+)\.hbbtzn\.com$/i.exec(hostname.trim());
-  if (!match || Number(match[1]) < 6) return undefined;
-  return `h${Number(match[1])}`;
 }
 
 function validPublicSlug(value: string): boolean {
@@ -86,6 +89,7 @@ function product(row: CatalogRow) {
   return {
     id: row.id,
     skuId: row.sku_id,
+    ...(row.sku_code ? { skuCode: row.sku_code } : {}),
     name: row.name,
     subtitle: row.subtitle,
     categoryCode: row.product_type === 'virtual' || row.product_type === 'voucher' ? 'virtual-card'

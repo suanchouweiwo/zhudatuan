@@ -59,10 +59,10 @@ export class ApiClient implements OperationExecutor {
     idempotent: boolean,
   ): Promise<TOutput> {
     const deadline = Deadline.after(RUNTIME_LIMITS.http.totalDeadlineMilliseconds, context.signal);
-    const request = this.request(path, method, input, context, deadline.signal);
-    const canRetry = idempotent || context.idempotencyKey !== undefined;
-    let attempt = 1;
     try {
+      const request = this.request(path, method, input, context, deadline.signal);
+      const canRetry = idempotent || context.idempotencyKey !== undefined;
+      let attempt = 1;
       for (;;) {
         deadline.throwIfExpired();
         try {

@@ -68,6 +68,14 @@ export class FulfillmentJobProcessor implements JobProcessor {
     const client = await this.pool.connect();
     try {
       await client.query('begin');
+      const current = await client.query(`select shipment.id from ordering.orderrecord orders
+        join fulfillment.fulfillmentorder shipment on shipment.mall_id=orders.mall_id and shipment.order_id=orders.id
+        where shipment.mall_id=$1 and shipment.id=$2 and shipment.state in('accepted','processing','ready')
+        for update of orders,shipment`, [loaded.mall_id, id]);
+      if (current.rows.length === 0) {
+        await client.query('commit');
+        return;
+      }
       let completed = false;
       let shipped = false;
       for (const value of snapshot.milestones) {
@@ -83,11 +91,10 @@ export class FulfillmentJobProcessor implements JobProcessor {
       }
       await client.query(`update fulfillment.fulfillmentorder set state=$3,updated_at=clock_timestamp(),version=version+1
         where mall_id=$1 and id=$2`, [loaded.mall_id, id, completed ? 'completed' : 'processing']);
-      if (shipped) await client.query(`insert into runtime.outbox(id,event_type,event_version,aggregate_type,aggregate_id,scope_id,payload,trace_id,occurred_at,available_at)
-        values($1,'fulfillment.shipped',1,'fulfillment',$2,$3,jsonb_build_object('mall',$3,'fulfillment',$2,'order',$4,'member',$5,'state',$6),$7,clock_timestamp(),clock_timestamp())
-        on conflict(id) do nothing`, [`event:fulfillment:shipped:${digest(id)}`, id, loaded.mall_id, loaded.order_id, loaded.member_id, completed ? 'delivered' : 'shipped', job.id]);
+      let orderCompleted = false;
       if (completed) {
         if (await orderPort.completeFulfillment(client, loaded.order_id)) {
+          orderCompleted = true;
           await publishOrderReceived(client, {
             order: loaded.order_id,
             mall: loaded.mall_id,
@@ -97,6 +104,9 @@ export class FulfillmentJobProcessor implements JobProcessor {
           });
         }
       } else await enqueue(client, 'tracking', loaded.mall_id, { fulfillment: id }, 300);
+      if (shipped) await client.query(`insert into runtime.outbox(id,event_type,event_version,aggregate_type,aggregate_id,scope_id,payload,trace_id,occurred_at,available_at)
+        values($1,'fulfillment.shipped',1,'fulfillment',$2,$3,jsonb_build_object('mall',$3,'fulfillment',$2,'order',$4,'member',$5,'state',$6),$7,clock_timestamp(),clock_timestamp())
+        on conflict(id) do nothing`, [`event:fulfillment:shipped:${digest(id)}`, id, loaded.mall_id, loaded.order_id, loaded.member_id, orderCompleted ? 'delivered' : 'shipped', job.id]);
       await client.query('commit');
     } catch (cause) { await client.query('rollback'); throw cause; } finally { client.release(); }
   }

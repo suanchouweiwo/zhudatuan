@@ -19,6 +19,9 @@ export class ProjectEvent {
     if (event.type === 'order.placed') await this.placed(event, affected);
     else if (event.type === 'order.paid') await this.paid(event, affected);
     else if (event.type === 'order.cancelled') await this.cancelled(event);
+    else if (event.type === 'order.received') {
+      await this.repository.shipOrder(text(event.payload.order, 'REPORT_ORDER_REQUIRED'), 'delivered', event.occurredAt);
+    }
     else if (event.type === 'fulfillment.shipped') await this.shipped(event);
     else if (event.type === 'payment.refunded') await this.refunded(event, affected);
     else if (event.type === 'voucher.redeemed') await this.voucher(event, affected);

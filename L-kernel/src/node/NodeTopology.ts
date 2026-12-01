@@ -167,17 +167,19 @@ function validateSflNodeTopology(topology: SflNodeTopology): void {
     if (level === 0 ? relation.parent_node_id !== null : relation.parent_node_id === null) {
       throw new Error(`SFL_NODE_RELATION_PARENT_INVALID:${relation.node_id}`);
     }
-    const key = `${relation.line_id}\u0000${relation.node_id}`;
+    const key = relationHistoryKey(relation.line_id, relation.node_id);
     const history = grouped.get(key) ?? [];
     history.push(relation);
     grouped.set(key, history);
   }
   if (grouped.size !== topology.nodes.length) throw new Error('SFL_NODE_RELATION_MISSING');
-  for (const history of grouped.values()) validateNodeRelationHistory(history, topology.relations);
+  for (const history of grouped.values()) validateNodeRelationHistory(history, grouped);
 }
 
-function validateNodeRelationHistory(history: NodeRelationRecord[], relations: readonly NodeRelationRecord[]): void {
-  history.sort(compareNodeRelations);
+function validateNodeRelationHistory(
+  history: readonly NodeRelationRecord[],
+  histories: ReadonlyMap<string, readonly NodeRelationRecord[]>,
+): void {
   const first = history[0]!;
   if (first.relation_version !== 1 || first.original_parent_node_id !== first.parent_node_id) {
     throw new Error(`SFL_NODE_RELATION_ORIGIN_INVALID:${first.node_id}`);
@@ -193,9 +195,9 @@ function validateNodeRelationHistory(history: NodeRelationRecord[], relations: r
     }
     const level = signedLevelNumber(relation.signed_level);
     if (level <= 0) continue;
-    const parent = relations.find((candidate) => candidate.node_id === relation.parent_node_id
-      && candidate.line_id === relation.line_id
-      && candidate.effective_at <= relation.effective_at
+    const parentHistory = relation.parent_node_id === null ? undefined
+      : histories.get(relationHistoryKey(relation.line_id, relation.parent_node_id));
+    const parent = parentHistory?.find((candidate) => candidate.effective_at <= relation.effective_at
       && (candidate.superseded_at === null || relation.effective_at < candidate.superseded_at));
     if (parent === undefined) throw new Error(`SFL_NODE_RELATION_PARENT_INACTIVE:${relation.node_id}`);
     const parentLevel = signedLevelNumber(parent.signed_level);
@@ -204,6 +206,10 @@ function validateNodeRelationHistory(history: NodeRelationRecord[], relations: r
       throw new Error(`SFL_NODE_RELATION_LEVEL_INVALID:${relation.node_id}`);
     }
   }
+}
+
+function relationHistoryKey(lineId: string, nodeId: string): string {
+  return `${lineId}\u0000${nodeId}`;
 }
 
 function compareNodes(left: NodeRecord, right: NodeRecord): number {

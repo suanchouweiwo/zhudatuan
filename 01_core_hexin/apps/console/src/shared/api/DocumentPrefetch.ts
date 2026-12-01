@@ -6,6 +6,7 @@ interface ScopeCandidate {
 }
 
 interface SessionCandidate {
+  readonly profile?: Readonly<{ status?: string }>;
   readonly accessVersion?: number;
   readonly capabilities?: readonly string[];
   readonly permissions?: readonly string[];
@@ -100,7 +101,9 @@ export function startDocumentPrefetch(
     const roots = Array.isArray(value?.scopes) ? value.scopes.filter(isConsoleScope) : [];
     if (!Number.isInteger(value?.accessVersion) || roots.length === 0) return undefined;
     const headers = { 'x-access-version': String(value.accessVersion) };
-    const profile = readJson<unknown>('/api/v1/members/me', headers);
+    const profile = value.profile?.status !== undefined
+      ? { promise: Promise.resolve(value.profile) }
+      : readJson<unknown>('/api/v1/members/me', headers);
     const canReadLayers = Array.isArray(value.permissions) && value.permissions.includes('organization.layer.read')
       && Array.isArray(value.capabilities) && value.capabilities.includes('organization.layers.read');
     const layers = canReadLayers ? roots.map(async (scope) => ({
@@ -329,23 +332,30 @@ export function startDocumentPrefetch(
 
 function preloadDirectRoute(): void {
   const settingsRoute = location.pathname.match(/\/settings\/(members|access|qualification|notification)\/?$/)?.[1];
-  const entryRoute = location.pathname.match(/^\/scopes\/(platform|distributor|tenant|enterprise|mall)\/[^/]+\/(cockpit|products|supply-chain|orders|storefront-members)(?:\/[^/]+)?\/?$/)?.[2];
-  const selectionWorkspace = ['selection', 'pending'].includes(new URLSearchParams(location.search).get('workspace') ?? '');
-  const loading = settingsRoute === 'members' ? import('../../feature/member/MemberRoute')
-    : settingsRoute === 'access' ? import('../../feature/access/AccessRoute')
-      : settingsRoute === 'qualification' ? import('../../feature/qualification/QualificationRoute')
-        : settingsRoute === 'notification' ? import('../../feature/notification/NotificationRoute')
-          : /^\/scopes\/(platform|distributor|tenant|enterprise|mall)\/[^/]+\/support(?:\/[^/]+)?\/?$/.test(location.pathname)
-            ? import('../../feature/support/SupportRoute')
-            : entryRoute === 'cockpit' ? import('../../feature/cockpit/CockpitRoute')
-              : entryRoute === 'products' ? Promise.all([
-                import('../../feature/product/ProductRoute'),
-                selectionWorkspace ? import('../../feature/product/ProductSelectionRoute') : import('../../feature/product/ProductCatalogRoute'),
-              ])
-                : entryRoute === 'supply-chain' ? import('../../feature/supply-chain/SupplyChainRoute')
-                  : entryRoute === 'orders' ? import('../../feature/order/OrderRoute')
-                    : entryRoute === 'storefront-members' ? import('../../feature/storefront-member/StorefrontMemberRoute')
-                      : undefined;
+  const [, , entryRoute, detailId] = location.pathname.match(/^\/scopes\/(platform|distributor|tenant|enterprise|mall)\/[^/]+\/(cockpit|products|supply-chain|orders|storefront-members)(?:\/([^/]+))?\/?$/) ?? [];
+  let loading: Promise<unknown> | undefined;
+  if (settingsRoute === 'members') loading = import('../../feature/member/MemberRoute');
+  else if (settingsRoute === 'access') loading = import('../../feature/access/AccessRoute');
+  else if (settingsRoute === 'qualification') loading = import('../../feature/qualification/QualificationRoute');
+  else if (settingsRoute === 'notification') loading = import('../../feature/notification/NotificationRoute');
+  else if (/^\/scopes\/(platform|distributor|tenant|enterprise|mall)\/[^/]+\/support(?:\/[^/]+)?\/?$/.test(location.pathname)) {
+    loading = import('../../feature/support/SupportRoute');
+  } else if (entryRoute === 'products') {
+    if (detailId !== undefined) loading = import('../../feature/product/ProductDetailRoute');
+    else {
+      const workspace = new URLSearchParams(location.search).get('workspace');
+      loading = Promise.all([
+        import('../../feature/product/ProductRoute'),
+        workspace === 'selection' || workspace === 'pending'
+          ? import('../../feature/product/ProductSelectionRoute')
+          : import('../../feature/product/ProductCatalogRoute'),
+      ]);
+    }
+  } else if (entryRoute === 'orders') {
+    loading = detailId === undefined ? import('../../feature/order/OrderRoute') : import('../../feature/order/OrderDetailRoute');
+  } else if (entryRoute === 'cockpit') loading = import('../../feature/cockpit/CockpitRoute');
+  else if (entryRoute === 'supply-chain') loading = import('../../feature/supply-chain/SupplyChainRoute');
+  else if (entryRoute === 'storefront-members') loading = import('../../feature/storefront-member/StorefrontMemberRoute');
   void loading?.catch(() => undefined);
 }
 

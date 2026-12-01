@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
 
-import { invariant } from './errors.mjs';
+import { DeliveryError, invariant } from './errors.mjs';
 import { digest, prettyStableJson } from './stable.mjs';
 import { runCommand } from './runner.mjs';
 
@@ -299,7 +299,8 @@ function assertArtifactPath(path) {
 }
 
 function assertArtifactSize(target, bytes, entries, kind = 'uncompressed') {
-  invariant(bytes <= MAX_ARTIFACT_BYTES, 'ARTIFACT_SIZE_LIMIT_EXCEEDED', `Artifact exceeds 150 MiB: ${target}`, {
+  if (bytes <= MAX_ARTIFACT_BYTES) return;
+  throw new DeliveryError('ARTIFACT_SIZE_LIMIT_EXCEEDED', `Artifact exceeds 150 MiB: ${target}`, {
     target,
     kind,
     bytes,
@@ -341,7 +342,7 @@ function artifactInputSource(adapter, targetId, path) {
 }
 
 async function materializeInstanceRuntime(adapter, targetId, destination) {
-  if (!adapter.instanceRoot || !['console', 'auth-web', 'storefront', 'identity-api', 'web-api', 'database-migration'].includes(targetId)) return;
+  if (!adapter.instanceRoot || !['console', 'auth-web', 'storefront', 'identity-api', 'web-api', 'purchase-api', 'database-migration'].includes(targetId)) return;
   const configDirectory = resolve(adapter.instanceRoot, 'dist/config/targets', targetId);
   const declaration = JSON.parse(await readFile(resolve(adapter.instanceRoot, 'sfl-node-registry.declaration.json'), 'utf8'));
   const binding = declaration.node_bindings.find((entry) =>

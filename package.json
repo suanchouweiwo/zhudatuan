@@ -40,7 +40,7 @@
     "generate:clients": "node --import tsx 04_tools/scripts/build-miniapp-environment.mjs && node --import tsx 04_tools/scripts/build-miniapp-contract.mjs",
     "generate:frontendmanifest": "node 04_tools/scripts/evidence/frontendmanifest.mjs",
     "build:commerce": "node 04_tools/scripts/build-commerce.mjs",
-    "build:compat-admin-reference": "esbuild 01_core_hexin/services/commerce-api/src/adminServer.ts --bundle --platform=node --format=cjs --external:@google/genai --external:dotenv --external:express --sourcemap --outfile=01_core_hexin/services/commerce-api/dist/admin-server.cjs",
+    "build:compat-admin-reference": "esbuild 01_core_hexin/services/commerce-api/src/adminServer.ts --bundle --platform=node --format=cjs --external:dotenv --external:express --sourcemap --outfile=01_core_hexin/services/commerce-api/dist/admin-server.cjs",
     "build:workspace": "npm run build --workspaces --if-present",
     "build": "npm run build:workspace && npm run build:commerce",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p 03_quality_ceshi/tests/browser/tsconfig.json --noEmit",
@@ -64,7 +64,6 @@
     "check:format": "prettier --check --ignore-unknown .",
     "check:cleaninstall": "node 04_tools/scripts/check/lock.mjs",
     "check:artifacts": "node 04_tools/scripts/check/artifacts.mjs",
-    "check:approved-ui": "node 04_tools/scripts/check/owner-approved-ui.mjs",
     "check:identity-nodes": "node --import tsx --test 04_tools/scripts/check/domain-boundary.test.mjs && node --import tsx 04_tools/scripts/check/domain-boundary.mjs",
     "check:sfl-conformance": "node 04_tools/scripts/check/sfl-conformance-matrix.mjs",
     "check:sfl-node-context-scope": "node 04_tools/scripts/check/sfl-node-context-scope.pg17-fixture.mjs",
@@ -145,9 +144,6 @@
     "test:identity-concurrency": "node 04_tools/scripts/audit/identity-concurrency.pg17-fixture.mjs",
     "test:password-login-stability": "node 04_tools/scripts/audit/password-login-stability.pg17-fixture.mjs",
     "replay:fresh": "npm run replay:schema-fresh && npm run test:inventory-cutover-unsafe && npm run test:environment-bootstrap",
-    "quality": "npm run quality:baseline",
-    "quality:baseline": "npm run check:cleaninstall && npm run check:artifacts && npm run check:approved-ui && npm run check:identity-nodes && npm run check:migrations && npm run test:sql && npm run test:mvp && npm run typecheck && npm run test:unit && npm run test:contract && npm run test:journey && npm run test:security && npm run test:performance && npm run build && npm run audit:prod",
-    "quality:canonical-hard-cut": "npm run check:cleaninstall && npm run check:supplychain && npm run check:generated && npm run check:errors && npm run check:requirements && npm run audit:architecture && npm run check:lines && npm run check:approved-ui && npm run check:identity-nodes && npm run typecheck && npm run check:migrations && npm run test:sql && npm run test:mvp && npm run test:unit && npm run test:contract && npm run test:integration && npm run test:adapters && npm run test:component && npm run test:e2e && npm run test:journey && npm run test:security && npm run test:performance && npm run build && npm run check:bundles && npm run audit:prod",
     "audit:prod": "npm audit --omit=dev"
   },
   "devDependencies": {

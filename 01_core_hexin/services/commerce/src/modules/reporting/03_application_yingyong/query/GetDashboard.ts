@@ -3,6 +3,7 @@ import type { OperationActions, OperationDatabase } from '../../../../foundation
 import { operationLifecycle, requireAccess } from '../../../../foundation/application/ModuleOperations';
 import type { OperationRequest, OperationResult } from '../../../../foundation/application/OperationHandler';
 import { SingleFlight } from '../../../../foundation/application/SingleFlight';
+import { VersionedKey } from '../../../../foundation/cache/VersionedKey';
 import { encodeCursor, queryPage } from '../../../../foundation/interface/Validation';
 import type { DatabasePool } from '../../../../foundation/persistence/Pool';
 import type { MetricRow, ReportDimension, ReportPeriod } from '../../02_domain_yewu/model/Metric';
@@ -11,6 +12,11 @@ import type { ReportingFactory } from '../../01_public_gongkai/ReportingPort';
 export interface DashboardCache {
   get<T>(key: string): Promise<T | null>;
   put<T>(key: string, value: T, seconds: number): Promise<boolean>;
+}
+
+interface CachedDashboardPage {
+  readonly limit: number;
+  readonly result: OperationResult;
 }
 
 export function getDashboardOperations(factory: ReportingFactory<OperationDatabase>, pool: DatabasePool, cache: DashboardCache,
@@ -31,8 +37,11 @@ export function metricOperation(factory: ReportingFactory<OperationDatabase>, po
       const selectedDimension = supplier === null ? dimension : supplierSection(request) ?? dimension;
       const cacheable = application === null && supplier === null && page.sort === null;
       const version = cacheable ? await projectionVersion(access.scope.id) : 0;
-      const key = cacheable ? dashboardCacheKey(access.scope.id, selectedDimension ?? 'dashboard', selectedPeriod, version) : null;
-      const cached = key ? await cache.get<OperationResult>(key) : null;
+      const key = cacheable ? VersionedKey.create('reporting', {
+        scope: access.scope.id, metric: selectedDimension ?? 'dashboard', period: selectedPeriod, projectionversion: version,
+      }) : null;
+      const cachedPage = key ? await cache.get<CachedDashboardPage>(key) : null;
+      const cached = cachedPage?.limit === page.limit ? cachedPage.result : null;
       return { access, page, selectedPeriod, application, supplier, selectedDimension, key, cached };
     },
     shortCircuit: (_request, prepared) => prepared.cached ?? undefined,
@@ -45,21 +54,15 @@ export function metricOperation(factory: ReportingFactory<OperationDatabase>, po
         const result = dimension === null
           ? await repository.dashboard(query).then((dashboard) => metricPage(dashboard.rows, prepared.page.limit, dashboard.summary))
           : metricPage(await repository.metrics(query), prepared.page.limit);
-        if (prepared.key) await cache.put(prepared.key, result, CACHE_CATALOG.reporting.staleSeconds);
+        if (prepared.key) {
+          await cache.put(prepared.key, { limit: prepared.page.limit, result }, CACHE_CATALOG.reporting.staleSeconds);
+        }
         return result;
       };
-      return prepared.key ? active.run(prepared.key, load) : load();
+      return prepared.key ? active.run(`${prepared.key}:${prepared.page.limit}`, load) : load();
     },
     finalize: async (_request, result) => result,
   });
-}
-
-function dashboardCacheKey(scope: string, metric: string, period: string, projectionVersion: number): string {
-  const values = [scope, metric, period, projectionVersion];
-  if (values.some((value) => String(value).length === 0 || String(value).length > 512)) {
-    throw new Error('CACHE_KEY_VALUE_INVALID');
-  }
-  return ['shop', 'v1', 'reporting', ...values.map((value) => Buffer.from(String(value)).toString('base64url'))].join(':');
 }
 
 async function reportingProjectionVersion(pool: DatabasePool, scope: string): Promise<number> {

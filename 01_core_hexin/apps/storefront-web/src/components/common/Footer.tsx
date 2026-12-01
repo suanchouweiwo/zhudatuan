@@ -9,7 +9,7 @@ import { useMall } from '../../context/MallContext';
 import { resolveStorefrontPresentationIdentity } from '../../config/storefrontIdentity';
 import { ShieldCheck, Truck, CreditCard, Headphones, Award, Building2, Lock, Sparkles } from 'lucide-react';
 
-export const Footer: React.FC = () => {
+export const Footer: React.FC<{ switcher?: React.ReactNode }> = ({ switcher }) => {
   const { currentMall, navigateTo } = useMall();
   const { brandName } = resolveStorefrontPresentationIdentity();
 
@@ -161,6 +161,8 @@ export const Footer: React.FC = () => {
         </div>
       </div>
 
+      {switcher}
+
       {/* 3. 版权、备案与技术服务方标志 */}
       <div className="border-t border-gray-800 bg-gray-950 py-5 text-center text-gray-500 text-[11px]">
         <div className="sw-web-container max-w-[1280px] mx-auto px-4 space-y-2">
@@ -179,6 +181,12 @@ export const Footer: React.FC = () => {
           </div>
 
           <div>© 2026 {brandName}企业福利商城。保留所有权利。 技术服务：雍彻科技</div>
+
+          {brandName === '主打团' && (
+            <div>
+              <a href="https://beian.miit.gov.cn/">鄂ICP备2026060739号-5</a>
+            </div>
+          )}
 
           <div className="text-gray-600 text-[10px]">商品、库存、企业权益与订单状态以登录账户的实时数据为准。</div>
         </div>

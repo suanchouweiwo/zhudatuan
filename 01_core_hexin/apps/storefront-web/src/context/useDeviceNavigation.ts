@@ -99,6 +99,9 @@ export function useDeviceNavigation(initialPath = '/') {
       const params = Object.fromEntries(new URLSearchParams(rawQuery)) as RouteParams;
       setCurrentPage(page as PageRoute);
       setRouteParams(params);
+      if (page === 'orders' && import.meta.env.DEV && document.documentElement.hasAttribute('data-return-preview')) {
+        setLaptopPageState('orders');
+      }
     };
     handlePopState();
     handleHashChange();

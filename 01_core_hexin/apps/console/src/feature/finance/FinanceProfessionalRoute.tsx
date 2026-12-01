@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { useConsoleContext } from '../../entity/session/ConsoleContext';
 import { queryCondition, safeQueryError } from '../../shared/api/QueryState';
@@ -34,6 +35,13 @@ export function FinanceProfessionalRoute({ section }: Readonly<{ section: Financ
   const [search, setSearch] = useSearchParams();
   const cursor = search.get('cursor') ?? undefined;
   const query = useQuery({ queryKey: financeProfessionalKey(context, section, cursor), queryFn: ({ signal }) => readFinanceProfessional(context, section, cursor, signal) });
+  const refresh = query.refetch;
+  useEffect(() => {
+    if (section !== 'entries' || !import.meta.env.DEV || !document.documentElement.hasAttribute('data-return-preview')) return;
+    const events = new EventSource('/__simulation/return-events');
+    events.addEventListener('return-change', () => { void refresh(); });
+    return () => events.close();
+  }, [section, refresh]);
   const data = query.data;
   const state = queryCondition({ pending: query.isPending, fetching: query.isFetching, error: query.error, hasData: data !== undefined, empty: data?.items.length === 0, stale: query.isStale });
   return (

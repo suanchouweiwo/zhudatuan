@@ -33,6 +33,8 @@ insert into runtime.operation(id,owner,method,path,contract_version) values
   ('provisioning.malls.read','provisioning','GET','/api/v1/provisioning/malls/{mallid}','1.0.0'),
   ('provisioning.nodetasks.read','provisioning','GET','/api/v1/provisioning/node-tasks/{taskid}','1.0.0'),
   ('provisioning.nodetasks.retry','provisioning','POST','/api/v1/provisioning/node-tasks/{taskid}/retry','1.0.0'),
+  ('provisioning.instances.read','provisioning','GET','/api/v1/provisioning/instances','1.0.0'),
+  ('provisioning.instances.manage','provisioning','POST','/api/v1/provisioning/instances/{instanceid}/actions','1.0.0'),
   ('access.center.read','access','GET','/api/v1/access/center','1.0.0'),
   ('access.roles.manage','access','PUT','/api/v1/access/roles/{roleid}','1.0.0'),
   ('access.scopes.manage','access','PUT','/api/v1/access/memberships/{membershipid}/scopes','1.0.0'),
@@ -125,6 +127,7 @@ insert into runtime.operation(id,owner,method,path,contract_version) values
   ('order.aftersales.approve','order','PUT','/api/v1/orders/aftersales/{aftersaleid}/approval','1.0.0'),
   ('order.aftersales.reject','order','DELETE','/api/v1/orders/aftersales/{aftersaleid}/approval','1.0.0'),
   ('fulfillment.shipments.create','fulfillment','POST','/api/v1/fulfillments/{fulfillmentid}/shipments','1.0.0'),
+  ('fulfillment.shipments.receive','fulfillment','PUT','/api/v1/fulfillments/{fulfillmentid}/receipt','1.0.0'),
   ('fulfillment.tracking.read','fulfillment','GET','/api/v1/fulfillments/tracking','1.0.0'),
   ('fulfillment.returns.receive','fulfillment','PUT','/api/v1/fulfillments/returns/{returnid}/receipt','1.0.0'),
   ('fulfillment.returns.inspect','fulfillment','PUT','/api/v1/fulfillments/returns/{returnid}/inspection','1.0.0'),
@@ -577,6 +580,8 @@ insert into capability.capability(id,kind,name,version,status) values
   ('provisioning.malls.read','operation','provisioning.malls.read',1,'active'),
   ('provisioning.nodetasks.read','operation','provisioning.nodetasks.read',1,'active'),
   ('provisioning.nodetasks.retry','operation','provisioning.nodetasks.retry',1,'active'),
+  ('provisioning.instances.read','operation','provisioning.instances.read',1,'active'),
+  ('provisioning.instances.manage','operation','provisioning.instances.manage',1,'active'),
   ('access.center.read','operation','access.center.read',1,'active'),
   ('access.roles.manage','operation','access.roles.manage',1,'active'),
   ('access.scopes.manage','operation','access.scopes.manage',1,'active'),
@@ -669,6 +674,7 @@ insert into capability.capability(id,kind,name,version,status) values
   ('order.aftersales.approve','operation','order.aftersales.approve',1,'active'),
   ('order.aftersales.reject','operation','order.aftersales.reject',1,'active'),
   ('fulfillment.shipments.create','operation','fulfillment.shipments.create',1,'active'),
+  ('fulfillment.shipments.receive','operation','fulfillment.shipments.receive',1,'active'),
   ('fulfillment.tracking.read','operation','fulfillment.tracking.read',1,'active'),
   ('fulfillment.returns.receive','operation','fulfillment.returns.receive',1,'active'),
   ('fulfillment.returns.inspect','operation','fulfillment.returns.inspect',1,'active'),
@@ -852,6 +858,8 @@ insert into capability.operation(operation_id,capability_id,permission_code,audi
   ('provisioning.malls.read','provisioning.malls.read','organization.layer.read','operator'),
   ('provisioning.nodetasks.read','provisioning.nodetasks.read','organization.layer.read','operator'),
   ('provisioning.nodetasks.retry','provisioning.nodetasks.retry','organization.layer.manage','operator'),
+  ('provisioning.instances.read','provisioning.instances.read','organization.layer.read','operator'),
+  ('provisioning.instances.manage','provisioning.instances.manage','organization.layer.manage','operator'),
   ('access.center.read','access.center.read','access.center.read','operator'),
   ('access.roles.manage','access.roles.manage','access.role.manage','operator'),
   ('access.scopes.manage','access.scopes.manage','access.scope.manage','operator'),
@@ -944,6 +952,7 @@ insert into capability.operation(operation_id,capability_id,permission_code,audi
   ('order.aftersales.approve','order.aftersales.approve','order.aftersale.decide','operator'),
   ('order.aftersales.reject','order.aftersales.reject','order.aftersale.decide','operator'),
   ('fulfillment.shipments.create','fulfillment.shipments.create','fulfillment.ship','operator'),
+  ('fulfillment.shipments.receive','fulfillment.shipments.receive','fulfillment.ship','operator'),
   ('fulfillment.tracking.read','fulfillment.tracking.read','fulfillment.read','member'),
   ('fulfillment.returns.receive','fulfillment.returns.receive','fulfillment.return.manage','operator'),
   ('fulfillment.returns.inspect','fulfillment.returns.inspect','fulfillment.return.manage','operator'),
@@ -1410,6 +1419,6 @@ returns jsonb language sql stable security definer set search_path=channel,pg_te
   where statement.provider='private' and statement.period_start=(p_period->>'start')::date and statement.period_end=(p_period->>'end')::date
 $function$;
 
-insert into runtime.schemaversion(version,checksum) values('20260821032000','ff04b20694dc426dc6e144f4dfcc44cd0fd98d56eeae294c793a51b36bcf85ff');
+insert into runtime.schemaversion(version,checksum) values('20260821032000','d3dcab91b05a056265bd934e99ba16cac1f46677259e018b7fd5c2ed54f4930b');
 
 commit;

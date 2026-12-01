@@ -60,8 +60,18 @@ export function mapApiProduct(product: ApiProduct): Product {
 }
 
 export function mapApiCartItems(items: ApiCartItem[], products: Product[]): CartItem[] {
+  if (items.length === 0) return [];
+  const productsBySku = new Map<string, Map<Product['skuId'], Product>>();
+  for (const product of products) {
+    let skus = productsBySku.get(product.id);
+    if (skus === undefined) {
+      skus = new Map();
+      productsBySku.set(product.id, skus);
+    }
+    if (!skus.has(product.skuId)) skus.set(product.skuId, product);
+  }
   return items.flatMap((item) => {
-    const product = products.find((candidate) => candidate.id === item.productId && candidate.skuId === item.skuId);
+    const product = productsBySku.get(item.productId)?.get(item.skuId);
     if (!product) return [];
     const qualifiedProduct = item.purchasable === false ? { ...product, purchasable: false, qualificationReason: item.qualification?.purchaseReason } : product;
     return [
@@ -99,8 +109,12 @@ export function mapApiOrder(order: ApiOrder, scope: { enterpriseId: string; ente
     supplierName: '供应商拆单汇总',
     supplierType: 'third_party',
     status: statusMap[order.status] ?? 'pending_payment',
+    ...(order.hasShipment ? { hasShipment: true, shipmentReceived: order.shipmentReceived === true } : {}),
     createTime: order.createdAt,
+    ...(order.aftersales === undefined ? {} : { aftersales: order.aftersales }),
     items: (order.items ?? []).map((item) => ({
+      ...(item.orderLineId === undefined ? {} : { orderLineId: item.orderLineId }),
+      ...(item.payableCents === undefined ? {} : { payableMinor: item.payableCents }),
       productId: item.productId,
       productTitle: item.productTitle,
       productImage: item.productImage ?? FALLBACK_IMAGE,
@@ -118,6 +132,7 @@ export function mapApiOrder(order: ApiOrder, scope: { enterpriseId: string; ente
       welfareDeducted: (order.welfarePaidCents ?? order.paidCents) / 100,
       mealDeducted: (order.mealPaidCents ?? 0) / 100,
       wechatPaid: 0,
+      ...(order.wechatPayableCents === undefined ? {} : { wechatPayableMinor: order.wechatPayableCents }),
       finalPaidAmount: order.paidCents / 100,
       payMethodText: order.paidCents > 0 ? '内部福利账户支付' : '待支付',
     },

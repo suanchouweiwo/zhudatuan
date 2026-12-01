@@ -4,10 +4,12 @@ import { ModuleOperations, requireAccess } from '../../foundation/application/Mo
 import { keysetResult, queryPage } from '../../foundation/interface/Validation';
 import { DATABASE_POOL } from '../../foundation/persistence/Pool';
 import { WEB_ORDER_OPERATION_IDS } from './WebBusinessOperationIds';
+import { approvePhysicalReturn } from '../order_dingdan/03_application_yingyong/commands_xieru/ApprovePhysicalReturn';
 
 export function webOrderOperations(context: ModuleContext): ModuleOperations {
   const pool = context.container.get(DATABASE_POOL);
   return new ModuleOperations('order', pool, context.container.get(AUDIT_SINK), {
+    'order.aftersales.approve': approvePhysicalReturn,
     'order.orders.read': async (request, database) => {
       const access = requireAccess(request);
       const owner = access.scope.kind === 'owner';
@@ -45,6 +47,10 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
         coalesce(legs.items,'[]'::jsonb) economic_legs,coalesce(inventory.items,'[]'::jsonb) inventory_reservations,
         inventory.summary inventory_summary,
         coalesce(fulfillments.items,'[]'::jsonb) fulfillments,paymentfact.item payment_fact,
+        exists(select 1 from fulfillment.fulfillmentorder shipment
+          join fulfillment.milestone milestone on milestone.mall_id=shipment.mall_id and milestone.fulfillment_id=shipment.id
+          where shipment.mall_id=orders.mall_id and shipment.order_id=orders.id and shipment.kind='shipment'
+            and milestone.kind='shipment' and milestone.state='shipped') has_shipment,
         coalesce(financefacts.items,'[]'::jsonb) finance_facts,coalesce(aftersales.items,'[]'::jsonb) aftersales,
         coalesce(operations.items,'[]'::jsonb) operations
         from selected_orders orders
@@ -56,7 +62,7 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
           'supplierId',line.supplier_id,'supplierRelationshipId',line.supplier_relationship_id,'contractId',line.contract_id,
           'contractHash',line.contract_hash,'fulfillmentPartyId',line.fulfillment_party_id,'settlementPartyId',line.settlement_party_id,
           'invoicePartyId',line.invoice_party_id,'routeSnapshot',line.route_snapshot) order by line.id)
-          filter(where $15::boolean),'[]'::jsonb) items,
+          filter(where $15::boolean or $1::boolean),'[]'::jsonb) items,
           case when count(*)=0 then null else jsonb_build_object(
             'title',(array_agg(line.title_snapshot order by line.id))[1],
             'sku',(array_agg(line.sku_id order by line.id))[1],
@@ -82,7 +88,9 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
           'lines',coalesce((select jsonb_agg(jsonb_build_object('lineId',line.order_line_id,'quantity',line.quantity) order by line.order_line_id)
             from fulfillment.line line where line.fulfillment_id=fulfillment.id),'[]'::jsonb),
           'milestones',coalesce((select jsonb_agg(jsonb_build_object('id',milestone.id,'kind',milestone.kind,'state',milestone.state,
-            'occurredAt',milestone.occurred_at) order by milestone.occurred_at,milestone.id)
+            'occurredAt',milestone.occurred_at,'tracking',case when milestone.kind in('shipment','receipt') then milestone.external_id end,
+            'carrier',milestone.evidence->>'carrier','location',milestone.evidence->>'location',
+            'description',milestone.evidence->>'description') order by milestone.occurred_at,milestone.id)
             from fulfillment.milestone milestone where milestone.fulfillment_id=fulfillment.id),'[]'::jsonb)) order by fulfillment.id) items
           from fulfillment.fulfillmentorder fulfillment where $15::boolean and fulfillment.order_id=orders.id) fulfillments on true
         left join lateral(select jsonb_build_object('intentId',intent.id,'intentState',intent.state,'amountMinor',intent.amount_minor,
@@ -106,10 +114,10 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
           or journal.reference_id in(select refund.id from payment.refund refund join payment.payment payment on payment.id=refund.payment_id
             join payment.intent intent on intent.id=payment.intent_id where intent.order_id=orders.id))) financefacts on true
         left join lateral(select jsonb_agg(jsonb_build_object('id',aftersale.id,'lineId',aftersale.line_id,'kind',aftersale.kind,
-          'state',aftersale.state,'quantity',aftersale.quantity,'amountMinor',aftersale.amount_minor,'reason',aftersale.reason,
-          'requestedAt',aftersale.created_at,'updatedAt',aftersale.updated_at,'routeSnapshot',aftersale.route_snapshot)
+          'state',aftersale.state,'quantity',aftersale.quantity,'amountMinor',aftersale.amount_minor,'reason',aftersale.reason,'returnMethod',aftersale.return_method,
+          'requestedAt',aftersale.created_at,'updatedAt',aftersale.updated_at,'routeSnapshot',aftersale.route_snapshot,'version',aftersale.version)
           order by aftersale.created_at desc,aftersale.id desc) items
-          from ordering.aftersale aftersale where $15::boolean and aftersale.order_id=orders.id) aftersales on true
+          from ordering.aftersale aftersale where ($15::boolean or $1::boolean) and aftersale.order_id=orders.id) aftersales on true
         left join lateral(select jsonb_agg(jsonb_build_object('id',operation.id,'kind',operation.kind,
           'actor_id',operation.actor_id,'actor_name',operation.actor_name,'membership_id',operation.membership_id,
           'occurred_at',operation.occurred_at,'result',operation.result) order by operation.occurred_at desc,operation.id desc) items
@@ -117,11 +125,11 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
               null::text actor_name,
               orders.participant_membership_id membership_id,orders.created_at occurred_at,'created' result
             union all
-            select milestone.id,'shipment',nullif(milestone.evidence->>'actor',''),
-              null::text,null,
+          select milestone.id,milestone.kind,nullif(milestone.evidence->>'actor',''),
+              null::text,nullif(milestone.evidence->>'membership',''),
               milestone.occurred_at,milestone.state from fulfillment.fulfillmentorder fulfillment
               join fulfillment.milestone milestone on milestone.fulfillment_id=fulfillment.id
-              where fulfillment.order_id=orders.id and milestone.kind='shipment'
+              where fulfillment.order_id=orders.id and milestone.kind in('shipment','receipt')
             union all
             select aftersale.id,'aftersale_request',aftersale.requested_by,
               null::text,

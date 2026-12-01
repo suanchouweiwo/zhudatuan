@@ -10,6 +10,7 @@ import { FinanceIcon } from './FinanceIcon';
 import { FINANCE_PREFETCH_STALE_TIME_MS } from './FinancePrefetch';
 import { financeKey, readFinance } from './FinanceQuery';
 import { FinanceTabs } from './FinanceTabs';
+import { FinanceRefundPreview } from './FinanceRefundPreview';
 import { FinancePagination, ReconciliationTable, defaultFinanceColumns, type FinanceColumnKey } from './ReconciliationTable';
 import { ReconciliationDrawer } from './ReconciliationDrawer';
 import { financeReconciliationKey, isFinancePreviewContext, readFinanceReconciliations } from './FinanceWorkspaceQuery';
@@ -33,6 +34,7 @@ export function Component() {
   const scopeKey = `${context.scope.kind}:${context.scope.id}`;
   const previousScope = useRef(scopeKey);
   const previewContext = isFinancePreviewContext(context);
+  const refundPreview = import.meta.env.DEV && previewContext && document.documentElement.hasAttribute('data-return-preview');
   const tab = readTab(search);
   const filter = readFilter(search, previewContext);
   const limit = readLimit(search.get('limit'));
@@ -149,7 +151,9 @@ export function Component() {
         }}
       />
       <FinanceTabs context={context} active={tab} />
-      {tab !== 'payments' ? (
+      {tab === 'refunds' && refundPreview ? (
+        <FinanceRefundPreview orderId={search.get('order')} />
+      ) : tab !== 'payments' ? (
         <UnavailableTab tab={tab} />
       ) : (
         <>

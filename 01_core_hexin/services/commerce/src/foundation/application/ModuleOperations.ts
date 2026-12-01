@@ -4,11 +4,12 @@ import { OperationCatalog, type OperationId } from '@shop/contract';
 import { Redactor } from '@shop/telemetry';
 import type { QueryResult, QueryResultRow } from 'pg';
 import type { DatabasePool } from '../persistence/Pool';
+import { H5_SEQUENCE_LOCK_KEY } from '../persistence/H5Sequence';
 import { PgUnitOfWork } from '../infrastructure/PgUnitOfWork';
 import type { OperationRequest, OperationResult, OperationUsecase } from './OperationHandler';
 import { TransactionRunner } from './TransactionRunner';
 import type { AuditSink } from './AuditSink';
-import { ExecutionKernel, operationRequestHash } from './ExecutionKernel';
+import { ExecutionKernel, inheritEnforcedWriteResult, operationRequestHash } from './ExecutionKernel';
 
 export { operationRequestHash } from './ExecutionKernel';
 
@@ -112,7 +113,9 @@ export class ModuleOperations implements OperationUsecase {
           ? await this.kernel.execute(request, this.module, this.command, transactionContext(request, this.module, 'command'), execute,
             idempotencyReplayResponse)
           : await this.write(request, execute);
-      return lifecycle?.finalize ? lifecycle.finalize(request, result, preparation) : result;
+      return lifecycle?.finalize
+        ? lifecycle.finalize(request, result, preparation).then((finalized) => inheritEnforcedWriteResult(result, finalized))
+        : result;
     } catch (cause) {
       await lifecycle?.discard?.(request, preparation, cause);
       throw cause;
@@ -237,7 +240,7 @@ function transactionContext(request: OperationRequest, module: string, workload:
   const serializationKeys = request.type === 'order.orders.create' && mall
     ? [`inventory:${mall}`]
     : request.type === 'provisioning.malls.create'
-      ? ['hbbtzn:h5-domain-sequence:v1']
+      ? [H5_SEQUENCE_LOCK_KEY]
       : undefined;
   return { tenant: access?.scope.tenant ?? '', membership: access?.membership.id ?? '', scope: access?.scope.id ?? `public:${module}`,
     actor: access?.actor.id ?? 'public', trace: access?.trace ?? `public:${request.type}`, workload,

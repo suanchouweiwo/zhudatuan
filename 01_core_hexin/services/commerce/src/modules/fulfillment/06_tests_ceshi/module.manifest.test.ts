@@ -12,6 +12,7 @@ describe('fulfillment module manifest', () => {
     expect(fulfillmentManifest.operations).toEqual([
       'fulfillment.tracking.read',
       'fulfillment.shipments.create',
+      'fulfillment.shipments.receive',
       'fulfillment.returns.receive',
       'fulfillment.returns.inspect',
     ]);

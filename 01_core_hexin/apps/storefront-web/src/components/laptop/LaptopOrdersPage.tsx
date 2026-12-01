@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useMall, LaptopPage } from '../../context/MallContext';
 import { FileText, Search, Truck, CheckCircle2, Clock, Download, ShieldCheck, Building, CreditCard, RefreshCw } from 'lucide-react';
 import { STOREFRONT_WEB_SURFACE_COPY, type StorefrontWebSurface } from './StorefrontWebStandard';
+import { ShipmentDetails } from './ShipmentDetails';
+import { OrderReturnDetails } from './OrderReturnDetails';
 
 interface LaptopOrdersPageProps {
   onSelectTab: (tab: LaptopPage) => void;
@@ -9,15 +11,18 @@ interface LaptopOrdersPageProps {
 }
 
 export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onSelectTab, surface = 'laptop' }) => {
-  const { user, triggerPendingFeature, showToast, presentationOrders: MOCK_ORDERS } = useMall();
+  const { triggerPendingFeature, refreshProductionData, presentationOrders: MOCK_ORDERS } = useMall();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
   const [activeStatus, setActiveStatus] = useState<string>('all');
+  const [openTracking, setOpenTracking] = useState<string>();
+  const [openReturn, setOpenReturn] = useState<string>();
+  const [receivedOrders, setReceivedOrders] = useState<ReadonlySet<string>>(() => new Set());
 
   const filteredOrders = MOCK_ORDERS.filter((o) => {
     if (activeStatus === 'all') return true;
     if (activeStatus === 'unpaid') return o.status === 'pending_payment';
     if (activeStatus === 'shipping') return o.status === 'pending_shipment' || o.status === 'pending_receipt';
-    if (activeStatus === 'completed') return o.status === 'completed';
+    if (activeStatus === 'completed') return o.status === 'completed' || (o.status === 'after_sale' && o.shipmentReceived);
     return true;
   });
 
@@ -71,7 +76,11 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onSelectTab,
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#E5484D]">{order.status === 'completed' ? '已完成' : order.status === 'pending_shipment' || order.status === 'pending_receipt' ? '运输中' : '待付款'}</span>
+                    <span className="font-bold text-[#E5484D]">
+                      {(order.status === 'completed' || order.status === 'pending_receipt' || order.status === 'after_sale')
+                        && (order.shipmentReceived || receivedOrders.has(order.orderId)) ? '已签收'
+                        : order.status === 'pending_receipt' ? '运输中' : order.statusText}
+                    </span>
                   </div>
                 </div>
 
@@ -108,6 +117,11 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onSelectTab,
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {(order.shipmentReceived || order.aftersales?.some(({ kind }) => kind === 'return')) && <button type="button"
+                      aria-expanded={openReturn === order.orderId} onClick={() => setOpenReturn(openReturn === order.orderId ? undefined : order.orderId)}
+                      className="bg-white border border-gray-300 hover:border-[var(--sw-brand)] text-gray-700 hover:text-[var(--sw-brand)] font-bold px-2.5 py-1 rounded cursor-pointer">
+                      {order.aftersales?.some(({ kind }) => kind === 'return') ? '查看退货进度' : '申请退货'}
+                    </button>}
                     <button
                       onClick={() => triggerPendingFeature('电子发票下载', '专票PDF已生成，支持直接存入发票抬头库')}
                       className="bg-white border border-gray-300 hover:border-[var(--sw-brand)] text-gray-700 hover:text-[var(--sw-brand)] font-bold px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
@@ -116,15 +130,24 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onSelectTab,
                       <span>下载电子专票</span>
                     </button>
 
-                    <button
-                      onClick={() => triggerPendingFeature('物流追踪', '京东快递：单号JD20260722881，预估明日送达')}
+                    {(order.hasShipment || order.trackingNo || order.status === 'pending_receipt') && <button
+                      type="button"
+                      aria-expanded={openTracking === order.orderId}
+                      onClick={() => setOpenTracking(openTracking === order.orderId ? undefined : order.orderId)}
                       className="bg-[var(--sw-brand)] hover:bg-blue-700 text-white font-bold px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer transition-colors shadow-xs"
                     >
                       <Truck className="w-3.5 h-3.5" />
                       <span>查看物流状态</span>
-                    </button>
+                    </button>}
                   </div>
                 </div>
+                {openTracking === order.orderId && (
+                  <ShipmentDetails key={order.orderId} orderId={order.orderId} onReceived={(orderId) => {
+                    setReceivedOrders((previous) => previous.has(orderId) ? previous : new Set([...previous, orderId]));
+                  }} />
+                )}
+                {openReturn === order.orderId && <OrderReturnDetails key={order.orderId} order={order}
+                  onApplied={() => { void refreshProductionData().catch(() => undefined); }} />}
               </div>
             ))}
           </div>

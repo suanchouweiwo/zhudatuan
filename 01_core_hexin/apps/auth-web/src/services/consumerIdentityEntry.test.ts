@@ -41,43 +41,43 @@ describe('consumer identity entry', () => {
 describe('node-bound identity entry', () => {
   it('accepts only the consumer application belonging to the current accounts host', () => {
     expect(resolveIdentityEntry(
-      '?target=storefront&application=zhudatuan-storefront', 'accounts.fufu.wang',
+      '?target=storefront&application=zhudatuan-storefront', l0.accountsHost,
     )).toMatchObject({ kind: 'consumer', target: 'storefront' });
     expect(resolveIdentityEntry(
-      '?target=storefront&application=zdt-l1-verify', 'accounts.hbbtzn.com',
+      '?target=storefront&application=zdt-l1-verify', l1.accountsHost,
     )).toMatchObject({ kind: 'consumer', target: 'storefront' });
     expect(resolveIdentityEntry(
-      '?target=storefront&application=zhudatuan-storefront', 'accounts.hbbtzn.com',
+      '?target=storefront&application=zhudatuan-storefront', l1.accountsHost,
     )).toBeNull();
     expect(resolveIdentityEntry(
-      '?target=storefront&application=zdt-l1-verify', 'accounts.fufu.wang',
+      '?target=storefront&application=zdt-l1-verify', l0.accountsHost,
     )).toBeNull();
   });
 
   it('binds operator targets to the current accounts host', () => {
-    expect(resolveIdentityEntry('', 'accounts.fufu.wang')).toMatchObject({ kind: 'operator', nodeId: 'node:zhudatuan:l0', target: 'console' });
-    expect(resolveIdentityEntry('', 'accounts.hbbtzn.com')).toMatchObject({ kind: 'operator', nodeId: 'node:hbbtzn:l1', target: 'console' });
-    expect(resolveIdentityEntry('?target=console', 'accounts.hbbtzn.com')).toMatchObject({ kind: 'operator', nodeId: 'node:hbbtzn:l1' });
-    expect(resolveIdentityEntry('?target=console-hbbtzn', 'accounts.fufu.wang')).toBeNull();
-    expect(resolveIdentityEntry('?target=console&client=console-hbbtzn', 'accounts.fufu.wang')).toBeNull();
+    expect(resolveIdentityEntry('', l0.accountsHost)).toMatchObject({ kind: 'operator', nodeId: 'node:zhudatuan:l0', target: 'console' });
+    expect(resolveIdentityEntry('', l1.accountsHost)).toMatchObject({ kind: 'operator', nodeId: 'node:hbbtzn:l1', target: 'console' });
+    expect(resolveIdentityEntry('?target=console', l1.accountsHost)).toMatchObject({ kind: 'operator', nodeId: 'node:hbbtzn:l1' });
+    expect(resolveIdentityEntry('?target=console-hbbtzn', l0.accountsHost)).toBeNull();
+    expect(resolveIdentityEntry('?target=console&client=console-hbbtzn', l0.accountsHost)).toBeNull();
     expect(resolveIdentityEntry(
-      '?target=console&client=console&admin_origin=https%3A%2F%2Fconsole.hbbtzn.com', 'accounts.fufu.wang',
+      `?target=console&client=console&admin_origin=${encodeURIComponent(l1.adminOrigin!)}`, l0.accountsHost,
     )).toBeNull();
     expect(resolveIdentityEntry(
-      '?target=console-hbbtzn&client=console-hbbtzn&admin_origin=https%3A%2F%2Fconsole.fufu.wang', 'accounts.hbbtzn.com',
+      `?target=console&client=console&admin_origin=${encodeURIComponent(l0.adminOrigin!)}`, l1.accountsHost,
     )).toBeNull();
     expect(resolveIdentityEntry('', 'untrusted.example.com')).toBeNull();
   });
 
   it('rejects unsigned cross-node parameters instead of rewriting them', () => {
     expect(resolveIdentityEntry(
-      '?target=storefront&surface=web&application=zdt-l1-verify', 'accounts.fufu.wang',
+      '?target=storefront&surface=web&application=zdt-l1-verify', l0.accountsHost,
     )).toBeNull();
     expect(resolveIdentityEntry(
-      '?target=storefront&surface=web&application=zhudatuan-storefront', 'accounts.hbbtzn.com',
+      '?target=storefront&surface=web&application=zhudatuan-storefront', l1.accountsHost,
     )).toBeNull();
     expect(resolveIdentityEntry(
-      '?target=console&client=console&admin_origin=https%3A%2F%2Fconsole.hbbtzn.com', 'accounts.fufu.wang',
+      `?target=console&client=console&admin_origin=${encodeURIComponent(l1.adminOrigin!)}`, l0.accountsHost,
     )).toBeNull();
   });
 

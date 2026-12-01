@@ -18,7 +18,7 @@ describe('web reporting dashboard read', () => {
       connect: async () => { connections += 1; throw new Error('CACHE_HIT_MUST_NOT_CONNECT'); },
       query: async () => { throw new Error('WEB_REPORTING_MUST_NOT_READ_PROJECTION_OFFSET'); },
     });
-    const cache = memoryCache(async <T>(key: string) => { cacheReads.push(key); return cached as T; });
+    const cache = memoryCache(async <T>(key: string) => { cacheReads.push(key); return { limit: 100, result: cached } as T; });
 
     await expect(webReportingOperations(context(pool), cache).invoke(request())).resolves.toEqual(cached);
 
@@ -58,7 +58,7 @@ describe('web reporting dashboard read', () => {
     expect(dashboard[0]?.values).toEqual(['mall:test', null, null, '30days', null, null, 101, null]);
     expect(dashboard[0]?.text).toContain('CAST(fact.projection_version AS float8)');
     expect(writes).toHaveLength(1);
-    expect(writes[0]?.value).toEqual(response);
+    expect(writes[0]?.value).toEqual({ limit: 100, result: response });
     expect(writes[0]?.seconds).toBeGreaterThan(0);
   });
 
@@ -106,6 +106,34 @@ describe('web reporting dashboard read', () => {
     expect(connections).toBe(1);
   });
 
+  it('returns the requested dashboard page length after caching a different page length', async () => {
+    const rows = Array.from({ length: 3 }, (_, index) => ({
+      code: `sales.metric.${index}`, cursorTime: new Date('2026-09-13T00:00:00.000Z'), cursorId: `metric:${index}`,
+    }));
+    const client = {
+      query: async (text: string) => text.includes('reporting.cockpit')
+        ? result([{ metrics: rows, summary: {} }]) : result([]),
+      release: () => undefined,
+    } as unknown as PoolClient;
+    const pool = databasePool({ connect: async () => client, query: async () => result([]) });
+    const operations = webReportingOperations(context(pool));
+
+    await expect(operations.invoke(request('mall:page-length'))).resolves.toMatchObject({ body: { count: 3 } });
+    const first = await operations.invoke(request('mall:page-length', '1'));
+    const second = await operations.invoke(request('mall:page-length', '2'));
+
+    expect(first.body).toMatchObject({ count: 1, nextCursor: expect.any(String) });
+    expect(second.body).toMatchObject({ count: 2, nextCursor: expect.any(String) });
+    expect(second.body).not.toMatchObject({ nextCursor: (first.body as { nextCursor: string }).nextCursor });
+
+    const [concurrentFirst, concurrentSecond] = await Promise.all([
+      operations.invoke(request('mall:page-length-parallel', '1')),
+      operations.invoke(request('mall:page-length-parallel', '2')),
+    ]);
+    expect(concurrentFirst.body).toMatchObject({ count: 1 });
+    expect(concurrentSecond.body).toMatchObject({ count: 2 });
+  });
+
   it('coalesces simultaneous dashboard cache misses into one reporting query', async () => {
     let release: (() => void) | undefined;
     const blocked = new Promise<void>((resolve) => { release = resolve; });
@@ -135,7 +163,7 @@ describe('web reporting dashboard read', () => {
   });
 });
 
-function request(scope = 'mall:test'): OperationRequest {
+function request(scope = 'mall:test', limit = '100'): OperationRequest {
   return {
     type: 'reporting.dashboard.read',
     access: {
@@ -147,7 +175,7 @@ function request(scope = 'mall:test'): OperationRequest {
       capabilities: ['reporting.dashboard.read'], assurance: { level: 1 }, trace: 'trace:dashboard',
     },
     input: {
-      path: {}, query: { period: '30days', limit: '100' }, headers: {}, body: null, rawBody: '',
+      path: {}, query: { period: '30days', limit }, headers: {}, body: null, rawBody: '',
       deadline: Date.now() + 10_000, signal: new AbortController().signal,
     },
   };

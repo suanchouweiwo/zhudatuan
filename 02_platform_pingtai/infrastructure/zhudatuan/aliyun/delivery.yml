@@ -1,6 +1,6 @@
 version: 1
 owner: zhudatuan
-sourceOfTruth: 02_platform_pingtai/config/owner-approved-ui.json
+# Historical UI hash approval manifest retired; runtime settings below are retained.
 runtime:
   releaseRoot: /opt/zhudatuan/current
   sharedRoot: /opt/zhudatuan/shared
@@ -102,12 +102,14 @@ routes:
     allowedPaths:
       - /api/v1/checkouts/quotes
       - /api/v1/orders
+      - /api/v1/orders/*/aftersales
       - /api/v1/payments/intents
     preflightMethods:
       - OPTIONS
     preflightPaths:
       - /api/v1/checkouts/quotes
       - /api/v1/orders
+      - /api/v1/orders/*/aftersales
       - /api/v1/payments/intents
     forbiddenOperations:
       - payment.refunds.request

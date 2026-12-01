@@ -93,7 +93,7 @@ export const EVENT_HANDLERS = new Map<string, readonly string[]>([
   ["checkout.quote.confirmed", Object.freeze(["projection"])],
   ["order.placed", Object.freeze(["projection","referral"])],
   ["order.paid", Object.freeze(["projection","referral"])],
-  ["order.received", Object.freeze(["referral"])],
+  ["order.received", Object.freeze(["projection","referral"])],
   ["order.cancelled", Object.freeze(["projection","referral"])],
   ["payment.succeeded", Object.freeze(["notification","reconciliation"])],
   ["payment.refunded", Object.freeze(["projection","notification","reconciliation","referral"])],

@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { useConsoleContext } from '../../entity/session/ConsoleContext';
 import { formatMinor } from '../../shared/ui/Format';
+import { scopePath } from '../../shared/url/ScopePath';
 import { OrderIcon } from './OrderIcon';
-import { aftersaleLabel, formatOrderTime, fulfillmentLabel, lifecycleLabel, paymentLabel, previewRecord } from './OrderPresentation';
+import { OrderReturnApproval } from './OrderReturnApproval';
+import { OrderReturnInventoryPreview } from './OrderReturnInventoryPreview';
+import { OrderReturnFulfillment, SimulatedReturnRefund, useReturnPreviewUpdates } from './OrderReturnFulfillment';
+import { aftersaleLabel, financeLabel, formatOrderTime, fulfillmentLabel, lifecycleLabel, paymentLabel, previewRecord } from './OrderPresentation';
 import type { OrderDetailTab, OrderRecord } from './OrderSchema';
 
 export function OrderDrawerPanel({
@@ -18,6 +23,7 @@ export function OrderDrawerPanel({
   memberDirectoryPath: string;
   productDirectoryPath: string;
 }>) {
+  useReturnPreviewUpdates(order.id);
   if (tab === 'products') return <ProductsPanel order={order} productDirectoryPath={productDirectoryPath} />;
   if (tab === 'payment') return <PaymentPanel order={order} previewEnabled={previewEnabled} />;
   if (tab === 'aftersale') return <AftersalePanel order={order} />;
@@ -227,6 +233,7 @@ function ProductsPanel({ order, productDirectoryPath }: Readonly<{ order: OrderR
           </div>
         )}
       </DetailSection>
+      {import.meta.env.DEV && document.documentElement.hasAttribute('data-return-preview') && <OrderReturnInventoryPreview order={order} />}
       <DetailSection title="退换货事实">
         {aftersales.length === 0 ? (
           <Unavailable text="当前订单没有退货、换货或退款申请。" />
@@ -238,7 +245,14 @@ function ProductsPanel({ order, productDirectoryPath }: Readonly<{ order: OrderR
           </div>
         )}
       </DetailSection>
-      <Unavailable text="运单与完整履约里程碑尚未进入统一订单读模型。" />
+      <DetailSection title="发货运单">
+        {(order.fulfillments ?? []).flatMap((item) => item.milestones.filter((step) => step.kind === 'shipment' && step.tracking)
+          .map((step) => <Info key={step.id} label="运单号" value={step.tracking!} />))}
+        {(order.fulfillments ?? []).flatMap((item) => item.milestones.filter((step) => step.kind === 'receipt' && step.state === 'delivered')
+          .map((step) => <Info key={step.id} label="签收时间" value={[step.tracking, formatOrderTime(step.occurredAt)].filter(Boolean).join(' · ')} />))}
+        {!(order.fulfillments ?? []).some((item) => item.milestones.some((step) => step.kind === 'shipment' && step.tracking))
+          ? <Unavailable text="暂无发货运单。" /> : null}
+      </DetailSection>
     </div>
   );
 }
@@ -248,9 +262,11 @@ function productLookupKey(line: NonNullable<OrderRecord['lines']>[number]): stri
 }
 
 function PaymentPanel({ order, previewEnabled }: Readonly<{ order: OrderRecord; previewEnabled: boolean }>) {
+  const context = useConsoleContext();
   const preview = previewRecord(order, previewEnabled);
   const payment = order.payment_fact;
   const journals = order.finance_facts ?? [];
+  const refundPreview = import.meta.env.DEV && document.documentElement.hasAttribute('data-return-preview') && !!payment?.refunds.length;
   return (
     <div className="orderdrawerstack">
       <DetailSection title="支付快照">
@@ -268,6 +284,21 @@ function PaymentPanel({ order, previewEnabled }: Readonly<{ order: OrderRecord; 
           <Info label="微信支付" value={preview === undefined ? '当前读模型未提供' : formatMinor(preview.wechatMinor, order.currency)} />
         </div>
       </DetailSection>
+      {refundPreview && <DetailSection title="退款对账（模拟）">
+        <div className="orderdetailgrid">
+          <Info label="核验状态" value={financeLabel(order)} />
+          {payment?.refunds.map((refund) => {
+            const reconciliation = order.preview_refund_reconciliations?.find(({ refundId }) => refundId === refund.id);
+            return <div key={refund.id}>
+              <Info label={refund.id} value={formatMinor(refund.amountMinor, refund.currency)} />
+              {reconciliation && <Info label="已核验凭证" value={reconciliation.journalId} />}
+            </div>;
+          })}
+        </div>
+        <div className="orderrelationaction"><Link to={`${scopePath(context.scope, 'finance')}?tab=refunds&order=${encodeURIComponent(order.id)}`}>
+          查看退款对账
+        </Link></div>
+      </DetailSection>}
       {payment === null || payment === undefined ? <Unavailable text="当前订单尚未形成支付事实。" /> : null}
     </div>
   );
@@ -341,10 +372,30 @@ function AftersalePanel({ order }: Readonly<{ order: OrderRecord }>) {
           <Unavailable text="当前订单没有售后记录。" />
         ) : (
           <div className="orderdetailgrid">
-            {aftersales.map((aftersale) => (
-              <Info key={aftersale.id} label={`${aftersaleKindLabel(aftersale.kind)} · ${aftersale.state}`}
-                value={`${aftersale.lineId ?? '整单'} · ${aftersale.routeSnapshot === null || aftersale.routeSnapshot === undefined ? '历史订单未冻结路径' : '已绑定原商品路径'}`} />
-            ))}
+            {aftersales.map((aftersale) => {
+              if (aftersale.kind !== 'return') return (
+                <Info key={aftersale.id} label={`${aftersaleKindLabel(aftersale.kind)} · ${aftersale.state}`}
+                  value={`${aftersale.lineId ?? '整单'} · ${aftersale.routeSnapshot == null ? '历史订单未冻结路径' : '已绑定原商品路径'}`} />
+              );
+              const item = (order.lines ?? []).find(({ id }) => id === aftersale.lineId);
+              const refunds = order.payment_fact?.refunds.filter(({ aftersaleId }) => aftersaleId === aftersale.id) ?? [];
+              const pending = aftersale.state === 'requested';
+              const status = pending ? '待审核' : aftersale.state === 'approved'
+                ? (aftersale.returnRecords?.length ? '已受理' : aftersale.returnMethod === 'pickup' ? '已受理，待取件' : '已受理，待寄回')
+                : aftersaleLabel(aftersale.state);
+              return <div key={aftersale.id}>
+                <Info label={`退货 · ${status}`} value={`${item?.title ?? aftersale.lineId ?? '整单'} · ${aftersale.reason}`} />
+                {pending && <OrderReturnApproval order={order} aftersale={aftersale} />}
+                {aftersale.returnRecords?.map((parcel) => <OrderReturnFulfillment key={parcel.id} orderId={order.id} parcel={parcel} />)}
+                {refunds.map((refund) => <div key={refund.id} role="status">
+                  <Info label={refund.state === 'succeeded' ? '退款成功' : '退款状态'} value={`${formatMinor(refund.amountMinor, refund.currency)} · ${refund.id}`} />
+                </div>)}
+                {item && aftersale.state === 'approved' && aftersale.amountMinor != null && Number(aftersale.amountMinor) > 0
+                  && !!aftersale.returnRecords?.length && aftersale.returnRecords.every(({ state }) => state === 'accepted') && !refunds.length
+                  && <SimulatedReturnRefund orderId={order.id} aftersaleId={aftersale.id} product={item.title}
+                    amount={formatMinor(aftersale.amountMinor, order.currency)} />}
+              </div>;
+            })}
           </div>
         )}
       </DetailSection>
@@ -389,16 +440,25 @@ function OperationsPanel({ order, previewEnabled }: Readonly<{ order: OrderRecor
 
 function operationPresentation(kind: NonNullable<OrderRecord['operations']>[number]['kind'], result: string) {
   const resultLabels: Readonly<Record<string, string>> = {
-    created: '已创建', shipped: '已发货', approved: '已通过', rejected: '已驳回', requested: '待审核',
+    created: '已创建', shipped: '已发货', delivered: '已签收', approved: '已通过', rejected: '已驳回', requested: '待审核',
   };
   const base = {
     placed: { action: '提交订单', role: '下单人', icon: 'order' as const, tone: 'complete' },
     shipment: { action: '确认发货', role: '发货人', icon: 'package' as const, tone: 'complete' },
+    receipt: { action: '确认签收', role: '操作人', icon: 'check' as const, tone: 'complete' },
     aftersale_request: { action: '提交售后申请', role: '申请人', icon: 'clock' as const, tone: 'pending' },
     aftersale_approved: { action: '售后审核通过', role: '审核人', icon: 'check' as const, tone: 'complete' },
     aftersale_rejected: { action: '售后审核驳回', role: '审核人', icon: 'close' as const, tone: 'failed' },
+    return_shipped: { action: '录入退货运单', role: '申请人', icon: 'package' as const, tone: 'complete' },
+    return_received: { action: '确认退件收货', role: '收货人', icon: 'check' as const, tone: 'complete' },
+    return_inspected: { action: '提交验货结果', role: '验货人', icon: 'check' as const, tone: result === 'rejected' ? 'failed' : 'complete' },
+    return_refunded: { action: '模拟退款', role: '操作人', icon: 'check' as const, tone: 'complete' },
+    refund_reconciled: { action: '核验退款冲销', role: '核验人', icon: 'check' as const, tone: 'complete' },
   }[kind];
-  return { ...base, result: resultLabels[result] ?? result };
+  const returnResult = kind === 'refund_reconciled' ? '已核验' : kind === 'return_refunded' ? '退款成功'
+    : kind === 'return_inspected' ? (result === 'accepted' ? '验货通过' : '验货未通过')
+    : kind === 'return_received' ? '已收货' : kind === 'return_shipped' ? '待收货' : undefined;
+  return { ...base, result: returnResult ?? resultLabels[result] ?? result };
 }
 
 function DetailSection({ title, children }: Readonly<{ title: string; children: ReactNode }>) {

@@ -475,6 +475,11 @@ capabilities:
     owner: fulfillment
     permission: fulfillment.ship
     audience: operator
+  - code: fulfillment.shipments.receive
+    kind: operation
+    owner: fulfillment
+    permission: fulfillment.ship
+    audience: operator
   - code: fulfillment.tracking.read
     kind: operation
     owner: fulfillment

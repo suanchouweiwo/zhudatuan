@@ -15,6 +15,7 @@ interface IdentityNodeRuntime {
 }
 
 let runtimeRegistry: IdentityNodeRegistry | null = null;
+let builtRegistryCache: { source: string; registry: IdentityNodeRegistry } | undefined;
 
 export async function loadIdentityNodeRuntime(
   fetcher: typeof fetch = fetch,
@@ -59,7 +60,10 @@ export function configuredIdentityNodeRegistry(
   if (runtimeRegistry !== null) return runtimeRegistry;
   const builtRegistry = import.meta.env.VITE_IDENTITY_NODE_REGISTRY;
   if (!builtRegistry?.trim()) throw new Error('IDENTITY_NODE_REGISTRY_MISSING');
-  return parseIdentityNodeRegistry(builtRegistry);
+  if (builtRegistryCache && builtRegistryCache.source === builtRegistry) return builtRegistryCache.registry;
+  const registry = parseIdentityNodeRegistry(builtRegistry);
+  builtRegistryCache = { source: builtRegistry, registry };
+  return registry;
 }
 
 export function configuredIdentityNode(

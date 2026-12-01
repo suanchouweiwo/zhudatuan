@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, test } from 'node:test';
 
 import { createAutoNodeControlServer } from './autonode-control-server.mjs';
+import { LArchStateFile } from './l-arch-state-file.mjs';
 import {
   AUTONODE_TASK_REQUEST_SCHEMA_VERSION,
   AutoNodeTaskEngine,
@@ -205,7 +206,8 @@ test('exposes submit, status and list through the localhost control API', async 
     plan: async () => ({ plan: { plan_digest: 'sha256:http' }, waiting_external: [] }),
     apply: async () => ({ status: 'ACTIVE', waiting_external: [] }),
   });
-  const server = createAutoNodeControlServer(engine);
+  const archStatePath = join(root, 'arch-state.json');
+  const server = createAutoNodeControlServer(engine, new LArchStateFile(archStatePath));
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   assert.ok(address && typeof address !== 'string');
@@ -214,6 +216,16 @@ test('exposes submit, status and list through the localhost control API', async 
     const ready = await fetch(`${base}/health/ready`);
     assert.equal(ready.status, 200);
     assert.equal((await ready.json()).status, 'READY');
+
+    const arch = await fetch(`${base}/v1/arch`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ node_id: 'node:http', interface_id: 'example.read', state: 'disconnected', expected_revision: 0 }),
+    });
+    assert.equal(arch.status, 200);
+    assert.deepEqual((await new LArchStateFile(archStatePath).read()).connections, [
+      { nodeId: 'node:http', interfaceId: 'example.read', state: 'disconnected' },
+    ]);
 
     const created = await fetch(`${base}/v1/tasks`, {
       method: 'POST',

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/storefront_launcher_rim" />
+    <foreground>
+        <inset android:drawable="@drawable/storefront" android:inset="16.667%" />
+    </foreground>
+    <monochrome android:drawable="@drawable/storefront_launcher_monochrome" />
+</adaptive-icon>

@@ -185,6 +185,11 @@ function productFromOrderSnapshot(order: Order, item: OrderItem): FrontendProduc
 }
 
 export function toFrontendOrders(orders: Order[], products: FrontendProduct[]): FrontendOrder[] {
+  if (orders.length === 0) return [];
+  const productsById = new Map<string, FrontendProduct>();
+  for (const product of products) {
+    if (!productsById.has(product.id)) productsById.set(product.id, product);
+  }
   return orders.map((order) => ({
     ...order,
     orderId: order.id,
@@ -193,7 +198,7 @@ export function toFrontendOrders(orders: Order[], products: FrontendProduct[]): 
     welfareDeduction: order.payment.welfareDeducted,
     statusText: statusText(order.status),
     items: order.items.map((item) => {
-      const product = products.find((candidate) => candidate.id === item.productId) ?? productFromOrderSnapshot(order, item);
+      const product = productsById.get(item.productId) ?? productFromOrderSnapshot(order, item);
       return {
         ...item,
         product: {

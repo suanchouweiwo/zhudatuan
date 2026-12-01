@@ -1,31 +1,25 @@
-import { randomUUID } from 'node:crypto';
 import type { OperationId } from '@shop/contract';
 import { token } from '../../bootstrap/Container';
 import type { ModuleContext } from '../../bootstrap/ModuleRegistry';
 import type { OperationResult, OperationUsecase } from '../../foundation/application/OperationHandler';
 import type { OperationAction } from '../../foundation/application/ModuleOperations';
 import { AUDIT_SINK } from '../../foundation/application/AuditSink';
-import { domainEvent } from '../../foundation/domain/DomainEvent';
-import { appendOutbox } from '../../foundation/infrastructure/OutboxStore';
 import { KMS_CLIENT } from '../../foundation/infrastructure/KmsClient';
-import { ModuleOperations, requireAccess, type OperationDatabase } from '../../foundation/application/ModuleOperations';
+import { ModuleOperations, requireAccess } from '../../foundation/application/ModuleOperations';
 import { bodyRecord, textField } from '../../foundation/interface/Validation';
 import { DATABASE_POOL } from '../../foundation/persistence/Pool';
 import { DECISION_SINK, type DecisionSink } from '../../foundation/security/DecisionSink';
 import { assertRiskAllowed, RISK_GATE, type RiskGate } from '../../foundation/security/RiskGate';
-import { CheckoutPort } from '../checkout_jiesuan';
-import { QuoteReader } from '../checkout_jiesuan';
-import type { CheckoutQuote } from '../checkout_jiesuan';
+import { CheckoutPort, QuoteReader, saveCheckoutQuote, type CheckoutQuote } from '../checkout_jiesuan';
 import { FulfillmentPort } from '../fulfillment';
 import { InventoryPort } from '../inventory';
 import { MarketingPort } from '../marketing';
-import { OrderPort, PlaceOrder } from '../order_dingdan';
+import { applyAftersale, OrderPort, PlaceOrder } from '../order_dingdan';
 import { PaymentSettlementCore } from '../payment_zhifu';
 import { ExternalPaymentIntentOperations } from '../payment_zhifu';
 import { paymentIntentReadOperations } from '../payment_zhifu';
 import { PAYMENT_GATEWAY } from '../payment_zhifu';
 import type { PaymentGateway } from '../payment_zhifu';
-import { pricingPort } from '../pricing';
 import { PurchaseBenefitGateway } from './PurchaseBenefitGateway';
 import { DisabledPurchaseVoucherGateway } from './DisabledPurchaseVoucherGateway';
 import { PurchaseCheckoutContext } from './PurchaseCheckoutContext';
@@ -40,9 +34,14 @@ import {
   type InternalIntent,
 } from './PurchasePolicy';
 
+export const PURCHASE_ORDER_OPERATION_IDS = Object.freeze([
+  'order.orders.create',
+  'order.aftersales.apply',
+] as const satisfies readonly OperationId[]);
+
 export const PURCHASE_OPERATION_IDS = Object.freeze([
   'checkout.quote.create',
-  'order.orders.create',
+  ...PURCHASE_ORDER_OPERATION_IDS,
   'payment.intents.create',
   'payment.intents.read',
 ] as const satisfies readonly OperationId[]);
@@ -66,7 +65,7 @@ export function purchaseCheckoutOperations(context: ModuleContext): ModuleOperat
       if (request.input.expectedVersion !== undefined && request.input.expectedVersion !== quote.cart.version) {
         throw new Error('CHECKOUT_VERSION_CONFLICT:cart');
       }
-      return saveQuote(request, database, checkout, quote);
+      return saveCheckoutQuote(database, checkout, quote, access.trace);
     },
   }, ['checkout.quote.create']);
 }
@@ -96,7 +95,8 @@ export function purchaseOrderOperations(context: ModuleContext): ModuleOperation
         new PurchaseOrderQuoteStore(access.actor.session)).execute(request, database);
       return purchaseOrderResponse(result);
     },
-  }, ['order.orders.create']);
+    'order.aftersales.apply': applyAftersale,
+  }, PURCHASE_ORDER_OPERATION_IDS);
 }
 
 interface InternalSettlement {
@@ -207,46 +207,6 @@ function internalSettlement(benefit: PurchaseBenefitGateway): InternalSettlement
     new FulfillmentPort(),
     new OrderPort(),
   );
-}
-
-async function saveQuote(request: Parameters<ModuleOperations['invoke']>[0], database: OperationDatabase,
-  checkout: CheckoutPort, quote: CheckoutQuote) {
-  const access = requireAccess(request);
-  const quoteid = `quote:${randomUUID()}`;
-  const checkoutid = `checkout:${randomUUID()}`;
-  const signature = checkout.sign(quote);
-  const evidenceHash = checkout.digest(quote.evidence);
-  const expires = new Date(Date.now() + 15 * 60_000).toISOString();
-  await pricingPort.saveQuote(database, { id: quoteid, member: quote.cart.member, mall: quote.cart.mall, currency: quote.currency,
-    subtotalMinor: quote.subtotalMinor, discountMinor: quote.discountMinor, payableMinor: quote.payableMinor, lines: quote.lines,
-    evidenceHash, evidence: quote.evidence, payload: quote, signature, expiresAt: expires });
-  const created = await database.query(`insert into checkout.session(id,cart_id,member_id,mall_id,application_id,quote_id,quote_hash,address_id,
-    input,state,expires_at,created_at,version) values($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,'quoted',$10,clock_timestamp(),0)
-    returning id,quote_id,quote_hash,state,expires_at,version`, [checkoutid, quote.cart.id, quote.cart.member, quote.cart.mall,
-    quote.cart.application, quoteid, signature, quote.selection.address, JSON.stringify(quote.selection), expires]);
-  await saveEvidence(database, checkoutid, quote.evidence, expires, checkout);
-  await appendOutbox(database, domainEvent({ event: `event:${randomUUID()}`, type: 'checkout.quote.created', version: 1,
-    aggregate: { type: 'checkout', id: checkoutid }, tenant: quote.cart.mall, occurred: new Date().toISOString(), trace: access.trace,
-    payload: { checkout: checkoutid, quote: quoteid, member: quote.cart.member, mall: quote.cart.mall, payableMinor: quote.payableMinor,
-      personalMinor: quote.personalMinor, currency: quote.currency, expiresAt: expires, evidenceHash } }));
-  return { status: 201, body: { ...created.rows[0], quote: { id: quoteid, subtotalMinor: quote.subtotalMinor,
-    discountMinor: quote.discountMinor, payableMinor: quote.payableMinor, personalMinor: quote.personalMinor, currency: quote.currency,
-    lines: quote.lines, tenders: quote.tenders, rejections: quote.rejections } }, headers: { etag: '"0"' } } as const;
-}
-
-async function saveEvidence(database: OperationDatabase, checkoutid: string, evidence: Readonly<Record<string, unknown>>,
-  expires: string, checkout: CheckoutPort): Promise<void> {
-  for (const [kind, value] of Object.entries(evidence).sort(([left], [right]) => left.localeCompare(right))) {
-    const records = Array.isArray(value) ? value : value === null ? [] : [value];
-    for (let index = 0; index < records.length; index += 1) {
-      const payload = records[index];
-      const record = payload !== null && typeof payload === 'object' && !Array.isArray(payload) ? payload as Record<string, unknown> : {};
-      const reference = typeof record.id === 'string' ? record.id : `${checkoutid}:${kind}:${index}`;
-      const version = String(record.version ?? record.hash ?? '1');
-      await database.query(`insert into checkout.evidence(checkout_id,kind,reference_id,version,payload_hash,expires_at)
-        values($1,$2,$3,$4,$5,$6)`, [checkoutid, kind, reference, version, checkout.digest(payload), expires]);
-    }
-  }
 }
 
 function object(value: unknown, field: string): Record<string, unknown> {

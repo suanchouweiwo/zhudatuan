@@ -5,7 +5,7 @@ import { bodyRecord, secretField, textField } from '../../../../foundation/inter
 import { requireAccessNodeContext, requireGovernanceContext } from '../../../../foundation/security/AccessContext';
 import { LoginRejection, LoginSystem, sessionExpiresIn } from '@shop/l-kernel/login';
 import { AuthTransaction } from '../../02_domain_yewu/models_moxing/AuthTransaction';
-import { publishIdentityEvent, tokenHash } from '../../04_adapters_shixian/persistence_cunchu/IdentityPersistence';
+import { atomicIdentityMutation, publishIdentityEvent, tokenHash } from '../../04_adapters_shixian/persistence_cunchu/IdentityPersistence';
 import { authMembershipTarget, authTarget, SESSION_MAX_AGE_SECONDS, sessionCookies } from './IdentitySecurity';
 import { requestCsrfCookie, requestSessionCookieCandidates } from '../../../../foundation/security/AuthSessionCookies';
 import { memberPort } from '../../../member';
@@ -73,7 +73,7 @@ export function sessionTicketOperations(runtime: RealmOperationContext): Operati
             issueTicket: (sessionId, realmId, accountId, target: typeof realm.target, transaction) =>
               tickets.issue(database, sessionId, realmId, accountId, target, transaction),
             consumeTicket: (value, token, entryRealmId) => tickets.consume(database, value, token, entryRealmId),
-          });
+          }, loginIntent === undefined ? undefined : (action) => atomicIdentityMutation(database, action));
           const result = await login.createSession({
             realm,
             credential: provider === 'password'
@@ -179,10 +179,11 @@ export function sessionTicketOperations(runtime: RealmOperationContext): Operati
           ? { accountId: access.actor.account, realmId: access.actor.realm }
           : await currentRealmAccount(database, access.membership.id, access.actor.id);
         const entryRealmId = access.actor.nodeContext?.manifest.realm_ref.ref ?? realmAccount.realmId;
-        const [activeContext, security] = await Promise.all([
+        const [activeContext, security, profile] = await Promise.all([
           resolveActiveMembershipContext(database, entryRealmId, realmAccount.accountId, access.membership.id,
             { resolverKnownAvailable: true }),
           memberPort.sessionSecurityProjection(database, realmAccount.accountId, realmAccount.realmId, access.actor.id),
+          access.actor.target === 'console' ? memberPort.currentProfile(database, access.membership.id) : undefined,
         ]);
         if (security === null) reject(403, 'REALM_ACCOUNT_INACTIVE');
         return {
@@ -205,7 +206,7 @@ export function sessionTicketOperations(runtime: RealmOperationContext): Operati
               organization: governance.organizationId,
             },
             ...(security.displayName === null ? {} : {
-              profile: { display_name: security.displayName, employee_no: null },
+              profile: profile ?? { display_name: security.displayName, employee_no: null },
             }),
             security: { hasLocalCredential: security.hasLocalCredential, phoneMasked: security.phoneMasked,
               passwordChangedAt: security.passwordChangedAt?.toISOString() ?? null },

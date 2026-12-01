@@ -48,6 +48,7 @@ export const reportingManifest = defineModuleManifest({
     'risk.policy.activated',
     'order.placed',
     'order.paid',
+    'order.received',
     'order.cancelled',
     'fulfillment.shipped',
     'payment.refunded',

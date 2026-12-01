@@ -3,11 +3,15 @@ import { createServer } from 'node:http';
 import { applicationPreviewPage } from './ApplicationPreviewFixtures.ts';
 import { cockpit, consoleSession, controlHealth } from './Fixtures.ts';
 import { financePreviewOverview, financeReconciliationPreviewPage, FinancePreviewQueryError } from './FinancePreviewFixtures.ts';
-import { orderPreviewPage, OrderPreviewQueryError } from './OrderPreviewFixtures.ts';
-import { productPreviewPage, ProductPreviewQueryError } from './ProductPreviewFixtures.ts';
+import { orderPaginationOrders, orderPreviewOrders, orderPreviewPage, OrderPreviewQueryError } from './OrderPreviewFixtures.ts';
+import { productPreviewListings, productPreviewPage, ProductPreviewQueryError } from './ProductPreviewFixtures.ts';
 import { voucherPreviewPage } from './VoucherPreviewFixtures.ts';
 
 const port = Number(process.env.CONSOLE_PREVIEW_API_PORT ?? 4311);
+const orderCount = Number(process.env.CONSOLE_PREVIEW_ORDER_COUNT ?? orderPreviewOrders.length);
+const previewOrders = orderPaginationOrders.slice(0, orderCount);
+const productCount = process.env.CONSOLE_PREVIEW_PRODUCT_COUNT;
+const previewProducts = productCount === undefined ? productPreviewListings : productPreviewListings.slice(0, Number(productCount));
 const previewScope = Object.freeze({ kind: 'platform', id: 'platform:preview', name: '鸿泰集团' });
 const previewSession = Object.freeze({ ...consoleSession, scope: previewScope, scopes: [previewScope] });
 
@@ -23,7 +27,7 @@ const server = createServer((request, response) => {
   const route = `${request.method ?? 'GET'} ${url.pathname}`;
   if (route === 'GET /api/v1/catalog/listings') {
     try {
-      send(response, productPreviewPage(url.searchParams));
+      send(response, productPreviewPage(url.searchParams, previewProducts));
     } catch (cause) {
       if (cause instanceof ProductPreviewQueryError) {
         send(response, { code: cause.code }, cause.status);
@@ -35,7 +39,7 @@ const server = createServer((request, response) => {
   }
   if (route === 'GET /api/v1/orders') {
     try {
-      send(response, orderPreviewPage(url.searchParams));
+      send(response, orderPreviewPage(url.searchParams, previewOrders));
     } catch (cause) {
       if (cause instanceof OrderPreviewQueryError) {
         send(response, { code: cause.code }, cause.status);
