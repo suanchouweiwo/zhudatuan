@@ -50,7 +50,7 @@ const l0 = registry.manifests.find((manifest) => manifest.node_id === 'node:zhud
 const l1 = registry.manifests.find((manifest) => manifest.node_id === 'node:hbbtzn:l1');
 assert.ok(l0 && l1);
 const apiHost = (manifest) => manifest.domain_bindings.find((binding) => binding.surface_ref === 'surface:api')?.host;
-assert.equal(apiHost(l0), 'api.fufu.wang');
+assert.equal(apiHost(l0), 'api.zhudatuan.com');
 assert.equal(apiHost(l1), 'api.hbbtzn.com');
 assert.notEqual(apiHost(l0), apiHost(l1));
 

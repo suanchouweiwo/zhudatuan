@@ -48,7 +48,7 @@ fi
 ln -s "$release_dir" "$next_link"
 mv -Tf "$next_link" "$current_link"
 
-health_url="https://console.hbbtzn.com/release-version.json?source=${SOURCE_SHA}&nonce=$(date +%s)"
+health_url="https://console.zhudatuan.com/release-version.json?source=${SOURCE_SHA}&nonce=$(date +%s)"
 if ! health_body="$(curl -fsSL --connect-timeout 8 --max-time 20 "$health_url")" ||
    ! grep -Fq "\"sourceSha\":\"$SOURCE_SHA\"" <<<"$health_body"; then
   rollback_link="$target_root/.current.$$.rollback"

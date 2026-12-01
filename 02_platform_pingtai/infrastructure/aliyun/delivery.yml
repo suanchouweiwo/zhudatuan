@@ -7,14 +7,12 @@ edge:
   staticOrigin: oss
 routes:
   api:
-    host: api.hbbtzn.com
+    host: api.zhudatuan.com
     service: shop-api
     paths: [/api/v1, /health]
-  storefront: { host: hbbtzn.com, artifact: storefront }
-  auth: { host: auth.hbbtzn.com, artifact: auth }
-  console: { host: console.hbbtzn.com, artifact: console }
-  store: { host: store.hbbtzn.com, artifact: store }
-  supplier: { host: supplier.hbbtzn.com, artifact: supplier }
+  storefront: { host: zhudatuan.com, artifact: storefront }
+  auth: { host: accounts.zhudatuan.com, artifact: auth }
+  console: { host: console.zhudatuan.com, artifact: console }
   miniapp: { appid: wx4df4137881a1d2bc, artifact: miniapp }
 release:
   staticPrefix: releases/{releaseId}/{client}
