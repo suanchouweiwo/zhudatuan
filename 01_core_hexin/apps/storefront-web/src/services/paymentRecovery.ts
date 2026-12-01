@@ -123,6 +123,25 @@ export function beginOrderPaymentRecovery(input: {
     idempotencyKey: `order-payment:${input.orderId}`, cartFingerprint: '', cartItemIds: Object.freeze([]), stage: 'recovery', retryCount: 0 }));
 }
 
+export function resumeOrderPaymentRecovery(input: Pick<PaymentRecoveryRecord, 'scope' | 'amountMinor' | 'currency' | 'mallName'> & {
+  readonly orderId: string;
+}): PaymentRecoveryRecord {
+  const now = new Date().toISOString();
+  return persist(Object.freeze({
+    ...input,
+    schema: 'storefront.payment-recovery.v1',
+    source: 'order',
+    paymentId: null,
+    createdAt: now,
+    updatedAt: now,
+    idempotencyKey: `resume:${input.orderId}`,
+    cartFingerprint: '',
+    cartItemIds: Object.freeze([]),
+    stage: 'recovery',
+    retryCount: 0,
+  }));
+}
+
 export function updatePaymentRecovery(
   current: PaymentRecoveryRecord,
   patch: Partial<Pick<PaymentRecoveryRecord, 'orderId' | 'paymentId' | 'amountMinor' | 'currency' | 'stage' | 'retryCount' | 'checkoutFailure'>>,
