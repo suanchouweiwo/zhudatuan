@@ -55,7 +55,7 @@ export async function publishSimpleArtifacts(adapter, packagePath, client, targe
     };
     const release = { ...value, releaseDigest: digest(value) };
     await client.putObject(simpleReleaseObject(adapter.project, target, sourceSha, adapter.instanceCacheKey), prettyStableJson(release), 'application/json');
-    published.push({ target, sourceSha, cacheStatus: objects.every((item) => item.status === 'reused') ? 'reused' : 'built', release });
+    published.push({ target, sourceSha, cacheStatus: objects.every((item) => item.status === 'reused') ? 'reused' : 'built', release, runtimeManifest: JSON.parse(manifestBody.toString('utf8')) });
   }
   return published;
 }
@@ -64,12 +64,14 @@ export async function resolveSimpleArtifact(adapter, { target, sourceSha }, clie
   invariant(Boolean(adapter.targets[target]), 'SIMPLE_TARGET_UNKNOWN', `Unknown target ${target}`);
   invariant(/^[a-f0-9]{40}$/.test(sourceSha ?? ''), 'SIMPLE_SOURCE_SHA_INVALID', 'Source SHA must be a full lowercase Git SHA');
   const object = simpleReleaseObject(adapter.project, target, sourceSha, adapter.instanceCacheKey);
-  const body = await client.getObject(object, 'SIMPLE_ARTIFACT_NOT_FOUND');
-  let release;
-  try {
-    release = JSON.parse(body.toString('utf8'));
-  } catch {
-    throw new DeliveryError('SIMPLE_ARTIFACT_INVALID', 'Artifact cache descriptor is not valid JSON', { object });
+  let release = pinnedRelease;
+  if (!release) {
+    const body = await client.getObject(object, 'SIMPLE_ARTIFACT_NOT_FOUND');
+    try {
+      release = JSON.parse(body.toString('utf8'));
+    } catch {
+      throw new DeliveryError('SIMPLE_ARTIFACT_INVALID', 'Artifact cache descriptor is not valid JSON', { object });
+    }
   }
   assertReleaseDescriptor(adapter, { target, sourceSha }, release, object);
   const [archive, manifest] = await Promise.all([

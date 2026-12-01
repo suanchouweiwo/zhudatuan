@@ -449,8 +449,11 @@ async function prepareOssCandidate(context, options, direct) {
   const root = context.deployment.pointerRoot;
   const pointers = direct ? await observePointerPair(root) : null;
   const identity = artifactIdentity(context, options);
-  const found = await lookup(context, options);
-  const ingressPayload = context.deployment.databaseMigration?.initialize?.ingress ? await readStdinJson() : null;
+  const localOnly = options.localOnly === 'true';
+  const allowRepair = direct && options.repair === 'true';
+  const found = await lookup(context, options, allowRepair);
+  if (localOnly) assert(found.exists, 'ARTIFACT_REUSE_MISSING', { ...identity, release: found.release });
+  const ingressPayload = context.deployment.databaseMigration?.initialize?.ingress ? await readStdinJson(!localOnly) : null;
   if (ingressPayload) {
     context.cloudflare = ingressPayload.cloudflare;
     context.domainSwitch = ingressPayload.domainSwitch === true;
@@ -1158,7 +1161,6 @@ async function activate(context, options, prepared) {
     alreadyCurrent: false,
     ...activatedReleases,
     runtime: await pointer(root, 'runtime'),
-    previous: await pointer(root, 'previous'),
     service: context.deployment.restart,
     serviceStatus: await processState(context.deployment.restart),
     restart: activationRestart,
@@ -3335,7 +3337,7 @@ async function restart(definition = { kind: 'none', name: 'none' }, inheritedFd)
     await command(argv, { timeoutMs: RESTART_CLIENT_TIMEOUT_MS, inheritedFd });
   } catch (error) {
     let serviceError = null;
-    if (evidence.kind === 'systemd') {
+    if (evidence.kind === 'systemd' && !(inheritedFd !== undefined && error.details?.timedOut)) {
       try {
         const journal = await command(['journalctl','-u',evidence.target,'-n','80','--no-pager','-o','cat']);
         serviceError = journal.stdout.split('\n').filter((line) => /Error:|"error":|^error:|_TIMEOUT|_MISMATCH|_MISSING|_INVALID|_REQUIRED/i.test(line)).slice(-3).join('\n');
