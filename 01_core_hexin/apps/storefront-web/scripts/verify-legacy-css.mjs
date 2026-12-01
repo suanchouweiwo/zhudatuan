@@ -1,5 +1,4 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 
 const assetDirectory = new URL('../dist/client/assets/', import.meta.url);
 const cssFiles = (await readdir(assetDirectory)).filter((name) => name.endsWith('.css'));
@@ -9,7 +8,7 @@ if (cssFiles.length === 0) {
 }
 
 for (const fileName of cssFiles) {
-  const css = await readFile(join(assetDirectory.pathname, fileName), 'utf8');
+  const css = await readFile(new URL(fileName, assetDirectory), 'utf8');
 
   if (/@layer(?:\s|[,{])/.test(css)) {
     throw new Error(`legacy_css_gate_cascade_layer:${fileName}`);
