@@ -47,13 +47,9 @@ assert.match(v16, /Cross-Node Grant 保留项/);
 const registry = await json('02_platform_pingtai', 'config', 'sfl-node-registry.declaration.json');
 assert.equal(registry.registry_version, '1.6.1');
 const l0 = registry.manifests.find((manifest) => manifest.node_id === 'node:zhudatuan:l0');
-const l1 = registry.manifests.find((manifest) => manifest.node_id === 'node:hbbtzn:l1');
-assert.ok(l0 && l1);
+assert.ok(l0);
 const apiHost = (manifest) => manifest.domain_bindings.find((binding) => binding.surface_ref === 'surface:api')?.host;
 assert.equal(apiHost(l0), 'api.zhudatuan.com');
-assert.equal(apiHost(l1), 'api.hbbtzn.com');
-assert.notEqual(apiHost(l0), apiHost(l1));
-
 async function readWorkerConfig() {
   return json('02_platform_pingtai', 'infrastructure', 'zhudatuan', 'cloudflare', 'hbbtzn-alias', 'wrangler.jsonc');
 }
@@ -65,42 +61,6 @@ const workerSource = await text('02_platform_pingtai', 'infrastructure', 'zhudat
 assert.doesNotMatch(workerSource, /https?:\/\//);
 assert.doesNotMatch(workerSource, /\b(?:await|return)\s+fetch\s*\(/);
 assert.match(workerSource, /status:\s*410/);
-
-const tunnel = await text('02_platform_pingtai', 'config', 'node-runtime', 'hbbtzn-l1', 'cloudflared.yml.example');
-const tunnelSubdomains = ['api', 'accounts', 'console', 'www', 'h5', 'h6', 'mall'];
-for (const host of tunnelSubdomains) assert.match(tunnel, new RegExp(`hostname: ${host}\\.hbbtzn\\.com`));
-assert.match(tunnel, /hostname: hbbtzn\.com/);
-assert.match(tunnel, /credentials-file: \/opt\/sfl\/nodes\/hbbtzn-l1\/tunnel\/credentials\.json/);
-assert.match(tunnel, /matchSNItoHost: true/);
-assert.doesNotMatch(tunnel, /httpHostHeader/);
-assert.doesNotMatch(tunnel, /zhudatuan\.com/);
-assert.equal((tunnel.match(/service: https:\/\/127\.0\.0\.1:4430/g) ?? []).length, tunnelSubdomains.length + 1);
-assert.match(tunnel, /- service: http_status:404/);
-
-const gateway = await text('02_platform_pingtai', 'config', 'node-runtime', 'hbbtzn-l1', 'api-gateway.Caddyfile');
-assert.doesNotMatch(gateway, /zhudatuan\.com/);
-assert.match(gateway, /host api\.hbbtzn\.com/);
-assert.match(gateway, /@storefrontPublicCatalog\s*\{\s*host h5\.hbbtzn\.com h6\.hbbtzn\.com hbbtzn\.com mall\.hbbtzn\.com www\.hbbtzn\.com\s*method GET HEAD OPTIONS\s*path \/api\/v1\/catalog\/public\/products\*/);
-assert.match(gateway, /@catalogBatch/);
-assert.match(gateway, /path \/api\/v1\/catalog\/listings\/batches/);
-for (const port of [4322, 4323, 4324, 4326, 4331, 4433]) assert.match(gateway, new RegExp(`reverse_proxy 127\\.0\\.0\\.1:${port}`));
-for (const port of [4321, 4431, 4432, 4434, 4436]) assert.doesNotMatch(gateway, new RegExp(`reverse_proxy 127\\.0\\.0\\.1:${port}`));
-assert.match(gateway, /@supportApi/);
-assert.match(gateway, /path \/api\/v1\/support \/api\/v1\/support\/\*/);
-assert.match(gateway, /header_up Host \{http\.request\.host\}/);
-for (const header of ['X-Sfl-Node-Id', 'X-Sfl-Node-Manifest-Id', 'X-Zdt-Identity-Entry-Host']) {
-  assert.match(gateway, new RegExp(`header_up -${header}`));
-}
-assert.match(gateway, /NODE_BOUNDARY_HOST_MISMATCH/);
-assert.match(gateway, /421/);
-
-const hbbtznDeployment = await text('02_platform_pingtai', 'infrastructure', 'projects_xiangmu', 'hbbtzn', 'deployment', 'aliyun.yml');
-assert.match(hbbtznDeployment, /^mode: branded-node-shared-business-kernel$/m);
-assert.match(hbbtznDeployment, /^\s+businessExecutionHostNodeId: node:zhudatuan:l0$/m);
-assert.match(hbbtznDeployment, /^\s+requestContextResolution: preserved-host-to-server-node-context$/m);
-assert.match(hbbtznDeployment, /^\s+identityApiReleasePointer: independent$/m);
-assert.match(hbbtznDeployment, /^\s+- unit: sfl-identity-api@hbbtzn-l1\.service$/m);
-assert.match(hbbtznDeployment, /^\s+- unit: zhudatuan-console-support\.service$/m);
 
 for (const unit of ['api-gateway', 'cloudflared', 'identity-api', 'purchase-api', 'payment-webhook-api', 'payment-jobs']) {
   const source = await text('02_platform_pingtai', 'infrastructure', 'zhudatuan', 'aliyun', 'systemd', `sfl-${unit}@.service`);

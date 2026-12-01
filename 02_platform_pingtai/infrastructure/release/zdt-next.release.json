@@ -18,13 +18,6 @@
     "domains": ["accounts.zhudatuan.com","api.zhudatuan.com","console.zhudatuan.com","www.zhudatuan.com","zhudatuan.com"]
   },
   "channels": {
-    "h6-cdn": {
-      "id": "h6-cdn",
-      "kind": "edge",
-      "node": "hbbtzn-l1",
-      "manifest": "../projects_xiangmu/hbbtzn/deployment/h6-cdn.json",
-      "providerModule": "../../../04_tools/release-engine/adapters/zdt-next/h6-cdn-channel.mjs"
-    }
   },
   "impactResolvers": {
     "commerce-services": {"module":"../../../04_tools/release-engine/adapters/zdt-next/service-impact.mjs"},
@@ -687,30 +680,6 @@
         "payment-jobs": {"pointerRoot":"/opt/sfl/nodes/zhudatuan-l0/targets/payment-jobs","service":"sfl-payment-jobs@zhudatuan-l0.service"},
         "node-operations": {"pointerRoot":"/opt/sfl/control/node-operations","service":"sfl-autonode-control.service"},
         "database-migration": {"pointerRoot":"/opt/ai-delivery/database-migrations/zdt-next","service":"none","restart":"none"}
-      }
-    },
-    "hbbtzn-l1": {
-      "key": "hbbtzn-l1",
-      "nodeId": "node:hbbtzn:l1",
-      "realmId": "realm:l1",
-      "manifest": "02_platform_pingtai/config/node-manifests/hbbtzn-l1.json",
-      "deployments": {
-        "catalog-media": {"pointerRoot":"/opt/ai-delivery/content/zdt-next/hbbtzn-l1/catalog-media","service":"none","restart":"none"},
-        "storefront": {"pointerRoot":"/opt/sfl/nodes/hbbtzn-l1/targets/storefront","service":"sfl-storefront@hbbtzn-l1.service"},
-        "auth-web": {"pointerRoot":"/opt/sfl/nodes/hbbtzn-l1/targets/auth-web","service":"none","restart":"none"},
-        "console": {"pointerRoot":"/opt/sfl/nodes/hbbtzn-l1/targets/console","service":"none","restart":"none"},
-        "identity-api": {"pointerRoot":"/opt/sfl/nodes/hbbtzn-l1/targets/identity-api","service":"sfl-identity-api@hbbtzn-l1.service"},
-        "identity-notification-jobs": {"pointerRoot":"/opt/sfl/nodes/hbbtzn-l1/targets/identity-notification-jobs","service":"sfl-identity-notification-jobs@hbbtzn-l1.service"},
-        "mall-provisioning-api": {"pointerRoot":"/opt/sfl/nodes/hbbtzn-l1/targets/mall-provisioning-api","service":"none","restart":"none"},
-        "support-api": {"pointerRoot":"/opt/zhudatuan/targets/support-api","service":"zhudatuan-console-support.service","hostedBy":"zhudatuan-l0"},
-        "purchase-api": {"pointerRoot":"/opt/sfl/nodes/zhudatuan-l0/targets/purchase-api","service":"sfl-purchase-api@zhudatuan-l0.service","hostedBy":"zhudatuan-l0"},
-        "web-api": {"pointerRoot":"/opt/sfl/nodes/hbbtzn-l1/targets/web-api","service":"sfl-web-api@hbbtzn-l1.service"},
-        "catalog-api": {"pointerRoot":"/opt/sfl/nodes/zhudatuan-l0/targets/catalog-api","service":"sfl-catalog-api@zhudatuan-l0.service","hostedBy":"zhudatuan-l0"},
-        "catalog-jobs": {"pointerRoot":"/opt/sfl/nodes/zhudatuan-l0/targets/catalog-jobs","service":"sfl-catalog-jobs@zhudatuan-l0.service","hostedBy":"zhudatuan-l0"},
-        "payment-webhook-api": {"pointerRoot":"/opt/sfl/nodes/zhudatuan-l0/targets/payment-webhook-api","service":"sfl-payment-webhook-api@zhudatuan-l0.service","hostedBy":"zhudatuan-l0"},
-        "payment-jobs": {"pointerRoot":"/opt/sfl/nodes/zhudatuan-l0/targets/payment-jobs","service":"sfl-payment-jobs@zhudatuan-l0.service","hostedBy":"zhudatuan-l0"},
-        "node-operations": {"pointerRoot":"/opt/sfl/control/node-operations","service":"sfl-autonode-control.service","hostedBy":"zhudatuan-l0"},
-        "database-migration": {"pointerRoot":"/opt/ai-delivery/database-migrations/zdt-next","service":"none","restart":"none","hostedBy":"zhudatuan-l0"}
       }
     },
     "l0-2-l0": {

@@ -12,7 +12,7 @@ case "$SOURCE_SHA" in (*[!0-9a-f]*|'') echo "Invalid source SHA" >&2; exit 1 ;; 
 case "$RELEASE_TARGET" in
   identity-api)
     target_specs=(
-      'identity-api|/opt/sfl/nodes/hbbtzn-l1/targets/identity-api|sfl-identity-api@hbbtzn-l1.service'
+      'identity-api|/opt/sfl/nodes/zhudatuan-l0/targets/identity-api|sfl-identity-api@zhudatuan-l0.service'
     )
     ;;
   commerce-api)
@@ -27,7 +27,7 @@ case "$RELEASE_TARGET" in
     ;;
   workers)
     target_specs=(
-      'identity-notification-jobs|/opt/sfl/nodes/hbbtzn-l1/targets/identity-notification-jobs|sfl-identity-notification-jobs@hbbtzn-l1.service'
+      'identity-notification-jobs|/opt/sfl/nodes/zhudatuan-l0/targets/identity-notification-jobs|sfl-identity-notification-jobs@zhudatuan-l0.service'
       'catalog-jobs|/opt/sfl/nodes/zhudatuan-l0/targets/catalog-jobs|sfl-catalog-jobs@zhudatuan-l0.service'
       'payment-jobs|/opt/sfl/nodes/zhudatuan-l0/targets/payment-jobs|sfl-payment-jobs@zhudatuan-l0.service'
     )
@@ -117,10 +117,10 @@ done
 
 rollback_required=1
 if [ "$RELEASE_TARGET" = 'identity-api' ]; then
-  manifest_path='/opt/sfl/nodes/hbbtzn-l1/manifest.json'
+  manifest_path='/opt/sfl/nodes/zhudatuan-l0/manifest.json'
   next_manifest="${release_targets[identity-api]}/node-manifest.json"
   test -s "$next_manifest"
-  jq -e '.node_id == "node:hbbtzn:l1" and .node_profile == "operating_mall"' "$next_manifest" >/dev/null
+  jq -e '.node_id == "node:zhudatuan:l0" and .node_profile == "operating_mall"' "$next_manifest" >/dev/null
   manifest_backup_dir="$bundle_root/manifest-rollbacks"
   mkdir -p "$manifest_backup_dir"
   manifest_backup_path="$manifest_backup_dir/${release_id}-$(date -u +%Y%m%dT%H%M%SZ)-$$.json"
@@ -129,8 +129,8 @@ if [ "$RELEASE_TARGET" = 'identity-api' ]; then
   new_identity_origins="$(jq -r '[.domain_bindings[] | select(.surface_ref != "surface:api") | "https://" + .host] | sort | join(",")' "$next_manifest")"
   case "$new_manifest_digest" in (sha256:[0-9a-f][0-9a-f]*) ;; (*) echo 'Invalid node manifest digest' >&2; false ;; esac
   test -n "$new_identity_origins"
-  for env_path in /opt/sfl/nodes/hbbtzn-l1/runtime/*.env; do
-    if grep -qx 'NODE_MANIFEST_PATH=/opt/sfl/nodes/hbbtzn-l1/manifest.json' "$env_path"; then
+  for env_path in /opt/sfl/nodes/zhudatuan-l0/runtime/*.env; do
+    if grep -qx 'NODE_MANIFEST_PATH=/opt/sfl/nodes/zhudatuan-l0/manifest.json' "$env_path"; then
       grep -q '^NODE_MANIFEST_DIGEST=' "$env_path"
       manifest_env_paths+=("$env_path")
     fi

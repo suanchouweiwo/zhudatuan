@@ -18,14 +18,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 export async function verifySflNodeDomainBoundary() {
   const registry = await materializeNodeManifestRegistryDeclaration(SFL_NODE_MANIFEST_REGISTRY_DECLARATION);
-  if (registry.registry_version !== '1.6.1' || registry.manifests.length !== 2) fail('SFL_PRODUCTION_NODE_SET_INVALID');
+  if (registry.registry_version !== '1.6.1' || registry.manifests.length !== 1) fail('SFL_PRODUCTION_NODE_SET_INVALID');
   const l0 = registry.manifests.find((manifest) => manifest.node_id === 'node:zhudatuan:l0');
-  const l1 = registry.manifests.find((manifest) => manifest.node_id === 'node:hbbtzn:l1');
-  if (l0 === undefined || l1 === undefined || l1.parent_node_id !== l0.node_id) fail('SFL_PRODUCTION_TOPOLOGY_INVALID');
-  verifyNodeOwnership(l0, 'fufu.wang', 'zhudatuan');
-  verifyNodeOwnership(l1, 'hbbtzn.com', 'hbbtzn');
-  const l0Hosts = new Set(l0.domain_bindings.map((binding) => binding.host));
-  if (l1.domain_bindings.some((binding) => l0Hosts.has(binding.host))) fail('SFL_PRODUCTION_HOST_OWNERSHIP_AMBIGUOUS');
+  if (l0 === undefined) fail('SFL_PRODUCTION_TOPOLOGY_INVALID');
+  verifyNodeOwnership(l0, 'zhudatuan.com', 'zhudatuan');
 
   if ('defaultNodeId' in IDENTITY_NODE_MANIFEST) fail('SFL_IDENTITY_DEFAULT_NODE_FORBIDDEN');
   if (IDENTITY_NODE_MANIFEST.nodes.length !== registry.manifests.length) fail('SFL_IDENTITY_PROJECTION_NODE_MISMATCH');
@@ -102,14 +98,6 @@ async function verifyEnvironmentProjection() {
       jobs: '02_platform_pingtai/infrastructure/zhudatuan/aliyun/payment-jobs.env.example',
       namespace: 'zhudatuan/nodes/l0/',
       runtimeRoot: '/opt/sfl/nodes/zhudatuan-l0',
-    }],
-    ['node:hbbtzn:l1', {
-      identity: '02_platform_pingtai/config/node-runtime/hbbtzn-l1/identity-api.env.example',
-      purchase: '02_platform_pingtai/config/node-runtime/hbbtzn-l1/purchase-api.env.example',
-      webhook: '02_platform_pingtai/config/node-runtime/hbbtzn-l1/payment-webhook-api.env.example',
-      jobs: '02_platform_pingtai/config/node-runtime/hbbtzn-l1/payment-jobs.env.example',
-      namespace: 'hbbtzn/nodes/l1/',
-      runtimeRoot: '/opt/sfl/nodes/hbbtzn-l1',
     }],
   ]);
   for (const manifest of SFL_NODE_REGISTRY.manifests) {
