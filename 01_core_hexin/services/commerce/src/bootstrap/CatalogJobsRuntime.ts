@@ -140,7 +140,7 @@ export async function createCatalogJobsRuntime(environment: CatalogJobsEnvironme
     }
     return Object.freeze({
       jobs: createCatalogJobs(pool, objects, required(environment.JOB_WORKER_ID, 'JOB_WORKER_ID_MISSING'),
-        manifest.data_scope_ref.ref, mediaProcessor, manifest.mall_id ?? undefined),
+        manifest.data_scope_ref.ref, mediaProcessor, manifest.signed_level === 'L0' ? manifest.mall_id : null),
       manifest,
       close: () => pool.end(),
     });
@@ -156,7 +156,7 @@ export function createCatalogJobs(
   worker: string,
   scope: string,
   mediaProcessor?: JobProcessor,
-  mallId?: string,
+  mallScope?: string | null,
 ): readonly Job<void>[] {
   const configuration: JobRunnerConfig = Object.freeze({
     worker,
@@ -183,23 +183,19 @@ export function createCatalogJobs(
     retryMinimum: 250,
     retryMaximum: 60_000,
   });
+  const catalogConfigurations = [configuration];
+  if (mallScope && mallScope !== scope) {
+    catalogConfigurations.push({ ...configuration, worker: `${worker}:mall`, scope: mallScope });
+  }
+  const importProcessor = new CatalogImportProcessor(pool, objects);
+  const publicationProcessor = new CatalogPublicationProcessor(pool);
   const jobs: Job<void>[] = [
-    new QueueJob(
-      'catalogimport',
-      pool,
-      configuration,
-      new CatalogImportProcessor(pool, objects),
-      undefined,
-      new JobMetrics(commerceTelemetry()),
-    ),
-    new QueueJob(
-      'catalogpublication',
-      pool,
-      configuration,
-      new CatalogPublicationProcessor(pool),
-      undefined,
-      new JobMetrics(commerceTelemetry()),
-    ),
+    ...catalogConfigurations.flatMap((catalogConfiguration) => [
+      new QueueJob('catalogimport', pool, catalogConfiguration, importProcessor,
+        undefined, new JobMetrics(commerceTelemetry())),
+      new QueueJob('catalogpublication', pool, catalogConfiguration, publicationProcessor,
+        undefined, new JobMetrics(commerceTelemetry())),
+    ]),
     new QueueJob(
       'export',
       pool,
@@ -219,14 +215,14 @@ export function createCatalogJobs(
       new JobMetrics(commerceTelemetry()),
     ));
   }
-  if (mallId) {
+  if (mallScope) {
     const publicationWorker = `${worker}:experience`;
     const relay = new OutboxRelay(pool, new RuntimeEventPublisher(pool), publicationWorker, 1,
-      { scope: mallId, eventType: 'experience.published' });
+      { scope: mallScope, eventType: 'experience.published' });
     jobs.push(
       { id: 'experience-outbox', execute: (_input, { signal }) => relay.run(signal, 8, 1_000) },
-      new QueueJob('experiencepublish', pool, { ...configuration, worker: publicationWorker, owner: 'experience', scope: mallId, concurrency: 1 },
-        new ExperienceJobProcessor(pool, objects, undefined, mallId), undefined, new JobMetrics(commerceTelemetry())),
+      new QueueJob('experiencepublish', pool, { ...configuration, worker: publicationWorker, owner: 'experience', scope: mallScope, concurrency: 1 },
+        new ExperienceJobProcessor(pool, objects, undefined, mallScope), undefined, new JobMetrics(commerceTelemetry())),
     );
   }
   return Object.freeze(jobs);
