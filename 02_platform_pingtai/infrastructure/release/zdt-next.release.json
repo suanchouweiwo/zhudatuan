@@ -15,7 +15,7 @@
   },
   "productionAcceptance": {
     "timeoutMs": 12000,
-    "domains": ["accounts.zhudatuan.com","api.zhudatuan.com","console.zhudatuan.com","www.zhudatuan.com","zhudatuan.com","hbbtzn.com","www.hbbtzn.com","console.hbbtzn.com"]
+    "domains": ["accounts.zhudatuan.com","api.zhudatuan.com","console.zhudatuan.com","www.zhudatuan.com","zhudatuan.com"]
   },
   "channels": {
     "h6-cdn": {
