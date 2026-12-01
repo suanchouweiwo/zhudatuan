@@ -10,6 +10,8 @@ export interface InstanceAdministrator { readonly username: string; readonly dis
 
 export interface InstanceAdministrator { readonly username: string; readonly displayName: string; readonly passwordHash: string; }
 
+export interface InstanceAdministrator { readonly username: string; readonly displayName: string; readonly passwordHash: string; }
+
 export type AutoNodeTaskStatus = 'QUEUED' | 'RUNNING' | 'WAITING_EXTERNAL' | 'FAILED_RETRYABLE' | 'SUCCEEDED';
 
 export interface AutoNodeTaskPlatform {
