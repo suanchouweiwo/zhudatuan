@@ -124,19 +124,20 @@ export function registrationMigrationTarget(file: string, source: string): Regis
     `insert\\s+into\\s+runtime\\.schemaversion\\s*\\(version,checksum\\)\\s*values\\s*\\(\\s*'${version}'\\s*,\\s*'([a-f0-9]{64})'\\s*\\)`,
     'gi',
   );
-  const matches = [...source.matchAll(marker)];
-  if (matches.length === 0) {
+  const checksums = Array.from(source.matchAll(marker), (match) => match[1]);
+  if (checksums.length === 0) {
     const expression = new RegExp(
       `values\\s*\\(\\s*'${version}'\\s*,\\s*encode\\(public\\.digest\\('((?:[^']|'')*)'\\s*,\\s*'sha256'\\)\\s*,\\s*'hex'\\)\\)`, 'gi',
     );
     for (const computed of source.matchAll(expression)) {
-      matches.push([computed[0], sha256(computed[1]!.replaceAll("''", "'"))] as RegExpMatchArray);
+      checksums.push(sha256(computed[1]!.replaceAll("''", "'")));
     }
   }
-  if (matches.length !== 1 || matches[0]?.[1] === undefined) {
+  const [checksum] = checksums;
+  if (checksums.length !== 1 || checksum === undefined) {
     throw new Error(`REGISTRATION_MIGRATION_TARGET_MARKER_INVALID:${file}`);
   }
-  return Object.freeze({ checksum: matches[0][1], file, version });
+  return Object.freeze({ checksum, file, version });
 }
 
 export function registrationMigrationLedgerMatches(

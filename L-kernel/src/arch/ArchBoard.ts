@@ -11,6 +11,22 @@ export class ArchBoard {
   // null is an explicit removal; an untouched key remains a legacy pass-through.
   private readonly connections = new Map<string, boolean | null>();
 
+  constructor(initial: readonly ArchConnection[] = []) {
+    this.replace(initial);
+  }
+
+  replace(connections: readonly ArchConnection[]): void {
+    const next = new Map<string, boolean | null>();
+    for (const connection of connections) {
+      const connectionKey = key(connection.nodeId, connection.interfaceId);
+      if (connection.state === 'connected') next.set(connectionKey, true);
+      else if (connection.state === 'disconnected') next.set(connectionKey, false);
+      else if (connection.state === 'removed') next.set(connectionKey, null);
+    }
+    this.connections.clear();
+    for (const [connectionKey, connected] of next) this.connections.set(connectionKey, connected);
+  }
+
   mount(nodeId: string, interfaceId: string): void {
     this.connections.set(key(nodeId, interfaceId), true);
   }
@@ -41,6 +57,20 @@ export class ArchBoard {
     })));
   }
 
+  snapshot(): readonly ArchConnection[] {
+    return Object.freeze([...this.connections.entries()]
+      .map(([connectionKey, connected]) => {
+        const [nodeId, interfaceId] = JSON.parse(connectionKey) as [string, string];
+        return Object.freeze({
+          nodeId,
+          interfaceId,
+          state: connected === null ? 'removed' : connected ? 'connected' : 'disconnected',
+        } satisfies ArchConnection);
+      })
+      .sort((left, right) => compare(left.nodeId, right.nodeId)
+        || compare(left.interfaceId, right.interfaceId)));
+  }
+
   async exchange<Input, Output>(
     nodeId: string,
     interfaceId: string,
@@ -55,4 +85,8 @@ export class ArchBoard {
 
 function key(nodeId: string, interfaceId: string): string {
   return JSON.stringify([nodeId, interfaceId]);
+}
+
+function compare(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
 }

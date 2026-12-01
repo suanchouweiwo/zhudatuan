@@ -8,10 +8,6 @@ import type { CreatedMall } from '../01_public_gongkai/MallOwnerProvisioningPort
 export const AUTONODE_CONTROL_CLIENT = token<AutoNodeControlPort>('provisioning.autonode-control-client');
 export interface InstanceAdministrator { readonly username: string; readonly displayName: string; readonly passwordHash: string; }
 
-export interface InstanceAdministrator { readonly username: string; readonly displayName: string; readonly passwordHash: string; }
-
-export interface InstanceAdministrator { readonly username: string; readonly displayName: string; readonly passwordHash: string; }
-
 export type AutoNodeTaskStatus = 'QUEUED' | 'RUNNING' | 'WAITING_EXTERNAL' | 'FAILED_RETRYABLE' | 'SUCCEEDED';
 
 export interface AutoNodeTaskPlatform {
@@ -104,32 +100,6 @@ export class AutoNodeControlClient implements AutoNodeControlPort {
     }
   }
 
-  async submitMall(mall: CreatedMall, createdAt: string, access: AccessContext, idempotencyKey: string): Promise<AutoNodeTaskReceipt> {
-    const taskId = `task:${mall.mallId}`;
-    try {
-      const node = requireAccessNodeContext(access).manifest;
-      const level = nextLevel(node.signed_level);
-      const nodeSlug = mall.publicSlug.toLowerCase();
-      return await this.send('/v1/tasks', 'POST', {
-        schema_version: 'sfl.autonode-control-task-request.v1',
-        task_id: taskId,
-        idempotency_key: `node:${idempotencyKey}`,
-        action: 'ACTIVATE',
-        node_id: `node:${nodeSlug}:${level.toLowerCase()}`,
-        requested_by: {
-          actor_id: access.actor.id,
-          membership_id: access.membership.id,
-        },
-        activation_request: activationRequest(mall, createdAt, node, level, this.sourceSha, access, idempotencyKey),
-      });
-    } catch (cause) {
-      // A lost reply or a newer release can leave the original task in the registry.
-      const task = await this.read(taskId).catch(() => null);
-      if (task?.task_id === taskId && task.action === 'ACTIVATE' && task.platform.mall_id === mall.mallId) return task;
-      throw cause;
-    }
-  }
-
   async read(taskId: string): Promise<AutoNodeTaskReceipt> {
     return await this.send(`/v1/tasks/${encodeURIComponent(taskId)}`, 'GET');
   }
@@ -169,18 +139,17 @@ function activationRequest(
   if (!/^[0-9a-f]{40}$/.test(sourceSha)) throw new Error('AUTONODE_SOURCE_SHA_INVALID');
   const slug = mall.publicSlug.toLowerCase();
   const provisioningDomain = zhudatuanProvisioningDomain(parent.node_id);
-  const baseDomain = provisioningDomain ?? 'hbbtzn.com';
+  const parentStorefrontHost = parent.domain_bindings
+    ?.filter((binding) => binding.surface_ref === 'surface:storefront')
+    .map((binding) => binding.host)
+    .sort((left, right) => left.length - right.length || left.localeCompare(right))[0];
+  const baseDomain = provisioningDomain ?? (configuredBaseDomain?.trim().toLowerCase()
+    || parentStorefrontHost?.replace(/^www\./, '') || 'hbbtzn.com');
   const storefrontHost = `${slug}.${baseDomain}`;
   const serviceHost = (service: string) => provisioningDomain
     ? `${service}-${storefrontHost}`
     : `${service}.${storefrontHost}`;
   const parentPayment = parent.payment_binding_refs[0];
-  const storefrontHost = parent.domain_bindings
-    .filter((binding) => binding.surface_ref === 'surface:storefront')
-    .map((binding) => binding.host)
-    .sort((left, right) => left.length - right.length || left.localeCompare(right))[0]!;
-  const baseDomain = configuredBaseDomain?.trim().toLowerCase()
-    || (storefrontHost.startsWith('www.') ? storefrontHost.slice('www.'.length) : storefrontHost);
   return Object.freeze({
     schema_version: 'sfl.autonode-activation-request.v1',
     activation_request_id: `activation:${mall.mallId}`,
@@ -196,10 +165,10 @@ function activationRequest(
       node_slug: slug,
       display_name: mall.name,
       domains: {
-        api: `api.${slug}.${baseDomain}`,
-        console: `console.${slug}.${baseDomain}`,
-        identity: `accounts.${slug}.${baseDomain}`,
-        storefront: `${slug}.${baseDomain}`,
+        api: serviceHost('api'),
+        console: serviceHost('console'),
+        identity: serviceHost('accounts'),
+        storefront: storefrontHost,
       },
       business: {
         scope_id: mall.scopeId,
