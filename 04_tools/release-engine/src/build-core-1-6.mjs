@@ -124,25 +124,6 @@ export function typecheckCacheDirectory(projectRoot, githubWorkspace = process.e
   return githubWorkspace ? join(githubWorkspace, '.runner-1-6') : join(projectRoot, 'node_modules');
 }
 
-function instanceOutputDirectory(adapter, target) {
-  if (target === 'database-migration') return join(adapter.projectRoot, '01_core_hexin/services/commerce/dist');
-  const directory = { console: 'console', 'auth-web': 'auth-web', storefront: 'storefront-web',
-    'identity-api': 'services/identity-api', 'web-api': 'services/web-api' }[target];
-  return directory ? join(adapter.instanceRoot, 'dist', directory) : null;
-}
-
-function instanceRuntimeCommand(adapter, plan, target, artifactDigest) {
-  return {
-    name: `instance-runtime:${target}`,
-    argv: ['node', '--import', 'tsx', '04_tools/scripts/release/generate-node-manifests.mjs',
-      '--instance-root', adapter.instanceRoot,
-      '--release-output', join(adapter.instanceRoot, 'dist/config/targets', target, 'node-manifests'),
-      '--source-sha', plan.to.sha, '--artifact-digest', artifactDigest,
-      '--build-id', `r16-${plan.to.sha}`, '--generated-at', new Date().toISOString()],
-    timeoutMs: 120_000,
-  };
-}
-
 function elapsed(started) {
   return Math.round(performance.now() - started);
 }
