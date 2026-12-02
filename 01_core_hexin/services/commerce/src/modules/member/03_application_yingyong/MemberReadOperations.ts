@@ -108,15 +108,27 @@ export function memberOperatorReadActions(kms: Pick<KmsClient, 'decrypt'>): Oper
       const query = queryValue(request.input.query.q);
       const identityMembership = await resolveIdentityDisplayMembership(database, access.scope.id, 'member', query);
       const result = await readMemberDirectory(database, access.scope.id, query, page.sort, page.fetch, identityMembership ?? null);
-      const rows = await withMemberIdentityDisplays(database, access.scope.id, result.rows);
+      const maskedRows = await Promise.all(result.rows.map(async ({ principal_id, mobile_ciphertext, ...row }) => {
+        const mobile = await decryptMemberMobile(kms, principal_id, mobile_ciphertext).catch(() => undefined);
+        return mobile === undefined ? row : { ...row, mobile_masked: directoryMobileMask(mobile, row.mobile_masked) };
+      }));
+      const rows = await withMemberIdentityDisplays(database, access.scope.id, maskedRows);
       const response = keysetResult({ ...result, rows }, page, 'membership_id', 'membership_id');
       return { ...response, body: StorefrontMemberPageSchema.parse(response.body) };
     },
     'member.storefront.detail.read': async (request, database) => {
       const access = requireAccess(request);
       if (access.scope.kind !== 'mall') throw new Error('SCOPE_NOT_ALLOWED_FOR_OPERATION');
-      const result = await readMemberDetail(database, access.scope.id, request.input.path.membershipid!);
-      const rows = await withMemberIdentityDisplays(database, access.scope.id, result.rows);
+      const revealMobile = queryValue(request.input.query.mobile) === 'full';
+      if (revealMobile && requireGovernanceContext(access).governanceLevel !== 'owner') {
+        throw new Error('PERMISSION_DENIED');
+      }
+      const result = await readMemberDetail(database, access.scope.id, request.input.path.membershipid!, revealMobile);
+      const memberRows = await Promise.all(result.rows.map(async ({ principal_id, mobile_ciphertext, ...row }) => {
+        const mobile = revealMobile ? await decryptMemberMobile(kms, principal_id, mobile_ciphertext) : undefined;
+        return mobile === undefined ? row : { ...row, mobile };
+      }));
+      const rows = await withMemberIdentityDisplays(database, access.scope.id, memberRows);
       const response = rowResult({ ...result, rows });
       return { ...response, body: StorefrontMemberDetailSchema.parse(response.body) };
     },
@@ -193,6 +205,24 @@ export function memberOperatorReadActions(kms: Pick<KmsClient, 'decrypt'>): Oper
       [request.input.path.importid!, access.scope.id]));
     },
   };
+}
+
+async function decryptMemberMobile(
+  kms: Pick<KmsClient, 'decrypt'>,
+  principal: unknown,
+  ciphertext: unknown,
+): Promise<string | undefined> {
+  if (typeof principal !== 'string' || typeof ciphertext !== 'string') return undefined;
+  const mobile = await kms.decrypt('identity/mobile', ciphertext, { principal });
+  return /^\+?[1-9]\d{7,14}$/.test(mobile) ? mobile : undefined;
+}
+
+function directoryMobileMask(mobile: string, previousMask: string): string {
+  const chinaMobile = /^\+86(1\d{10})$/.exec(mobile)?.[1];
+  const digits = chinaMobile ?? mobile.replace(/^\+/, '');
+  if (digits.length <= 8) return previousMask;
+  const prefix = chinaMobile !== undefined ? '+86 ' : mobile.startsWith('+') ? '+' : '';
+  return prefix + digits.slice(0, 4) + '*'.repeat(digits.length - 8) + digits.slice(-4);
 }
 
 async function withMemberIdentityDisplays<T extends Record<string, unknown>>(

@@ -58,9 +58,11 @@ export async function readStorefrontMemberDetail(
   context: ConsoleContext,
   membershipId: string,
   signal: AbortSignal,
+  revealMobile = false,
 ) {
   return StorefrontMemberDetailSchema.parse(await storefrontDetailRead({
     path: { membershipid: membershipId },
+    ...(revealMobile ? { query: { mobile: 'full' } } : {}),
   }, consoleRequest(context.scope, signal, context.session.accessVersion)));
 }
 

@@ -8,6 +8,7 @@ export function buildMemberDirectoryQuery(
 ) {
   return {
     text: `select membership.id membership_id,profile.display_name,profile.mobile_masked,
+    profile.principal_id,profile.mobile_ciphertext,
     member_context.signed_level identity_level,member_context.node_profile identity_kind,
     membership.status membership_status,profile.mobile_token is not null mobile_bound,
     exists(select 1 from identity.federatedidentity identity

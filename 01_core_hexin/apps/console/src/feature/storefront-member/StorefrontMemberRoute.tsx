@@ -213,6 +213,8 @@ function MemberDirectory({ rows, selectedId, onSelect }: Readonly<{
   selectedId: string | undefined;
   onSelect: (member: StorefrontMember) => void;
 }>) {
+  const context = useConsoleContext();
+  const canRevealMobile = context.session.governance?.level === 'owner';
   return (
     <div className="storefrontmemberdirectory" role="table" aria-label="商城会员名单">
       <div className="storefrontmemberlisthead" role="row">
@@ -225,30 +227,105 @@ function MemberDirectory({ rows, selectedId, onSelect }: Readonly<{
       </div>
       <div role="rowgroup">
         {rows.map((member) => (
-          <button
+          <div
             className="storefrontmemberrow"
             data-selected={selectedId === member.membership_id}
             key={member.membership_id}
-            type="button"
             role="row"
+            tabIndex={0}
             aria-label={`查看会员 ${member.display_name}`}
             aria-expanded={selectedId === member.membership_id}
             onClick={() => onSelect(member)}
+            onKeyDown={(event) => {
+              if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
+              event.preventDefault();
+              onSelect(member);
+            }}
           >
             <span className="storefrontmemberperson" role="cell">
               <i>{member.display_name.slice(0, 1)}</i>
               <strong>{member.display_name}</strong>
-              <IdentityBadge hint={member.identity_display} fallback={member.mobile_masked} />
+              <DirectoryMemberIdentity
+                key={[context.scope.id, context.session.membership, context.session.accessVersion, canRevealMobile, member.mobile_masked].join(':')}
+                member={member}
+                canRevealMobile={canRevealMobile && member.mobile_bound}
+              />
             </span>
             <BindingState bound={member.mobile_bound} label="手机" />
             <BindingState bound={member.wechat_bound} label="微信" />
             <span className="storefrontmemberidentity storefrontmemberidentitycol" role="cell">消费者</span>
             <span className="storefrontmemberstatuscol" role="cell"><StatusState status={member.membership_status} /></span>
             <time role="cell" dateTime={member.joined_at ?? undefined}>{formatDate(member.joined_at)}</time>
-          </button>
+          </div>
         ))}
       </div>
     </div>
+  );
+}
+
+function DirectoryMemberIdentity({ member, canRevealMobile }: Readonly<{
+  member: StorefrontMember;
+  canRevealMobile: boolean;
+}>) {
+  const context = useConsoleContext();
+  const [mobile, setMobile] = useState<string>();
+  const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+
+  const mask = /^(.*?)(\*+)(.*)$/.exec(member.mobile_masked);
+  if (!canRevealMobile || !mask) {
+    return <IdentityBadge hint={member.identity_display} fallback={member.mobile_masked} />;
+  }
+  const [, prefix, stars, suffix] = mask;
+  const hint = member.identity_display;
+
+  async function toggleMobile() {
+    if (mobile !== undefined) {
+      setMobile(undefined);
+      return;
+    }
+    if (pending.current !== null) return;
+    const request = new AbortController();
+    pending.current = request;
+    setError(false);
+    setLoading(true);
+    try {
+      const detail = await readStorefrontMemberDetail(context, member.membership_id, request.signal, true);
+      if (request.signal.aborted) return;
+      setMobile(detail.mobile);
+      setError(detail.mobile === undefined);
+    } catch {
+      if (!request.signal.aborted) setError(true);
+    } finally {
+      pending.current = null;
+      if (!request.signal.aborted) setLoading(false);
+    }
+  }
+
+  return (
+    <small className="storefrontmembermobile" data-identity-kind={hint?.kind}>
+      {hint === undefined ? null : <>{hint.label} · <b>{hint.code}</b> · </>}
+      <span className="storefrontmembermobilenumber">
+        {mobile === undefined ? prefix : null}
+        <button
+          className="storefrontmembermobiletoggle"
+          type="button"
+          aria-label={mobile === undefined ? '查看完整手机号' : '隐藏完整手机号'}
+          aria-expanded={mobile !== undefined}
+          disabled={loading}
+          onClick={(event) => {
+            event.stopPropagation();
+            void toggleMobile();
+          }}
+        >
+          {mobile ?? stars}
+        </button>
+        {mobile === undefined ? suffix : null}
+      </span>
+      {error ? <span role="status"> · 暂无法查看</span> : null}
+    </small>
   );
 }
 

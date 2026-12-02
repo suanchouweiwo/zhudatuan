@@ -41,6 +41,7 @@ export const StorefrontMemberParentSchema = z.strictObject({
 
 export const StorefrontMemberDetailSchema = z.strictObject({
   ...storefrontMemberFields,
+  mobile: z.optional(z.string().check(z.regex(/^\+?[1-9]\d{7,14}$/))),
   parent: StorefrontMemberParentSchema,
   inviter: z.nullable(StorefrontMemberInviterSchema),
   invited_count: z.int().check(z.nonnegative()),

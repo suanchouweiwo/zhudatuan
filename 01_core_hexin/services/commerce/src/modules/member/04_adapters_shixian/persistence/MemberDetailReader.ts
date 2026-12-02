@@ -1,7 +1,8 @@
 import type { OperationDatabase } from '../../../../foundation/application/ModuleOperations';
 
-export function readMemberDetail(database: OperationDatabase, scopeId: string, membershipId: string) {
+export function readMemberDetail(database: OperationDatabase, scopeId: string, membershipId: string, revealMobile: boolean) {
   return database.query(`select membership.id membership_id,profile.display_name,profile.mobile_masked,
+        profile.principal_id,case when $3::boolean then profile.mobile_ciphertext end mobile_ciphertext,
         member_context.signed_level identity_level,member_context.node_profile identity_kind,
         membership.status membership_status,profile.mobile_token is not null mobile_bound,
         exists(select 1 from identity.federatedidentity identity
@@ -44,5 +45,5 @@ export function readMemberDetail(database: OperationDatabase, scopeId: string, m
           and inviter_member.id=inviter_binding.referral_member_id
         left join member.profile inviter_profile on inviter_profile.id=inviter_member.member_id
         where membership.id=$2 and membership.organization_id=$1 and membership.client='storefront'`,
-      [scopeId, membershipId]);
+      [scopeId, membershipId, revealMobile]);
 }
