@@ -129,6 +129,7 @@ export const SDK_OPERATION_IDS = /* @__PURE__ */ Object.freeze([
   "member.storefront.custom.manage",
   "member.invitations.read",
   "member.profile.read",
+  "member.profile.update",
   "member.malls.open",
   "member.sovereignty.upgrade",
   "member.addresses.read",

@@ -23,6 +23,15 @@ export function webMemberOperations(context: ModuleContext): ModuleOperations {
       return rowResult({ ...profile, rows: profile.rows.map((row) => ({ ...row,
         ...(identityDisplay === undefined ? {} : { identity_display: identityDisplay }) })) });
     },
+    'member.profile.update': async (request, database) => {
+      const access = requireAccess(request);
+      if (access.actor.target !== 'storefront') throw new Error('PERMISSION_DENIED');
+      const displayName = textField(bodyRecord(request), 'displayName', 64);
+      return rowResult(await database.query(
+        'select display_name from access.update_web_member_display_name($1,$2,$3)',
+        [access.membership.id, access.actor.session, displayName],
+      ));
+    },
     'member.malls.open': hostedMallOpeningAction,
     'member.sovereignty.upgrade': sovereignUpgradeAction,
     'member.addresses.read': async (request, database) => {

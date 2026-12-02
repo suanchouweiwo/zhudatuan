@@ -18,6 +18,7 @@ import { WEB_BUSINESS_OPERATION_IDS, WEB_MEMBER_OPERATION_IDS } from '../modules
 const APPROVED_BUSINESS_OPERATIONS = [
   'organization.layers.read',
   'member.profile.read',
+  'member.profile.update',
   'member.malls.open',
   'member.sovereignty.upgrade',
   'member.addresses.read',
