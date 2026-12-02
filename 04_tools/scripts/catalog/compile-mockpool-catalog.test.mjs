@@ -32,7 +32,7 @@ test('compiles a 100-row mockpool source into a deterministic draft catalog pack
   assert.equal(preview.imageCount, 100);
   assert.equal(preview.imageAssetCount, 1);
   assert.ok(document.items.every((item) => item.publication.state === 'draft'));
-  assert.ok(document.items.every((item) => item.product.media[0].url.includes('hbbtzn.com')));
+  assert.ok(document.items.every((item) => item.product.media[0].url.includes('zhudatuan.com')));
   assert.ok(document.items.every((item) => !item.product.media[0].url.includes('picsum.photos')));
   assert.equal(document.items.find((item) => item.source.skuRef === 'MOCKPOOL-SKU-1').product.category, 'personal');
 });

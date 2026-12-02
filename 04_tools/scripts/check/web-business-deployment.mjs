@@ -1,3 +1,4 @@
+import retiredNode from '../../../02_platform_pingtai/database/contracts/retired-node-replay.json' with { type: 'json' };
 import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, normalize, resolve } from 'node:path';
@@ -266,7 +267,7 @@ if (forbiddenClosure.length > 0) {
 }
 for (const file of closure) {
   const source = readFileSync(file, 'utf8');
-  if (source.includes('01_core_hexin/services/commerce-api') || source.includes('hbbtzn.com') || /@shop\/(?:provider|wechatpayment)/.test(source)) {
+  if (source.includes('01_core_hexin/services/commerce-api') || source.includes(retiredNode.l1StorefrontHost) || /@shop\/(?:provider|wechatpayment)/.test(source)) {
     throw new Error(`WEB_BUSINESS_FORBIDDEN_SOURCE_TOKEN:${file}`);
   }
 }

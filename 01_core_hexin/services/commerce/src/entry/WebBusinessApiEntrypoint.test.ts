@@ -56,7 +56,7 @@ describe('web business API entrypoint', () => {
       modules: [WebBusinessRuntimeModule, ...WEB_BUSINESS_MODULES],
       operationIds,
       nodeManifestRegistry: SERVER_NODE_MANIFEST_REGISTRY,
-      runtimeNodeIds: ['node:hbbtzn:l1'],
+      runtimeNodeIds: ['node:zhudatuan:l0'],
       extensions,
       allowedOrigins: ['https://console.zhudatuan.com', 'https://zhudatuan.com'],
       telemetry: commerceTelemetry(),
@@ -70,8 +70,8 @@ describe('web business API entrypoint', () => {
     });
     expect(bootstrapped.routes.catalog().map(({ operation }) => operation)).toEqual(operationIds);
     expect(WEB_MEMBER_OPERATION_IDS.every((operation) =>
-      bootstrapped.arch.state('node:hbbtzn:l1', operation) === 'connected')).toBe(true);
-    expect(bootstrapped.arch.state('node:zhudatuan:l0', WEB_MEMBER_OPERATION_IDS[0]!)).toBe('unmounted');
+      bootstrapped.arch.state('node:zhudatuan:l0', operation) === 'connected')).toBe(true);
+    expect(bootstrapped.arch.state('node:example:l1', WEB_MEMBER_OPERATION_IDS[0]!)).toBe('unmounted');
     expect(bootstrapped.routes.match('GET', '/api/v1/members/me')?.operation).toBe('member.profile.read');
     expect(bootstrapped.routes.match('POST', '/api/v1/members/me/mall')?.operation).toBe('member.malls.open');
     expect(bootstrapped.routes.match('POST', '/api/v1/members/me/sovereignty')?.operation).toBe('member.sovereignty.upgrade');

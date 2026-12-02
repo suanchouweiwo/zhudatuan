@@ -1,7 +1,7 @@
+import { materializeExampleL1Registry } from '../../../../../../03_quality_ceshi/fixtures/ExampleL1Registry';
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { resolveNodeContextByHost } from '@shop/config/sfl-node-kernel';
-import { SERVER_NODE_MANIFEST_REGISTRY } from '../../bootstrap/ApiBootstrap';
 import {
   bindRequestNodeContext,
   requireAccessNodeContext,
@@ -11,15 +11,17 @@ import {
 import { PgMembershipResolver, PgScopeResolver, PgSessionResolver } from './PgAccessResolvers';
 import { AUTH_TARGET_CONTEXT_HEADER } from './AuthSessionCookies';
 
+const fixtureRegistry = await materializeExampleL1Registry();
+
 const l1SessionNode = {
-  entry_realm_id: 'realm:l1', line_id: 'line:zhudatuan:commerce:v1', node_id: 'node:hbbtzn:l1',
+  entry_realm_id: 'realm:l1', line_id: 'line:zhudatuan:commerce:v1', node_id: 'node:example:l1',
   parent_node_id: 'node:zhudatuan:l0', signed_level: 'L1', node_profile: 'operating_mall',
-  mall_id: 'mall:d1708f04df2dd8a61736852c4900fb43', host_sovereign_node_id: 'node:hbbtzn:l1',
+  mall_id: 'mall:example', host_sovereign_node_id: 'node:example:l1',
 } as const;
 const l0SessionNode = {
-  entry_realm_id: 'realm:l0', line_id: 'line:zhudatuan:commerce:v1', node_id: 'node:zhudatuan:l0',
+  entry_realm_id: 'realm:l0', line_id: 'line:zhudatuan:commerce:v1', node_id: 'node:example:l1',
   parent_node_id: null, signed_level: 'L0', node_profile: 'operating_mall', mall_id: 'mall-zhudatuan',
-  host_sovereign_node_id: 'node:zhudatuan:l0',
+  host_sovereign_node_id: 'node:example:l1',
 } as const;
 
 describe('PostgreSQL access NodeContext continuity', () => {
@@ -29,14 +31,14 @@ describe('PostgreSQL access NodeContext continuity', () => {
         actor_id: 'actor:console', account_id: 'account:l1', realm_id: 'realm:l1',
         session_id: 'session:console', membership_id: 'membership:console', credential_version: 1,
         access_version: 2, target: 'console', membership_client: 'operator',
-        governance_organization_id: 'mall:d1708f04df2dd8a61736852c4900fb43', assurance_level: 1,
+        governance_organization_id: 'mall:example', assurance_level: 1,
         assurance_verified_at: null, ...l1SessionNode,
       }],
     });
     const headers = bindRequestNodeContext(Object.freeze({
       cookie: `shop_storefront_session=${'s'.repeat(32)}; shop_console_session=${'c'.repeat(32)}; shop_session=${'l'.repeat(32)}`,
       [AUTH_TARGET_CONTEXT_HEADER]: 'console',
-    }), resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, 'api.hbbtzn.com'));
+    }), resolveNodeContextByHost(fixtureRegistry, 'api.example.com'));
 
     await expect(new PgSessionResolver({ query } as never).resolve(headers))
       .resolves.toMatchObject({ session: 'session:console', target: 'console' });
@@ -44,7 +46,7 @@ describe('PostgreSQL access NodeContext continuity', () => {
   });
 
   it('reuses the request context for session realm, actor, access, and data scope', async () => {
-    const nodeContext = resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, 'api.hbbtzn.com');
+    const nodeContext = resolveNodeContextByHost(fixtureRegistry, 'api.example.com');
     const headers = bindRequestNodeContext(Object.freeze({ authorization: `Bearer ${'a'.repeat(32)}` }), nodeContext);
     const sessionQuery = vi.fn().mockResolvedValue({
       rows: [{
@@ -55,7 +57,7 @@ describe('PostgreSQL access NodeContext continuity', () => {
         membership_id: 'membership:one',
         credential_version: 1,
         access_version: 2,
-        target: 'console', membership_client: 'operator', governance_organization_id: 'mall:d1708f04df2dd8a61736852c4900fb43',
+        target: 'console', membership_client: 'operator', governance_organization_id: 'mall:example',
         assurance_level: 1,
         assurance_verified_at: null,
         ...l1SessionNode,
@@ -64,8 +66,8 @@ describe('PostgreSQL access NodeContext continuity', () => {
     const actor = await new PgSessionResolver({ query: sessionQuery } as never).resolve(headers);
     const scope = Object.freeze({
       kind: 'mall' as const,
-      id: 'mall:d1708f04df2dd8a61736852c4900fb43',
-      tenant: 'node:hbbtzn:l1',
+      id: 'mall:example',
+      tenant: 'node:example:l1',
       path: [],
     });
     const scopeQuery = vi.fn().mockResolvedValue({ rows: [{ scope }] });
@@ -86,7 +88,7 @@ describe('PostgreSQL access NodeContext continuity', () => {
 
 describe('PgSessionResolver realm account projection', () => {
   it('rejects the legacy session projection instead of consuming an unbound permission context', async () => {
-    const nodeContext = resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, 'api.hbbtzn.com');
+    const nodeContext = resolveNodeContextByHost(fixtureRegistry, 'api.example.com');
     const missingColumn = Object.assign(new Error('column "entry_realm_id" does not exist'), { code: '42703' });
     const query = vi.fn().mockRejectedValueOnce(missingColumn);
     const headers = bindRequestNodeContext(Object.freeze({ authorization: `Bearer ${'l'.repeat(32)}` }), nodeContext);
@@ -96,12 +98,12 @@ describe('PgSessionResolver realm account projection', () => {
   });
 
   it('activates the hosted Membership node while retaining the server-resolved entry host', async () => {
-    const entryContext = resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, 'api.hbbtzn.com');
+    const entryContext = resolveNodeContextByHost(fixtureRegistry, 'api.example.com');
     const query = vi.fn().mockResolvedValue({ rows: [{
       actor_id: 'principal:shared', account_id: 'account:member-a', realm_id: 'realm:member-a',
       session_id: 'session:member-a', membership_id: 'membership:member-a', credential_version: 2,
-      access_version: 4, target: 'storefront', membership_client: 'storefront', governance_organization_id: 'mall:d1708f04df2dd8a61736852c4900fb43', assurance_level: 2, assurance_verified_at: null,
-      ...l1SessionNode, node_id: 'node:member-a:l6', parent_node_id: 'node:hbbtzn:l1', signed_level: 'L6',
+      access_version: 4, target: 'storefront', membership_client: 'storefront', governance_organization_id: 'mall:example', assurance_level: 2, assurance_verified_at: null,
+      ...l1SessionNode, node_id: 'node:member-a:l6', parent_node_id: 'node:zhudatuan:l0', signed_level: 'L6',
       node_profile: 'consumer', mall_id: null,
     }] });
     const headers = bindRequestNodeContext(Object.freeze({ authorization: `Bearer ${'m'.repeat(32)}` }), entryContext);
@@ -110,7 +112,7 @@ describe('PgSessionResolver realm account projection', () => {
     expect(actor).toMatchObject({
       account: 'account:member-a', realm: 'realm:member-a', membership: 'membership:member-a',
       nodeContext: { host: entryContext.host, line_id: l1SessionNode.line_id, node_id: 'node:member-a:l6',
-        parent_node_id: 'node:hbbtzn:l1', signed_level: 'L6', realm: { ref: 'realm:member-a' } },
+        parent_node_id: 'node:zhudatuan:l0', signed_level: 'L6', realm: { ref: 'realm:member-a' } },
     });
     const scopeQuery = vi.fn().mockResolvedValue({ rows: [{ scope: {
       kind: 'self', id: 'member:member-a', tenant: 'node:member-a:l6', path: [],
@@ -118,16 +120,16 @@ describe('PgSessionResolver realm account projection', () => {
     await new PgScopeResolver({ query: scopeQuery } as never).resolve(actor, 'benefit.balance.read');
     expect(scopeQuery.mock.calls[0]?.[1]).toEqual([
       'membership:member-a', 'realm:member-a', 'storefront',
-      'mall:d1708f04df2dd8a61736852c4900fb43', 'benefit.balance.read', null, null,
+      'mall:example', 'benefit.balance.read', null, null,
     ]);
   });
 
   it('projects the account and realm selected by the database session boundary', async () => {
-    const nodeContext = resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, 'api.hbbtzn.com');
+    const nodeContext = resolveNodeContextByHost(fixtureRegistry, 'api.example.com');
     const query = vi.fn().mockResolvedValue({ rows: [{
       actor_id: 'principal:shared', account_id: 'account:l1', realm_id: 'realm:l1',
       session_id: 'session:l1', membership_id: 'membership:l1', credential_version: 7,
-      access_version: 3, target: 'console', membership_client: 'operator', governance_organization_id: 'mall:d1708f04df2dd8a61736852c4900fb43', assurance_level: 1, assurance_verified_at: null,
+      access_version: 3, target: 'console', membership_client: 'operator', governance_organization_id: 'mall:example', assurance_level: 1, assurance_verified_at: null,
       ...l1SessionNode,
     }] });
     const resolver = new PgSessionResolver({ query } as never);
@@ -139,18 +141,18 @@ describe('PgSessionResolver realm account projection', () => {
     });
     expect(query.mock.calls[0]?.[0]).toContain('actor_id,account_id,realm_id,session_id');
     expect(query.mock.calls[0]?.[0]).toContain('identity.resolve_session($1,$2)');
-    expect(query.mock.calls[0]?.[1]?.[1]).toBe('api.hbbtzn.com');
+    expect(query.mock.calls[0]?.[1]?.[1]).toBe('api.example.com');
   });
 
   it('shares one concurrent session lookup without retaining an authorization cache', async () => {
-    const nodeContext = resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, 'api.hbbtzn.com');
+    const nodeContext = resolveNodeContextByHost(fixtureRegistry, 'api.example.com');
     let release: (() => void) | undefined;
     const blocked = new Promise<void>((resolve) => { release = resolve; });
     const row = {
       actor_id: 'principal:shared', account_id: 'account:l1', realm_id: 'realm:l1',
       session_id: 'session:l1', membership_id: 'membership:l1', credential_version: 7,
       access_version: 3, target: 'console', membership_client: 'operator',
-      governance_organization_id: 'mall:d1708f04df2dd8a61736852c4900fb43', assurance_level: 1,
+      governance_organization_id: 'mall:example', assurance_level: 1,
       assurance_verified_at: null, ...l1SessionNode,
     };
     const query = vi.fn(async () => {
@@ -173,7 +175,7 @@ describe('PgSessionResolver realm account projection', () => {
   });
 
   it('rejects a database session from a different realm than the resolved request node', async () => {
-    const nodeContext = resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, 'api.hbbtzn.com');
+    const nodeContext = resolveNodeContextByHost(fixtureRegistry, 'api.example.com');
     const query = vi.fn().mockResolvedValue({ rows: [{
       actor_id: 'principal:shared', account_id: 'account:l0', realm_id: 'realm:l0',
       session_id: 'session:l0', membership_id: 'membership:l0', credential_version: 1,
@@ -195,7 +197,7 @@ describe('PgSessionResolver realm account projection', () => {
     const resolver = new PgSessionResolver({ query } as never);
     const headers = bindRequestNodeContext(
       Object.freeze({ authorization: `Bearer ${'t'.repeat(32)}` }),
-      resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, 'api.fufu.wang'),
+      resolveNodeContextByHost(fixtureRegistry, 'api.zhudatuan.com'),
     );
 
     await expect(resolver.resolve(headers))
@@ -204,7 +206,7 @@ describe('PgSessionResolver realm account projection', () => {
 
   it('rejects an L0 cookie on L1 without a write and still accepts it on L0', async () => {
     const query = vi.fn(async (text: string, values: readonly unknown[]) => ({
-      rows: values[1] === 'api.fufu.wang' ? [{
+      rows: values[1] === 'api.zhudatuan.com' ? [{
         actor_id: 'principal:shared', account_id: 'account:l0', realm_id: 'realm:l0',
         session_id: 'session:l0', membership_id: 'membership:l0', credential_version: 1,
         access_version: 1, target: 'console', membership_client: 'operator', governance_organization_id: 'mall-zhudatuan', assurance_level: 1, assurance_verified_at: null,
@@ -215,14 +217,14 @@ describe('PgSessionResolver realm account projection', () => {
     const cookie = `shop_session=${'t'.repeat(32)}`;
 
     await expect(resolver.resolve(bindRequestNodeContext(
-      Object.freeze({ cookie }), resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, 'api.hbbtzn.com'),
+      Object.freeze({ cookie }), resolveNodeContextByHost(fixtureRegistry, 'api.example.com'),
     )))
       .rejects.toThrow('AUTHENTICATION_REQUIRED');
     await expect(resolver.resolve(bindRequestNodeContext(
-      Object.freeze({ cookie }), resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, 'api.fufu.wang'),
+      Object.freeze({ cookie }), resolveNodeContextByHost(fixtureRegistry, 'api.zhudatuan.com'),
     )))
       .resolves.toMatchObject({ account: 'account:l0', realm: 'realm:l0', session: 'session:l0' });
-    expect(query.mock.calls.map((call) => call[1]?.[1])).toEqual(['api.hbbtzn.com', 'api.fufu.wang']);
+    expect(query.mock.calls.map((call) => call[1]?.[1])).toEqual(['api.example.com', 'api.zhudatuan.com']);
     expect(query.mock.calls.every((call) => call[0].trimStart().startsWith('select '))).toBe(true);
   });
 });

@@ -7,7 +7,7 @@ import {
 } from './IdentityNodeRegistry';
 
 describe('identity node registry', () => {
-  it('projects the production L0 and L1 registry from the canonical manifest', () => {
+  it('projects the production L0 registry from the canonical manifest', () => {
     expect(PRODUCTION_IDENTITY_NODE_REGISTRY.nodes.map((node) => ({
       nodeId: node.nodeId,
       nodeProfile: node.nodeProfile,
@@ -16,11 +16,7 @@ describe('identity node registry', () => {
       consumerTarget: node.consumerTarget,
     }))).toEqual([
       {
-        nodeId: 'node:zhudatuan:l0', nodeProfile: 'operating_mall', accountsHost: 'accounts.fufu.wang',
-        adminTarget: 'console', consumerTarget: 'storefront',
-      },
-      {
-        nodeId: 'node:hbbtzn:l1', nodeProfile: 'operating_mall', accountsHost: 'accounts.hbbtzn.com',
+        nodeId: 'node:zhudatuan:l0', nodeProfile: 'operating_mall', accountsHost: 'accounts.zhudatuan.com',
         adminTarget: 'console', consumerTarget: 'storefront',
       },
     ]);

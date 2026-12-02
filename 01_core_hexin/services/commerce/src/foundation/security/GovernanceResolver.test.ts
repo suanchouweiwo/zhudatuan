@@ -85,7 +85,7 @@ describe('governance identity inference audit', () => {
     expect(source).toContain('resolved.is_exact_owner');
     expect(source).toContain("governance.governance_level in('owner','senior_administrator')");
     expect(source).not.toContain('principal:zhudatuan:owner:ethan:v1');
-    expect(source).not.toContain('node:hbbtzn:l1');
+    expect(source).not.toContain('node:zhudatuan:l0');
   });
 
   it('allows operator invitations to target the active mall beneath the tenant', async () => {

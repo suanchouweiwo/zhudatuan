@@ -97,7 +97,7 @@ if (releaseTarget === 'node-operations') {
   }
   if (releaseTarget === 'identity-api') {
     await copy(
-      '02_platform_pingtai/config/node-manifests/hbbtzn-l1.json',
+      '02_platform_pingtai/config/node-manifests/zhudatuan-l0.json',
       join(outputRoot, 'targets/identity-api/node-manifest.json'),
     );
   }

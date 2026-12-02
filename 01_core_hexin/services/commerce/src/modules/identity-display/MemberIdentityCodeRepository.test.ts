@@ -17,7 +17,7 @@ async function database(): Promise<PGlite> {
       unique(context_id,suffix)
     );
     insert into organization.node values
-      ('node:hbbtzn:l1','mall:l1','operating_mall','active'),
+      ('node:zhudatuan:l0','mall:l1','operating_mall','active'),
       ('node:l2a','mall:l2a','operating_mall','active');`);
   return db;
 }
@@ -29,7 +29,7 @@ describe('MB global 4+4 repository', () => {
       const store = db as unknown as OperationDatabase;
       expect(await memberIdentityRepositoryAvailable(store)).toBe(true);
       const l1 = await assignMemberIdentityCodes(store, 'mall:l1', ['membership:b', 'membership:a']);
-      expect([...l1.values()]).toEqual(['MB-QS1KJR6R', 'MB-QS1KNA8Q']);
+      expect([...l1.values()]).toEqual(['MB-DK6AJ98M', 'MB-DK6ARKR3']);
       expect(await assignMemberIdentityCodes(store, 'mall:l1', ['membership:a', 'membership:b'])).toEqual(l1);
       const l2 = await assignMemberIdentityCodes(store, 'mall:l2a', ['membership:l2a']);
       expect(l2.get('membership:l2a')).toMatch(/^MB-[0-9A-HJKMNP-Z]{8}$/);
@@ -49,8 +49,8 @@ describe('MB global 4+4 repository', () => {
     const db = await database();
     try {
       const store = db as unknown as OperationDatabase;
-      const prefix = allocateStorefrontSegment('node:hbbtzn:l1', null, new Set());
-      const suffix = allocateMemberSuffixes('node:hbbtzn:l1', ['membership:a'], new Map(), new Set()).get('membership:a')!;
+      const prefix = allocateStorefrontSegment('node:zhudatuan:l0', null, new Set());
+      const suffix = allocateMemberSuffixes('node:zhudatuan:l0', ['membership:a'], new Map(), new Set()).get('membership:a')!;
       await db.query(`insert into identity_display.member_store_segment values($1,$2,$3)`,
         ['mall:reserved', 'node:reserved', prefix]);
       const first = await assignMemberIdentityCodes(store, 'mall:l1', ['membership:initial']);

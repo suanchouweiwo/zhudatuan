@@ -15,7 +15,7 @@ export interface MallExperienceProvisioning {
 
 export class ExperienceProvisioningPort {
   async allocateH5PublicSlug(database: OperationDatabase): Promise<string> {
-    await database.query("select pg_advisory_xact_lock(hashtext('hbbtzn:h5-domain-sequence:v1'))");
+    await database.query("select pg_advisory_xact_lock(hashtext('zhudatuan:h5-domain-sequence:v1'))");
     const result = await database.query<{ next_sequence: number }>(`select greatest(6,
       coalesce(max(substring(public_slug from '^h([0-9]+)$')::integer) + 1,6)) next_sequence
       from experience.application where public_slug ~ '^h[0-9]+$'`);

@@ -41,8 +41,8 @@ test('persists a real activation task and replays the same idempotent result onc
         result: {
           manifest_id: 'manifest:platform:one',
           access_entries: [
-            { surface_ref: 'surface:storefront', url: 'https://h6.hbbtzn.com' },
-            { surface_ref: 'surface:api', url: 'https://api.h6.hbbtzn.com' },
+            { surface_ref: 'surface:storefront', url: 'https://h6.zhudatuan.com' },
+            { surface_ref: 'surface:api', url: 'https://api.h6.zhudatuan.com' },
           ],
         },
       };
@@ -53,7 +53,7 @@ test('persists a real activation task and replays the same idempotent result onc
     activation_request_id: 'activation:platform:one',
     provisioning_request: {
       business: { scope_id: 'mall:one', name: '平台一', public_slug: 'h6' },
-      domains: { storefront: 'h6.hbbtzn.com' },
+      domains: { storefront: 'h6.zhudatuan.com' },
     },
   } });
 
@@ -71,8 +71,8 @@ test('persists a real activation task and replays the same idempotent result onc
   assert.deepEqual(completed.result, {
     manifest_id: 'manifest:platform:one',
     access_entries: [
-      { surface_ref: 'surface:storefront', url: 'https://h6.hbbtzn.com' },
-      { surface_ref: 'surface:api', url: 'https://api.h6.hbbtzn.com' },
+      { surface_ref: 'surface:storefront', url: 'https://h6.zhudatuan.com' },
+      { surface_ref: 'surface:api', url: 'https://api.h6.zhudatuan.com' },
     ],
   });
   assert.deepEqual(calls, [
@@ -101,7 +101,7 @@ test('persists a real activation task and replays the same idempotent result onc
   assert.equal(legacy.platform.mall_id, 'mall:one');
   assert.deepEqual(legacy.result, {
     manifest_id: null,
-    access_entries: [{ surface_ref: 'surface:storefront', url: 'https://h6.hbbtzn.com' }],
+    access_entries: [{ surface_ref: 'surface:storefront', url: 'https://h6.zhudatuan.com' }],
   });
 });
 
@@ -114,7 +114,7 @@ test('holds an external-resource task and resumes it without creating a duplicat
       plans += 1;
       return {
         plan: { plan_digest: 'sha256:plan-waiting' },
-        waiting_external: plans === 1 ? ['dns:h7.hbbtzn.com'] : [],
+        waiting_external: plans === 1 ? ['dns:h7.zhudatuan.com'] : [],
       };
     },
     apply: async () => {
@@ -130,7 +130,7 @@ test('holds an external-resource task and resumes it without creating a duplicat
       activation_request_id: 'activation:platform:waiting',
       provisioning_request: {
         business: { scope_id: 'mall:waiting' },
-        domains: { storefront: 'h7.hbbtzn.com' },
+        domains: { storefront: 'h7.zhudatuan.com' },
       },
     },
   });
@@ -139,7 +139,7 @@ test('holds an external-resource task and resumes it without creating a duplicat
   await engine.waitForIdle();
   const waiting = await engine.read(request.task_id);
   assert.equal(waiting.status, 'WAITING_EXTERNAL');
-  assert.deepEqual(waiting.waiting_external, ['dns:h7.hbbtzn.com']);
+  assert.deepEqual(waiting.waiting_external, ['dns:h7.zhudatuan.com']);
   assert.equal(applies, 0);
 
   await engine.retry(request.task_id);
@@ -148,7 +148,7 @@ test('holds an external-resource task and resumes it without creating a duplicat
   assert.equal(completed.status, 'SUCCEEDED');
   assert.deepEqual(completed.result, {
     manifest_id: null,
-    access_entries: [{ surface_ref: 'surface:storefront', url: 'https://h7.hbbtzn.com' }],
+    access_entries: [{ surface_ref: 'surface:storefront', url: 'https://h7.zhudatuan.com' }],
   });
   assert.equal(plans, 2);
   assert.equal(applies, 1);
@@ -247,7 +247,7 @@ test('exposes submit, status and list through the localhost control API', async 
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        node_id: 'node:hbbtzn:l1', interface_id: 'member.profile.read', state: 'disconnected',
+        node_id: 'node:zhudatuan:l0', interface_id: 'member.profile.read', state: 'disconnected',
       }),
     });
     assert.equal(missingRevision.status, 400);
@@ -256,7 +256,7 @@ test('exposes submit, status and list through the localhost control API', async 
       method: 'PUT',
       headers: { 'content-type': 'text/plain' },
       body: JSON.stringify({
-        node_id: 'node:hbbtzn:l1', interface_id: 'member.profile.read', state: 'disconnected', expected_revision: 0,
+        node_id: 'node:zhudatuan:l0', interface_id: 'member.profile.read', state: 'disconnected', expected_revision: 0,
       }),
     });
     assert.equal(wrongContentType.status, 400);
@@ -265,14 +265,14 @@ test('exposes submit, status and list through the localhost control API', async 
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        node_id: 'node:hbbtzn:l1', interface_id: 'member.profile.read', state: 'disconnected', expected_revision: 0,
+        node_id: 'node:zhudatuan:l0', interface_id: 'member.profile.read', state: 'disconnected', expected_revision: 0,
       }),
     });
     assert.equal(changedArch.status, 200);
     assert.deepEqual((await changedArch.json()).connections, [{
-      nodeId: 'node:hbbtzn:l1', interfaceId: 'member.profile.read', state: 'disconnected',
+      nodeId: 'node:zhudatuan:l0', interfaceId: 'member.profile.read', state: 'disconnected',
     }]);
-    const filteredArch = await fetch(`${base}/v1/arch?node_id=${encodeURIComponent('node:hbbtzn:l1')}`);
+    const filteredArch = await fetch(`${base}/v1/arch?node_id=${encodeURIComponent('node:zhudatuan:l0')}`);
     assert.equal((await filteredArch.json()).connections.length, 1);
   } finally {
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

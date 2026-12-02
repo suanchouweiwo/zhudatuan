@@ -15,13 +15,13 @@ describe('AutoNodeControlClient', () => {
         activation_request: {
           provisioning_request: {
             created_at: '2026-09-14T03:00:00.000Z',
-            parent_node_id: 'node:hbbtzn:l1',
+            parent_node_id: 'node:example:l1',
             signed_level: 'L2',
             domains: {
-              api: 'api.h6.hbbtzn.com',
-              console: 'console.h6.hbbtzn.com',
-              identity: 'accounts.h6.hbbtzn.com',
-              storefront: 'h6.hbbtzn.com',
+              api: 'api.h6.example.com',
+              console: 'console.h6.example.com',
+              identity: 'accounts.h6.example.com',
+              storefront: 'h6.example.com',
             },
             business: { scope_id: 'mall:child', public_slug: 'h6' },
           },
@@ -78,13 +78,14 @@ const access = {
       manifest: {
         manifest_version: '1.0.1',
         line_id: 'line:zhudatuan:commerce:v1',
-        node_id: 'node:hbbtzn:l1',
+        node_id: 'node:example:l1',
         signed_level: 'L1',
-        secret_binding_set_ref: { ref: 'hbbtzn/nodes/l1/secrets', version: '1' },
-        payment_binding_refs: [{ ref: 'hbbtzn/nodes/l1/payment', version: '1' }],
-        callback_binding_refs: [{ ref: 'hbbtzn/nodes/l1/callbacks', version: '1' }],
+        domain_bindings: [{ surface_ref: 'surface:storefront', host: 'www.example.com' }],
+        secret_binding_set_ref: { ref: 'example/nodes/l1/secrets', version: '1' },
+        payment_binding_refs: [{ ref: 'example/nodes/l1/payment', version: '1' }],
+        callback_binding_refs: [{ ref: 'example/nodes/l1/callbacks', version: '1' }],
         release_pointer_ref: {
-          ref: '/opt/sfl/nodes/hbbtzn-l1/current',
+          ref: '/opt/sfl/nodes/example-l1/current',
           build_id: 'runtime-bundle',
           immutable_artifact_digest: `sha256:${'b'.repeat(64)}`,
         },

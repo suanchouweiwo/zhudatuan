@@ -51,13 +51,13 @@ assert.ok(l0);
 const apiHost = (manifest) => manifest.domain_bindings.find((binding) => binding.surface_ref === 'surface:api')?.host;
 assert.equal(apiHost(l0), 'api.zhudatuan.com');
 async function readWorkerConfig() {
-  return json('02_platform_pingtai', 'infrastructure', 'zhudatuan', 'cloudflare', 'hbbtzn-alias', 'wrangler.jsonc');
+  return json('02_platform_pingtai', 'infrastructure', 'zhudatuan', 'cloudflare', 'retired-alias', 'wrangler.jsonc');
 }
 
 const retiredWorker = await readWorkerConfig();
 assert.deepEqual(retiredWorker.routes, []);
 assert.equal(retiredWorker.workers_dev, false);
-const workerSource = await text('02_platform_pingtai', 'infrastructure', 'zhudatuan', 'cloudflare', 'hbbtzn-alias', 'src', 'index.ts');
+const workerSource = await text('02_platform_pingtai', 'infrastructure', 'zhudatuan', 'cloudflare', 'retired-alias', 'src', 'index.ts');
 assert.doesNotMatch(workerSource, /https?:\/\//);
 assert.doesNotMatch(workerSource, /\b(?:await|return)\s+fetch\s*\(/);
 assert.match(workerSource, /status:\s*410/);

@@ -183,7 +183,7 @@ describe('identity registration API entrypoint', () => {
       ],
       operationIds,
       nodeManifestRegistry: SERVER_NODE_MANIFEST_REGISTRY,
-      runtimeNodeIds: ['node:hbbtzn:l1'],
+      runtimeNodeIds: ['node:zhudatuan:l0'],
       extensions,
       allowedOrigins: ['https://accounts.zhudatuan.com'],
       telemetry: commerceTelemetry(),
@@ -217,9 +217,9 @@ describe('identity registration API entrypoint', () => {
     });
     expect(bootstrapped.routes.catalog().map(({ operation }) => operation)).toEqual(operationIds);
     expect(MEMBER_OPERATOR_READ_OPERATION_IDS.map((operation) =>
-      bootstrapped.arch.state('node:hbbtzn:l1', operation)))
+      bootstrapped.arch.state('node:zhudatuan:l0', operation)))
       .toEqual(MEMBER_OPERATOR_READ_OPERATION_IDS.map(() => 'connected'));
-    expect(bootstrapped.arch.state('node:zhudatuan:l0', MEMBER_OPERATOR_READ_OPERATION_IDS[0]!)).toBe('unmounted');
+    expect(bootstrapped.arch.state('node:example:l1', MEMBER_OPERATOR_READ_OPERATION_IDS[0]!)).toBe('unmounted');
     expect(bootstrapped.routes.match('POST', '/api/v1/identity/sessions')?.operation).toBe('identity.sessions.create');
     expect(bootstrapped.routes.match('POST', '/api/v1/identity/password/reset')?.operation).toBe('identity.password.reset');
     expect(bootstrapped.routes.match('POST', '/api/v1/identity/password/verify')?.operation).toBe('identity.password.verify');

@@ -13,8 +13,8 @@ export interface StorefrontPresentationIdentity {
   readonly brandName: string;
 }
 
-export function hbbtznH5Application(hostname: string): string | undefined {
-  const level = /^h([6-9]|\d\d+)\.hbbtzn\.com$/i.exec(hostname.trim())?.[1];
+export function numberedH5Application(hostname: string): string | undefined {
+  const level = /^h([6-9]|\d\d+)\.zhudatuan\.com$/i.exec(hostname.trim())?.[1];
   return level && `h${Number(level)}`;
 }
 
@@ -42,9 +42,9 @@ export function resolveStorefrontNode(
 ): IdentityNodeDefinition {
   const selectedHostname = hostname ?? currentStorefrontHostname();
   const node = identityNodeForStorefrontHost(registry, selectedHostname)
-    ?? (hbbtznH5Application(selectedHostname) === undefined
+    ?? (numberedH5Application(selectedHostname) === undefined
       ? null
-      : identityNodeForStorefrontHost(registry, 'hbbtzn.com'));
+      : identityNodeForStorefrontHost(registry, 'zhudatuan.com'));
   if (node === null) throw new Error('商城身份节点无效');
   return node;
 }
@@ -55,7 +55,7 @@ export function resolveStorefrontApplication(
   registry: IdentityNodeRegistry = storefrontIdentityNodeRegistry(),
 ): string {
   const node = resolveStorefrontNode(hostname, registry);
-  const hostApplication = hbbtznH5Application(hostname ?? currentStorefrontHostname());
+  const hostApplication = numberedH5Application(hostname ?? currentStorefrontHostname());
   const explicit = configured?.trim() || (browserRuntimeRegistrySource() ? undefined
     : (process.env.SFL_STOREFRONT_APPLICATION ?? process.env.NEXT_PUBLIC_STOREFRONT_APPLICATION)?.trim());
   if (hostApplication === undefined && explicit !== undefined && explicit !== '' && explicit !== node.consumerApplication) {

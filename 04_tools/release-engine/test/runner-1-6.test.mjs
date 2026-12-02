@@ -481,9 +481,9 @@ test('status and rollback can load target placements despite unrelated build con
 
 test('live observation distinguishes current, previous and unrelated source without calling them failures', () => {
   const observation = (current, previous) => ({ status: { currentArtifact: { sourceSha: current }, previousArtifact: { sourceSha: previous } }, verification: { readiness: { status: 'ready' } } });
-  assert.equal(observedTarget(null, 'identity-api', 'hbbtzn-l1', observation(sha, 'b'.repeat(40))).state, 'HEALTHY');
-  assert.equal(observedTarget(null, 'identity-api', 'hbbtzn-l1', observation(sha, 'b'.repeat(40))).currentSourceSha, sha);
-  assert.equal(observedTarget(sha, 'identity-api', 'hbbtzn-l1', observation(sha, 'b'.repeat(40))).state, 'HEALTHY');
+  assert.equal(observedTarget(null, 'identity-api', 'zhudatuan-l0', observation(sha, 'b'.repeat(40))).state, 'HEALTHY');
+  assert.equal(observedTarget(null, 'identity-api', 'zhudatuan-l0', observation(sha, 'b'.repeat(40))).currentSourceSha, sha);
+  assert.equal(observedTarget(sha, 'identity-api', 'zhudatuan-l0', observation(sha, 'b'.repeat(40))).state, 'HEALTHY');
   const unchecked = { ...observation(sha, 'b'.repeat(40)), verification: { readiness: { status: 'not-checked', checks: [] } } };
   assert.equal(observedTarget(sha, 'console', 'zhudatuan-l0', unchecked).state, 'CURRENT');
   const oldAgent = { ...observation(sha, 'b'.repeat(40)), verification: { readiness: { status: 'ready', attempts: 0, checks: [] } } };
@@ -492,13 +492,13 @@ test('live observation distinguishes current, previous and unrelated source with
   assert.equal(deploymentState([{ health: { status: 'ready' } }]), 'HEALTHY');
   assert.equal(deploymentState([{ health: { status: 'not-checked' } }]), 'DEPLOYED');
   assert.equal(deploymentState([{ health: { status: 'ready' } }, { health: { status: 'not-checked' } }]), 'DEPLOYED');
-  assert.equal(observedTarget(sha, 'identity-api', 'hbbtzn-l1', observation('b'.repeat(40), sha)).state, 'PREVIOUS');
-  assert.equal(observedTarget(sha, 'identity-api', 'hbbtzn-l1', observation('b'.repeat(40), 'c'.repeat(40))).state, 'OTHER');
-  assert.equal(observedTarget(sha, 'identity-api', 'hbbtzn-l1', null).state, 'UNKNOWN');
+  assert.equal(observedTarget(sha, 'identity-api', 'zhudatuan-l0', observation('b'.repeat(40), sha)).state, 'PREVIOUS');
+  assert.equal(observedTarget(sha, 'identity-api', 'zhudatuan-l0', observation('b'.repeat(40), 'c'.repeat(40))).state, 'OTHER');
+  assert.equal(observedTarget(sha, 'identity-api', 'zhudatuan-l0', null).state, 'UNKNOWN');
   const unreadable = { ...observation(sha, 'b'.repeat(40)), error: { code: 'SERVICE_UNREADABLE' } };
-  assert.equal(observedTarget(sha, 'identity-api', 'hbbtzn-l1', unreadable).state, 'FAILED');
+  assert.equal(observedTarget(sha, 'identity-api', 'zhudatuan-l0', unreadable).state, 'FAILED');
   const uninitialized = { status: { currentArtifact: null, previousArtifact: null }, error: { code: 'CURRENT_POINTER_MISSING' } };
-  assert.equal(observedTarget(sha, 'catalog-media', 'hbbtzn-l1', uninitialized).state, 'EMPTY');
+  assert.equal(observedTarget(sha, 'catalog-media', 'zhudatuan-l0', uninitialized).state, 'EMPTY');
 });
 
 test('L0 console route serves the active Runner pointer, not the obsolete monolith directory', async () => {
@@ -529,8 +529,8 @@ test('production frontend builds receive their existing required environment', a
   const release = JSON.parse(await readFile(join(root, '02_platform_pingtai/infrastructure/release/zdt-next.release.json'), 'utf8'));
   assert.equal(release.targets['auth-web'].build[0].environment.VITE_CLIENT_VERSION, '0.0.0-g{{sourceSha}}');
   assert.deepEqual(release.targets.console.build[0].environment, {
-    VITE_API_BASE_URL: 'https://api.hbbtzn.com',
-    VITE_AUTH_BASE_URL: 'https://accounts.hbbtzn.com',
+    VITE_API_BASE_URL: 'https://api.zhudatuan.com',
+    VITE_AUTH_BASE_URL: 'https://accounts.zhudatuan.com',
     VITE_CLIENT_VERSION: '0.0.0-g{{sourceSha}}',
   });
 });

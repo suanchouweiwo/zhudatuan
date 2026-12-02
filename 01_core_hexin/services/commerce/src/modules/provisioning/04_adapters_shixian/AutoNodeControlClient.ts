@@ -144,7 +144,7 @@ function activationRequest(
     .map((binding) => binding.host)
     .sort((left, right) => left.length - right.length || left.localeCompare(right))[0];
   const baseDomain = provisioningDomain ?? (configuredBaseDomain?.trim().toLowerCase()
-    || parentStorefrontHost?.replace(/^www\./, '') || 'hbbtzn.com');
+    || parentStorefrontHost?.replace(/^www\./, '') || 'zhudatuan.com');
   const storefrontHost = `${slug}.${baseDomain}`;
   const serviceHost = (service: string) => provisioningDomain
     ? `${service}-${storefrontHost}`

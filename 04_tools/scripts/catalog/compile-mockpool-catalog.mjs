@@ -26,7 +26,7 @@ export function compileMockpoolCatalog(source, options = {}) {
   }
   const inputSha256 = options.inputSha256 ?? digest(JSON.stringify(source));
   const sourceFile = options.sourceFile ?? '货盘-源数据.json';
-  const imageUrl = options.imageUrl ?? 'https://hbbtzn.com/catalog-media/mockpool-test-product.svg';
+  const imageUrl = options.imageUrl ?? 'https://zhudatuan.com/catalog-media/mockpool-test-product.svg';
   const errors = [];
   const seen = new Set();
   const items = source.items.map((item, index) => {

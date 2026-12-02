@@ -12,7 +12,7 @@ const root = resolve(new URL('../../..', import.meta.url).pathname);
 const dispatcher = join(root, 'scripts/delivery-dispatch.sh');
 const sourceSha = 'a'.repeat(40);
 
-async function simulate(mode, argumentsForDelivery = ['release', sourceSha, 'identity-api', 'hbbtzn-l1'], executeName = 'Execute on aliyun') {
+async function simulate(mode, argumentsForDelivery = ['release', sourceSha, 'identity-api', 'example-l1'], executeName = 'Execute on aliyun') {
   const directory = await mkdtemp(join(tmpdir(), 'runner-dispatch-'));
   const log = join(directory, 'calls.log');
   const state = join(directory, 'state');
@@ -115,14 +115,14 @@ test('an unstarted Aliyun job is cancelled before one Hosted dispatch', async ()
 });
 
 test('an unstarted portable Runner job uses the same Hosted takeover', async () => {
-  const { output, calls } = await simulate('queued', ['release', sourceSha, 'identity-api', 'hbbtzn-l1'], 'Execute on self-hosted');
+  const { output, calls } = await simulate('queued', ['release', sourceSha, 'identity-api', 'example-l1'], 'Execute on self-hosted');
   assert.match(calls, /run cancel 101/);
   assert.match(calls, /execution_location=github-hosted/);
   assert.match(output, /Hosted fallback run: 102/);
 });
 
 test('a portable Runner that entered the core is not cancelled', async () => {
-  const { calls } = await simulate('started', ['release', sourceSha, 'identity-api', 'hbbtzn-l1'], 'Execute on self-hosted');
+  const { calls } = await simulate('started', ['release', sourceSha, 'identity-api', 'example-l1'], 'Execute on self-hosted');
   assert.doesNotMatch(calls, /run cancel|execution_location=github-hosted/);
 });
 
@@ -135,14 +135,14 @@ test('dispatch uses the exact returned run URL without searching same-title runs
 });
 
 test('one dispatch carries exact database and service placements without expanding their nodes', async () => {
-  const placements = ['identity-api', 'hbbtzn-l1', 'database-migration', 'zhudatuan-l0'];
+  const placements = ['identity-api', 'example-l1', 'database-migration', 'zhudatuan-l0'];
   const { calls } = await simulate('started-url', ['release', sourceSha, ...placements]);
   assert.equal((calls.match(/workflow run /g) ?? []).length, 1);
   assert.match(calls, /release_target=identity-api,database-migration/);
-  assert.match(calls, /physical_node=hbbtzn-l1,zhudatuan-l0/);
+  assert.match(calls, /physical_node=example-l1,zhudatuan-l0/);
   const retry = await simulate('started-url', ['retry', `r16-${sourceSha}`, ...placements]);
   assert.match(retry.calls, /release_target=identity-api,database-migration/);
-  assert.match(retry.calls, /physical_node=hbbtzn-l1,zhudatuan-l0/);
+  assert.match(retry.calls, /physical_node=example-l1,zhudatuan-l0/);
 });
 
 test('Hosted fallback also uses its own returned run URL', async () => {

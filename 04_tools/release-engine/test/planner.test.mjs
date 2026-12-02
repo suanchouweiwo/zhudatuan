@@ -84,8 +84,8 @@ test('explicit Console scope excludes unrelated migration history from changes, 
   const real = await loadAdapter('02_platform_pingtai/infrastructure/release/zdt-next.release.json');
   const consoleSource = '01_core_hexin/apps/console/src/feature/member/MemberQuery.ts';
   const consoleTest = '01_core_hexin/apps/console/src/feature/member/MemberPrefetch.test.ts';
-  const migration = '02_platform_pingtai/database/supabase/migrations/20260913020500_backfill_hbbtzn_storefront_member_l6.sql';
-  const plan = await createPlan(real, { from: 'HEAD', to: 'HEAD', target: 'console', files: [consoleSource, consoleTest, migration], nodes: ['hbbtzn-l1'] });
+  const migration = '02_platform_pingtai/database/supabase/migrations/20990101000000_example.sql';
+  const plan = await createPlan(real, { from: 'HEAD', to: 'HEAD', target: 'console', files: [consoleSource, consoleTest, migration], nodes: ['l0-2-l0'] });
   assert.deepEqual(plan.requestedTargets, ['console']);
   assert.deepEqual(plan.targets, ['console']);
   assert.deepEqual(plan.deploymentOrder, ['console']);
@@ -104,7 +104,7 @@ test('explicit Console scope excludes unrelated migration history from changes, 
 
 test('explicit Console scope produces no work for a migration-only change and rejects unknown targets', async () => {
   const real = await loadAdapter('02_platform_pingtai/infrastructure/release/zdt-next.release.json');
-  const plan = await createPlan(real, { from: 'HEAD', to: 'HEAD', target: 'console', files: ['02_platform_pingtai/database/supabase/migrations/20260913020500_backfill_hbbtzn_storefront_member_l6.sql'], nodes: ['hbbtzn-l1'] });
+  const plan = await createPlan(real, { from: 'HEAD', to: 'HEAD', target: 'console', files: ['02_platform_pingtai/database/supabase/migrations/20990101000000_example.sql'], nodes: ['l0-2-l0'] });
   assert.equal(plan.deployRequired, false);
   assert.deepEqual(plan.targets, []);
   assert.deepEqual(plan.changes, []);
@@ -124,7 +124,7 @@ test('direct explicit scope always builds the requested target without validatio
     target: 'console',
     direct: true,
     files: ['AI-DELIVERY.md'],
-    nodes: ['hbbtzn-l1'],
+    nodes: ['l0-2-l0'],
   });
   assert.equal(plan.direct, true);
   assert.equal(plan.deployRequired, true);
@@ -204,7 +204,7 @@ test('direct scope rejects every incomplete or expanding request before planning
   const { stdout: currentSha } = await execFileAsync('git', ['rev-parse', 'HEAD']);
   const exactSha = currentSha.trim();
   await assert.rejects(
-    () => createPlan(real, { from: 'HEAD^', to: exactSha, direct: true, nodes: ['hbbtzn-l1'] }),
+    () => createPlan(real, { from: 'HEAD^', to: exactSha, direct: true, nodes: ['l0-2-l0'] }),
     (error) => error.code === 'DIRECT_TARGET_REQUIRED'
   );
   await assert.rejects(
@@ -212,7 +212,7 @@ test('direct scope rejects every incomplete or expanding request before planning
     (error) => error.code === 'DIRECT_NODE_REQUIRED'
   );
   await assert.rejects(
-    () => createPlan(real, { from: 'HEAD^', to: 'HEAD', target: 'console', direct: true, nodes: ['hbbtzn-l1'] }),
+    () => createPlan(real, { from: 'HEAD^', to: 'HEAD', target: 'console', direct: true, nodes: ['l0-2-l0'] }),
     (error) => error.code === 'DIRECT_SHA_REQUIRED'
   );
 });
@@ -262,7 +262,7 @@ test('E04 documentation, tests and database fixtures create neither a candidate 
 
 test('L1 identity control-plane changes require focused validation without rebuilding service code', async () => {
   const real = await loadAdapter('02_platform_pingtai/infrastructure/release/zdt-next.release.json');
-  const plan = await createPlan(real, { from: 'HEAD', to: 'HEAD', files: ['02_platform_pingtai/config/node-runtime/hbbtzn-l1/api-gateway.Caddyfile', '02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json'] });
+  const plan = await createPlan(real, { from: 'HEAD', to: 'HEAD', files: ['02_platform_pingtai/config/node-runtime/l0-2-l0/api-gateway.Caddyfile', '02_platform_pingtai/infrastructure/release/zdt-next.remote-policy.json'] });
   assert.equal(plan.deployRequired, false);
   assert.deepEqual(plan.targets, []);
   assert.deepEqual(
@@ -273,12 +273,13 @@ test('L1 identity control-plane changes require focused validation without rebui
 
 test('database migrations are independent, ordered, and do not replay history during release', async () => {
   const real = await loadAdapter('02_platform_pingtai/infrastructure/release/zdt-next.release.json');
-  const migrationOnly = await createPlan(real, { from: 'HEAD', to: 'HEAD', files: ['02_platform_pingtai/database/supabase/migrations/20990101000000_example.sql'], nodes: ['hbbtzn-l1', 'zhudatuan-l0'] });
+  const migrationOnly = await createPlan(real, { from: 'HEAD', to: 'HEAD', files: ['02_platform_pingtai/database/supabase/migrations/20990101000000_example.sql'], nodes: ['zhudatuan-l0'] });
   assert.deepEqual(migrationOnly.targets, ['database-migration']);
   assert.deepEqual(migrationOnly.deploymentOrder, ['database-migration']);
   assert.deepEqual(migrationOnly.actions.tests, []);
   assert.deepEqual(migrationOnly.requiredValidations, []);
   assert.equal(migrationOnly.actions.deployments.length, 1);
+  assert.equal(migrationOnly.actions.deployments[0].node, 'zhudatuan-l0');
   assert.equal(migrationOnly.actions.deployments[0].service, 'none');
   assert.equal(migrationOnly.actions.deployments[0].restart, 'none');
 
@@ -362,7 +363,7 @@ test('release tooling remains non-deploying and support keeps its physical host'
   const real = await loadAdapter('02_platform_pingtai/infrastructure/release/zdt-next.release.json');
   assert.deepEqual(classifyChanges(real, [change('.github/workflows/delivery-1-6.yml')]).targets, []);
   assert.deepEqual(classifyChanges(real, [change('scripts/runner-1-6.sh')]).targets, []);
-  const plan = await createPlan(real, { from: 'HEAD', to: 'HEAD', files: ['01_core_hexin/services/commerce/src/entry/ConsoleSupportMain.ts'], nodes: ['hbbtzn-l1'] });
+  const plan = await createPlan(real, { from: 'HEAD', to: 'HEAD', files: ['01_core_hexin/services/commerce/src/entry/ConsoleSupportMain.ts'], nodes: ['zhudatuan-l0'] });
   assert.deepEqual(plan.targets, ['support-api']);
   assert.equal(plan.actions.deployments[0].node, 'zhudatuan-l0');
 });

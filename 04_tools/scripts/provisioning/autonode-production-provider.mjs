@@ -1013,7 +1013,7 @@ function zhudatuanActivationDomain(request) {
   const provisioning = request.provisioning_request;
   const baseDomain = provisioning?.binding_sources?.domains?.base_domain;
   // Previously submitted activation requests keep their original DNS zone.
-  if (provisioning?.parent_node_id === 'node:zhudatuan:l0' && baseDomain !== 'hbbtzn.com') return baseDomain;
+  if (provisioning?.parent_node_id === 'node:zhudatuan:l0' && baseDomain === 'zhudatuan.com') return baseDomain;
 }
 
 function cloudflareClient(profile, environment, fetcher, zoneId) {

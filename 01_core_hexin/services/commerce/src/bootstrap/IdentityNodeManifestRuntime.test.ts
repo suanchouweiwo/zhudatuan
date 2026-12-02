@@ -1,3 +1,4 @@
+import { exampleL1IdentityRegistry, materializeExampleL1Registry } from '../../../../../03_quality_ceshi/fixtures/ExampleL1Registry';
 import { describe, expect, it } from 'vitest';
 import { PRODUCTION_IDENTITY_NODE_REGISTRY } from '@shop/sdk/identity-node';
 import type { DatabasePool } from '../foundation/persistence/Pool';
@@ -21,8 +22,8 @@ describe('identity node manifest runtime parity', () => {
   });
 
   it('checks only the generated runtime node when another provisioned node exists', async () => {
-    const manifest = SERVER_NODE_MANIFEST_REGISTRY.manifests[1]!;
-    const node = PRODUCTION_IDENTITY_NODE_REGISTRY.nodes.find((candidate) => candidate.nodeId === manifest.node_id)!;
+    const manifest = (await materializeExampleL1Registry()).manifests.find((candidate) => candidate.node_id === 'node:example:l1')!;
+    const node = exampleL1IdentityRegistry.nodes.find((candidate) => candidate.nodeId === manifest.node_id)!;
     const expected = expectedIdentityNodeDatabaseManifest(manifest, node);
     const realmId = 'realm:provisioned:future';
     const statements: string[] = [];

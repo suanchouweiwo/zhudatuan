@@ -1,8 +1,9 @@
+import { materializeExampleL1Registry } from '../../../../../../03_quality_ceshi/fixtures/ExampleL1Registry';
 import { request as httpRequest } from 'node:http';
 import { CONTRACT_VERSION } from '@shop/contract';
 import { resolveNodeContextByHost, type NodeContextResolver, type ResolvedNodeContext } from '@shop/config/sfl-node-kernel';
 import { describe, expect, it } from 'vitest';
-import { bootstrapApi, bindServerNodeManifestRegistry, SERVER_NODE_MANIFEST_REGISTRY } from '../../bootstrap/ApiBootstrap';
+import { bootstrapApi } from '../../bootstrap/ApiBootstrap';
 import { ExtensionRegistry } from '../../bootstrap/ExtensionRegistry';
 import type { RouteRegistry } from '../../bootstrap/RouteRegistry';
 import { requireRequestNodeContext } from '../security/AccessContext';
@@ -10,16 +11,18 @@ import { commerceTelemetry } from '../telemetry/Telemetry';
 import { HttpApp } from './HttpApp';
 import { listen, trustedPeerAddress } from './NodeServer';
 
+const fixtureRegistry = await materializeExampleL1Registry();
+
 describe('NodeServer NodeContext ingress', () => {
   it('resolves once before an outer handler and shares the exact context with HttpApp', async () => {
     let resolveCount = 0;
     let ingress: ResolvedNodeContext | undefined;
     let observed: ResolvedNodeContext | undefined;
     const resolver: NodeContextResolver = {
-      registry: SERVER_NODE_MANIFEST_REGISTRY,
+      registry: fixtureRegistry,
       resolve(host) {
         resolveCount += 1;
-        return resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, host);
+        return resolveNodeContextByHost(fixtureRegistry, host);
       },
     };
     const routes = {
@@ -42,10 +45,10 @@ describe('NodeServer NodeContext ingress', () => {
     const server = listen(outerHandler, 0, '127.0.0.1', resolver);
     await server.ready;
     try {
-      const response = await nodeRequest(server.port(), 'api.fufu.wang', '/api/v1/identity/sessions', 'POST', {
-        'x-zdt-identity-entry-host': 'api.hbbtzn.com',
-        'x-sfl-node-id': 'node:hbbtzn:l1',
-        'x-sfl-node-manifest-id': 'manifest:hbbtzn:l1:v1',
+      const response = await nodeRequest(server.port(), 'api.zhudatuan.com', '/api/v1/identity/sessions', 'POST', {
+        'x-zdt-identity-entry-host': 'api.example.com',
+        'x-sfl-node-id': 'node:example:l1',
+        'x-sfl-node-manifest-id': 'manifest:example:l1:v1',
       });
       expect(response.status).toBe(200);
       expect(resolveCount).toBe(1);
@@ -59,8 +62,8 @@ describe('NodeServer NodeContext ingress', () => {
   it('rejects an unknown ingress Host before an outer handler runs', async () => {
     let handled = false;
     const resolver: NodeContextResolver = {
-      registry: SERVER_NODE_MANIFEST_REGISTRY,
-      resolve: (host) => resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, host),
+      registry: fixtureRegistry,
+      resolve: (host) => resolveNodeContextByHost(fixtureRegistry, host),
     };
     const server = listen({
       async handle() {
@@ -80,13 +83,13 @@ describe('NodeServer NodeContext ingress', () => {
   });
 
   it.each([
-    ['node:hbbtzn:l1', 'accounts.hbbtzn.com', 'api.fufu.wang'],
-    ['node:zhudatuan:l0', 'api.fufu.wang', 'accounts.hbbtzn.com'],
+    ['node:example:l1', 'accounts.example.com', 'api.zhudatuan.com'],
+    ['node:zhudatuan:l0', 'api.zhudatuan.com', 'accounts.example.com'],
   ] as const)('rejects a foreign Host for %s before a single-node outer handler runs', async (nodeId, ownHost, foreignHost) => {
     const bootstrapped = await bootstrapApi({
       modules: [], operationIds: [], runtimeNodeIds: [nodeId],
       extensions: new ExtensionRegistry({ verify: async () => true } as never),
-      configure: bindServerNodeManifestRegistry, allowedOrigins: [], telemetry: commerceTelemetry(),
+      nodeManifestRegistry: fixtureRegistry, allowedOrigins: [], telemetry: commerceTelemetry(),
     });
     let handled = 0;
     const server = listen({ handle: async () => {
@@ -109,10 +112,10 @@ describe('NodeServer NodeContext ingress', () => {
   it('keeps local health probes node-neutral', async () => {
     let resolveCount = 0;
     const resolver: NodeContextResolver = {
-      registry: SERVER_NODE_MANIFEST_REGISTRY,
+      registry: fixtureRegistry,
       resolve(host) {
         resolveCount += 1;
-        return resolveNodeContextByHost(SERVER_NODE_MANIFEST_REGISTRY, host);
+        return resolveNodeContextByHost(fixtureRegistry, host);
       },
     };
     const server = listen({ handle: async () => new Response(null, { status: 204 }) }, 0, '127.0.0.1', resolver);

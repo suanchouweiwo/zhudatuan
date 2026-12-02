@@ -1,3 +1,5 @@
+import { parseIdentityNodeRegistry } from '@shop/sdk/identity-node';
+import { exampleL1IdentityRegistry } from '../../../../../03_quality_ceshi/fixtures/ExampleL1Registry';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createCanonicalLoginChallenge,
@@ -18,6 +20,10 @@ const CONSOLE_DESTINATION = 'http://127.0.0.1:4173/scopes/platform/platform%3Apr
 const STOREFRONT_DESTINATION = 'http://127.0.0.1:3000/';
 
 beforeEach(() => {
+  vi.stubEnv('VITE_IDENTITY_NODE_REGISTRY', JSON.stringify({ ...exampleL1IdentityRegistry, nodes: [
+    ...parseIdentityNodeRegistry(import.meta.env.VITE_IDENTITY_NODE_REGISTRY).nodes.filter((node) => node.accountsHost === 'localhost'),
+    ...exampleL1IdentityRegistry.nodes,
+  ] }));
   const values = new Map<string, string>();
   vi.stubGlobal('window', {
     location: { hostname: 'localhost' },
@@ -38,7 +44,7 @@ function setWindowSearch(search: string): void {
 
 describe('canonical storefront session', () => {
   it('deduplicates concurrent authoritative session reads', async () => {
-    setWindowHostname('accounts.hbbtzn.com');
+    setWindowHostname('accounts.example.com');
     let resolve!: (response: Response) => void;
     const fetchMock = vi.fn<typeof fetch>(() => new Promise<Response>((done) => {
       resolve = done;
@@ -57,7 +63,7 @@ describe('canonical storefront session', () => {
   });
 
   it('recognizes the already signed-in L1 before reopening consumer registration', async () => {
-    setWindowHostname('accounts.hbbtzn.com');
+    setWindowHostname('accounts.example.com');
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({
       target: 'storefront',
       governance: { organization: 'mall:l1-hongtai' },
@@ -68,7 +74,7 @@ describe('canonical storefront session', () => {
     await expect(currentCanonicalStorefrontOrganization()).resolves.toBe('mall:l1-hongtai');
 
     const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toBe('https://api.hbbtzn.com/api/v1/identity/session');
+    expect(String(url)).toBe('https://api.example.com/api/v1/identity/session');
     expect(init).toMatchObject({ method: 'GET', credentials: 'include', redirect: 'error' });
   });
 
@@ -79,6 +85,7 @@ describe('canonical storefront session', () => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -232,35 +239,35 @@ describe('canonical console identity', () => {
   });
 
   it('requests and accepts only the Hongtai Console return target', async () => {
-    setWindowHostname('accounts.hbbtzn.com');
+    setWindowHostname('accounts.example.com');
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse(sessionCreated('console', 'membership:hongtai:operator')))
-      .mockResolvedValueOnce(jsonResponse(ticketExchanged('https://console.hbbtzn.com/')));
+      .mockResolvedValueOnce(jsonResponse(ticketExchanged('https://console.example.com/')));
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await loginCanonicalConsole('13424327586', 'Original!Password1', undefined, undefined, {
-      target: 'console', expectedOrigin: 'https://console.hbbtzn.com',
+      target: 'console', expectedOrigin: 'https://console.example.com',
     });
 
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({ target: 'console' });
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://api.hbbtzn.com/api/v1/identity/sessions');
-    expect(String(fetchMock.mock.calls[1]?.[0])).toBe('https://api.hbbtzn.com/api/v1/identity/tickets/exchange');
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://api.example.com/api/v1/identity/sessions');
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe('https://api.example.com/api/v1/identity/tickets/exchange');
     expect(result).toMatchObject({
-      kind: 'authenticated', membership: 'membership:hongtai:operator', redirectUrl: 'https://console.hbbtzn.com/',
+      kind: 'authenticated', membership: 'membership:hongtai:operator', redirectUrl: 'https://console.example.com/',
     });
   });
 
   it('does not let a cross-node admin_origin override the accounts host', async () => {
-    setWindowHostname('accounts.hbbtzn.com');
+    setWindowHostname('accounts.example.com');
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse(sessionCreated('console', 'membership:hongtai:operator')))
-      .mockResolvedValueOnce(jsonResponse(ticketExchanged('https://console.hbbtzn.com/')));
+      .mockResolvedValueOnce(jsonResponse(ticketExchanged('https://console.example.com/')));
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(loginCanonicalConsole('13424327586', 'Original!Password1', undefined, undefined, {
-      target: 'console', expectedOrigin: 'https://console.fufu.wang',
+      target: 'console', expectedOrigin: 'https://console.zhudatuan.com',
     })).rejects.toThrow('后台登录目标与当前身份节点不匹配');
   });
 
@@ -344,22 +351,22 @@ describe('canonical console identity', () => {
   });
 
   it('binds a storefront entry login to the requested application', async () => {
-    setWindowHostname('accounts.hbbtzn.com');
+    setWindowHostname('accounts.example.com');
     const loginIntent = 'i'.repeat(64);
     setWindowSearch(`?login_intent=${loginIntent}`);
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse(sessionCreated('storefront', 'membership:hongtai')))
-      .mockResolvedValueOnce(jsonResponse(ticketExchanged('https://hbbtzn.com/orders?source=login')));
+      .mockResolvedValueOnce(jsonResponse(ticketExchanged('https://example.com/orders?source=login')));
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(loginCanonicalStorefrontEntry(
       '13800138000',
       'Generated!Password2',
-      'zdt-l1-verify',
+      'example-storefront',
     )).resolves.toEqual({
       membership: 'membership:hongtai',
-      redirectUrl: 'https://hbbtzn.com/orders?source=login',
+      redirectUrl: 'https://example.com/orders?source=login',
     });
 
     const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
@@ -367,20 +374,20 @@ describe('canonical console identity', () => {
       provider: 'password',
       subject: '+8613800138000',
       target: 'storefront',
-      application: 'zdt-l1-verify',
+      application: 'example-storefront',
       loginIntent,
     });
     expect(body).not.toHaveProperty('membership');
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://api.hbbtzn.com/api/v1/identity/sessions');
-    expect(String(fetchMock.mock.calls[1]?.[0])).toBe('https://api.hbbtzn.com/api/v1/identity/tickets/exchange');
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://api.example.com/api/v1/identity/sessions');
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe('https://api.example.com/api/v1/identity/tickets/exchange');
   });
 
   it('keeps the L0 identity host on its own storefront when sharing the same auth build', async () => {
-    setWindowHostname('accounts.fufu.wang');
+    setWindowHostname('accounts.zhudatuan.com');
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse(sessionCreated('storefront', 'membership:zhudatuan')))
-      .mockResolvedValueOnce(jsonResponse(ticketExchanged('https://fufu.wang/orders?source=login')));
+      .mockResolvedValueOnce(jsonResponse(ticketExchanged('https://www.zhudatuan.com/orders?source=login')));
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(loginCanonicalStorefrontEntry(
@@ -389,33 +396,33 @@ describe('canonical console identity', () => {
       'zhudatuan-storefront',
     )).resolves.toEqual({
       membership: 'membership:zhudatuan',
-      redirectUrl: 'https://fufu.wang/orders?source=login',
+      redirectUrl: 'https://www.zhudatuan.com/orders?source=login',
     });
     expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
-      'https://api.fufu.wang/api/v1/identity/sessions',
-      'https://api.fufu.wang/api/v1/identity/tickets/exchange',
+      'https://api.zhudatuan.com/api/v1/identity/sessions',
+      'https://api.zhudatuan.com/api/v1/identity/tickets/exchange',
     ]);
   });
 
   it('rejects an L0 return ticket on the L1 identity host instead of rewriting it', async () => {
-    setWindowHostname('accounts.hbbtzn.com');
+    setWindowHostname('accounts.example.com');
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse(sessionCreated('storefront', 'membership:hongtai')))
-      .mockResolvedValueOnce(jsonResponse(ticketExchanged('https://fufu.wang/orders')));
+      .mockResolvedValueOnce(jsonResponse(ticketExchanged('https://zhudatuan.com/orders')));
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(loginCanonicalStorefrontEntry(
-      '13800138000', 'Generated!Password2', 'zdt-l1-verify',
+      '13800138000', 'Generated!Password2', 'example-storefront',
     )).rejects.toThrow('登录回跳地址不在商城允许清单');
   });
 
   it('rejects an L1 return ticket on the L0 identity host instead of rewriting it', async () => {
-    setWindowHostname('accounts.fufu.wang');
+    setWindowHostname('accounts.zhudatuan.com');
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse(sessionCreated('storefront', 'membership:zhudatuan')))
-      .mockResolvedValueOnce(jsonResponse(ticketExchanged('https://hbbtzn.com/orders')));
+      .mockResolvedValueOnce(jsonResponse(ticketExchanged('https://example.com/orders')));
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(loginCanonicalStorefrontEntry(

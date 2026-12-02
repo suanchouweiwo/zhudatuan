@@ -1,3 +1,4 @@
+import retiredNode from '../../../02_platform_pingtai/database/contracts/retired-node-replay.json' with { type: 'json' };
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
@@ -56,8 +57,8 @@ try {
   end $verify$;`);
 
   const source = `${await readFile(join(repositoryRoot, migrationPath), 'utf8')}\n${await readFile(join(repositoryRoot, targetSeparationMigrationPath), 'utf8')}`;
-  const forbidden = /update\s+organization\.noderelation|set\s+signed_level|set\s+parent_node_id|hbbtzn|zhudatuan\.com|1[3-9][0-9]{9}/i;
-  const match = forbidden.exec(source);
+  const forbidden = /update\s+organization\.noderelation|set\s+signed_level|set\s+parent_node_id|zhudatuan\.com|1[3-9][0-9]{9}/i;
+  const match = forbidden.exec(source) ?? new RegExp(retiredNode.l1NodeId.split(':')[1], 'i').exec(source);
   if (match) throw new Error(`SFL_ADMIN_SCOPE_FORBIDDEN_COUPLING:${match[0]}`);
   if (!source.includes("'first_segment','second_segment','both_segments'")
     || !source.includes('access.administrator_member_visible')

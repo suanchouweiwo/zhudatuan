@@ -12,26 +12,26 @@ import {
 
 describe('payment-only Jobs runtime', () => {
   it('claims only the bound node scope and uses only node-owned payment callbacks', async () => {
-    const path = new URL('../../../../../02_platform_pingtai/config/node-manifests/hbbtzn-l1.json', import.meta.url);
+    const path = new URL('../../../../../02_platform_pingtai/config/node-manifests/zhudatuan-l0.json', import.meta.url);
     const manifest = await parseNodeManifest(JSON.parse(await readFile(path, 'utf8')));
     const environment = {
       APP_ENV: 'production',
-      DATABASE_JOB_CONNECTION_REF: 'hbbtzn/nodes/l1/database/payment-jobs',
-      WECHAT_APPLICATION_CONFIG_REF: 'hbbtzn/nodes/l1/payment/wechat-applications',
-      WECHAT_PAYMENT_CONFIG_REF: 'hbbtzn/nodes/l1/payment/wechat',
+      DATABASE_JOB_CONNECTION_REF: 'zhudatuan/nodes/l0/database/payment-jobs',
+      WECHAT_APPLICATION_CONFIG_REF: 'zhudatuan/nodes/l0/payment/wechat-applications',
+      WECHAT_PAYMENT_CONFIG_REF: 'zhudatuan/nodes/l0/payment/wechat',
     };
-    expect(paymentJobConfig('hbbtzn-payment-1', 8, manifest.data_scope_ref.ref).scope).toBe(manifest.data_scope_ref.ref);
+    expect(paymentJobConfig('zhudatuan-payment-1', 8, manifest.data_scope_ref.ref).scope).toBe(manifest.data_scope_ref.ref);
     expect(() => assertPaymentJobsNodeManifest(manifest, environment)).not.toThrow();
     expect(() => assertPaymentJobsNodeManifest(manifest, {
-      ...environment, DATABASE_JOB_CONNECTION_REF: 'zhudatuan/nodes/l0/database/payment-jobs',
+      ...environment, DATABASE_JOB_CONNECTION_REF: 'example/nodes/l1/database/payment-jobs',
     })).toThrow('PAYMENT_JOBS_NODE_SECRET_BINDING_MISMATCH');
     const configuration = {
-      notifyUrl: 'https://api.hbbtzn.com/api/v1/webhooks/wechat/payment',
-      notifyUrlsByScope: { [manifest.data_scope_ref.ref]: 'https://api.hbbtzn.com/api/v1/webhooks/wechat/payment' },
+      notifyUrl: 'https://api.zhudatuan.com/api/v1/webhooks/wechat/payment',
+      notifyUrlsByScope: { [manifest.data_scope_ref.ref]: 'https://api.zhudatuan.com/api/v1/webhooks/wechat/payment' },
     } as unknown as WechatPayConfig;
     expect(() => assertPaymentJobsConfiguration(manifest, configuration)).not.toThrow();
     expect(() => assertPaymentJobsConfiguration(manifest, {
-      ...configuration, notifyUrl: 'https://api.zhudatuan.com/api/v1/webhooks/wechat/payment',
+      ...configuration, notifyUrl: 'https://api.example.com/api/v1/webhooks/wechat/payment',
     })).toThrow('PAYMENT_JOBS_CALLBACK_HOST_MISMATCH');
   });
 

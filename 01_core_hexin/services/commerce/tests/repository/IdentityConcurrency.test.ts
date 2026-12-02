@@ -1,5 +1,6 @@
 import { createHash, createHmac } from 'node:crypto';
-import { IDENTITY_NODE_MANIFEST, type IdentityNodeManifestNode } from '@shop/config/identity-node-manifest';
+import { exampleL1IdentityNodeManifest } from '../../../../../03_quality_ceshi/fixtures/ExampleL1Registry';
+import { type IdentityNodeManifestNode } from '@shop/config/identity-node-manifest';
 import { Pool, type QueryResult, type QueryResultRow } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Container } from '../../src/bootstrap/Container';
@@ -18,7 +19,7 @@ const runtimeConnection = process.env.SHOP_TEST_DATABASE_URL;
 const appConnection = process.env.SHOP_TEST_APP_DATABASE_URL;
 const IDENTITY_KEY = 'sfl95-identity-key';
 const SESSION_KEY = 'sfl95-session-key';
-const nodes = [node('node:zhudatuan:l0'), node('node:hbbtzn:l1')];
+const nodes = [node('node:zhudatuan:l0'), node('node:example:l1')];
 
 interface NodeSpec {
   readonly id: string;
@@ -591,7 +592,7 @@ async function crossRealmWriteCount(database: DatabasePool): Promise<number> {
 }
 
 function node(id: string): NodeSpec {
-  const manifestNode = IDENTITY_NODE_MANIFEST.nodes.find((candidate) => candidate.nodeId === id);
+  const manifestNode = exampleL1IdentityNodeManifest.nodes.find((candidate) => candidate.nodeId === id);
   if (!manifestNode) throw new Error(`SFL95_NODE_MISSING:${id}`);
   return nodeSpec(manifestNode);
 }

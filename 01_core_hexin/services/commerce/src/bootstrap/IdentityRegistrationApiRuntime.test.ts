@@ -10,16 +10,18 @@ import { expectedIdentityNodeDatabaseManifest } from './IdentityNodeManifestRunt
 
 describe('identity registration API runtime', () => {
   it('binds origins and secret references to exactly one node manifest', async () => {
-    const path = new URL('../../../../../02_platform_pingtai/config/node-manifests/hbbtzn-l1.json', import.meta.url);
+    const path = new URL('../../../../../02_platform_pingtai/config/node-manifests/zhudatuan-l0.json', import.meta.url);
     const manifest = await parseNodeManifest(JSON.parse(await readFile(path, 'utf8')));
     const environment = {
       APP_ENV: 'production',
-      API_ALLOWED_ORIGINS: 'https://accounts.hbbtzn.com,https://console.hbbtzn.com,https://h5.hbbtzn.com,https://h6.hbbtzn.com,https://hbbtzn.com,https://mall.hbbtzn.com,https://www.hbbtzn.com',
-      DATABASE_API_CONNECTION_REF: 'hbbtzn/nodes/l1/database/identity-api',
-      SESSION_KEY_REF: 'hbbtzn/nodes/l1/identity/session',
-      IDENTITY_KEY_REF: 'hbbtzn/nodes/l1/identity/index',
-      WECHAT_APPLICATION_CONFIG_REF: 'hbbtzn/nodes/l1/identity/wechat-applications',
-      WECHAT_IDENTITY_CONFIG_REF: 'hbbtzn/nodes/l1/identity/wechat',
+      API_ALLOWED_ORIGINS: manifest.domain_bindings
+        .filter((binding) => binding.surface_ref !== 'surface:api')
+        .map((binding) => `https://${binding.host}`).join(','),
+      DATABASE_API_CONNECTION_REF: 'zhudatuan/nodes/l0/database/identity-api',
+      SESSION_KEY_REF: 'zhudatuan/nodes/l0/identity/session',
+      IDENTITY_KEY_REF: 'zhudatuan/nodes/l0/identity/index',
+      WECHAT_APPLICATION_CONFIG_REF: 'zhudatuan/nodes/l0/identity/wechat-applications',
+      WECHAT_IDENTITY_CONFIG_REF: 'zhudatuan/nodes/l0/identity/wechat',
     };
     expect(() => assertIdentityRegistrationNodeManifest(manifest, environment)).not.toThrow();
     const {
@@ -29,10 +31,10 @@ describe('identity registration API runtime', () => {
     } = environment;
     expect(() => assertIdentityRegistrationNodeManifest(manifest, environmentWithoutWechat)).not.toThrow();
     expect(() => assertIdentityRegistrationNodeManifest(manifest, {
-      ...environment, API_ALLOWED_ORIGINS: `${environment.API_ALLOWED_ORIGINS},https://zhudatuan.com`,
+      ...environment, API_ALLOWED_ORIGINS: `${environment.API_ALLOWED_ORIGINS},https://example.com`,
     })).toThrow('IDENTITY_NODE_ORIGIN_MISMATCH');
     expect(() => assertIdentityRegistrationNodeManifest(manifest, {
-      ...environment, SESSION_KEY_REF: 'zhudatuan/nodes/l0/identity/session',
+      ...environment, SESSION_KEY_REF: 'example/nodes/l1/identity/session',
     })).toThrow('IDENTITY_NODE_SECRET_BINDING_MISMATCH');
   });
 

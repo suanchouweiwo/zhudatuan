@@ -19,22 +19,22 @@ function valid() {
     APP_ENV: 'production',
     AUTH_MODE: 'membership',
     SERVICE_VERSION: '1.0.0',
-    API_ALLOWED_ORIGINS: 'https://h5.hbbtzn.com,https://h6.hbbtzn.com,https://hbbtzn.com,https://mall.hbbtzn.com,https://www.hbbtzn.com',
+    API_ALLOWED_ORIGINS: 'https://h5.zhudatuan.com,https://h6.zhudatuan.com,https://zhudatuan.com,https://mall.zhudatuan.com,https://www.zhudatuan.com',
     PUBLIC_MALL_SLUG: 'zdt-l1-verify',
-    PUBLIC_MALL_HOST_MAPPINGS: 'h6.hbbtzn.com=h6,hbbtzn.com=zdt-l1-verify,www.hbbtzn.com=zdt-l1-verify',
+    PUBLIC_MALL_HOST_MAPPINGS: 'h6.zhudatuan.com=h6,zhudatuan.com=zdt-l1-verify,www.zhudatuan.com=zdt-l1-verify',
     DATABASE_API_CONNECTION_REF: 'zhudatuan/web-business/database/api',
     DATABASE_API_ROLE: 'zhudatuanwebapi',
     KMS_ENDPOINT: 'https://127.0.0.1:8544',
     KMS_BEARER_TOKEN: kmsBearerToken,
     SECRET_STORE_ENDPOINT: 'https://127.0.0.1:8543',
     SECRET_STORE_BEARER_TOKEN: secretStoreBearerToken,
-    NODE_MANIFEST_PATH: '/opt/hbbtzn/nodes/l1/manifest.json',
-    NODE_MANIFEST_ID: 'manifest:hbbtzn:l1:v1',
+    NODE_MANIFEST_PATH: '/opt/zhudatuan/nodes/l0/manifest.json',
+    NODE_MANIFEST_ID: 'manifest:zhudatuan:l0:v1',
     NODE_MANIFEST_DIGEST: `sha256:${'a'.repeat(64)}`,
-    NODE_RUNTIME_INSTANCE_ID: 'runtime:hbbtzn:l1:commerce',
-    NODE_RUNTIME_CONFIG_REF: 'hbbtzn/nodes/l1/runtime/v1',
+    NODE_RUNTIME_INSTANCE_ID: 'runtime:zhudatuan:l0:commerce',
+    NODE_RUNTIME_CONFIG_REF: 'zhudatuan/nodes/l0/runtime/v1',
     NODE_RESOURCE_BINDING_VERSION: '1',
-    NODE_RELEASE_POINTER_REF: '/opt/hbbtzn/nodes/l1/current',
+    NODE_RELEASE_POINTER_REF: '/opt/zhudatuan/nodes/l0/current',
   };
 }
 
@@ -45,16 +45,16 @@ describe('web business API environment', () => {
     expect(webBusinessApiPort(environment)).toBe(4432);
     expect(webBusinessApiPublicMallSlug(environment)).toBe('zdt-l1-verify');
     expect(webBusinessApiPublicMallHostMappings(environment)).toEqual({
-      'h6.hbbtzn.com': 'h6',
-      'hbbtzn.com': 'zdt-l1-verify',
-      'www.hbbtzn.com': 'zdt-l1-verify',
+      'h6.zhudatuan.com': 'h6',
+      'zhudatuan.com': 'zdt-l1-verify',
+      'www.zhudatuan.com': 'zdt-l1-verify',
     });
     expect(webBusinessApiAllowedOrigins(environment)).toEqual([
-      'https://h5.hbbtzn.com',
-      'https://h6.hbbtzn.com',
-      'https://hbbtzn.com',
-      'https://mall.hbbtzn.com',
-      'https://www.hbbtzn.com',
+      'https://h5.zhudatuan.com',
+      'https://h6.zhudatuan.com',
+      'https://zhudatuan.com',
+      'https://mall.zhudatuan.com',
+      'https://www.zhudatuan.com',
     ]);
     expect(new Set(WEB_BUSINESS_API_ENVIRONMENT_KEYS).size).toBe(WEB_BUSINESS_API_ENVIRONMENT_KEYS.length);
   });
@@ -82,11 +82,11 @@ describe('web business API environment', () => {
       .toThrow('API_PORT_INVALID');
     expect(webBusinessApiPort(webBusinessApiEnvironment({ ...valid(), API_PORT: '21872' })))
       .toBe(21872);
-    expect(() => webBusinessApiEnvironment({ ...valid(), API_ALLOWED_ORIGINS: 'http://hbbtzn.com' }))
+    expect(() => webBusinessApiEnvironment({ ...valid(), API_ALLOWED_ORIGINS: 'http://zhudatuan.com' }))
       .toThrow('API_ALLOWED_ORIGINS_INVALID');
     expect(() => webBusinessApiEnvironment({ ...valid(), PUBLIC_MALL_SLUG: 'INVALID' }))
       .toThrow('PUBLIC_MALL_SLUG_INVALID');
-    expect(() => webBusinessApiEnvironment({ ...valid(), PUBLIC_MALL_HOST_MAPPINGS: 'hbbtzn.com=INVALID' }))
+    expect(() => webBusinessApiEnvironment({ ...valid(), PUBLIC_MALL_HOST_MAPPINGS: 'zhudatuan.com=INVALID' }))
       .toThrow('PUBLIC_MALL_HOST_MAPPINGS_INVALID');
     expect(() => webBusinessApiEnvironment({ ...valid(), PUBLIC_MALL_HOST_MAPPINGS: 'localhost=zdt-l1-verify' }))
       .toThrow('PUBLIC_MALL_HOST_MAPPINGS_INVALID');

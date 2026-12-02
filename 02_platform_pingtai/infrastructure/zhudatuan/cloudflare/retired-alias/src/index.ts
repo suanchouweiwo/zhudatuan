@@ -1,5 +1,4 @@
 // SFL 1.6 retirement sentinel.
-// Production L1 domains are owned by the hbbtzn Tunnel and node-local gateway.
 // This Worker intentionally has no upstream, proxy, rewrite, fallback, or public route.
 export default {
   async fetch(): Promise<Response> {

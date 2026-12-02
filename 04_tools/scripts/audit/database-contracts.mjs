@@ -1,3 +1,4 @@
+import replay from '../../../02_platform_pingtai/database/contracts/retired-node-replay.json' with { type: 'json' };
 import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -223,10 +224,10 @@ const REPAIR_FILES = [
   '20260913013500_restore_identity_session_owner_execute.sql',
   '20260913014500_restore_storefront_member_context_owner.sql',
   '20260913015500_complete_senior_administrator_invitation_projection.sql',
-  '20260913020500_backfill_hbbtzn_storefront_member_l6.sql',
+  replay.repairMigrationFiles[0],
   '20260913021500_align_purchase_supplier_flow_access.sql',
   '20260913021600_align_purchase_operation_completion_outbox.sql',
-  '20260913022500_enable_hbbtzn_l2_h5_provisioning.sql',
+  replay.repairMigrationFiles[1],
   '20260913023000_enforce_sfl_vertical_level_adjacency.sql',
   '20260914090000_publish_autonode_task_operations.sql',
   '20260914150000_enable_console_support_case_creation.sql',

@@ -165,8 +165,8 @@ describe('member administrator invitation', () => {
       items: [
         accessMembership('membership:owner', 'Ethan', 'Owner'),
         accessMembership('membership:senior', '高级管理员', '高级管理员'),
-        accessMembership('membership:l6-consumer', 'L6消费者7586', '商城会员', 'role-zhudatuan-storefront-member:mall-hbbtzn'),
-        accessMembership('membership:duplicate-ethan', 'Ethan', '商城会员', 'role-zhudatuan-storefront-member:mall-hbbtzn'),
+        accessMembership('membership:l6-consumer', 'L6消费者7586', '商城会员', 'role-zhudatuan-storefront-member:mall-zhudatuan'),
+        accessMembership('membership:duplicate-ethan', 'Ethan', '商城会员', 'role-zhudatuan-storefront-member:mall-zhudatuan'),
       ],
       count: 4,
       roles: [],

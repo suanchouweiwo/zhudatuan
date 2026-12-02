@@ -1,3 +1,4 @@
+import retiredNode from '../../../02_platform_pingtai/database/contracts/retired-node-replay.json' with { type: 'json' };
 import { createHash } from 'node:crypto';
 import { access, readFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
@@ -94,7 +95,8 @@ for (const host of deployment.requiredHosts ?? []) {
 for (const token of deployment.forbiddenRuntimeTokens ?? []) {
   if (proxySource.includes(token) || processSource.includes(token)) throw new Error(`deployment:${token}:FORBIDDEN_RUNTIME_TOKEN`);
 }
-if (deliverySource.includes('hbbtzn.com')) throw new Error('deployment:LEGACY_DOMAIN_PRESENT');
+
+if (deliverySource.includes(retiredNode.l1StorefrontHost)) throw new Error('deployment:LEGACY_DOMAIN_PRESENT');
 
 if (verifiedFiles === 0) throw new Error('OWNER_APPROVED_UI_LOCK_EMPTY');
 console.log(`Owner-approved UI manifest verified: ${Object.keys(manifest.surfaces).length} surfaces, ${verifiedFiles} locked files.`);

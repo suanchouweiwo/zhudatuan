@@ -257,7 +257,7 @@ describe('member directory pagination', () => {
       }),
     );
     const user = userEvent.setup();
-    renderWorkspace({ ...stepUpOwner, scope: { kind: 'mall', id: 'mall:hbbtzn', name: '宏泰甄选' } });
+    renderWorkspace({ ...stepUpOwner, scope: { kind: 'mall', id: 'mall:zhudatuan', name: '宏泰甄选' } });
     await user.click(await screen.findByRole('row', { name: '查看管理员 高级管理员 · 7586' }));
 
     await user.click(screen.getByRole('button', { name: '删除管理员' }));
@@ -277,7 +277,7 @@ describe('member directory pagination', () => {
       })),
     );
     const user = userEvent.setup();
-    renderWorkspace({ ...owner, scope: { kind: 'mall', id: 'mall:hbbtzn', name: '宏泰甄选' },
+    renderWorkspace({ ...owner, scope: { kind: 'mall', id: 'mall:zhudatuan', name: '宏泰甄选' },
       session: { ...owner.session, assurance: { level: 2 } } });
     await user.click(await screen.findByRole('row', { name: '查看管理员 高级管理员 · 7586' }));
     await user.click(screen.getByRole('button', { name: '降级为普通管理员' }));

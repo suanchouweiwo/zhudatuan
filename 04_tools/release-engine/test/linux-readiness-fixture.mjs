@@ -26,22 +26,22 @@ const policyRoot = join(root ?? '', 'policy');
 const baselineLayerDigest = `sha256:${'1'.repeat(64)}`;
 const candidateLayerDigest = `sha256:${'2'.repeat(64)}`;
 const protectedUnits = [
-  'sfl-storefront@hbbtzn-l1.service',
-  'sfl-identity-api@hbbtzn-l1.service',
-  'sfl-purchase-api@hbbtzn-l1.service',
-  'sfl-web-api@hbbtzn-l1.service',
-  'sfl-catalog-api@hbbtzn-l1.service',
-  'sfl-catalog-jobs@hbbtzn-l1.service',
-  'sfl-payment-webhook-api@hbbtzn-l1.service',
-  'sfl-payment-jobs@hbbtzn-l1.service',
-  'sfl-api-gateway@hbbtzn-l1.service',
-  'sfl-cloudflared@hbbtzn-l1.service',
+  'sfl-storefront@zhudatuan-l0.service',
+  'sfl-identity-api@zhudatuan-l0.service',
+  'sfl-purchase-api@zhudatuan-l0.service',
+  'sfl-web-api@zhudatuan-l0.service',
+  'sfl-catalog-api@zhudatuan-l0.service',
+  'sfl-catalog-jobs@zhudatuan-l0.service',
+  'sfl-payment-webhook-api@zhudatuan-l0.service',
+  'sfl-payment-jobs@zhudatuan-l0.service',
+  'sfl-api-gateway@zhudatuan-l0.service',
+  'sfl-cloudflared@zhudatuan-l0.service',
 ];
 const productionPointers = [
-  '/opt/sfl/nodes/hbbtzn-l1/current',
-  '/opt/sfl/nodes/hbbtzn-l1/targets/storefront/current',
-  '/opt/sfl/nodes/hbbtzn-l1/targets/storefront/candidate',
-  '/opt/sfl/nodes/hbbtzn-l1/targets/storefront/runtime',
+  '/opt/sfl/nodes/zhudatuan-l0/current',
+  '/opt/sfl/nodes/zhudatuan-l0/targets/storefront/current',
+  '/opt/sfl/nodes/zhudatuan-l0/targets/storefront/candidate',
+  '/opt/sfl/nodes/zhudatuan-l0/targets/storefront/runtime',
 ];
 const serverSource = `import http from 'node:http';
 import { readFile } from 'node:fs/promises';

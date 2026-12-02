@@ -30,8 +30,8 @@ permissions:
 env:
   NODE_VERSION: 22.22.0
   RELEASE_TARGET: ${{ inputs.release_target }}
-  VITE_API_BASE_URL: https://api.hbbtzn.com
-  VITE_AUTH_BASE_URL: https://accounts.hbbtzn.com
+  VITE_API_BASE_URL: https://api.zhudatuan.com
+  VITE_AUTH_BASE_URL: https://accounts.zhudatuan.com
 
 jobs:
   deploy:

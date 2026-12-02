@@ -21,38 +21,38 @@ test('persists one versioned board state and restores it through a new host inst
     schema_version: 'l-arch-state.v1', revision: 0, updated_at: null, connections: [],
   });
   await assert.rejects(first.update({
-    node_id: 'node:hbbtzn:l1', interface_id: 'member.profile.read', state: 'connected',
+    node_id: 'node:zhudatuan:l0', interface_id: 'member.profile.read', state: 'connected',
   }), /L_ARCH_EXPECTED_REVISION_REQUIRED/);
 
   const connected = await first.update({
-    node_id: 'node:hbbtzn:l1', interface_id: 'member.profile.read', state: 'connected', expected_revision: 0,
+    node_id: 'node:zhudatuan:l0', interface_id: 'member.profile.read', state: 'connected', expected_revision: 0,
   });
   assert.equal(connected.revision, 1);
   const unchangedConnected = await first.update({
-    node_id: 'node:hbbtzn:l1', interface_id: 'member.profile.read', state: 'connected', expected_revision: 1,
+    node_id: 'node:zhudatuan:l0', interface_id: 'member.profile.read', state: 'connected', expected_revision: 1,
   });
   assert.deepEqual(unchangedConnected, connected);
   const disconnected = await first.update({
-    node_id: 'node:hbbtzn:l1', interface_id: 'member.profile.read', state: 'disconnected', expected_revision: 1,
+    node_id: 'node:zhudatuan:l0', interface_id: 'member.profile.read', state: 'disconnected', expected_revision: 1,
   });
   assert.equal(disconnected.revision, 2);
   assert.deepEqual(disconnected.connections, [{
-    nodeId: 'node:hbbtzn:l1', interfaceId: 'member.profile.read', state: 'disconnected',
+    nodeId: 'node:zhudatuan:l0', interfaceId: 'member.profile.read', state: 'disconnected',
   }]);
 
   const restarted = new LArchStateFile(path);
   assert.deepEqual(await restarted.read(), disconnected);
   await assert.rejects(restarted.update({
-    node_id: 'node:hbbtzn:l1', interface_id: 'member.profile.read', state: 'connected', expected_revision: 1,
+    node_id: 'node:zhudatuan:l0', interface_id: 'member.profile.read', state: 'connected', expected_revision: 1,
   }), /L_ARCH_REVISION_CONFLICT:2/);
 
   const unmounted = await restarted.update({
-    node_id: 'node:hbbtzn:l1', interface_id: 'member.profile.read', state: 'unmounted', expected_revision: 2,
+    node_id: 'node:zhudatuan:l0', interface_id: 'member.profile.read', state: 'unmounted', expected_revision: 2,
   });
   assert.equal(unmounted.revision, 3);
   assert.deepEqual(unmounted.connections, []);
   const unchangedUnmounted = await restarted.update({
-    node_id: 'node:hbbtzn:l1', interface_id: 'member.profile.read', state: 'unmounted', expected_revision: 3,
+    node_id: 'node:zhudatuan:l0', interface_id: 'member.profile.read', state: 'unmounted', expected_revision: 3,
   });
   assert.deepEqual(unchangedUnmounted, unmounted);
 });

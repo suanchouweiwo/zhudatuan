@@ -12,7 +12,7 @@ case "$SOURCE_SHA" in
   (*[!0-9a-f]*|'') echo "Invalid source SHA" >&2; exit 1 ;;
 esac
 
-target_root=/opt/sfl/nodes/hbbtzn-l1/targets/console
+target_root=/opt/zhudatuan/targets/console
 releases_root="$target_root/releases"
 release_id="${SOURCE_SHA:0:12}-${ARTIFACT_SHA:0:16}"
 release_dir="$releases_root/$release_id"

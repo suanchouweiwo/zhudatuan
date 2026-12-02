@@ -38,7 +38,7 @@ describe('canonical member registration security boundary', () => {
     }));
     const decrypt = vi.fn(async () => SUBJECT);
 
-    const response = await identityOperations(context(harness.pool, { encrypt, decrypt } as unknown as KmsClient, 'node:hbbtzn:l1'))
+    const response = await identityOperations(context(harness.pool, { encrypt, decrypt } as unknown as KmsClient, 'node:example:l1'))
       .invoke(stepupRequest({}));
 
     expect(response.status).toBe(202);
@@ -49,7 +49,7 @@ describe('canonical member registration security boundary', () => {
     const notification = harness.queries.find(({ text }) => text.includes('insert into runtime.job'));
     expect(notification?.text).toContain("'identitynotification','identity'");
     expect(notification?.text).not.toContain("'notification','identity'");
-    expect(notification?.values[1]).toBe('node:hbbtzn:l1');
+    expect(notification?.values[1]).toBe('node:example:l1');
   });
 
   it('rejects public phone-change and Step-Up challenge purposes before opening a transaction', async () => {
@@ -359,11 +359,11 @@ describe('canonical member registration security boundary', () => {
       membership: 'membership:l0:consumer', responseTarget: 'storefront', ticketTarget: 'storefront',
     },
     {
-      name: 'L1_ADMIN', host: 'api.hbbtzn.com', target: 'console', application: undefined,
+      name: 'L1_ADMIN', host: 'api.example.com', target: 'console', application: undefined,
       membership: 'membership:l1:admin', responseTarget: 'console', ticketTarget: 'console',
     },
     {
-      name: 'L1_CONSUMER', host: 'hbbtzn.com', target: 'storefront', application: 'zdt-l1-verify',
+      name: 'L1_CONSUMER', host: 'example.com', target: 'storefront', application: 'example-storefront',
       membership: 'membership:l1:consumer', responseTarget: 'storefront', ticketTarget: 'storefront',
     },
   ])('keeps $name inside its host-bound realm when one phone has every membership', async ({
@@ -371,13 +371,13 @@ describe('canonical member registration security boundary', () => {
   }) => {
     const password = 'Current!Password1';
     const harness = registrationHarness({ challengeAccepted: false, subjectExists: false, storefrontAvailable: true,
-      storefrontOrganizationId: 'mall:d1708f04df2dd8a61736852c4900fb43',
+      storefrontOrganizationId: 'mall:example',
       boundMobilePrincipal: 'principal:all-realms', credentialSecret: await new PasswordPolicy().hash(password),
       loginMembershipRows: [
         { id: 'membership:l0:admin', access_version: 1, client: 'operator', organization_id: 'tenant-zhudatuan' },
         { id: 'membership:l0:consumer', access_version: 1, client: 'storefront', organization_id: 'mall-zhudatuan' },
-        { id: 'membership:l1:admin', access_version: 1, client: 'operator', organization_id: 'mall:d1708f04df2dd8a61736852c4900fb43' },
-        { id: 'membership:l1:consumer', access_version: 1, client: 'storefront', organization_id: 'mall:d1708f04df2dd8a61736852c4900fb43' },
+        { id: 'membership:l1:admin', access_version: 1, client: 'operator', organization_id: 'mall:example' },
+        { id: 'membership:l1:consumer', access_version: 1, client: 'storefront', organization_id: 'mall:example' },
       ] });
 
     const response = await identityRegistrationOperations(context(harness.pool)).invoke(passwordLoginRequest(SUBJECT, password, {
@@ -388,8 +388,8 @@ describe('canonical member registration security boundary', () => {
     const session = harness.queries.find(({ text }) => text.includes('insert into identity.session'));
     expect(session?.values[2]).toBe(membership);
     expect(session?.values.slice(11)).toEqual([
-      host.includes('hbbtzn') ? 'realm:l1' : 'realm:l0',
-      `account:principal:all-realms:${host.includes('hbbtzn') ? 'l1' : 'l0'}`,
+      host.includes('example') ? 'realm:l1' : 'realm:l0',
+      `account:principal:all-realms:${host.includes('example') ? 'l1' : 'l0'}`,
       ticketTarget,
     ]);
     const ticket = harness.queries.find(({ text }) => text.includes('insert into identity.authticket'));
@@ -403,12 +403,12 @@ describe('canonical member registration security boundary', () => {
       boundMobilePrincipal: 'principal:hosted-member', boundMobileRealm: 'realm:member-hongtai',
       credentialSecret: await new PasswordPolicy().hash(password),
       loginMembershipRows: [{ id: 'membership:member-hongtai', access_version: 1, client: 'storefront',
-        organization_id: 'mall:d1708f04df2dd8a61736852c4900fb43' }],
-      storefrontOrganizationId: 'mall:d1708f04df2dd8a61736852c4900fb43' });
+        organization_id: 'mall:example' }],
+      storefrontOrganizationId: 'mall:example' });
 
     const response = await identityRegistrationOperations(context(harness.pool)).invoke(passwordLoginRequest(SUBJECT, password, {
-      target: 'storefront', application: 'zdt-l1-verify',
-    }, 'hbbtzn.com'));
+      target: 'storefront', application: 'example-storefront',
+    }, 'example.com'));
 
     expect(response).toMatchObject({ status: 201, body: {
       membership: 'membership:member-hongtai',
@@ -422,8 +422,8 @@ describe('canonical member registration security boundary', () => {
   });
 
   it.each([
-    ['api.zhudatuan.com', 'storefront', 'zdt-l1-verify'],
-    ['hbbtzn.com', 'storefront', 'zhudatuan-storefront'],
+    ['api.zhudatuan.com', 'storefront', 'example-storefront'],
+    ['example.com', 'storefront', 'zhudatuan-storefront'],
   ])('rejects cross-realm parameters before credential lookup on %s', async (host, target, application) => {
     const harness = registrationHarness({ challengeAccepted: false, subjectExists: false });
 
@@ -444,7 +444,7 @@ describe('canonical member registration security boundary', () => {
 
     const response = await identityRegistrationOperations(context(harness.pool)).invoke(passwordLoginRequest(SUBJECT, password, {
       target: 'console',
-    }, 'api.hbbtzn.com'));
+    }, 'api.example.com'));
 
     expect(response).toEqual({ status: 403, body: { code: 'REALM_MEMBERSHIP_NOT_FOUND' } });
     expect(harness.queries.some(({ text }) => text.includes('insert into identity.session'))).toBe(false);
@@ -456,12 +456,12 @@ describe('canonical member registration security boundary', () => {
     const harness = registrationHarness({ challengeAccepted: false, subjectExists: false,
       boundMobilePrincipal: 'principal:hongtai-operator', credentialSecret: await new PasswordPolicy().hash(password),
       loginMembershipRows: [
-        { id: 'membership:hongtai:operator', access_version: 1, client: 'operator', organization_id: 'mall:d1708f04df2dd8a61736852c4900fb43' },
+        { id: 'membership:hongtai:operator', access_version: 1, client: 'operator', organization_id: 'mall:example' },
       ] });
 
     const response = await identityRegistrationOperations(context(harness.pool)).invoke(passwordLoginRequest(SUBJECT, password, {
       target: 'console',
-    }, 'api.hbbtzn.com'));
+    }, 'api.example.com'));
 
     expect(response).toMatchObject({ status: 201, body: { membership: 'membership:hongtai:operator', target: 'console' } });
     const ticket = harness.queries.find(({ text }) => text.includes('insert into identity.authticket'));
@@ -473,16 +473,16 @@ describe('canonical member registration security boundary', () => {
     const harness = registrationHarness({ challengeAccepted: false, subjectExists: false,
       boundMobilePrincipal: 'principal:hongtai-operator', credentialSecret: await new PasswordPolicy().hash(password),
       loginMembershipRows: [
-        { id: 'membership:hongtai:operator', access_version: 1, client: 'operator', organization_id: 'mall:d1708f04df2dd8a61736852c4900fb43' },
+        { id: 'membership:hongtai:operator', access_version: 1, client: 'operator', organization_id: 'mall:example' },
       ] });
 
     const response = await identityRegistrationOperations(context(harness.pool)).invoke(passwordLoginRequest(SUBJECT, password, {
       target: 'console',
-    }, 'api.hbbtzn.com', true));
+    }, 'api.example.com', true));
 
     expect(response).toMatchObject({ status: 201, body: {
       membership: 'membership:hongtai:operator', target: 'console',
-      exchange: { returnTarget: { url: 'https://console.hbbtzn.com/' }, expiresIn: expect.any(Number) },
+      exchange: { returnTarget: { url: 'https://console.example.com/' }, expiresIn: expect.any(Number) },
     } });
     expect(harness.queries.some(({ text }) => text.includes('update identity.authticket ticket set consumed_at'))).toBe(true);
   });
@@ -490,17 +490,17 @@ describe('canonical member registration security boundary', () => {
   it('limits storefront login memberships to the requested application organization', async () => {
     const password = 'Current!Password1';
     const harness = registrationHarness({ challengeAccepted: false, subjectExists: false, storefrontAvailable: true,
-      storefrontOrganizationId: 'mall:d1708f04df2dd8a61736852c4900fb43',
+      storefrontOrganizationId: 'mall:example',
       boundMobilePrincipal: 'principal:storefront-login', credentialSecret: await new PasswordPolicy().hash(password),
       loginMembershipRows: [
-        { id: 'membership:hongtai:one', access_version: 1, client: 'storefront', organization_id: 'mall:d1708f04df2dd8a61736852c4900fb43' },
+        { id: 'membership:hongtai:one', access_version: 1, client: 'storefront', organization_id: 'mall:example' },
         { id: 'membership:other', access_version: 1, client: 'storefront', organization_id: 'mall:l1-other' },
-        { id: 'membership:hongtai:two', access_version: 1, client: 'storefront', organization_id: 'mall:d1708f04df2dd8a61736852c4900fb43' },
+        { id: 'membership:hongtai:two', access_version: 1, client: 'storefront', organization_id: 'mall:example' },
       ] });
 
     const response = await identityRegistrationOperations(context(harness.pool)).invoke(passwordLoginRequest(SUBJECT, password, {
-      target: 'storefront', application: 'zdt-l1-verify',
-    }, 'hbbtzn.com'));
+      target: 'storefront', application: 'example-storefront',
+    }, 'example.com'));
 
     expect(response).toMatchObject({ status: 200, body: { memberships: [
       { id: 'membership:hongtai:one', client: 'storefront' },
@@ -517,7 +517,7 @@ describe('canonical member registration security boundary', () => {
       ] });
 
     await expect(identityRegistrationOperations(context(harness.pool)).invoke(passwordLoginRequest(SUBJECT, password, {
-      target: 'storefront', application: 'zdt-l1-verify',
+      target: 'storefront', application: 'example-storefront',
     }))).rejects.toThrow('AUTH_REALM_MISMATCH');
     expect(harness.queries.some(({ text }) => text.includes('insert into identity.authticket'))).toBe(false);
   });
@@ -530,7 +530,7 @@ describe('canonical member registration security boundary', () => {
     expect(response).toMatchObject({
       status: 200,
       body: {
-        application_slug: 'zdt-l1-verify',
+        application_slug: 'example-storefront',
         organization_id: 'mall:l1-hongtai',
         organization_name: '宏泰甄选',
         target_client: 'storefront',
@@ -545,13 +545,13 @@ describe('canonical member registration security boundary', () => {
     const response = await identityRegistrationOperations(context(harness.pool)).invoke(challengeRequest({
       destination: SUBJECT,
       purpose: 'registration',
-      application: 'zdt-l1-verify',
+      application: 'example-storefront',
     }));
 
     expect(response.status).toBe(202);
     expect(harness.queries.some(({ text }) => text.includes('select invite.id from member.invite'))).toBe(false);
     const storefront = harness.queries.find(({ text }) => text.includes('from experience.application application'));
-    expect(storefront?.values).toEqual(['zdt-l1-verify']);
+    expect(storefront?.values).toEqual(['example-storefront']);
     const challenge = harness.queries.find(({ text }) => text.includes('with challenge as'));
     expect(challenge?.values[4]).toEqual(expect.stringMatching(/^[a-f0-9]{64}$/));
   });
@@ -562,7 +562,7 @@ describe('canonical member registration security boundary', () => {
     const response = await identityRegistrationOperations(context(harness.pool)).invoke(challengeRequest({
       destination: SUBJECT,
       purpose: 'registration',
-      application: 'zdt-l1-verify',
+      application: 'example-storefront',
     }));
 
     expect(response).toMatchObject({ status: 202, body: { identity_exists: true } });
@@ -677,7 +677,7 @@ describe('canonical member registration security boundary', () => {
         client: 'storefront',
         registration_origin: 'direct',
         signed_level: 'L6',
-        parent_node_id: 'node:hbbtzn:l1',
+        parent_node_id: 'node:example:l1',
         node_id: expect.stringMatching(/^node:member-/),
         authentication: { target: 'storefront' },
       },
@@ -888,7 +888,7 @@ describe('canonical member registration security boundary', () => {
   });
 
   it('creates an L1 operator account for an existing hosted consumer without changing the consumer membership', async () => {
-    const operatorOrganization = 'mall:d1708f04df2dd8a61736852c4900fb43';
+    const operatorOrganization = 'mall:example';
     const harness = registrationHarness({
       challengeAccepted: true,
       subjectExists: true,
@@ -907,7 +907,7 @@ describe('canonical member registration security boundary', () => {
       ...base,
       input: {
         ...base.input,
-        headers: { ...base.input.headers, host: 'api.hbbtzn.com' },
+        headers: { ...base.input.headers, host: 'api.example.com' },
         body,
       },
     });
@@ -943,7 +943,7 @@ describe('canonical member registration security boundary', () => {
   it('creates a fresh OP identity after offboarding without reviving its old code or changing MB', async () => {
     const harness = registrationHarness({
       challengeAccepted: true, subjectExists: true, inviteAccepted: true, operatorInvite: true, seniorInvite: true,
-      storefrontOrganizationId: 'mall:d1708f04df2dd8a61736852c4900fb43', boundMobileRealm: 'realm:l1',
+      storefrontOrganizationId: 'mall:example', boundMobileRealm: 'realm:l1',
       credentialSecret: 'existing-password-hash', existingOperatorStatus: 'left',
     });
     const base = registrationRequest('registration:reinvite-operator');
@@ -952,7 +952,7 @@ describe('canonical member registration security boundary', () => {
 
     const response = await identityRegistrationOperations(context(harness.pool)).invoke({
       ...base,
-      input: { ...base.input, headers: { ...base.input.headers, host: 'api.hbbtzn.com' }, body },
+      input: { ...base.input, headers: { ...base.input.headers, host: 'api.example.com' }, body },
     });
 
     expect(response).toMatchObject({ status: 201, body: { client: 'operator',
@@ -1002,14 +1002,14 @@ function storefrontRegistrationRequest(idempotency: string): OperationRequest {
     input: {
       path: {},
       query: {},
-      headers: { host: 'api.hbbtzn.com', 'x-device-id': 'device:storefront-registration-test' },
+      headers: { host: 'api.example.com', 'x-device-id': 'device:storefront-registration-test' },
       body: {
         subject: SUBJECT,
         password: '654321',
         displayName: 'L6消费者8000',
         challenge: 'challenge:registration',
         code: '123456',
-        application: 'zdt-l1-verify',
+        application: 'example-storefront',
         target: 'storefront',
         termsAccepted: true,
         termsHash: 'f'.repeat(64),
@@ -1028,12 +1028,12 @@ function storefrontPasswordRegistrationRequest(idempotency: string): OperationRe
     input: {
       path: {},
       query: {},
-      headers: { host: 'api.hbbtzn.com', 'x-device-id': 'device:storefront-registration-test' },
+      headers: { host: 'api.example.com', 'x-device-id': 'device:storefront-registration-test' },
       body: {
         subject: SUBJECT,
         password: 'Automatic!Password1',
         displayName: 'L6消费者8000',
-        application: 'zdt-l1-verify',
+        application: 'example-storefront',
         target: 'storefront',
         termsAccepted: true,
         termsHash: 'f'.repeat(64),
@@ -1068,7 +1068,7 @@ function storefrontContextRequest(): OperationRequest {
     access: null,
     input: {
       path: {}, query: {}, headers: { 'x-device-id': 'device:storefront-context-test' },
-      body: { application: 'zdt-l1-verify' }, rawBody: '', deadline: Date.now() + 5_000,
+      body: { application: 'example-storefront' }, rawBody: '', deadline: Date.now() + 5_000,
       signal: new AbortController().signal, idempotency: 'registration:storefront-context',
     },
   };
@@ -1081,7 +1081,7 @@ function challengeRequest(body: Readonly<Record<string, unknown>>): OperationReq
     input: {
       path: {},
       query: {},
-      headers: { host: body.application === 'zdt-l1-verify' ? 'api.hbbtzn.com' : 'api.zhudatuan.com',
+      headers: { host: body.application === 'example-storefront' ? 'api.example.com' : 'api.zhudatuan.com',
         'x-device-id': 'device:registration-test' },
       body,
       rawBody: '',
@@ -1207,9 +1207,9 @@ function registrationHarness(input: Readonly<{ challengeAccepted: boolean; subje
       queries.push({ text, values });
       if (text.includes('from identity.realmentry entry')) {
         const l6 = String(values[0]).includes('l6.identity.test');
-        const l1 = String(values[0]).includes('hbbtzn');
+        const l1 = String(values[0]).includes('example');
         return result([{ realm_id: l6 ? 'realm:l6' : l1 ? 'realm:l1' : 'realm:l0',
-          node_id: l6 ? 'node:fixture:l6' : l1 ? 'node:hbbtzn:l1' : 'node:zhudatuan:l0' }]);
+          node_id: l6 ? 'node:fixture:l6' : l1 ? 'node:example:l1' : 'node:zhudatuan:l0' }]);
       }
       if (text.includes('from identity.realmtarget where realm_id=$1')) {
         const target = String(values[1]);
@@ -1223,14 +1223,14 @@ function registrationHarness(input: Readonly<{ challengeAccepted: boolean; subje
           membership_client: consumer ? 'storefront' : target.startsWith('store') ? 'store' : target.startsWith('supplier') ? 'supplier' : 'operator',
           membership_organization_id: consumer
             ? (l1 ? input.storefrontOrganizationId ?? 'mall:l1-hongtai' : 'mall-zhudatuan')
-            : l1 ? 'mall:d1708f04df2dd8a61736852c4900fb43' : 'tenant-zhudatuan',
-          application_slug: consumer ? (l6 ? 'l6-storefront' : l1 ? 'zdt-l1-verify' : 'zhudatuan-storefront') : null,
+            : l1 ? 'mall:example' : 'tenant-zhudatuan',
+          application_slug: consumer ? (l6 ? 'l6-storefront' : l1 ? 'example-storefront' : 'zhudatuan-storefront') : null,
         }]);
       }
       if (text.includes('from identity.realmtarget target join identity.realm realm')) {
         const l1 = values[0] === 'realm:l1';
         return result([{
-          node_id: l1 ? 'node:hbbtzn:l1' : 'node:zhudatuan:l0', entry_host: l1 ? 'api.hbbtzn.com' : 'api.zhudatuan.com',
+          node_id: l1 ? 'node:example:l1' : 'node:zhudatuan:l0', entry_host: l1 ? 'api.example.com' : 'api.zhudatuan.com',
           target: 'storefront', surface: 'consumer', membership_client: 'storefront',
           membership_organization_id: l1 ? input.storefrontOrganizationId ?? 'mall:l1-hongtai' : 'mall-zhudatuan',
           application_slug: String(values[1]),
@@ -1244,7 +1244,7 @@ function registrationHarness(input: Readonly<{ challengeAccepted: boolean; subje
       if (text.includes('insert into runtime.idempotency')) requestHash = String(values[3]);
       if (text.includes("update runtime.idempotency set state='completed'")) return { rows: [], rowCount: 1 } as unknown as QueryResult;
       if (text.includes('update identity.authticket ticket set consumed_at')) {
-        return result([{ target: 'console', return_origin: 'https://console.hbbtzn.com/', expires_at: new Date(Date.now() + 3_600_000) }]);
+        return result([{ target: 'console', return_origin: 'https://console.example.com/', expires_at: new Date(Date.now() + 3_600_000) }]);
       }
       if (text.startsWith('select request_hash,state,response')) {
         return result([{ request_hash: requestHash, state: 'started', response: null }]);
@@ -1256,12 +1256,12 @@ function registrationHarness(input: Readonly<{ challengeAccepted: boolean; subje
           secret_hash: input.credentialSecret ?? 'existing-password-hash' }] : []);
       }
       if (text.includes('from experience.application application') && text.includes('application.public_slug=$1')) {
-        const l1 = values[0] === 'zdt-l1-verify';
+        const l1 = values[0] === 'example-storefront';
         const l6 = values[0] === 'l6-storefront';
         const l1Organization = input.storefrontOrganizationId ?? 'mall:l1-hongtai';
         return result(input.storefrontAvailable ? [{
-          application_id: l6 ? 'application:l6-storefront' : l1 ? 'application:zdt-l1-verify' : 'application:zhudatuan-storefront',
-          application_slug: l6 ? 'l6-storefront' : l1 ? 'zdt-l1-verify' : 'zhudatuan-storefront',
+          application_id: l6 ? 'application:l6-storefront' : l1 ? 'application:example-storefront' : 'application:zhudatuan-storefront',
+          application_slug: l6 ? 'l6-storefront' : l1 ? 'example-storefront' : 'zhudatuan-storefront',
           organization_id: l1 ? l1Organization : 'mall-zhudatuan', organization_name: l1 ? '宏泰甄选' : '主打团',
           role_id: l1 ? `role-zhudatuan-storefront-member:${l1Organization}` : 'role-zhudatuan-storefront-member',
           terms_title: '主打团用户服务协议', terms_body: '服务协议正文',
@@ -1385,17 +1385,17 @@ function registrationHarness(input: Readonly<{ challengeAccepted: boolean; subje
         const boundHosted = input.boundMobileRealm !== undefined && input.boundMobileRealm !== String(values[0]);
         const nodeId = registrationRequest === undefined
           ? (boundHosted ? 'node:bound-member:l6'
-            : String(values[0]).includes('l1') ? 'node:hbbtzn:l1' : 'node:zhudatuan:l0')
+            : String(values[0]).includes('l1') ? 'node:example:l1' : 'node:zhudatuan:l0')
           : `node:${registrationRequest.node_key}:${registrationRequest.registration_origin === 'invitation' ? 'l7' : 'l6'}`;
         const hosted = registrationRequest !== undefined || boundHosted;
         return result([{
           entry_realm_id: String(values[0]), current_realm_id: currentRealm, account_id: String(values[1]),
           active_membership_id: String(values[2]), line_id: 'line:zhudatuan:commerce:v1', node_id: nodeId,
           parent_node_id: hosted ? (registrationRequest?.registration_origin === 'invitation'
-            ? 'node:inviter:l6' : 'node:hbbtzn:l1') : null,
+            ? 'node:inviter:l6' : 'node:example:l1') : null,
           signed_level: hosted ? (registrationRequest?.registration_origin === 'invitation' ? 'L7' : 'L6') : 'L1',
           sovereignty_tier: hosted ? 'hosted' : 'sovereign', node_profile: hosted ? 'consumer' : 'operating_mall',
-          mall_id: hosted ? null : 'mall:l1-hongtai', host_sovereign_node_id: 'node:hbbtzn:l1',
+          mall_id: hosted ? null : 'mall:l1-hongtai', host_sovereign_node_id: 'node:example:l1',
           relation_version: 1, effective_at: '2026-09-12T02:00:00.000Z', access_version: 1, status: 'active',
         }]);
       }
@@ -1453,7 +1453,7 @@ function registrationHarness(input: Readonly<{ challengeAccepted: boolean; subje
         return result(input.existingOperatorStatus === undefined
           || (input.existingOperatorStatus === 'left' && text.includes("status<>'left'")) ? [] : [{
           id: 'membership:existing-operator', member_id: 'member:existing-phone',
-          organization_id: 'mall:d1708f04df2dd8a61736852c4900fb43', client: 'operator',
+          organization_id: 'mall:example', client: 'operator',
           status: input.existingOperatorStatus, access_version: 3, joined_at: '2026-09-03T00:00:00.000Z', left_at: null,
         }]);
       }
