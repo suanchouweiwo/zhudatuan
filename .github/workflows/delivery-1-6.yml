@@ -217,6 +217,10 @@ jobs:
           instance-path: ${{ inputs.instance_path }}
           runner-class: ${{ needs.route.outputs.runner_class }}
           control-root: ${{ github.workspace }}/.runner-1-6/control-release
+      - name: Post-deploy health check
+        if: ${{ inputs.operation != 'status' }}
+        continue-on-error: true
+        run: node 04_tools/scripts/check/post-deploy-health.mjs
       - name: Read live status with the same core
         if: ${{ inputs.operation == 'status' }}
         uses: ./.runner-1-6/status-control/.github/actions/runner-1-6

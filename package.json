@@ -62,6 +62,7 @@
     "test:mvp": "node --import tsx 04_tools/scripts/audit/database-contracts.mjs --mvp-kernel",
     "format": "prettier --write --ignore-unknown .",
     "check:format": "prettier --check --ignore-unknown .",
+    "check:post-deploy": "node 04_tools/scripts/check/post-deploy-health.mjs",
     "check:cleaninstall": "node 04_tools/scripts/check/lock.mjs",
     "check:artifacts": "node 04_tools/scripts/check/artifacts.mjs",
     "check:approved-ui": "node 04_tools/scripts/check/owner-approved-ui.mjs",
