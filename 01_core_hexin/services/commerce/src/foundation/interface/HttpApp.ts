@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { OperationCatalog, type OperationGateDeclaration } from '@shop/contract';
+import { OperationCatalog, type OperationGateDeclaration, type OperationId } from '@shop/contract';
 import { RUNTIME_LIMITS } from '@shop/config/runtime';
 import type { NodeContextResolver, ResolvedNodeContext } from '@shop/config/sfl-node-kernel';
 import type { RouteRegistry } from '../../bootstrap/RouteRegistry';
@@ -27,7 +27,7 @@ export class HttpApp {
   constructor(private readonly routes: RouteRegistry, origins: readonly string[], private readonly errors = new ErrorMapper(),
     private readonly deadlineMilliseconds: number = RUNTIME_LIMITS.http.totalDeadlineMilliseconds, private readonly metrics?: OperationMetrics,
     private readonly gateEngine?: GateEngine, private readonly nodeContexts?: NodeContextResolver,
-    private readonly arch?: ArchBoard) {
+    private readonly arch?: ArchBoard, private readonly operationOrigins?: ReadonlyMap<OperationId, ReadonlySet<string>>) {
     if (!Number.isSafeInteger(deadlineMilliseconds) || deadlineMilliseconds < 1) throw new Error('HTTP_DEADLINE_INVALID');
     this.origins = new Set(origins);
   }
@@ -44,7 +44,7 @@ export class HttpApp {
     let observedPhase = 'routing';
     let observedNodeContext: ResolvedNodeContext | undefined;
     try {
-      if (origin && !this.origins.has(origin)) return secure(403, { code: 'ORIGIN_DENIED', requestId }, requestId);
+      if (origin && !this.allowsOrigin(request, origin)) return secure(403, { code: 'ORIGIN_DENIED', requestId }, requestId);
       if (request.method === 'OPTIONS') return preflight(request, requestId, origin);
       const url = new URL(request.url);
       const route = this.routes.match(request.method, url.pathname);
@@ -104,6 +104,15 @@ export class HttpApp {
         ...identityRealmObservation(observedOperation, observedNodeContext) }, observedStatus, performance.now()-started, observedError);
       deadline.dispose();
     }
+  }
+
+  private allowsOrigin(request: Request, origin: string): boolean {
+    if (this.origins.has(origin)) return true;
+    if (!this.operationOrigins?.size) return false;
+    const method = request.method === 'OPTIONS' ? request.headers.get('access-control-request-method') : request.method;
+    if (!method) return false;
+    const route = this.routes.match(method, new URL(request.url).pathname);
+    return route !== null && this.operationOrigins.get(route.operation)?.has(origin) === true;
   }
 }
 

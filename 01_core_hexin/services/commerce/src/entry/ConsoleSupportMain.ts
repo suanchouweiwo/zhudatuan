@@ -28,6 +28,7 @@ const runtime = await createConsoleSupportRuntime(environment);
 const modules = [defineModule('runtime', [], consoleSupportHealth), defineModule('support', [], supportRoutes)];
 const bootstrapped = await bootstrapApi({ modules, extensions: runtime.extensions, configure: runtime.configure,
   allowedOrigins: apiAllowedOrigins(environment), allowedOriginSurfaces: ['surface:console'],
+  allowedOperationOriginSurfaces: { 'support.cases.create': ['surface:storefront'] },
   telemetry: runtime.telemetry, operationIds: CONSOLE_SUPPORT_OPERATIONS });
 const ready = await bootstrapped.app.handle(new Request('http://127.0.0.1/health/ready'));
 if (!ready.ok) console.warn(`CONSOLE_SUPPORT_STARTUP_WARNING:${ready.status}`);

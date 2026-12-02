@@ -63,6 +63,7 @@ export interface ApiBootstrapOptions {
   readonly configure?: (container: Container) => void | Promise<void>;
   readonly allowedOrigins: readonly string[];
   readonly allowedOriginSurfaces?: readonly string[];
+  readonly allowedOperationOriginSurfaces?: Readonly<Partial<Record<OperationId, readonly string[]>>>;
   readonly telemetry: Telemetry;
   readonly operationIds?: readonly OperationId[];
   readonly gateEngine?: GateEngine;
@@ -108,8 +109,14 @@ export async function bootstrapApi(options: ApiBootstrapOptions): Promise<Readon
   const allowedOrigins = nodeManifestRegistry === undefined
     ? options.allowedOrigins
     : expandRuntimeOrigins(options.allowedOrigins, nodeManifestRegistry, options.allowedOriginSurfaces ?? []);
+  const operationOrigins = new Map<OperationId, ReadonlySet<string>>();
+  if (nodeManifestRegistry !== undefined) {
+    for (const [operation, surfaces] of Object.entries(options.allowedOperationOriginSurfaces ?? {})) {
+      operationOrigins.set(operation as OperationId, new Set(expandRuntimeOrigins([], nodeManifestRegistry, surfaces)));
+    }
+  }
   return Object.freeze({ app: new HttpApp(routes, allowedOrigins, undefined, undefined, new OperationMetrics(options.telemetry),
-    options.gateEngine, nodeContextResolver, arch),
+    options.gateEngine, nodeContextResolver, arch, operationOrigins),
     modules: modules.catalog(), routes, arch, nodeContextResolver });
 }
 

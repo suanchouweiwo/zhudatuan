@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { MemberFeedbackForm } from './MemberFeedbackForm';
 
 export const metadata: Metadata = {
   title: '主打团使用指南',
@@ -50,6 +51,8 @@ export default function HelpPage() {
           <h2 id="admin-guide" className="text-xl font-bold">管理员怎么用</h2>
           <p>管理员通过运营方发放的邀请或已开通的管理员账号进入后台。收到邀请后，按邀请页提示完成账号开通，再通过运营后台入口登录。已有管理员账号可直接登录。进入后台后，先核对当前商城和管理身份，再使用已开通的管理功能。尚未收到邀请或账号，请联系试用对接人安排开通。</p>
         </section>
+
+        <MemberFeedbackForm />
 
         <section aria-labelledby="trial-feedback" className="space-y-4">
           <h2 id="trial-feedback" className="text-xl font-bold">试用反馈与处理进度</h2>
