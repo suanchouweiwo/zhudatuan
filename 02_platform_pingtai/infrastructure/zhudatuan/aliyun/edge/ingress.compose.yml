@@ -1,0 +1,47 @@
+# 210 边缘 TCP relay（复刻生产手工容器，2026-12-02 取自 docker inspect）
+#
+# 拓扑：客户端 → NetBird Traefik（wave_netbird 网络，443 终结 TLS passthrough）
+#        → 本文件里的 relay 容器（8443）
+#        → Caddy 监听 172.30.0.1:8443（见 EDGE-CADDY.md 的 --bind / --https-port）
+#
+# 部署：rsync 本文件与 tls-relay.mjs 到 /opt/sfl/bin/ 后
+#   cd /opt/sfl/bin && docker compose -f ingress.compose.yml up -d
+# 幂等：compose 会复用同名容器；已存在的容器不会因 label 变化被删，核实后再手动重建。
+services:
+  lk-zhudatuan-ingress:
+    image: node:24.22.1-alpine
+    command: ['node', '/lk/tls-relay.mjs']
+    restart: unless-stopped
+    working_dir: /
+    networks: [wave_netbird]
+    volumes:
+      - /opt/sfl/bin/tls-relay.mjs:/lk/tls-relay.mjs:ro
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: wave_netbird
+      traefik.tcp.routers.lk-zhudatuan.entrypoints: websecure
+      traefik.tcp.routers.lk-zhudatuan.rule: 'HostSNI(`zhudatuan.com`) || HostSNI(`www.zhudatuan.com`) || HostSNI(`accounts.zhudatuan.com`) || HostSNI(`api.zhudatuan.com`) || HostSNI(`console.zhudatuan.com`)'
+      traefik.tcp.routers.lk-zhudatuan.service: lk-zhudatuan
+      traefik.tcp.routers.lk-zhudatuan.tls.passthrough: 'true'
+      traefik.tcp.services.lk-zhudatuan.loadbalancer.server.port: '8443'
+
+  lk-zhudatuan-internal-ingress:
+    image: node:24.22.1-alpine
+    command: ['node', '/lk/tls-relay.mjs']
+    restart: unless-stopped
+    working_dir: /
+    networks: [wave_netbird]
+    volumes:
+      - /opt/sfl/bin/tls-relay.mjs:/lk/tls-relay.mjs:rw
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: wave_netbird
+      traefik.tcp.routers.lk-internal.entrypoints: websecure
+      traefik.tcp.routers.lk-internal.rule: 'HostSNI(`internal.zhudatuan.com`)'
+      traefik.tcp.routers.lk-internal.service: lk-internal
+      traefik.tcp.routers.lk-internal.tls.passthrough: 'true'
+      traefik.tcp.services.lk-internal.loadbalancer.server.port: '8443'
+
+networks:
+  wave_netbird:
+    external: true

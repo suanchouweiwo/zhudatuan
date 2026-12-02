@@ -75,10 +75,31 @@ npm run check:post-deploy -- --ip 47.111.123.210
 注意：如果只是想清掉死域名，第 3 步会看到 `/orders/*/aftersales` 也会被加上——那是当前生成器
 的路由，不是这次清理的目标。需要保留旧路由时，先改生成器再生成，不要手工改出来。
 
-## 5. 其他已知手工项
+## 5. 边缘 relay 容器
+
+公网 443 不在 Caddy 手里：`netbird-traefik` 按 SNI 把连接交给两个 relay 容器，relay 再把
+TCP 原样转发到 Caddy 的 `172.30.0.1:8443`。两个容器原先都是手工 `docker run` 出来的，
+现在定义收进仓库：
+
+| 文件 | 作用 |
+|---|---|
+| `edge/tls-relay.mjs` | 与 `/opt/sfl/bin/tls-relay.mjs` 同源的 TCP relay 脚本 |
+| `edge/ingress.compose.yml` | 两个容器的镜像、命令、挂载、Traefik label、`wave_netbird` 网络 |
+
+重建方式（服务器上，幂等）：
+
+```bash
+install -m 0900 edge/tls-relay.mjs /opt/sfl/bin/tls-relay.mjs
+cd /opt/sfl/bin && docker compose -f ingress.compose.yml up -d
+```
+
+注意：`docker compose up` 不会因为 label 变化自动重建已存在容器，label 有改动时要
+`docker compose up -d --force-recreate`，且一次只动一个容器，避免两个 relay 同时中断。
+
+## 6. 其他已知手工项
 
 | 项 | 位置 |
 |---|---|
 | nginx ACME 转发（80 → 127.0.0.1:8081） | `/etc/nginx/sites-enabled/acme-passthrough` |
-| internal 域名 relay 容器 | `lk-zhudatuan-internal-ingress`（restart unless-stopped，手工创建） |
+| internal 域名 relay 容器 | `lk-zhudatuan-internal-ingress`（定义见 `edge/ingress.compose.yml`） |
 | Swap / swappiness | `/swapfile`、`/etc/fstab`、`/etc/sysctl.d/99-swap.conf` |
