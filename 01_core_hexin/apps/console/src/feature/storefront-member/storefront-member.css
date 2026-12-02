@@ -73,7 +73,6 @@
 .storefrontmembersearch button:focus-visible,
 .storefrontmemberfilters button:focus-visible,
 .storefrontmemberrow:focus-visible,
-.storefrontmembermobiletoggle:focus-visible,
 .storefrontmemberpagination button:focus-visible,
 .storefrontmemberdetailtabs button:focus-visible,
 .storefrontmemberdetailpagination button:focus-visible,
@@ -112,9 +111,9 @@
 .storefrontmemberperson > i { width: 30px; height: 30px; font-size: 13px; }
 .storefrontmemberperson strong { overflow: hidden; color: var(--console-text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .storefrontmemberperson small { overflow: hidden; color: var(--member-muted); font-size: 11px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
-.storefrontmemberperson .storefrontmembermobile { overflow: visible; white-space: normal; }
-.storefrontmembermobilenumber { display: inline-block; white-space: nowrap; }
-.storefrontmembermobiletoggle { padding: 0; border: 0; background: none; color: var(--member-blue); font: inherit; text-decoration: underline; cursor: pointer; }
+.storefrontmemberperson .storefrontmembermobile { white-space: normal; overflow-wrap: anywhere; }
+.storefrontmembermobiletoggle { max-inline-size: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: none; text-align: inherit; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.storefrontmembermobiletoggle:focus:not(:focus-visible) { outline: none; }
 .storefrontmemberbinding,
 .storefrontmemberstatus { display: inline-flex; align-items: center; gap: 7px; color: var(--console-text-muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .storefrontmemberbinding i,
