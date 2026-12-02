@@ -304,9 +304,13 @@ function DirectoryMemberIdentity({ member, canRevealMobile }: Readonly<{
     }
   }
 
+  const displayedMobile = mobile?.replace(/^\+86(?=1\d{10}$)/, '+86 ');
+
   return (
     <small className="storefrontmembermobile" data-identity-kind={hint?.kind}>
-      {hint === undefined ? null : <>{hint.label} · <b>{hint.code}</b> · </>}
+      {hint === undefined ? null : (
+        <span className="storefrontmembermobileidentity">{hint.label} · <b>{hint.code}</b> · </span>
+      )}
       <span className="storefrontmembermobilenumber">
         {mobile === undefined ? prefix : null}
         <button
@@ -320,11 +324,11 @@ function DirectoryMemberIdentity({ member, canRevealMobile }: Readonly<{
             void toggleMobile();
           }}
         >
-          {mobile ?? stars}
+          {displayedMobile ?? stars}
         </button>
         {mobile === undefined ? suffix : null}
       </span>
-      {error ? <span role="status"> · 暂无法查看</span> : null}
+      {error ? <span className="storefrontmembermobileerror" role="status">暂无法查看</span> : null}
     </small>
   );
 }
