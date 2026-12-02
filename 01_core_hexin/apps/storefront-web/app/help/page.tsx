@@ -1,0 +1,69 @@
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: '主打团使用指南',
+  description: '主打团商城会员和管理员操作说明，以及试用反馈的处理进度。',
+  alternates: { canonical: '/help' },
+  openGraph: { title: '主打团使用指南', url: '/help' },
+};
+
+const trialFeedback = [
+  ['注册提示回跳授权过期，验证码页面显示的企业名称不符', '待核对注册回跳和企业名称显示，两项分别跟进。'],
+  ['管理员无法注册，也未收到账号', '管理员使用邀请或已开通账号进入后台。本次试用的账号发放情况待确认。'],
+  ['会员身份不明确，资料无法修改', '会员身份显示、资料读取和可编辑范围待核对。'],
+  ['首页部分入口点击无响应', '待逐项核对入口的目标页面和可用状态。'],
+  ['分类筛选不生效，部分搜索结果不匹配', '已定位首页进入分类页时未传递所选分类，待修复。搜索结果匹配另行核对。'],
+  ['看到自己未提交的订单，且无法查看详情', '首页「最近订单追踪」已识别出有示例展示。订单中心内反馈的记录归属和详情入口仍待核对。'],
+  ['下单验证码收不到、超时或无效', '待核对结算验证码的发送、有效期和校验结果。'],
+  ['页脚部分链接无法跳转', '待逐项核对链接地址和跳转行为。'],
+] as const;
+
+export default function HelpPage() {
+  return (
+    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-8 sm:py-12">
+      <article className="space-y-9 rounded-2xl border border-[var(--sw-border)] bg-white px-5 py-8 text-base leading-7 sm:px-10 sm:py-10">
+        <header className="space-y-4 border-b border-[var(--sw-border)] pb-6">
+          <a href="/" className="inline-block font-medium text-[var(--sw-brand)] underline underline-offset-4">返回商城</a>
+          <h1 className="text-3xl leading-tight font-bold sm:text-4xl">主打团使用指南</h1>
+          <p>欢迎使用主打团商城。本指南介绍会员注册、购物和订单查询，以及管理员如何进入运营后台。试用中遇到的问题和当前进度也会在这里更新。</p>
+        </header>
+
+        <section aria-labelledby="member-guide" className="space-y-3">
+          <h2 id="member-guide" className="text-xl font-bold">会员怎么用</h2>
+          <ol className="list-decimal space-y-3 pl-6">
+            <li>
+              <strong>注册与登录。</strong>从主打团商城进入登录页。已有会员账号可用注册手机号登录。新用户选择「注册会员」，按页面提示填写手机号、设置密码。如果看到「登录回跳授权已过期」，请回到商城首页重新进入注册。若再次出现，或页面显示的企业名称与主打团不符，请记录提示文字和发生时间，反馈给试用对接人。
+            </li>
+            <li>
+              <strong>查看会员身份和资料。</strong>登录后，从首页会员卡进入「我的会员」，查看当前账号和会员资料。资料页提供编辑入口的项目，可按页面提示更新。必填资料无法填写、保存失败，或会员卡留白时，请反馈你所在的页面和提示文字。
+            </li>
+            <li>
+              <strong>找商品与下单。</strong>可在商城顶部输入商品名称搜索，也可以进入分类页浏览。选好商品后加入购物车，在结算页核对商品、数量、收货地址和应付金额。如果结算要求验证手机号，请使用本次页面发出的最新验证码。提交后如结果不明，可先打开订单中心查看，避免重复下单。
+            </li>
+            <li>
+              <strong>查看订单。</strong>登录后进入「订单中心」，打开对应订单查看明细和状态。若发现自己没有提交过的订单，或订单无法打开，请把订单编号反馈给试用对接人，先核对归属再进行付款或其他操作。
+            </li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="admin-guide" className="space-y-3">
+          <h2 id="admin-guide" className="text-xl font-bold">管理员怎么用</h2>
+          <p>管理员通过运营方发放的邀请或已开通的管理员账号进入后台。收到邀请后，按邀请页提示完成账号开通，再通过运营后台入口登录。已有管理员账号可直接登录。进入后台后，先核对当前商城和管理身份，再使用已开通的管理功能。尚未收到邀请或账号，请联系试用对接人安排开通。</p>
+        </section>
+
+        <section aria-labelledby="trial-feedback" className="space-y-4">
+          <h2 id="trial-feedback" className="text-xl font-bold">试用反馈与处理进度</h2>
+          <ol className="list-decimal space-y-4 pl-6">
+            {trialFeedback.map(([issue, progress]) => (
+              <li key={issue} className="border-b border-[var(--sw-border)] pb-4">
+                <h3 className="font-semibold">{issue}</h3>
+                <p className="mt-1">{progress}</p>
+              </li>
+            ))}
+          </ol>
+          <p>反馈时请提供发生时间、页面名称和提示文字。有订单问题时可附订单编号，请勿附上密码或验证码。</p>
+        </section>
+      </article>
+    </main>
+  );
+}
