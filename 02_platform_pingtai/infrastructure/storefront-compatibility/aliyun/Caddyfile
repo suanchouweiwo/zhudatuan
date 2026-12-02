@@ -8,7 +8,7 @@
   }
 }
 
-zhudatuan.com, www.zhudatuan.com, zhudatuan.com, www.zhudatuan.com {
+zhudatuan.com, www.zhudatuan.com {
   encode gzip
 
   # 统一登录是独立前端，只挂载在 /login；员工商城根路径仍由 storefront 提供。
@@ -27,7 +27,7 @@ zhudatuan.com, www.zhudatuan.com, zhudatuan.com, www.zhudatuan.com {
   }
 }
 
-console.zhudatuan.com, console.zhudatuan.com {
+console.zhudatuan.com {
   encode gzip
 
   # 运营后台页面由 admin-web 服务，但身份、会话与交易 API 必须统一经过
