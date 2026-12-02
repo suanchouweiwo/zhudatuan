@@ -28,6 +28,9 @@ async function main() {
       'http-loopback': { type: 'boolean' },
       'public-https': { type: 'boolean' },
       'http-port': { type: 'string' },
+      'https-port': { type: 'string' },
+      bind: { type: 'string' },
+      'acme-http-hosts': { type: 'string' },
       'targets-root': { type: 'string' },
     },
     strict: true,
@@ -64,12 +67,18 @@ async function main() {
   const binding = declaration?.node_bindings?.find((entry) => entry.node_id === manifest.node_id);
   const primaryStorefrontHost = manifest.domain_bindings.find((entry) =>
     entry.binding_ref.ref === binding?.primary_storefront_binding_ref)?.host;
+  const acmeHttpHosts = values['acme-http-hosts'] === undefined
+    ? undefined
+    : values['acme-http-hosts'].split(',').map((host) => host.trim()).filter(Boolean);
   const expected = gatewayConfiguration(manifest, nodeRoot, ports, {
     runtimeConfigRoutes: values['omit-runtime-config'] !== true,
     httpLoopback: values['http-loopback'] === true,
     primaryStorefrontHost,
     publicHttps: values['public-https'] === true,
     httpPort: values['http-port'],
+    httpsPort: values['https-port'],
+    bind: values.bind,
+    acmeHttpHosts,
     targetsRoot: values['targets-root'],
   });
   if (values.check) {
@@ -113,11 +122,18 @@ export function gatewayConfiguration(manifest, nodeRoot, ports, options = {}) {
   if (new Set(allHosts).size !== allHosts.length) throw new Error('SFL_GATEWAY_DOMAIN_BINDINGS_AMBIGUOUS');
   const loopback = options.httpLoopback === true;
   const publicHttps = options.publicHttps === true && !loopback;
+  const httpsPort = options.httpsPort === undefined ? undefined : portNumber(options.httpsPort, 'HTTPS');
+  const bind = options.bind === undefined ? undefined : bindAddresses(options.bind);
+  const acmeHttpHosts = options.acmeHttpHosts ?? [];
+  if (acmeHttpHosts.length > 0 && !publicHttps) throw new Error('SFL_GATEWAY_ACME_HTTP_REQUIRES_PUBLIC_HTTPS');
+  for (const host of acmeHttpHosts) {
+    if (!allHosts.includes(host)) throw new Error(`SFL_GATEWAY_ACME_HTTP_HOST_UNKNOWN:${host}`);
+  }
   const targetsRoot = options.targetsRoot ?? `${nodeRoot}/targets`;
   const proxy = (port) => `\t\treverse_proxy 127.0.0.1:${port} {\n\t\t\theader_up Host {http.request.host}\n${loopback ? '\t\t\theader_up X-Forwarded-Proto https\n' : ''}\t\t\theader_up X-Real-IP {http.request.header.CF-Connecting-IP}\n\t\t\theader_up -X-Sfl-Node-Id\n\t\t\theader_up -X-Sfl-Node-Manifest-Id\n\t\t\theader_up -X-Sfl-Node-Surface\n\t\t\theader_up -X-Zdt-Identity-Entry-Host\n\t\t}`;
   return `# Generated from ${manifest.manifest_id} (${manifest.manifest_digest}). Do not hand edit.\n` +
-`{\n${publicHttps ? (options.httpPort ? `\thttp_port ${options.httpPort}\n` : '') : '\tadmin off\n\tauto_https off\n'}\n}\n\n` +
-`${publicHttps ? allHosts.join(', ') : `${loopback ? 'http://:' : 'https://:'}${ports.gateway}`} {\n${loopback ? '\tbind 127.0.0.1\n' : ''}` +
+`{\n${publicHttps ? `${options.httpPort ? `\thttp_port ${options.httpPort}\n` : ''}${httpsPort ? `\thttps_port ${httpsPort}\n` : ''}${acmeHttpHosts.length > 0 ? '\tauto_https disable_redirects\n' : ''}` : '\tadmin off\n\tauto_https off\n'}\n}\n\n` +
+`${publicHttps ? allHosts.join(', ') : `${loopback ? 'http://:' : 'https://:'}${ports.gateway}`} {\n${loopback ? '\tbind 127.0.0.1\n' : ''}${publicHttps && bind ? `\tbind ${bind}\n` : ''}` +
 `${loopback || publicHttps ? '' : `\ttls ${nodeRoot}/runtime/tls/origin.crt ${nodeRoot}/runtime/tls/origin.key\n`}\tencode gzip\n\n` +
 `${canonicalAlias ? `\t@storefrontCanonical host ${canonicalAlias}\n\thandle @storefrontCanonical {\n\t\tredir https://${primaryStorefrontHost}{uri} 308\n\t}\n\n` : ''}` +
 `\t@ordersReadPreflight {\n\t\thost ${apiHost}\n\t\tmethod OPTIONS\n\t\tpath /api/v1/orders /api/v1/orders/*\n\t\theader Access-Control-Request-Method GET\n\t}\n` +
@@ -157,5 +173,23 @@ export function gatewayConfiguration(manifest, nodeRoot, ports, options = {}) {
 ``}` +
 `\t@console host ${consoleHosts.join(' ')}\n\thandle @console {\n\t\t@consoleEntry not path /assets/* /brand/*\n\t\trequest_header @consoleEntry -If-None-Match\n\t\trequest_header @consoleEntry -If-Modified-Since\n\t\theader @consoleEntry Cache-Control "no-store"\n\t\theader @consoleEntry -Etag\n\t\troot * ${targetsRoot}/console/current/static\n\t\ttry_files {path} /index.html\n\t\tfile_server\n\t}\n\n` +
 `\t@storefront host ${storefrontHosts.join(' ')}\n\thandle @storefront {\n${proxy(ports.storefront)}\n\t}\n\n` +
-`\thandle {\n\t\theader Content-Type application/json\n\t\trespond \`{"code":"NODE_BOUNDARY_HOST_MISMATCH"}\` 421\n\t}\n}\n`;
+`\thandle {\n\t\theader Content-Type application/json\n\t\trespond \`{"code":"NODE_BOUNDARY_HOST_MISMATCH"}\` 421\n\t}\n}\n` +
+  `${acmeHttpHosts.length > 0 ? `http://${acmeHttpHosts.join(', http://')} {\n\tbind 127.0.0.1\n}\n` : ''}`;
+}
+
+function portNumber(value, label) {
+  const port = Number(value);
+  if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) throw new Error(`SFL_GATEWAY_${label}_PORT_INVALID`);
+  return port;
+}
+
+function bindAddresses(value) {
+  const tokens = String(value).trim().split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) throw new Error('SFL_GATEWAY_BIND_INVALID');
+  for (const token of tokens) {
+    if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(token) && !/^[0-9a-fA-F:.]+$/.test(token)) {
+      throw new Error(`SFL_GATEWAY_BIND_INVALID:${token}`);
+    }
+  }
+  return tokens.join(' ');
 }
