@@ -16,6 +16,7 @@ export const MEMBER_OPERATION_IDS = /* @__PURE__ */ Object.freeze([
   "member.storefront.custom.manage",
   "member.invitations.read",
   "member.profile.read",
+  "member.profile.update",
   "member.malls.open",
   "member.sovereignty.upgrade",
   "member.addresses.read",
@@ -36,6 +37,7 @@ export interface MemberOperations {
   readonly storefrontCustomManage: OperationMethod<"member.storefront.custom.manage">;
   readonly invitationsRead: OperationMethod<"member.invitations.read">;
   readonly profileRead: OperationMethod<"member.profile.read">;
+  readonly profileUpdate: OperationMethod<"member.profile.update">;
   readonly mallsOpen: OperationMethod<"member.malls.open">;
   readonly sovereigntyUpgrade: OperationMethod<"member.sovereignty.upgrade">;
   readonly addressesRead: OperationMethod<"member.addresses.read">;
@@ -61,6 +63,7 @@ export function createMemberOperations(client: OperationExecutor): MemberOperati
     storefrontCustomManage: bindStorefrontCustomManage(client),
     invitationsRead: bindInvitationsRead(client),
     profileRead: bindProfileRead(client),
+    profileUpdate: bindProfileUpdate(client),
     mallsOpen: bindMallsOpen(client),
     sovereigntyUpgrade: bindSovereigntyUpgrade(client),
     addressesRead: bindAddressesRead(client),
@@ -156,6 +159,14 @@ export function createFetchMemberProfileRead(baseUrl: string): OperationMethod<"
 
 function bindProfileRead(client: OperationExecutor): OperationMethod<"member.profile.read"> {
   return bindOperation(client, defineContractOperation({"id":"member.profile.read","method":"GET","path":"/api/v1/members/me","audience":"member","idempotent":true,"idempotency":"none","expectedVersion":"none","execution":"sync","availability":"runtime"}));
+}
+
+export function createFetchMemberProfileUpdate(baseUrl: string): OperationMethod<"member.profile.update"> {
+  return bindProfileUpdate(new ApiClient(baseUrl, new FetchTransport()));
+}
+
+function bindProfileUpdate(client: OperationExecutor): OperationMethod<"member.profile.update"> {
+  return bindOperation(client, defineContractOperation({"id":"member.profile.update","method":"PATCH","path":"/api/v1/members/me","audience":"member","idempotent":true,"idempotency":"required","expectedVersion":"none","execution":"sync","availability":"runtime"}));
 }
 
 export function createFetchMemberMallsOpen(baseUrl: string): OperationMethod<"member.malls.open"> {

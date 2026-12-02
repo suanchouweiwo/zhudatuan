@@ -5509,6 +5509,39 @@
         },
         "type": "object"
       },
+      "MemberProfileUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "$ref": "#/components/schemas/JsonValue"
+          }
+        },
+        "type": "object"
+      },
+      "MemberProfileUpdateResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "details": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "display_name": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "message": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "retryable": {
+            "$ref": "#/components/schemas/JsonValue"
+          }
+        },
+        "type": "object"
+      },
       "MemberSovereigntyUpgradeRequest": {
         "additionalProperties": false,
         "properties": {
@@ -38471,6 +38504,189 @@
           "storefront"
         ],
         "x-write-path": "none"
+      },
+      "patch": {
+        "operationId": "member.profile.update",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberProfileUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberProfileUpdateResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "204": {
+            "description": "Success without content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error Contract"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error Contract"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error Contract"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error Contract"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error Contract"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error Contract"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error Contract"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error Contract"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "member.profile.update",
+        "tags": [
+          "member"
+        ],
+        "x-assurance-level": 1,
+        "x-audience": "member",
+        "x-availability": "runtime",
+        "x-business-number": "SFL-MEMBER-{sha256:16}",
+        "x-capability": "member.profile.read",
+        "x-error-union": [
+          "CONTRACT_REQUEST_INVALID",
+          "CONTRACT_RESPONSE_INVALID",
+          "IDEMPOTENCY_KEY_REQUIRED",
+          "IDEMPOTENCY_KEY_REUSED",
+          "STATE_INVALID",
+          "SCOPE_DENIED",
+          "VERSION_CONFLICT"
+        ],
+        "x-execution": "sync",
+        "x-expected-version": "none",
+        "x-idempotency": "required",
+        "x-idempotency-scope": "operation+realm+node+membership+business-key",
+        "x-idempotent": true,
+        "x-maker-checker": false,
+        "x-node-profiles-allowed": [
+          "operating_mall",
+          "consumer"
+        ],
+        "x-operation-hash": "891d20406c5c29e3af42f5853221dcc77880f2d712a6d0b56e6fad52c0a0f959",
+        "x-permission": "member.profile.read",
+        "x-request-schema": "MemberProfileUpdateRequest",
+        "x-requirements": [
+          "MVP03",
+          "MVP04",
+          "MVP05",
+          "MVP06",
+          "MVP07",
+          "MVP08",
+          "MVP09",
+          "MVP10",
+          "MVP11",
+          "MVP12",
+          "MVP13",
+          "MVP14",
+          "MVP15",
+          "MVP16",
+          "MVP17",
+          "MVP18",
+          "MVP19",
+          "MVP20",
+          "MVP21",
+          "MVP22",
+          "MVP23"
+        ],
+        "x-response-mode": "json",
+        "x-response-schema": "MemberProfileUpdateResponse",
+        "x-risk": "low",
+        "x-schema-fidelity": "named",
+        "x-scope-kinds": [
+          "owner"
+        ],
+        "x-scope-resolver-ref": "access.resolve_scope.v1",
+        "x-sensitive-fields": [],
+        "x-state-machine": "member.profile.update.execution.v1",
+        "x-stepup": false,
+        "x-targets": [
+          "storefront"
+        ],
+        "x-write-path": "transactional"
       }
     },
     "/api/v1/members/me/addresses": {

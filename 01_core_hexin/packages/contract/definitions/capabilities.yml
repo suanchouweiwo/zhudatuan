@@ -165,6 +165,11 @@ capabilities:
     owner: member
     permission: member.profile.read
     audience: member
+  - code: member.profile.update
+    kind: operation
+    owner: member
+    permission: member.profile.read
+    audience: member
   - code: member.addresses.read
     kind: operation
     owner: member

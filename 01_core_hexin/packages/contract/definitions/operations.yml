@@ -800,6 +800,22 @@ operations:
     controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
     handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
     sdk: 01_core_hexin/packages/sdk/src/operations/member.ts
+  - id: member.profile.update
+    owner: member
+    method: PATCH
+    path: /api/v1/members/me
+    audience: member
+    targets: [storefront]
+    permission: member.profile.read
+    idempotent: true
+    expectedVersion: none
+    schema: named
+    requestFields: ["displayName"]
+    responseFields: ["display_name"]
+    requirements: *a1
+    controller: 01_core_hexin/services/commerce/src/foundation/interface/OperationController.ts
+    handler: 01_core_hexin/services/commerce/src/foundation/application/OperationHandler.ts
+    sdk: 01_core_hexin/packages/sdk/src/operations/member.ts
   - id: member.malls.open
     owner: member
     method: POST

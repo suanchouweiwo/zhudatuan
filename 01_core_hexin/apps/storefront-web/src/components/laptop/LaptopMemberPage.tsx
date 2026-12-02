@@ -36,7 +36,7 @@ function LaptopMemberEntry({ onSelectTab }: { onSelectTab: (page: LaptopPage) =>
 }
 
 export function LaptopMemberPage({ onSelectTab, surface }: { onSelectTab: (page: LaptopPage) => void; surface: StorefrontWebSurface }) {
-  const { user } = useMall();
+  const { user, sessionStatus, isShowcase, updateMemberName } = useMall();
 
   return (
     <section className="sw-web-container mx-auto max-w-[1240px] space-y-4 px-3 py-6" aria-labelledby="laptop-member-heading">
@@ -50,7 +50,8 @@ export function LaptopMemberPage({ onSelectTab, surface }: { onSelectTab: (page:
       <div className="grid items-start gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-5" aria-label="会员资料">
           <h2 className="text-sm font-bold text-slate-900">会员资料</h2>
-          <MemberProfileDetails user={user} />
+          <MemberProfileDetails user={user} {...(sessionStatus === 'authenticated' && !isShowcase
+            ? { onSaveName: updateMemberName } : {})} />
         </section>
         <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-5" aria-label="会员余额">
           <h2 className="text-sm font-bold text-slate-900">会员余额</h2>

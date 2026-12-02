@@ -330,6 +330,16 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [activatePaymentSession, currentPaymentScope, sessionStatus]);
+  const updateMemberName = async (displayName: string) => {
+    if (sessionStatus !== 'authenticated' || showcaseService) throw new Error('请先登录后再修改会员名称');
+    const generation = sessionGenerationRef.current;
+    const productionApi = await loadProductionApi();
+    if (generation !== sessionGenerationRef.current) throw new Error('登录状态已变化，请重新打开会员资料');
+    const name = await productionApi.updateMemberName(displayName);
+    if (generation !== sessionGenerationRef.current) return;
+    setUser((profile) => profile.id === user.id ? { ...profile, name } : profile);
+  };
+
   const refreshUserData = () => {
     if (sessionStatus === 'authenticated') {
       void refreshProductionData().catch(() => {
@@ -922,6 +932,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       value={{
         ...navigation,
         user,
+        updateMemberName,
         currentMall,
         malls,
         switchMall,

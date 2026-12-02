@@ -78,6 +78,7 @@ export interface MallContextType {
   routeParams: RouteParams;
   navigateTo: (page: PageRoute, params?: RouteParams) => void;
   user: UserProfile;
+  updateMemberName: (displayName: string) => Promise<void>;
   currentMall: EnterpriseMall;
   malls: EnterpriseMall[];
   switchMall: (mallId: string) => void;

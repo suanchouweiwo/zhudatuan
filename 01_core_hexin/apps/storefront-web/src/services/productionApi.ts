@@ -161,6 +161,13 @@ export const productionApi = {
     return { authenticated: true, actor: bootstrap.actor, bootstrap };
   },
 
+  async updateMemberName(displayName: string): Promise<string> {
+    const result = await canonicalCall(() => canonicalClient().member.profileUpdate(
+      { body: { displayName } }, sessionContext({ write: true, idempotencyKey: createSecureId(), includeScope: false }),
+    ));
+    return text(record(result, 'member.profile.update').display_name, 'member.profile.update.display_name');
+  },
+
   async logout(): Promise<{ authenticated: false }> {
     try {
       await canonicalCall(() => canonicalClient().identity.sessionDelete({}, sessionContext({ write: true, idempotencyKey: createSecureId(), includeScope: false })));
