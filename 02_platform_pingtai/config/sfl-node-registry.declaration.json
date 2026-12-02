@@ -47,26 +47,8 @@
           "surface_ref": "surface:storefront"
         },
         {
-          "host": "h5.zhudatuan.com",
-          "binding_ref": { "ref": "domain:zhudatuan:l0:storefront:h5", "version": "1" },
-          "application_ref": "application:mall-zhudatuan",
-          "surface_ref": "surface:storefront"
-        },
-        {
           "host": "internal.zhudatuan.com",
           "binding_ref": { "ref": "domain:zhudatuan:l0:storefront:internal", "version": "1" },
-          "application_ref": "application:mall-zhudatuan",
-          "surface_ref": "surface:storefront"
-        },
-        {
-          "host": "beta.zhudatuan.com",
-          "binding_ref": { "ref": "domain:zhudatuan:l0:storefront:beta", "version": "1" },
-          "application_ref": "application:mall-zhudatuan",
-          "surface_ref": "surface:storefront"
-        },
-        {
-          "host": "mini.zhudatuan.com",
-          "binding_ref": { "ref": "domain:zhudatuan:l0:storefront:mini", "version": "1" },
           "application_ref": "application:mall-zhudatuan",
           "surface_ref": "surface:storefront"
         }

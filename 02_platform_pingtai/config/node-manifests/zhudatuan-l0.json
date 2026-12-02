@@ -2,7 +2,7 @@
   "schema_version": "sfl.node-manifest.v1",
   "manifest_id": "manifest:zhudatuan:l0:v1",
   "manifest_version": "1.0.2",
-  "manifest_digest": "sha256:6928c88824c9d60b22b8485e20e34e2cab785a82f5fcd67debaa0413a7dec316",
+  "manifest_digest": "sha256:a6b9275c0da99b753eb058c73280062d645c93c0eb456985d8f5f1537b6bbf62",
   "generated_at": "2026-09-09T12:30:00.000Z",
   "lifecycle_status": "active",
   "line_id": "line:zhudatuan:commerce:v1",
@@ -32,15 +32,6 @@
       "surface_ref": "surface:api"
     },
     {
-      "host": "beta.zhudatuan.com",
-      "binding_ref": {
-        "ref": "domain:zhudatuan:l0:storefront:beta",
-        "version": "1"
-      },
-      "application_ref": "application:mall-zhudatuan",
-      "surface_ref": "surface:storefront"
-    },
-    {
       "host": "console.zhudatuan.com",
       "binding_ref": {
         "ref": "domain:zhudatuan:l0:console",
@@ -50,27 +41,9 @@
       "surface_ref": "surface:console"
     },
     {
-      "host": "h5.zhudatuan.com",
-      "binding_ref": {
-        "ref": "domain:zhudatuan:l0:storefront:h5",
-        "version": "1"
-      },
-      "application_ref": "application:mall-zhudatuan",
-      "surface_ref": "surface:storefront"
-    },
-    {
       "host": "internal.zhudatuan.com",
       "binding_ref": {
         "ref": "domain:zhudatuan:l0:storefront:internal",
-        "version": "1"
-      },
-      "application_ref": "application:mall-zhudatuan",
-      "surface_ref": "surface:storefront"
-    },
-    {
-      "host": "mini.zhudatuan.com",
-      "binding_ref": {
-        "ref": "domain:zhudatuan:l0:storefront:mini",
         "version": "1"
       },
       "application_ref": "application:mall-zhudatuan",
@@ -199,9 +172,9 @@
   "release_pointer_ref": {
     "ref": "/opt/sfl/nodes/zhudatuan-l0/current",
     "version": "1",
-    "source_sha": "f1b17b943f836bbbe95e68e246cd580cf59acfd1111806cb937c1ec1ea943b3c",
-    "build_id": "node-manifest-declaration:f1b17b943f836bbbe95e68e246cd580cf59acfd1111806cb937c1ec1ea943b3c",
+    "source_sha": "930d67d30de84b159bd6a4a82f952a2f1a8ed7c0787942cc700afa0fce742e72",
+    "build_id": "node-manifest-declaration:930d67d30de84b159bd6a4a82f952a2f1a8ed7c0787942cc700afa0fce742e72",
     "build_count": 1,
-    "immutable_artifact_digest": "sha256:f1b17b943f836bbbe95e68e246cd580cf59acfd1111806cb937c1ec1ea943b3c"
+    "immutable_artifact_digest": "sha256:930d67d30de84b159bd6a4a82f952a2f1a8ed7c0787942cc700afa0fce742e72"
   }
 }
