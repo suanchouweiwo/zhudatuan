@@ -273,12 +273,13 @@ test('L1 identity control-plane changes require focused validation without rebui
 
 test('database migrations are independent, ordered, and do not replay history during release', async () => {
   const real = await loadAdapter('02_platform_pingtai/infrastructure/release/zdt-next.release.json');
-  const migrationOnly = await createPlan(real, { from: 'HEAD', to: 'HEAD', files: ['02_platform_pingtai/database/supabase/migrations/20990101000000_example.sql'], nodes: ['l0-2-l0', 'zhudatuan-l0'] });
+  const migrationOnly = await createPlan(real, { from: 'HEAD', to: 'HEAD', files: ['02_platform_pingtai/database/supabase/migrations/20990101000000_example.sql'], nodes: ['zhudatuan-l0'] });
   assert.deepEqual(migrationOnly.targets, ['database-migration']);
   assert.deepEqual(migrationOnly.deploymentOrder, ['database-migration']);
   assert.deepEqual(migrationOnly.actions.tests, []);
   assert.deepEqual(migrationOnly.requiredValidations, []);
   assert.equal(migrationOnly.actions.deployments.length, 1);
+  assert.equal(migrationOnly.actions.deployments[0].node, 'zhudatuan-l0');
   assert.equal(migrationOnly.actions.deployments[0].service, 'none');
   assert.equal(migrationOnly.actions.deployments[0].restart, 'none');
 
@@ -362,7 +363,7 @@ test('release tooling remains non-deploying and support keeps its physical host'
   const real = await loadAdapter('02_platform_pingtai/infrastructure/release/zdt-next.release.json');
   assert.deepEqual(classifyChanges(real, [change('.github/workflows/delivery-1-6.yml')]).targets, []);
   assert.deepEqual(classifyChanges(real, [change('scripts/runner-1-6.sh')]).targets, []);
-  const plan = await createPlan(real, { from: 'HEAD', to: 'HEAD', files: ['01_core_hexin/services/commerce/src/entry/ConsoleSupportMain.ts'], nodes: ['l0-2-l0'] });
+  const plan = await createPlan(real, { from: 'HEAD', to: 'HEAD', files: ['01_core_hexin/services/commerce/src/entry/ConsoleSupportMain.ts'], nodes: ['zhudatuan-l0'] });
   assert.deepEqual(plan.targets, ['support-api']);
   assert.equal(plan.actions.deployments[0].node, 'zhudatuan-l0');
 });
