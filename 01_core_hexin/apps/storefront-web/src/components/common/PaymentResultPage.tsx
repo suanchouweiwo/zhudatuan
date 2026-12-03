@@ -13,7 +13,7 @@ interface PaymentResultPageProps {
   readonly onViewCheckoutOrder?: (orderId: string | null) => void;
 }
 
-type PaymentDisplayStage = PaymentFlowStage | 'preparing';
+type PaymentDisplayStage = PaymentFlowStage | 'preparing' | 'simulation-receipt';
 
 const COPY: Readonly<Record<PaymentDisplayStage, Readonly<{ eyebrow: string; title: string; detail: string }>>> = Object.freeze({
   validating: { eyebrow: '订单已为你保留', title: '正在确认订单', detail: '正在核对商品、金额与收货信息。' },
@@ -27,6 +27,7 @@ const COPY: Readonly<Record<PaymentDisplayStage, Readonly<{ eyebrow: string; tit
   cancelled: { eyebrow: '订单已为你保留', title: '已取消支付', detail: '没有重复下单，需要时可以继续付款。' },
   failed: { eyebrow: '订单已为你保留', title: '本次支付未完成', detail: '可以为原订单重新发起支付。' },
   expired: { eyebrow: '订单已为你保留', title: '本次支付已过期', detail: '可以为原订单重新发起支付。' },
+  'simulation-receipt': { eyebrow: '订单已为你保留', title: '模拟付款回执', detail: '原订单待付款，模拟付款未扣款。' },
   preparing: { eyebrow: '订单已为你保留', title: '正在准备支付结果', detail: '正在恢复本次支付，请勿重复付款。' },
 });
 
@@ -94,6 +95,7 @@ export function PaymentResultPage({ paymentId, session, compact = false, onViewC
     continueActivePayment,
     isSubmittingOrder,
     navigateTo,
+    orders,
     readPaymentResult,
     recordPaymentResult,
     setAndroidPage,
@@ -168,15 +170,19 @@ export function PaymentResultPage({ paymentId, session, compact = false, onViewC
     };
   }, [shouldReadResult]);
 
-  const stage = paymentDisplayStage(session, result);
-  const amountMinor = result?.amountMinor ?? session?.amountMinor ?? 0;
-  const currency = result?.currency ?? session?.currency ?? 'CNY';
-  const amount = useMemo(() => formatPaymentAmount(amountMinor, currency), [amountMinor, currency]);
   const orderId = result?.orderId ?? session?.orderId ?? null;
+  const realStage = paymentDisplayStage(session, result);
+  const order = orders.find((candidate) => candidate.id === orderId);
+  const simulationReceipt = compact && !resolvedPaymentId && realStage === 'recovery' && order?.status === 'pending_payment'
+    ? order.simulationReceipt : undefined;
+  const stage = simulationReceipt ? 'simulation-receipt' : realStage;
+  const amountMinor = simulationReceipt?.amountMinor ?? result?.amountMinor ?? session?.amountMinor ?? 0;
+  const currency = simulationReceipt?.currency ?? result?.currency ?? session?.currency ?? 'CNY';
+  const amount = useMemo(() => formatPaymentAmount(amountMinor, currency), [amountMinor, currency]);
   const copy = paymentDisplayCopy(stage, orderId);
   const retryPayment = stage === 'cancelled' || stage === 'failed' || stage === 'expired';
   const captured = stage === 'captured';
-  const pending = !retryPayment && !captured;
+  const pending = !retryPayment && !captured && !simulationReceipt;
 
   const goToOrders = () => {
     if (onViewCheckoutOrder) {
@@ -215,6 +221,7 @@ export function PaymentResultPage({ paymentId, session, compact = false, onViewC
       <div className={compact ? 'pb-1 pt-2' : 'border-t border-slate-100 px-4 py-3'}>
         {orderId ? <ResultRow label="订单编号" value={orderId} /> : null}
         {resolvedPaymentId ? <ResultRow label="支付记录" value={resolvedPaymentId} /> : null}
+        {simulationReceipt && <ResultRow label="模拟回执号" value={simulationReceipt.receiptNumber} />}
         {compact && captured ? <ResultRow label="已支付金额" value={amount} /> : null}
         {compact && pending && error ? (
           <button type="button" onClick={() => setCycle((value) => value + 1)} disabled={refreshing} className="mt-2 text-xs font-medium text-[#426b9b]">继续确认支付结果</button>
@@ -250,6 +257,8 @@ export function PaymentResultPage({ paymentId, session, compact = false, onViewC
             {error ?? (compact && stage === 'recovery' && orderId ? '订单已保留，可随时查看状态，请勿重复付款。' : copy.detail)}
           </p>
 
+          {simulationReceipt && <p className="mt-1 text-xs text-slate-500">模拟金额 {amount}</p>}
+
           {!compact && <div className="mt-7 rounded-[22px] border border-[#e9f1fb] bg-[linear-gradient(145deg,#f9fcff_0%,#f2f7fd_100%)] px-5 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
             <div>
               <p className="text-[11px] font-medium tracking-[0.08em] text-slate-400">{orderId ? '本次支付' : '本次结算'}</p>
@@ -274,7 +283,7 @@ export function PaymentResultPage({ paymentId, session, compact = false, onViewC
               <><PrimaryButton onClick={() => void continueActivePayment()} disabled={isSubmittingOrder}>{isSubmittingOrder ? <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <RefreshCw className="h-4 w-4" />}{stage === 'cancelled' ? '继续付款' : '重新支付'}</PrimaryButton><SecondaryButton onClick={goToOrders}>查看订单</SecondaryButton></>
             ) : null}
             {retryPayment && !orderId ? <PrimaryButton onClick={goToCart}>返回购物车确认</PrimaryButton> : null}
-            {pending && (showStatusAction || error || (compact && orderId)) ? (
+            {(simulationReceipt || (pending && (showStatusAction || error || (compact && orderId)))) ? (
               <button type="button" onClick={goToOrders} className={`inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-semibold text-[#426b9b] transition-colors duration-150 hover:bg-blue-50 active:bg-blue-100 motion-reduce:transition-none ${compact ? 'sw-checkout-order-status min-h-8' : 'mx-auto min-h-10 px-4'}`}>查看订单状态<ArrowRight className="h-3.5 w-3.5" /></button>
             ) : null}
           </div>
@@ -291,6 +300,7 @@ export function PaymentResultPage({ paymentId, session, compact = false, onViewC
 
 function PaymentStatusMark({ stage, refreshing, compact }: Readonly<{ stage: PaymentDisplayStage; refreshing: boolean; compact: boolean }>) {
   if (compact) {
+    if (stage === 'simulation-receipt') return <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[#dfeaf5] bg-white text-[#60758e]"><ReceiptText className="size-5" /></span>;
     if (stage === 'captured') return <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-600 motion-safe:animate-[paymentSuccess_280ms_ease-out]"><Check className="size-5" strokeWidth={2.5} /></span>;
     if (stage === 'failed' || stage === 'expired' || stage === 'cancelled') {
       return <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[#dfeaf5] bg-white text-[#60758e]">{stage === 'cancelled' ? <Clock3 className="size-5" /> : <CircleAlert className="size-5" />}</span>;

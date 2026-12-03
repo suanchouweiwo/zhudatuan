@@ -109,7 +109,9 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
   const activePaymentSessionRef = useRef<PaymentRecoveryRecord | null>(null);
   const paymentInFlightRef = useRef(false);
   const paymentResultRequestsRef = useRef(new Map<string, Promise<ApiPaymentResult>>());
-  const verificationAddressRef = useRef<{ scope: string; addressId: string | undefined } | null>(null);
+  const paymentVerificationRef = useRef<{
+    scope: string;
+  } & ({ addressId: string | undefined } | { orderId: string }) | null>(null);
   const dismissedPaymentKeyRef = useRef<string | null>(null);
   const capturedPaymentsRef = useRef(new Set<string>());
   const { toasts, showToast, removeToast } = useToasts();
@@ -753,7 +755,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       return true;
     } catch (error) {
       if (error instanceof PaymentPhoneVerificationRequired) {
-        verificationAddressRef.current = { scope: currentPaymentScope, addressId };
+        paymentVerificationRef.current = { scope: currentPaymentScope, addressId };
         activatePaymentSession(null);
         clearPaymentRecovery(currentPaymentScope);
         setPaymentPhoneVerificationOpen(true);
@@ -803,7 +805,12 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     }
   };
 
-  const continueActivePayment = async (): Promise<void> => {
+  const requestOrderPhoneVerification = (orderId: string) => {
+    paymentVerificationRef.current = { scope: currentPaymentScope, orderId };
+    setPaymentPhoneVerificationOpen(true);
+  };
+
+  const continueActivePayment = async (checkoutUser = user): Promise<void> => {
     const current = activePaymentSessionRef.current;
     if (!current) return;
     if (!current.orderId) {
@@ -832,6 +839,10 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
           return;
         }
       }
+      if (!checkoutUser.phoneVerified || !checkoutUser.paymentEligible) {
+        requestOrderPhoneVerification(current.orderId);
+        return;
+      }
       const retryCount = current.stage === 'failed' || current.stage === 'expired' || current.stage === 'cancelled'
         ? current.retryCount + 1
         : Math.max(current.retryCount, 1);
@@ -849,6 +860,15 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       else await applyWechatOutcome(checkout.wechatOutcome, checkout.paymentId);
     } catch (error) {
       patchActivePaymentSession({ stage: 'recovery' });
+      if (error instanceof ProductionApiError && error.code === 'PURCHASE_SESSION_INVALID') {
+        const session = await loadProductionApi().then((api) => api.getSession()).catch(() => undefined);
+        if (session && (!session.actor.assurance.phoneVerified || !session.actor.assurance.paymentEligible)
+          && activePaymentSessionRef.current?.scope === current.scope
+          && activePaymentSessionRef.current?.orderId === current.orderId) {
+          requestOrderPhoneVerification(current.orderId);
+          return;
+        }
+      }
       showToast(error instanceof Error ? error.message : '支付状态暂时无法确认', 'warning');
     } finally {
       finishPaymentSubmission(paymentInFlightRef);
@@ -927,9 +947,14 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     };
     setUser(verifiedUser);
     setPaymentPhoneVerificationOpen(false);
-    const verification = verificationAddressRef.current;
-    verificationAddressRef.current = null;
-    if (verification?.scope === currentPaymentScope) await submitSelectedCart(verifiedUser, verification.addressId);
+    const verification = paymentVerificationRef.current;
+    paymentVerificationRef.current = null;
+    if (verification?.scope !== currentPaymentScope) return;
+    if ('orderId' in verification) {
+      if (activePaymentSessionRef.current?.orderId === verification.orderId) await continueActivePayment(verifiedUser);
+    } else {
+      await submitSelectedCart(verifiedUser, verification.addressId);
+    }
   };
 
   const handleToggleFavorite = (productId: string) => {
@@ -1075,7 +1100,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
           <PaymentPhoneVerificationModal
             phone={user.phone}
             onClose={() => {
-              verificationAddressRef.current = null;
+              paymentVerificationRef.current = null;
               setPaymentPhoneVerificationOpen(false);
             }}
             onVerified={completePaymentPhoneVerification}
