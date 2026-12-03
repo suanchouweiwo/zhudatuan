@@ -1,8 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useConsoleContext } from '../../entity/session/ConsoleContext';
 import { safeQueryError } from '../../shared/api/QueryState';
+import { formatMinor } from '../../shared/ui/Format';
+import { scopePath } from '../../shared/url/ScopePath';
+import { orderDetailKey, readOrderDetail } from '../order/OrderDetailQuery';
+import { paymentLabel } from '../order/OrderPresentation';
 import { FinanceColumnSettings } from './FinanceColumnSettings';
 import { FinanceFilters, emptyFinanceFilter } from './FinanceFilters';
 import { FinanceHeader, type FinanceHeaderAction } from './FinanceHeader';
@@ -21,6 +25,7 @@ import './FinanceDrawer.css';
 import './FinanceReview.css';
 import './FinanceResponsive.css';
 
+const simulationOrderId = 'order:6c952574-8773-45af-9fe5-5c08df2d54c4';
 const previewOnlyKeys = ['q', 'reconPeriod', 'channel', 'mall', 'status', 'difference'] as const;
 
 export function Component() {
@@ -49,6 +54,15 @@ export function Component() {
     queryFn: ({ signal }) => readFinance(context, signal),
     staleTime: FINANCE_PREFETCH_STALE_TIME_MS,
   });
+  const showSimulation = tab === 'payments' && !previewContext
+    && context.scope.kind === 'mall' && context.scope.id === 'mall-zhudatuan';
+  const simulationQuery = useQuery({
+    queryKey: orderDetailKey(context, simulationOrderId),
+    queryFn: ({ signal }) => readOrderDetail(context, simulationOrderId, signal),
+    enabled: showSimulation,
+  });
+  const simulationOrder = showSimulation ? simulationQuery.data : undefined;
+  const simulationReceipt = simulationOrder?.simulation_receipt;
   const page = query.data;
   const previewEnabled = previewContext && page?.preview?.source === 'local-preview';
   const overviewPreview = previewContext && overviewQuery.data?.preview?.source === 'local-preview' ? overviewQuery.data.preview : undefined;
@@ -139,13 +153,14 @@ export function Component() {
       <FinanceHeader
         summary={statusSummary}
         previewEnabled={previewContext}
-        fetching={query.isFetching || overviewQuery.isFetching}
+        fetching={query.isFetching || overviewQuery.isFetching || simulationQuery.isFetching}
         action={headerAction}
         onAction={setHeaderAction}
         onCloseAction={() => setHeaderAction(undefined)}
         onRefresh={() => {
           void query.refetch();
           void overviewQuery.refetch();
+          if (showSimulation) void simulationQuery.refetch();
         }}
       />
       <FinanceTabs context={context} active={tab} />
@@ -162,6 +177,32 @@ export function Component() {
               <FinanceIcon name="shield" />
               生产范围仅展示服务端实际返回；关键词与业务筛选等待权威读合同。
             </p>
+          ) : null}
+          {simulationOrder && simulationReceipt ? (
+            <section className="financetablewrap" aria-labelledby="financesimulationtitle">
+              <div className="financestatusrail">
+                <h2 id="financesimulationtitle">模拟付款记录</h2>
+                <span>不计入实收</span>
+              </div>
+              <table className="financetable">
+                <thead>
+                  <tr><th scope="col">原订单</th><th scope="col">模拟回执号</th><th scope="col">模拟金额</th><th scope="col">实收</th><th scope="col">原单状态</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <Link to={`${scopePath(context.scope, '/orders')}?selected=${encodeURIComponent(simulationOrder.id)}&tab=payment`}>
+                        {simulationOrder.order_number}
+                      </Link>
+                    </td>
+                    <td>{simulationReceipt.receiptNumber}</td>
+                    <td className="financemoney">{formatMinor(simulationReceipt.amountMinor, simulationReceipt.currency)}</td>
+                    <td className="financemoney">{formatMinor(0, simulationReceipt.currency)}</td>
+                    <td>{paymentLabel(simulationOrder.payment_state)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
           ) : null}
           {query.isPending ? (
             <div className="financequerystate" role="status">
