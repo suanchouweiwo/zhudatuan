@@ -81,7 +81,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                 {/* 订单头部信息 */}
                 <div className="bg-gray-50 px-3 py-2 border-b border-gray-200 flex items-center justify-between text-[11px] text-gray-600 flex-wrap gap-2">
                   <div className="flex items-center gap-3">
-                    <span className="font-bold text-gray-900">订单号: {order.orderNo}</span>
+                    <span className="font-bold text-gray-900">订单号: {order.simulationReceipt ? '模拟 ' : ''}{order.orderNo}</span>
                     <span>下单时间: {order.createdAt}</span>
                     <span className="bg-blue-50 text-[var(--sw-brand)] font-bold px-1.5 py-0.2 rounded">{order.supplierName || '平台自营仓'}</span>
                   </div>
@@ -175,7 +175,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                   <section aria-label={order.simulationReceipt ? '模拟付款' : '继续结算原订单'} className="flex flex-wrap items-center justify-between gap-2 border-t border-blue-100 bg-blue-50/60 px-3 py-2.5">
                     <div className="space-y-0.5">
                       <h2 className="font-bold text-gray-900">{order.simulationReceipt ? '模拟付款' : '继续结算原订单'}</h2>
-                      <p className="text-[11px] text-gray-600">订单 {order.orderNo} · 订单总额 ¥{(order.payment.payableAmount ?? order.totalAmount).toFixed(2)}</p>
+                      <p className="text-[11px] text-gray-600">订单 {order.simulationReceipt ? '模拟 ' : ''}{order.orderNo} · 订单总额 ¥{(order.payment.payableAmount ?? order.totalAmount).toFixed(2)}</p>
                     </div>
                     <div className="flex items-center gap-2 text-[11px]">
                       <button type="button" onClick={() => setOrderToPay(undefined)}
