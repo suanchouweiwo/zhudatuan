@@ -5,6 +5,7 @@ import type { ApiPaymentResult } from '../services/productionApi.types';
 import type { PaymentRecoveryRecord } from '../services/paymentRecovery';
 
 export type SessionStatus = 'checking' | 'guest' | 'authenticated';
+export type ShowcaseDeductions = Readonly<{ welfare: number; meal: number }>;
 export type CatalogSyncStatus = 'idle' | 'syncing' | 'ready' | 'error';
 export type ViewportMode = 'auto' | 'laptop-1366' | 'desktop-1440' | 'side-by-side';
 export type AppMode = 'pc' | 'mini-program' | 'android-app' | 'tablet-app' | 'laptop-web';
@@ -108,7 +109,8 @@ export interface MallContextType {
   continueOrderPayment: (orderId: string) => Promise<void>;
   readPaymentResult: (paymentId: string) => Promise<ApiPaymentResult>;
   recordPaymentResult: (result: ApiPaymentResult) => void;
-  checkoutSelectedCart: (addressId?: string) => Promise<boolean>;
+  isShowcase: boolean;
+  checkoutSelectedCart: (addressId?: string, showcaseDeductions?: ShowcaseDeductions) => Promise<boolean>;
   refreshCheckoutAddresses: () => Promise<void>;
   cart: CartItem[];
   cartCount: number;

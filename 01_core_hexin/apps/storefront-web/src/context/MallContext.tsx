@@ -3,9 +3,10 @@ import { UserProfile, EnterpriseMall, Product, CartItem, Order, DeliveryAddress,
 import { ProductionApiError } from '../services/productionApi.error';
 import { loadProductionApi } from '../services/productionApiLoader';
 import { toFrontendCategories, toFrontendOrders, toFrontendProducts } from '../adapters/frontendData';
-import type { AndroidAppPage, AppMode, LaptopPage, LoginCredentials, MallContextType, MiniProgramPage, MobileFulfillmentStage, PageRoute, PendingFeatureInfo, RouteParams, SessionStatus, TabletOrientation, TabletPage, ViewportMode } from './MallContext.types';
+import type { AndroidAppPage, AppMode, LaptopPage, LoginCredentials, MallContextType, MiniProgramPage, MobileFulfillmentStage, PageRoute, PendingFeatureInfo, RouteParams, SessionStatus, ShowcaseDeductions, TabletOrientation, TabletPage, ViewportMode } from './MallContext.types';
 import { useDeviceNavigation } from './useDeviceNavigation';
-import { checkoutSelectedCartRequest, PaymentPhoneVerificationRequired, prepareCheckoutSelection, refreshRejectedCheckoutCart } from './checkoutSelectedCart';
+import { checkoutDeliveryAddress, checkoutSelectedCartRequest, PaymentPhoneVerificationRequired, prepareCheckoutSelection, refreshRejectedCheckoutCart } from './checkoutSelectedCart';
+import type { MallOrders } from '../services/mallOrders';
 import { useProductionSync } from './useProductionSync';
 import { mapApiOrder } from './mallMappers';
 import { purchaseAvailabilityMessage } from './purchaseAvailabilityMessage';
@@ -43,6 +44,7 @@ type ShowcaseService = {
   getMalls: () => EnterpriseMall[];
   getProducts: () => Product[];
   getOrders: () => Order[];
+  submitCheckoutOrder: MallOrders['submitCheckoutOrder'];
   getAccountLogs: () => AccountLog[];
   getCart: () => CartItem[];
   getFavorites: () => string[];
@@ -89,6 +91,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [checkoutPublicationFailure, setCheckoutPublicationFailure] = useState<{ scope: string; message: string } | null>(null);
   const [paymentPhoneVerificationOpen, setPaymentPhoneVerificationOpen] = useState(false);
+  const [showcaseCheckout, setShowcaseCheckout] = useState<Parameters<MallOrders['submitCheckoutOrder']>[0]>();
   const [activePaymentSession, setActivePaymentSession] = useState<PaymentRecoveryRecord | null>(null);
   const activePaymentId = activePaymentSession?.paymentId ?? null;
   const [favorites, setFavorites] = useState<string[]>(() => (showcaseService ? showcaseService.getFavorites() : []));
@@ -872,7 +875,31 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     await continueActivePayment();
   };
 
-  const checkoutSelectedCart = (addressId?: string): Promise<boolean> => submitSelectedCart(user, addressId);
+  const checkoutSelectedCart = async (addressId?: string, deductions?: ShowcaseDeductions): Promise<boolean> => {
+    if (!showcaseService) return submitSelectedCart(user, addressId);
+    const items = cart.filter((item) => item.selected);
+    const address = checkoutDeliveryAddress(addresses, addressId);
+    if (items.length === 0 || !address) {
+      showToast(items.length === 0 ? '请先选择需要结算的商品' : '请先设置有效的收货地址', 'warning');
+      return false;
+    }
+    const welfare = deductions?.welfare ?? 0;
+    const meal = deductions?.meal ?? 0;
+    setShowcaseCheckout({ items, address, useWelfareAmount: welfare, useMealAmount: meal,
+      payMethod: welfare + meal > 0 ? 'welfare_plus_wechat' : 'wechat_only' });
+    return true;
+  };
+
+  const completeShowcaseCheckout = async () => {
+    if (!showcaseService || !showcaseCheckout) return;
+    const { subOrders } = showcaseService.submitCheckoutOrder(showcaseCheckout);
+    setUser({ ...showcaseService.getUserProfile() });
+    publishCart(showcaseService.getCart());
+    setOrders(showcaseService.getOrders());
+    setAccountLogs(showcaseService.getAccountLogs());
+    setShowcaseCheckout(undefined);
+    showToast(`模拟付款成功，演示订单 ${subOrders.map(({ orderNo }) => orderNo).join('、')}`, 'success');
+  };
   const refreshCheckoutAddresses = useCallback(async (): Promise<void> => {
     if (!showcaseService && sessionStatus === 'authenticated') await refreshServerAddresses();
   }, [refreshServerAddresses, sessionStatus, showcaseService]);
@@ -1005,6 +1032,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
         readPaymentResult,
         recordPaymentResult,
         checkoutSelectedCart,
+        isShowcase,
         refreshCheckoutAddresses,
         cart,
         cartCount,
@@ -1027,6 +1055,16 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       }}
     >
       {children}
+      {showcaseService && showcaseCheckout && (
+        <React.Suspense fallback={null}>
+          <PaymentPhoneVerificationModal
+            phone={user.phone}
+            simulationCode="482615"
+            onClose={() => setShowcaseCheckout(undefined)}
+            onVerified={completeShowcaseCheckout}
+          />
+        </React.Suspense>
+      )}
       {paymentPhoneVerificationOpen && sessionStatus === 'authenticated' && (
         <React.Suspense fallback={null}>
           <PaymentPhoneVerificationModal

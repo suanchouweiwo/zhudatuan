@@ -20,7 +20,7 @@ function formatDeduction(amount: number): string {
 export const LaptopCartCheckoutPage: React.FC<LaptopCartCheckoutPageProps> = ({ onSelectTab, onViewCheckoutOrder, surface = 'laptop' }) => {
   const { cart, updateCartQuantity, removeCartItem, user, addresses, orders, showToast, navigateTo, checkoutSelectedCart,
     refreshCheckoutAddresses, isSubmittingOrder, activePaymentSession, sessionStatus, currentMall,
-    refreshCheckoutAfterCartChange, checkoutPublicationError } = useMall();
+    refreshCheckoutAfterCartChange, checkoutPublicationError, isShowcase } = useMall();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
 
   const [useWelfareDeduction, setUseWelfareDeduction] = useState<boolean>(true);
@@ -95,7 +95,7 @@ export const LaptopCartCheckoutPage: React.FC<LaptopCartCheckoutPageProps> = ({ 
   const totalDeduction = maxWelfareDeduction + maxMealDeduction;
   const gapPayment = Math.max(0, subtotal - totalDeduction);
 
-  const handleCheckout = () => void checkoutSelectedCart(addressId);
+  const handleCheckout = () => void checkoutSelectedCart(addressId, { welfare: maxWelfareDeduction, meal: maxMealDeduction });
 
   const refreshCheckout = async () => {
     setRefreshingCheckout(true);
@@ -336,7 +336,7 @@ export const LaptopCartCheckoutPage: React.FC<LaptopCartCheckoutPageProps> = ({ 
                   {cartChanged ? <RefreshCw className="w-4 h-4" /> : <Zap className="w-4 h-4 text-yellow-300" />}
                   {cartChanged
                     ? (refreshingCheckout ? '正在刷新…' : '刷新购物车并继续')
-                    : (isSubmittingOrder ? '安全提交中…' : '确认并提交真实订单')}
+                    : (isSubmittingOrder ? '安全提交中…' : isShowcase ? '短信验证并模拟付款' : '确认并提交真实订单')}
                   <ArrowRight className="w-4 h-4" />
                 </button>
               )}
