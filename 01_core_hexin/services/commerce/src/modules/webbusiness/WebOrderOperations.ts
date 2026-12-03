@@ -47,6 +47,9 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
             'currency',receipt.currency,'verifiedAt',receipt.verified_at)
           from ordering.paymentsimulationreceipt receipt where receipt.order_id=orders.id
         ) end simulation_receipt,
+        case when $16::boolean then exists (
+          select 1 from ordering.paymentsimulationreceipt receipt where receipt.order_id=orders.id
+        ) end is_simulation,
         case when $1::boolean or ($15::boolean and $16::boolean) then (
           select jsonb_build_object('simulatedAt',receipt.simulated_at,
             'inTransitAt',receipt.in_transit_at,'signedAt',receipt.signed_at)
