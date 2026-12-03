@@ -5,6 +5,7 @@ import type { ModuleContext } from '../../bootstrap/ModuleRegistry';
 import type { OperationResult, OperationUsecase } from '../../foundation/application/OperationHandler';
 import type { OperationAction } from '../../foundation/application/ModuleOperations';
 import { AUDIT_SINK } from '../../foundation/application/AuditSink';
+import { markEnforcedWriteResult } from '../../foundation/application/ExecutionKernel';
 import { domainEvent } from '../../foundation/domain/DomainEvent';
 import { appendOutbox } from '../../foundation/infrastructure/OutboxStore';
 import { KMS_CLIENT } from '../../foundation/infrastructure/KmsClient';
@@ -125,7 +126,7 @@ export function purchasePaymentOperations(context: ModuleContext,
   return {
     async invoke(request) {
       if (request.type === 'payment.intents.read') return read.invoke(request);
-      if (bodyRecord(request).scene === 'defer_wechat') return internal.invoke(request);
+      if (bodyRecord(request).scene === 'defer_wechat') return markEnforcedWriteResult(await internal.invoke(request));
       try {
         return await external.invoke(request);
       } catch (cause) {
