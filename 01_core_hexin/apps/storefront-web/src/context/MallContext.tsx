@@ -881,21 +881,6 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     if (showcaseService || sessionStatus !== 'authenticated' || paymentInFlightRef.current) return;
     const order = visibleOrders.find((candidate) => candidate.id === orderId && candidate.status === 'pending_payment');
     if (!order) return;
-    const simulationReceipt = order.simulationReceipt;
-    if (simulationReceipt) {
-      dismissedPaymentKeyRef.current = null;
-      activatePaymentSession(resumeOrderPaymentRecovery({
-        orderId,
-        scope: currentPaymentScope,
-        amountMinor: simulationReceipt.amountMinor,
-        currency: simulationReceipt.currency,
-        mallName: order.mallName,
-      }));
-      navigation.setLaptopPage('cart');
-      navigation.navigateTo('cart');
-      showToast('模拟付款完成，原订单仍为待付款', 'success');
-      return;
-    }
     const current = activePaymentSessionRef.current;
     const saved = loadPaymentRecovery(currentPaymentScope);
     if (current?.orderId !== orderId || current.scope !== currentPaymentScope) {

@@ -158,7 +158,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                   {order.status === 'pending_payment' ? (
                     <button type="button" aria-expanded={orderToPay === order.orderId} onClick={() => setOrderToPay(order.orderId)}
                       className="rounded bg-[var(--sw-brand)] px-2.5 py-1 font-bold text-white hover:bg-blue-700">
-                      {order.simulationReceipt ? '模拟付款' : '继续付款'}
+                      继续付款
                     </button>
                   ) : (order.hasShipment || order.trackingNo) ? (
                     <button
@@ -181,7 +181,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                       <button type="button" onClick={() => setOrderToPay(undefined)}
                         className="rounded border border-gray-300 bg-white px-2.5 py-1 font-bold text-gray-700">取消</button>
                       <button type="button" disabled={isSubmittingOrder} onClick={() => void continueOrderPayment(order.orderId)}
-                        className="rounded bg-[var(--sw-brand)] px-2.5 py-1 font-bold text-white hover:bg-blue-700 disabled:opacity-50">{order.simulationReceipt ? '确认模拟付款' : '确认继续付款'}</button>
+                        className="rounded bg-[var(--sw-brand)] px-2.5 py-1 font-bold text-white hover:bg-blue-700 disabled:opacity-50">确认继续付款</button>
                     </div>
                   </section>
                 )}
