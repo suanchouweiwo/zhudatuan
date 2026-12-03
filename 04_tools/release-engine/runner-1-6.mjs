@@ -582,7 +582,7 @@ async function deployTarget(adapter, getClient, { target, node, sourceSha, runti
         ...(resolved.localOnly ? ['--local-only', 'true'] : []),
         ...(context.operation === 'retry' ? ['--repair', 'true'] : []),
       ]),
-      input: `${JSON.stringify({ artifactUrl: downloadClient.signGet(artifact.object), manifestUrl: downloadClient.signGet(runtimeManifest.object), ...(deployment.node.ingress && target === 'database-migration' ? { cloudflare: { apiToken: process.env.CLOUDFLARE_API_TOKEN, zoneId: process.env.CLOUDFLARE_ZONE_ID }, domainSwitch: process.env.ZDT_DOMAIN_SWITCH === 'true' } : {}) })}\n`,
+      input: `${JSON.stringify({ ...download, ...(deployment.node.ingress && target === 'database-migration' ? { cloudflare: { apiToken: process.env.CLOUDFLARE_API_TOKEN, zoneId: process.env.CLOUDFLARE_ZONE_ID }, domainSwitch: process.env.ZDT_DOMAIN_SWITCH === 'true' } : {}) })}\n`,
       timeoutMs: transport.deployTimeoutMs ?? 10 * 60_000,
     },
     commandContext(adapter)
