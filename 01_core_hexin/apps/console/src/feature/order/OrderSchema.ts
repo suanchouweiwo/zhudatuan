@@ -156,8 +156,8 @@ export const OrderSchema = z.object({
   }))),
   shipment_simulation_receipt: z.optional(z.nullable(z.object({
     simulatedAt: z.string(),
-    inTransitAt: z.string().nullish(),
-    signedAt: z.string().nullish(),
+    inTransitAt: z.optional(z.nullable(z.string())),
+    signedAt: z.optional(z.nullable(z.string())),
   }))),
   simulation_receipt: z.optional(z.nullable(z.object({
     receiptNumber: z.string(),
