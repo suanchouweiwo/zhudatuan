@@ -25,7 +25,7 @@ function LaptopMemberEntry({ onSelectTab }: { onSelectTab: (page: LaptopPage) =>
         <UserRound className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-extrabold text-gray-900">会员</span>
+        <span className="block truncate text-xs font-extrabold text-gray-900">{user.name || '会员'}</span>
         <span className="block truncate text-[11px] text-gray-500">{user.phone}</span>
       </span>
       <span className="flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-bold text-[var(--sw-brand)]">
