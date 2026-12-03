@@ -42,7 +42,7 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
           or ($13='exception' and (orders.payment_state='failed' or orders.lifecycle_state='cancelled' or orders.aftersale_state='rejected')))
         order by orders.created_at desc,orders.id desc limit $14
       ) select orders.*,shipment.tracking_no,coalesce(lines.items,'[]'::jsonb) lines,lines.summary product_summary,
-        case when $1::boolean and $15::boolean then (
+        case when $1::boolean then (
           select jsonb_build_object('receiptNumber',receipt.receipt_number,'amountMinor',receipt.amount_minor::text,
             'currency',receipt.currency,'verifiedAt',receipt.verified_at)
           from ordering.paymentsimulationreceipt receipt where receipt.order_id=orders.id
