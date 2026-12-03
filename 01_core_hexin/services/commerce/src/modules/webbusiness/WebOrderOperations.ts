@@ -42,7 +42,7 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
           or ($13='exception' and (orders.payment_state='failed' or orders.lifecycle_state='cancelled' or orders.aftersale_state='rejected')))
         order by orders.created_at desc,orders.id desc limit $14
       ) select orders.*,shipment.tracking_no,coalesce(lines.items,'[]'::jsonb) lines,lines.summary product_summary,
-        case when $1::boolean then (
+        case when $1::boolean or ($15::boolean and $16::boolean) then (
           select jsonb_build_object('receiptNumber',receipt.receipt_number,'amountMinor',receipt.amount_minor::text,
             'currency',receipt.currency,'verifiedAt',receipt.verified_at)
           from ordering.paymentsimulationreceipt receipt where receipt.order_id=orders.id
@@ -153,7 +153,8 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
           where aftersale.order_id=orders.id and review.next_state in('approved','rejected')) operation
           where $15::boolean) operations on true
         order by orders.created_at desc,orders.id desc`,
-      [owner, access.scope.id, supplier, store, order, page.sort, page.id, payment, fulfillment, lifecycle, mall, placed, view, page.fetch, detail]);
+      [owner, access.scope.id, supplier, store, order, page.sort, page.id, payment, fulfillment, lifecycle, mall, placed, view, page.fetch, detail,
+        access.actor.target === 'console' && !supplier && !store]);
       return keysetResult(result, page, 'created_at');
     },
   }, WEB_ORDER_OPERATION_IDS);
