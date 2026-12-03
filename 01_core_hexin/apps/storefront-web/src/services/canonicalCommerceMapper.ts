@@ -97,7 +97,14 @@ function mapOrder(item: Record<string, unknown>): ApiOrder {
   const personalPayableCents = personalTenderAmount(item.evidence);
   const trackingNo = optionalText(item.tracking_no);
   const receipt = item.simulation_receipt == null ? undefined : record(item.simulation_receipt, 'order.simulation_receipt');
+  const shipmentReceipt = item.shipment_simulation_receipt == null
+    ? undefined : record(item.shipment_simulation_receipt, 'order.shipment_simulation_receipt');
   return {
+    ...(shipmentReceipt ? {
+      shipmentSimulationReceipt: {
+        simulatedAt: text(shipmentReceipt.simulatedAt, 'order.shipment_simulation_receipt.simulatedAt'),
+      },
+    } : {}),
     ...(receipt ? {
       simulationReceipt: {
         receiptNumber: text(receipt.receiptNumber, 'order.simulation_receipt.receiptNumber'),

@@ -114,6 +114,14 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                   </div>
                 )}
 
+                {order.shipmentSimulationReceipt && (
+                  <div className="px-3 py-2 border-b border-gray-200 flex items-center flex-wrap gap-x-3 gap-y-1 text-gray-600">
+                    <span className="font-bold text-gray-900">模拟发货回执</span>
+                    <span>模拟发货完成</span>
+                    <span>本次模拟未实际发货</span>
+                  </div>
+                )}
+
                 {/* 订单商品列表 */}
                 <div className="p-3 divide-y divide-gray-100">
                   {order.items.map((item) => (
