@@ -48,7 +48,8 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
           from ordering.paymentsimulationreceipt receipt where receipt.order_id=orders.id
         ) end simulation_receipt,
         case when $1::boolean or ($15::boolean and $16::boolean) then (
-          select jsonb_build_object('simulatedAt',receipt.simulated_at)
+          select jsonb_build_object('simulatedAt',receipt.simulated_at,
+            'inTransitAt',receipt.in_transit_at,'signedAt',receipt.signed_at)
           from ordering.shipmentsimulationreceipt receipt where receipt.order_id=orders.id
         ) end shipment_simulation_receipt,
         coalesce(legs.items,'[]'::jsonb) economic_legs,coalesce(inventory.items,'[]'::jsonb) inventory_reservations,
