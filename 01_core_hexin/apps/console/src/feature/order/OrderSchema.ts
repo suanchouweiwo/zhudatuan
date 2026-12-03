@@ -154,6 +154,12 @@ export const OrderSchema = z.object({
       id: z.string(), kind: z.string(), state: z.string(), occurredAt: z.string(), tracking: z.optional(z.nullable(z.string())),
     })),
   }))),
+  simulation_receipt: z.optional(z.nullable(z.object({
+    receiptNumber: z.string(),
+    amountMinor: DatabaseIntegerSchema,
+    currency: z.string(),
+    verifiedAt: z.string(),
+  }))),
   payment_fact: z.optional(z.nullable(z.object({
     intentId: z.string(), intentState: z.string(), amountMinor: DatabaseIntegerSchema, currency: z.string(),
     paymentId: z.nullable(z.string()), paymentState: z.nullable(z.string()), capturedMinor: z.nullable(DatabaseIntegerSchema),

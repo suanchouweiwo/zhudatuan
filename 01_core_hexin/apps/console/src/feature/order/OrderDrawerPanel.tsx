@@ -274,6 +274,15 @@ function PaymentPanel({ order, previewEnabled }: Readonly<{ order: OrderRecord; 
         </div>
       </DetailSection>
       {payment === null || payment === undefined ? <Unavailable text="当前订单尚未形成支付事实。" /> : null}
+      {order.simulation_receipt && (
+        <DetailSection title="模拟付款回执">
+          <div className="orderdetailgrid">
+            <Info label="回执号" value={order.simulation_receipt.receiptNumber} />
+            <Info label="模拟金额" value={formatMinor(order.simulation_receipt.amountMinor, order.simulation_receipt.currency)} />
+            <Info label="模拟结果" value="未扣款" />
+          </div>
+        </DetailSection>
+      )}
     </div>
   );
 }
