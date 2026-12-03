@@ -901,6 +901,9 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     setOrders(showcaseService.getOrders());
     setAccountLogs(showcaseService.getAccountLogs());
     setShowcaseCheckout(undefined);
+    if (navigation.appMode === 'pc' || navigation.appMode === 'laptop-web') {
+      navigation.setLaptopPage('orders');
+    }
     showToast(`模拟付款成功，演示订单 ${subOrders.map(({ orderNo }) => orderNo).join('、')}`, 'success');
   };
   const refreshCheckoutAddresses = useCallback(async (): Promise<void> => {
