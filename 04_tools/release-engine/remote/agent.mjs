@@ -3527,12 +3527,40 @@ async function command(argv, options = {}) {
     let closedResult;
     const child = spawn(argv[0], argv.slice(1), {
       shell: false,
-      stdio: [options.input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
+      detached: useProcessGroup,
+      stdio: [options.input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe',
+        ...(options.inheritedFd === undefined ? [] : [options.inheritedFd])],
       ...(options.cwd ? { cwd: options.cwd } : {}),
       ...(options.env ? { env: options.env } : {}),
       ...(options.uid === undefined ? {} : { uid: options.uid }),
       ...(options.gid === undefined ? {} : { gid: options.gid }),
     });
+    const terminate = (signal) => {
+      if (useProcessGroup && child.pid) {
+        try {
+          process.kill(-child.pid, signal);
+          return;
+        } catch (error) {
+          if (error?.code === 'ESRCH') return;
+        }
+      }
+      child.kill(signal);
+    };
+    const forwardedSignals = process.platform === 'win32' ? ['SIGINT', 'SIGTERM'] : ['SIGHUP', 'SIGINT', 'SIGTERM'];
+    const signalHandlers = new Map(forwardedSignals.map((signal) => [signal, () => {
+      interruptedSignal ??= signal;
+      terminate(signal);
+      if (escalation) return;
+      escalation = setTimeout(() => {
+        terminate('SIGKILL');
+        if (closedResult) resolvePromise(closedResult);
+      }, 2_000);
+      escalation.unref();
+    }]));
+    for (const [signal, handler] of signalHandlers) process.on(signal, handler);
+    const removeSignalHandlers = () => {
+      for (const [signal, handler] of signalHandlers) process.off(signal, handler);
+    };
     if (options.input !== undefined) {
       child.stdin.on('error', reject);
       child.stdin.end(options.input);
