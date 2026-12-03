@@ -928,8 +928,13 @@ async function activate(context, options, prepared) {
       throw failure('DATABASE_MIGRATION_FAILED', { cause: errorEvidence(migrationError), databaseMigration: receipt.databaseMigration, receipt });
     }
   }
-  if (previousCurrent === candidate && targetProcessBefore !== '0') {
-    const readiness = await waitForReadiness(context, { candidateDir: candidate, currentDir: candidate, ...contextSummary(context) });
+  const serviceBefore = await processState(context.deployment.restart);
+  const replacesCurrent = Boolean(previousCurrent && prepared?.replacesCurrent === previousCurrent);
+  const resumingCurrent = previousCurrent === candidate || replacesCurrent;
+  const verified = previousCurrent === candidate && (serviceBefore.kind === 'none' || serviceBefore.activeState === 'active')
+    ? await verifyInstalledCandidate(context, candidate) : null;
+  if (verified) {
+    const { readiness, releases } = verified;
     timings.health = readiness.durationMs;
     const isolationStarted = Date.now();
     const protectedAfter = await assertProtectedUnchanged(context, protectedBefore);
@@ -975,9 +980,16 @@ async function activate(context, options, prepared) {
   await markCutover(root);
   try {
     const cutoverStarted = Date.now();
-    if (previousCurrent && previousCurrent !== candidate) await atomicPointer(join(root, 'previous'), previousCurrent);
-    if (previousRuntime) await atomicPointer(join(root, 'previous-runtime'), previousRuntime);
-    if (candidateRuntime) await atomicPointer(join(root, 'runtime'), candidateRuntime);
+    const runtimeTransition = resumingCurrent ? null : await captureRuntimeTransition(context, previousCurrent, candidate);
+    const previousSnapshot = resumingCurrent && await readNodeRuntimeManifest(pointersBefore.previous);
+    nodeRuntimeRecovery = runtimeTransition?.outgoing ?? null;
+    if (previousCurrent && !resumingCurrent) {
+      await atomicPointer(join(root, 'previous'), previousCurrent);
+      await restoreOptionalPointer(join(root, 'previous-runtime'), previousRuntime);
+    }
+    if (candidateRuntime || runtimeTransition || previousSnapshot || (resumingCurrent && await readNodeRuntimeManifest(candidate))) {
+      await restoreOptionalPointer(join(root, 'runtime'), candidateRuntime);
+    }
     await atomicPointer(join(root, 'current'), candidate);
     if (!(await installNodeRuntime(context, candidate))) {
       if (previousSnapshot) {
