@@ -111,7 +111,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
   const paymentResultRequestsRef = useRef(new Map<string, Promise<ApiPaymentResult>>());
   const paymentVerificationRef = useRef<{
     scope: string;
-  } & ({ addressId: string | undefined } | { orderId: string }) | null>(null);
+  } & ({ addressId: string | undefined } | { orderId: string; simulation: boolean }) | null>(null);
   const dismissedPaymentKeyRef = useRef<string | null>(null);
   const capturedPaymentsRef = useRef(new Set<string>());
   const { toasts, showToast, removeToast } = useToasts();
@@ -805,9 +805,21 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     }
   };
 
-  const requestOrderPhoneVerification = (orderId: string) => {
-    paymentVerificationRef.current = { scope: currentPaymentScope, orderId };
+  const requestOrderPhoneVerification = (orderId: string, simulation = false) => {
+    paymentVerificationRef.current = { scope: currentPaymentScope, orderId, simulation };
     setPaymentPhoneVerificationOpen(true);
+  };
+
+  const showOrderSimulationReceipt = (order: Order, receipt: NonNullable<Order['simulationReceipt']>) => {
+    dismissedPaymentKeyRef.current = null;
+    activatePaymentSession(resumeOrderPaymentRecovery({
+      orderId: order.id,
+      scope: currentPaymentScope,
+      amountMinor: receipt.amountMinor,
+      currency: receipt.currency,
+      mallName: order.mallName,
+    }));
+    showToast('模拟付款完成，原订单仍为待付款', 'success');
   };
 
   const continueActivePayment = async (checkoutUser = user): Promise<void> => {
@@ -822,18 +834,10 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     const simulationReceipt = order?.status === 'pending_payment' ? order.simulationReceipt : undefined;
     if (order && simulationReceipt) {
       if (!checkoutUser.phoneVerified || !checkoutUser.paymentEligible) {
-        requestOrderPhoneVerification(order.id);
+        requestOrderPhoneVerification(order.id, true);
         return;
       }
-      dismissedPaymentKeyRef.current = null;
-      activatePaymentSession(resumeOrderPaymentRecovery({
-        orderId: order.id,
-        scope: currentPaymentScope,
-        amountMinor: simulationReceipt.amountMinor,
-        currency: simulationReceipt.currency,
-        mallName: order.mallName,
-      }));
-      showToast('模拟付款完成，原订单仍为待付款', 'success');
+      showOrderSimulationReceipt(order, simulationReceipt);
       return;
     }
 
@@ -971,7 +975,15 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     paymentVerificationRef.current = null;
     if (verification?.scope !== currentPaymentScope) return;
     if ('orderId' in verification) {
-      if (activePaymentSessionRef.current?.orderId === verification.orderId) await continueActivePayment(verifiedUser);
+      if (activePaymentSessionRef.current?.orderId !== verification.orderId) return;
+      if (verification.simulation) {
+        const order = visibleOrders.find(({ id }) => id === verification.orderId);
+        if (order?.status === 'pending_payment' && order.simulationReceipt) {
+          showOrderSimulationReceipt(order, order.simulationReceipt);
+        }
+        return;
+      }
+      await continueActivePayment(verifiedUser);
     } else {
       await submitSelectedCart(verifiedUser, verification.addressId);
     }
@@ -1123,8 +1135,8 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
               paymentVerificationRef.current = null;
               setPaymentPhoneVerificationOpen(false);
             }}
-            confirmSimulation={visibleOrders.some(({ id, status, simulationReceipt }) =>
-              id === activePaymentSession?.orderId && status === 'pending_payment' && Boolean(simulationReceipt))}
+            confirmSimulation={Boolean(paymentVerificationRef.current
+              && 'simulation' in paymentVerificationRef.current && paymentVerificationRef.current.simulation)}
             onVerified={completePaymentPhoneVerification}
           />
         </React.Suspense>
