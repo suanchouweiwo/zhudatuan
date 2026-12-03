@@ -1,7 +1,7 @@
 import type { OperationId } from '@shop/contract';
 import type { ModuleContext } from '../../bootstrap/ModuleRegistry';
 import { AUDIT_SINK } from '../../foundation/application/AuditSink';
-import { ModuleOperations, requireAccess, type OperationActions } from '../../foundation/application/ModuleOperations';
+import { ModuleOperations, requireAccess, type OperationActions, type OperationDatabase } from '../../foundation/application/ModuleOperations';
 import { keysetResult, queryPage } from '../../foundation/interface/Validation';
 import { DATABASE_POOL } from '../../foundation/persistence/Pool';
 
@@ -50,6 +50,8 @@ export function financeOperatorReadActions(): OperationActions {
     'finance.reconciliations.read': async (request, database) => {
       const access = requireAccess(request);
       const page = queryPage(request);
+      const paymentDetail = readReconciliationPaymentDetail(database, access.scope.id, request.input.query, page);
+      if (paymentDetail !== undefined) return paymentDetail;
       const q = queryText(request.input.query, 'q', 200);
       const period = queryPeriod(request.input.query);
       const provider = queryText(request.input.query, 'channel', 64);
@@ -144,6 +146,28 @@ export function financeOperatorReadActions(): OperationActions {
 export function financeOperatorReadOperations(context: ModuleContext): ModuleOperations {
   return new ModuleOperations('finance', context.container.get(DATABASE_POOL), context.container.get(AUDIT_SINK),
     financeOperatorReadActions(), FINANCE_OPERATOR_READ_OPERATION_IDS);
+}
+
+export function readReconciliationPaymentDetail(
+  database: OperationDatabase,
+  scope: string,
+  query: Readonly<Record<string, unknown>>,
+  page: ReturnType<typeof queryPage>
+) {
+  const item = queryText(query, 'paymentItem', 1024);
+  if (item === null) return undefined;
+  const reconciliation = queryText(query, 'reconciliation', 512);
+  return database.query(`select reconciliation.*,jsonb_build_array(jsonb_build_object(
+    'id',item.id,'kind',item.kind,'externalMinor',item.external_minor::text,'internalMinor',item.internal_minor::text,
+    'differenceMinor',item.difference_minor::text,'state',item.state,'reasonCode',item.reason_code,
+    'paymentTrace',finance.payment_reconciliation_trace(reconciliation.id,item.id))) items
+    from finance.reconciliation reconciliation join finance.reconciliationitem item
+      on item.reconciliation_id=reconciliation.id and item.scope_id=reconciliation.scope_id
+    where reconciliation.id=$2 and item.id=$3 and item.kind='payment'
+      and access.scope_allowed(reconciliation.scope_id)
+      and reconciliation.scope_id in(select descendant_id from organization.unitclosure where ancestor_id=$1)`,
+    [scope, reconciliation, item]
+  ).then((result) => keysetResult(result, page, 'id'));
 }
 
 function queryText(query: Readonly<Record<string, unknown>>, field: string, maximum: number): string | null {
