@@ -28,7 +28,8 @@ export function OrderShipmentAction({ order, refreshed, onShipped }: Readonly<{
     && !['cancelled', 'completed'].includes(item.state)
     && !item.milestones.some((step) => step.kind === 'shipment' && step.state === 'shipped'));
   const fulfillmentId = eligible.some((item) => item.id === selected) ? selected : eligible[0]?.id;
-  const canShip = refreshed && order?.payment_state === 'paid' && order.lifecycle_state === 'active' && fulfillmentId !== undefined;
+  const canShip = refreshed && order !== undefined && (order.payment_state === 'paid' || order.payment_deferred_at != null)
+    && order.lifecycle_state === 'active' && fulfillmentId !== undefined;
 
   const mutation = useMutation({
     mutationFn: ({ fulfillmentId, tracking, key }: NonNullable<typeof request.current>) => createShipment(
@@ -47,7 +48,7 @@ export function OrderShipmentAction({ order, refreshed, onShipped }: Readonly<{
   });
 
   return (
-    <span className="orderpreviewtrigger" title={canShip ? undefined : '订单已付款且有可发货的履约单时可操作'}>
+    <span className="orderpreviewtrigger" title={canShip ? undefined : '订单进入待发货并有可发货的履约单时可操作'}>
       <span className="sr-only" role="status">{notice}</span>
       <DialogTrigger>
         <Button type="button" isDisabled={!canShip || mutation.isPending} className="orderconfirmbutton">

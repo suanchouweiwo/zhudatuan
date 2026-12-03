@@ -47,6 +47,7 @@ export function orderNumberLabel(order: OrderRecord): string {
 }
 
 export function financeLabel(order: OrderRecord): string {
+  if (order.payment_deferred_at != null && order.payment_state === 'unpaid') return '待收款 · 已转履约';
   if (order.payment_state === 'paid') return '现金已确认，待结算核验';
   if (order.payment_state === 'partially_refunded' || order.payment_state === 'refunded') return '退款冲销待核验';
   if (order.payment_state === 'failed') return '现金异常，待核账';

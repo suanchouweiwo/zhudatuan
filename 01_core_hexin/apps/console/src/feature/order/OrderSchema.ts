@@ -66,6 +66,7 @@ export const OrderSchema = z.object({
   participant_account_id: z.optional(z.nullable(z.string().check(z.minLength(1)))),
   participant_snapshot: z.optional(z.nullable(z.record(z.string(), z.unknown()))),
   total_minor: DatabaseIntegerSchema,
+  payment_deferred_at: z.optional(z.nullable(z.string())),
   currency: z.string().check(z.minLength(3), z.maxLength(3)),
   payment_state: z.enum(['unpaid', 'authorizing', 'paid', 'partially_refunded', 'refunded', 'failed']),
   fulfillment_state: z.enum(['unallocated', 'allocated', 'processing', 'shipped', 'delivered', 'cancelled', 'returned']),
