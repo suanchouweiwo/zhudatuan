@@ -168,7 +168,7 @@ export interface Order {
   orderNo: string;
   parentOrderNo?: string;
   simulationReceipt?: { receiptNumber: string; amountMinor: number; currency: string };
-  shipmentSimulationReceipt?: { simulatedAt: string };
+  shipmentSimulationReceipt?: { simulatedAt: string; inTransitAt?: string; signedAt?: string };
   enterpriseId: string;
   enterpriseName: string;
   mallId: string;

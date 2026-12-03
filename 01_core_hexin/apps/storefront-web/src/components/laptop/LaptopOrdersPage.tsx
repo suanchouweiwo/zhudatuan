@@ -116,8 +116,10 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
 
                 {order.shipmentSimulationReceipt && (
                   <div className="px-3 py-2 border-b border-gray-200 flex items-center flex-wrap gap-x-3 gap-y-1 text-gray-600">
-                    <span className="font-bold text-gray-900">模拟发货回执</span>
+                    <span className="font-bold text-gray-900">模拟物流</span>
                     <span>模拟发货完成</span>
+                    {order.shipmentSimulationReceipt.inTransitAt && <span>模拟运输中</span>}
+                    {order.shipmentSimulationReceipt.signedAt && <span>模拟签收完成</span>}
                     <span>本次模拟未实际发货</span>
                   </div>
                 )}

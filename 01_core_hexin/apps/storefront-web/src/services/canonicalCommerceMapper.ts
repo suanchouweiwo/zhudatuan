@@ -103,6 +103,12 @@ function mapOrder(item: Record<string, unknown>): ApiOrder {
     ...(shipmentReceipt ? {
       shipmentSimulationReceipt: {
         simulatedAt: text(shipmentReceipt.simulatedAt, 'order.shipment_simulation_receipt.simulatedAt'),
+        ...(shipmentReceipt.inTransitAt == null ? {} : {
+          inTransitAt: text(shipmentReceipt.inTransitAt, 'order.shipment_simulation_receipt.inTransitAt'),
+        }),
+        ...(shipmentReceipt.signedAt == null ? {} : {
+          signedAt: text(shipmentReceipt.signedAt, 'order.shipment_simulation_receipt.signedAt'),
+        }),
       },
     } : {}),
     ...(receipt ? {
