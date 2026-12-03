@@ -8,7 +8,7 @@ import { AUDIT_SINK } from '../../foundation/application/AuditSink';
 import { domainEvent } from '../../foundation/domain/DomainEvent';
 import { appendOutbox } from '../../foundation/infrastructure/OutboxStore';
 import { KMS_CLIENT } from '../../foundation/infrastructure/KmsClient';
-import { ModuleOperations, requireAccess, type OperationDatabase } from '../../foundation/application/ModuleOperations';
+import { ModuleOperations, reject, requireAccess, type OperationDatabase } from '../../foundation/application/ModuleOperations';
 import { bodyRecord, textField } from '../../foundation/interface/Validation';
 import { DATABASE_POOL } from '../../foundation/persistence/Pool';
 import { DECISION_SINK, type DecisionSink } from '../../foundation/security/DecisionSink';
@@ -152,9 +152,14 @@ async function deferWechatPayment(
     readonly changed: boolean;
   }>('select * from access.defer_storefront_test_order_payment($1,$2,$3,$4)', [
     access.membership.id, access.actor.session, order, access.mall_id ?? null,
-  ]);
+  ]).catch((cause: unknown) => {
+    if (cause instanceof Error && cause.message === 'ORDER_PAYMENT_DEFERRAL_UNAVAILABLE') {
+      reject(409, 'ORDER_PAYMENT_DEFERRAL_UNAVAILABLE');
+    }
+    throw cause;
+  });
   const deferred = result.rows[0];
-  if (!deferred) throw new Error('ORDER_PAYMENT_DEFERRAL_UNAVAILABLE');
+  if (!deferred) reject(409, 'ORDER_PAYMENT_DEFERRAL_UNAVAILABLE');
   if (deferred.changed) await new InventoryPort().commit(database, deferred.mall_id, deferred.id);
   return { status: 200, body: { id: deferred.id, state: 'deferred', paymentState: 'unpaid',
     payment: { receivableMinor: deferred.receivable_minor, capturedMinor: 0, currency: deferred.currency } } };
