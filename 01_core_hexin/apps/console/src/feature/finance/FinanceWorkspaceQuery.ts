@@ -51,3 +51,23 @@ export async function readFinanceReconciliations(context: ConsoleContext, filter
   );
   return FinanceReconciliationPageSchema.parse(value);
 }
+
+export const financePaymentDetailKey = (context: ConsoleContext, reconciliation: string, paymentItem: string) => [
+  'console',
+  context.scope.kind,
+  context.scope.id,
+  context.session.accessVersion,
+  'finance.reconciliations.read',
+  'payment-detail',
+  reconciliation,
+  paymentItem,
+] as const;
+
+export async function readFinancePaymentDetail(context: ConsoleContext, reconciliation: string, paymentItem: string, signal: AbortSignal) {
+  const value = await reconciliationsRead(
+    { query: { limit: 1, reconciliation, paymentItem } },
+    consoleRequest(context.scope, signal, context.session.accessVersion)
+  );
+  const row = FinanceReconciliationPageSchema.parse(value).items.find((candidate) => candidate.id === reconciliation);
+  return row?.items.find((candidate) => candidate.id === paymentItem) ?? null;
+}

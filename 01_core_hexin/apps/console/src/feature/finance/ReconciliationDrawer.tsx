@@ -1,7 +1,10 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Dialog as AriaDialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
-import { formatMinor } from '../../shared/ui/Format';
+import { useConsoleContext } from '../../entity/session/ConsoleContext';
+import { formatDate, formatMinor } from '../../shared/ui/Format';
 import { FinanceIcon } from './FinanceIcon';
+import { financePaymentDetailKey, isFinancePreviewContext, readFinancePaymentDetail } from './FinanceWorkspaceQuery';
 import type { FinanceReconciliation, FinanceReconciliationItem, FinanceRepairPreview } from './FinanceWorkspaceSchema';
 
 export function ReconciliationDrawer({
@@ -40,6 +43,10 @@ function ReconciliationDrawerContent({
   previewEnabled: boolean;
   onClose: () => void;
 }>) {
+  const context = useConsoleContext();
+  const payments = isFinancePreviewContext(context) ? [] : row.items.filter((candidate) => candidate.kind === 'payment');
+  const [paymentId, setPaymentId] = useState<string>();
+  const payment = payments.find((candidate) => candidate.id === paymentId) ?? differenceItem(payments);
   const item = differenceItem(row.items);
   const preview = previewEnabled && item?.preview?.source === 'local-preview' ? item.preview : undefined;
   const [notice, setNotice] = useState<string>();
@@ -89,6 +96,23 @@ function ReconciliationDrawerContent({
       {/* A scrollable region needs a sequential focus target for keyboard-only Safari users. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
       <div className="financedrawerbody" role="region" tabIndex={0} aria-label="复核预览内容">
+        {payment === undefined ? null : (
+          <div className="financereviewsections">
+            {payments.length > 1 ? (
+              <label>
+                支付明细{' '}
+                <select value={payment.id} onChange={(event) => setPaymentId(event.currentTarget.value)}>
+                  {payments.map((candidate) => (
+                    <option key={candidate.id} value={candidate.id}>
+                      {typeof candidate.evidence.externalReference === 'string' ? candidate.evidence.externalReference : candidate.id}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <PaymentTrace reconciliation={row.id} item={payment} />
+          </div>
+        )}
         {preview === undefined ? <UnavailablePreview row={row} item={item} /> : <RepairPreview preview={preview} />}
       </div>
       <footer className="financedrawerfooter">
@@ -115,6 +139,66 @@ function ReconciliationDrawerContent({
       </footer>
     </>
   );
+}
+
+function PaymentTrace({ reconciliation, item }: Readonly<{ reconciliation: string; item: FinanceReconciliationItem }>) {
+  const context = useConsoleContext();
+  const query = useQuery({
+    queryKey: financePaymentDetailKey(context, reconciliation, item.id),
+    queryFn: ({ signal }) => readFinancePaymentDetail(context, reconciliation, item.id, signal),
+  });
+  const detail = query.data;
+  const trace = detail?.paymentTrace;
+  return (
+    <section className="financereviewsection">
+      <h3>支付与账本明细</h3>
+      {query.isPending ? <p role="status">正在读取支付明细…</p> : null}
+      {query.isError ? (
+        <p role="alert">支付明细读取失败。 <button type="button" onClick={() => void query.refetch()}>重试</button></p>
+      ) : null}
+      {query.isSuccess && (!detail || !trace) ? <p role="status">当前范围内未返回这笔支付的关联明细。</p> : null}
+      {detail && trace ? (
+        <>
+          <dl className="financedetailgrid">
+            <Detail label="渠道交易号" value={trace.channelReference ?? '未提供'} />
+            <Detail label="商城订单号" value={trace.orderNumber ?? '未关联'} />
+            <Detail label="内部支付流水号" value={trace.paymentId ?? '未关联'} />
+            <Detail label="支付状态" value={trace.paymentState === null ? '未关联' : paymentStateLabel(trace.paymentState)} />
+            <Detail label="渠道金额" value={formatMinor(detail.externalMinor, trace.currency ?? undefined)} />
+            <Detail label="内部金额" value={trace.paymentId === null ? '未关联' : formatMinor(detail.internalMinor, trace.currency ?? undefined)} />
+            <Detail label="差异原因" value={reconciliationReason(detail)} />
+          </dl>
+          {trace.entries.length === 0 ? <p>暂无关联的已入账分录。</p> : (
+            <table className="financeentrypreview">
+              <thead>
+                <tr><th>方向</th><th>账户</th><th>金额</th><th>记账时间</th><th>凭证号</th></tr>
+              </thead>
+              <tbody>
+                {trace.entries.map((entry) => (
+                  <tr key={entry.id}>
+                    <td>{entry.side === 'debit' ? '借' : '贷'}</td>
+                    <td>{entry.account}</td>
+                    <td>{formatMinor(entry.amountMinor, entry.currency)}</td>
+                    <td>{formatDate(entry.postedAt)}</td>
+                    <td>{entry.journalId}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function paymentStateLabel(state: string): string {
+  switch (state) {
+    case 'captured': return '已收款';
+    case 'partially_refunded': return '已部分退款';
+    case 'refunded': return '已退款';
+    default: return state;
+  }
 }
 
 function RepairPreview({ preview }: Readonly<{ preview: FinanceRepairPreview }>) {
@@ -245,6 +329,19 @@ function Result({ label, before, after }: Readonly<{ label: string; before: numb
 }
 function differenceItem(items: readonly FinanceReconciliationItem[]): FinanceReconciliationItem | undefined {
   return items.find((item) => item.state === 'difference' || item.state === 'resolutionpending') ?? items[0];
+}
+function reconciliationReason(item: FinanceReconciliationItem | undefined): string {
+  if (item?.kind === 'payment') {
+    switch (item.reasonCode) {
+      case 'AMOUNT_MISMATCH': return '渠道金额与内部收款金额不同';
+      case 'INTERNAL_REFERENCE_MISSING': return '未匹配到对应的内部支付流水';
+      case 'INTERNAL_JOURNAL_MISSING': return '已有支付流水，缺少应入账分录';
+      case 'AMBIGUOUS_PAYMENT_REFERENCE': return '对账明细与内部支付流水无法唯一对应';
+      case null:
+      case undefined: return item.state === 'matched' ? '金额无差异' : '服务端未提供';
+    }
+  }
+  return item?.reasonCode ?? '服务端未提供';
 }
 function formatDateTime(value: string): string {
   const date = new Date(value);

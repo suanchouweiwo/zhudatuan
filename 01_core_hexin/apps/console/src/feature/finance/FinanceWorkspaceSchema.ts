@@ -60,9 +60,27 @@ const FinanceRepairPreviewSchema = z.object({
   previewVersion: DatabaseIntegerSchema,
 });
 
+const FinancePaymentTraceSchema = z.object({
+  channelReference: z.string().nullable(),
+  currency: z.string().regex(/^[A-Z]{3}$/).nullable(),
+  orderNumber: z.string().nullable(),
+  paymentId: z.string().nullable(),
+  paymentState: z.string().nullable(),
+  entries: z.array(z.object({
+    id: z.string(),
+    journalId: z.string(),
+    side: z.enum(['debit', 'credit']),
+    account: z.string(),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    amountMinor: DatabaseIntegerSchema,
+    postedAt: z.string(),
+  })),
+});
+
 export const FinanceReconciliationItemSchema = z
   .object({
     id: z.string().min(1),
+    kind: OptionalText,
     externalMinor: SignedDatabaseIntegerSchema,
     internalMinor: SignedDatabaseIntegerSchema,
     differenceMinor: SignedDatabaseIntegerSchema,
@@ -72,6 +90,7 @@ export const FinanceReconciliationItemSchema = z
     resolution: z.record(z.string(), z.unknown()).nullable().optional(),
     resolvedBy: OptionalText,
     approvedBy: OptionalText,
+    paymentTrace: FinancePaymentTraceSchema.nullable().optional(),
     preview: FinanceRepairPreviewSchema.optional(),
   })
   .passthrough();
