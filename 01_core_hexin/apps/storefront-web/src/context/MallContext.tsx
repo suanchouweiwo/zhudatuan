@@ -17,7 +17,7 @@ import type { CartQuantitySync, CartQuantityUpdate } from './cartQuantitySync';
 import { addCartItemOptimistically, rollbackCartQuantity, setCartQuantityOptimistically } from './cartOptimisticState';
 import { switchDefaultAddressOptimistically } from './addressDefaultState';
 import { cartSessionDecision, queueCartAddition, type PendingCartAddition } from './cartSessionRecovery';
-import type { ApiPaymentResult } from '../services/productionApi.types';
+import type { ApiPaymentResult, OrderSimulationReceipt } from '../services/productionApi.types';
 import type { CanonicalPaymentProgress } from '../services/canonicalCheckout';
 import type { WechatJsapiPaymentOutcome } from '../services/wechatJsapiPayment';
 import {
@@ -80,7 +80,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
   const [linkedOrderResult, setLinkedOrderResult] = useState<{
     scope: string;
     id: string;
-    result: { order: Order } | { error: 'missing' | 'error' };
+    result: { order: Order; simulationReceipt: OrderSimulationReceipt | undefined } | { error: 'missing' | 'error' };
   }>();
   const [mobileFulfillmentSimulationStage, setMobileFulfillmentSimulationStage] = useState<MobileFulfillmentStage | null>(null);
   const [products, setProducts] = useState<Product[]>(() => (showcaseService ? showcaseService.getProducts() : []));
@@ -170,7 +170,10 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       const order = await api.readOrder(linkedOrderId);
       if (!ignore) setLinkedOrderResult({
         ...request,
-        result: order ? { order: mapApiOrder(order, { mallId, mallName, enterpriseId, enterpriseName }) } : { error: 'missing' },
+        result: order ? {
+          order: mapApiOrder(order, { mallId, mallName, enterpriseId, enterpriseName }),
+          simulationReceipt: order.simulationReceipt,
+        } : { error: 'missing' },
       });
     }).catch((error: unknown) => {
       if (!ignore) setLinkedOrderResult({
@@ -1008,6 +1011,9 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
         presentationProducts,
         presentationOrders,
         linkedOrderStatus,
+        linkedOrderReceipt: linkedOrder && 'order' in linkedOrder && linkedOrder.simulationReceipt
+          ? { orderId: linkedOrder.order.id, receipt: linkedOrder.simulationReceipt }
+          : undefined,
         mobileFulfillmentSimulationStage,
         setMobileFulfillmentSimulationStage,
         presentationCategories,

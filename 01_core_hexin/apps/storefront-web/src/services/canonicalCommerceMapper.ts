@@ -96,7 +96,15 @@ function mapOrder(item: Record<string, unknown>): ApiOrder {
   const benefitAllocations = paymentState === 'paid' ? paidBenefitAllocations(item.evidence) : undefined;
   const personalPayableCents = personalTenderAmount(item.evidence);
   const trackingNo = optionalText(item.tracking_no);
+  const receipt = item.simulation_receipt == null ? undefined : record(item.simulation_receipt, 'order.simulation_receipt');
   return {
+    ...(receipt ? {
+      simulationReceipt: {
+        receiptNumber: text(receipt.receiptNumber, 'order.simulation_receipt.receiptNumber'),
+        amountMinor: nonNegativeInteger(receipt.amountMinor, 'order.simulation_receipt.amountMinor'),
+        currency: text(receipt.currency, 'order.simulation_receipt.currency'),
+      },
+    } : {}),
     id: text(item.id, 'order.id'),
     orderNo: text(item.order_number, 'order.order_number'),
     status: orderStatus(item),

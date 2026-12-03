@@ -29,8 +29,15 @@ export interface ApiProduct {
   };
 }
 
+export interface OrderSimulationReceipt {
+  receiptNumber: string;
+  amountMinor: number;
+  currency: string;
+}
+
 export interface ApiOrder {
   id: string;
+  simulationReceipt?: OrderSimulationReceipt;
   hasAftersale?: boolean;
   orderNo: string;
   status: string;

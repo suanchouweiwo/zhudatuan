@@ -20,7 +20,7 @@ const orderFilters: ReadonlyArray<{ id: OrderFilter; name: string; statuses: rea
 ];
 
 export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCheckout, surface = 'laptop' }) => {
-  const { triggerPendingFeature, presentationOrders, linkedOrderStatus, continueOrderPayment, isSubmittingOrder } = useMall();
+  const { triggerPendingFeature, presentationOrders, linkedOrderStatus, linkedOrderReceipt, continueOrderPayment, isSubmittingOrder } = useMall();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
   const [activeStatus, setActiveStatus] = useState<OrderFilter>('all');
   const [orderToPay, setOrderToPay] = useState<string>();
@@ -96,6 +96,15 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                     </span>
                   </div>
                 </div>
+
+                {linkedOrderReceipt?.orderId === order.orderId && (
+                  <div className="px-3 py-2 border-b border-gray-200 flex items-center flex-wrap gap-x-3 gap-y-1 text-gray-600">
+                    <span className="font-bold text-gray-900">模拟付款回执</span>
+                    <span>模拟金额 {new Intl.NumberFormat('zh-CN', { style: 'currency', currency: linkedOrderReceipt.receipt.currency }).format(linkedOrderReceipt.receipt.amountMinor / 100)}</span>
+                    <span>回执号 {linkedOrderReceipt.receipt.receiptNumber}</span>
+                    <span>模拟付款未扣款</span>
+                  </div>
+                )}
 
                 {/* 订单商品列表 */}
                 <div className="p-3 divide-y divide-gray-100">

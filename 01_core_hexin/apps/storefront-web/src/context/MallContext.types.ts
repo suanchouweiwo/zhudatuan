@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { AccountLog, CartItem, DeliveryAddress, EnterpriseMall, Order, OrderStatus, Product, ProductItemType, UserProfile } from '../types';
 import type { FrontendCategory, FrontendOrder, FrontendProduct } from '../adapters/frontendData';
-import type { ApiPaymentResult } from '../services/productionApi.types';
+import type { ApiPaymentResult, OrderSimulationReceipt } from '../services/productionApi.types';
 import type { PaymentRecoveryRecord } from '../services/paymentRecovery';
 
 export type SessionStatus = 'checking' | 'guest' | 'authenticated';
@@ -88,6 +88,7 @@ export interface MallContextType {
   products: Product[];
   presentationProducts: FrontendProduct[];
   presentationOrders: FrontendOrder[];
+  linkedOrderReceipt: { orderId: string; receipt: OrderSimulationReceipt } | undefined;
   linkedOrderStatus: 'loading' | 'sign-in' | 'missing' | 'error' | 'ready' | undefined;
   mobileFulfillmentSimulationStage: MobileFulfillmentStage | null;
   setMobileFulfillmentSimulationStage: Dispatch<SetStateAction<MobileFulfillmentStage | null>>;
