@@ -29,6 +29,8 @@ export class PaymentPort {
   async expire(database: OperationDatabase, mall: string, order: string | null): Promise<void> {
     await database.query(`update payment.intent set state='expired',version=version+1 where expires_at<=clock_timestamp()
       and mall_id=$1 and state in('created','authorizing','authorized') and ($2::text is null or order_id=$2)
+      and not exists(select 1 from ordering.orderrecord orders
+        where orders.mall_id=$1 and orders.id=payment.intent.order_id and orders.payment_deferred_at is not null)
       and not exists(select 1 from payment.attempt attempt where attempt.mall_id=$1
         and attempt.intent_id=payment.intent.id and attempt.provider='wechat')`, [mall, order]);
   }

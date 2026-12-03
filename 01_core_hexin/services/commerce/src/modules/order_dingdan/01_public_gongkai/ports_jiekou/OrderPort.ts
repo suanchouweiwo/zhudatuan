@@ -16,7 +16,9 @@ export class OrderPort {
   }
 
   async markPaid(database: OperationDatabase, order: string): Promise<void> {
-    const changed = await database.query(`update ordering.orderrecord set payment_state='paid',lifecycle_state='active',fulfillment_state='allocated',
+    const changed = await database.query(`update ordering.orderrecord set payment_state='paid',
+      lifecycle_state=case when payment_deferred_at is null then 'active' else lifecycle_state end,
+      fulfillment_state=case when payment_deferred_at is null then 'allocated' else fulfillment_state end,
       version=version+1,updated_at=clock_timestamp() where id=$1 and payment_state in('unpaid','authorizing') returning id`, [order]);
     returnedRow(changed, 'ORDER_PAYMENT_STATE_CONFLICT');
   }

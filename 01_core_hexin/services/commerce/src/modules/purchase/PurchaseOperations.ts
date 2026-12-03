@@ -112,8 +112,12 @@ export function purchasePaymentOperations(context: ModuleContext,
   const risk = context.container.get(RISK_GATE);
   const decisions = context.container.get(DECISION_SINK);
   const audit = context.container.get(AUDIT_SINK);
+  const captureInternalPayment = purchasePaymentAction(gateway, risk, decisions, settlementFactory);
   const internal = new ModuleOperations('payment', pool, audit, {
-    'payment.intents.create': purchasePaymentAction(gateway, risk, decisions, settlementFactory),
+    'payment.intents.create': async (request, database) => {
+      if (bodyRecord(request).scene === 'defer_wechat') return deferWechatPayment(request, database);
+      return captureInternalPayment(request, database);
+    },
   }, ['payment.intents.create']);
   const read = paymentIntentReadOperations(context);
   const external = new ExternalPaymentIntentOperations(pool.workload('command'), gateway, context.container.get(KMS_CLIENT), audit,
@@ -121,6 +125,7 @@ export function purchasePaymentOperations(context: ModuleContext,
   return {
     async invoke(request) {
       if (request.type === 'payment.intents.read') return read.invoke(request);
+      if (bodyRecord(request).scene === 'defer_wechat') return internal.invoke(request);
       try {
         return await external.invoke(request);
       } catch (cause) {
@@ -129,6 +134,30 @@ export function purchasePaymentOperations(context: ModuleContext,
       }
     },
   };
+}
+
+async function deferWechatPayment(
+  request: Parameters<OperationAction>[0],
+  database: OperationDatabase,
+): Promise<OperationResult> {
+  const access = requireAccess(request);
+  assertPurchaseTarget(access.actor.target);
+  assertPurchaseAssurance(access.assurance.level);
+  const order = textField(bodyRecord(request), 'order');
+  const result = await database.query<{
+    readonly id: string;
+    readonly mall_id: string;
+    readonly receivable_minor: number;
+    readonly currency: string;
+    readonly changed: boolean;
+  }>('select * from access.defer_storefront_test_order_payment($1,$2,$3,$4)', [
+    access.membership.id, access.actor.session, order, access.mall_id ?? null,
+  ]);
+  const deferred = result.rows[0];
+  if (!deferred) throw new Error('ORDER_PAYMENT_DEFERRAL_UNAVAILABLE');
+  if (deferred.changed) await new InventoryPort().commit(database, deferred.mall_id, deferred.id);
+  return { status: 200, body: { id: deferred.id, state: 'deferred', paymentState: 'unpaid',
+    payment: { receivableMinor: deferred.receivable_minor, capturedMinor: 0, currency: deferred.currency } } };
 }
 
 export function purchasePaymentAction(gateway: PaymentGateway, risk: RiskGate, decisions: DecisionSink,

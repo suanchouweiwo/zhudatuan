@@ -18,6 +18,7 @@ export class FulfillmentPort {
       join ordering.line line on line.order_id=suborder.order_id
         and line.route_id is not distinct from suborder.route_id
       join catalog.sku sku on sku.id=line.sku_id join catalog.product product on product.id=sku.product_id where suborder.order_id=$3
+      and orders.payment_deferred_at is null
       group by suborder.id,suborder.provider,suborder.partner_id,orders.scope_id
       on conflict(mall_id,source_effect_id,suborder_id) do nothing returning id`,
     [input.mall, input.member, input.order, input.payment]);

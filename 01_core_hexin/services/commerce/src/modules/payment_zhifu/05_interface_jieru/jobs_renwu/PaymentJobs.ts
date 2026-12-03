@@ -171,7 +171,9 @@ export class PaymentJobProcessor implements JobProcessor {
     try {
       await client.query('begin');
       const changed = await client.query(`update payment.intent set state=case when expires_at<=clock_timestamp() then 'expired' else 'cancelled' end,version=version+1 where id=$1
-        and mall_id=$2 and state in('created','authorizing','authorized') returning id`, [selected.intent, selected.mall_id]);
+        and mall_id=$2 and state in('created','authorizing','authorized')
+        and not exists(select 1 from ordering.orderrecord orders where orders.id=payment.intent.order_id
+          and orders.mall_id=$2 and orders.payment_deferred_at is not null) returning id`, [selected.intent, selected.mall_id]);
       if (changed.rows[0]) {
         await orderPort.cancelUnpaid(client, selected.order_id);
         await releaseOrderHolds(client, selected.mall_id, selected.order_id);

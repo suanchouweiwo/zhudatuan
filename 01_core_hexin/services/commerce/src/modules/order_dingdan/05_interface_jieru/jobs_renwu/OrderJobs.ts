@@ -29,6 +29,7 @@ export class OrderExpiryJobProcessor implements JobProcessor {
           join ordering.orderrecord orders on orders.id=intent.order_id and orders.mall_id=intent.mall_id where intent.mall_id=$2
           and intent.expires_at<=clock_timestamp()
           and intent.state in('created','authorizing','authorized') and orders.payment_state in('unpaid','authorizing')
+          and orders.payment_deferred_at is null
           and ($1::text is null or orders.id=$1) and exists(select 1 from payment.attempt attempt where attempt.mall_id=intent.mall_id
             and attempt.intent_id=intent.id and attempt.provider='wechat')
           order by intent.id for update of intent,orders`, [order, mall]);
@@ -40,6 +41,7 @@ export class OrderExpiryJobProcessor implements JobProcessor {
           join payment.intent intent on intent.order_id=orders.id and intent.mall_id=orders.mall_id where intent.mall_id=$2
           and intent.expires_at<=clock_timestamp()
           and intent.state in('created','authorizing','authorized') and orders.payment_state in('unpaid','authorizing')
+          and orders.payment_deferred_at is null
           and ($1::text is null or orders.id=$1) and not exists(select 1 from payment.attempt attempt
             where attempt.mall_id=intent.mall_id and attempt.intent_id=intent.id and attempt.provider='wechat')
           order by orders.id for update of intent,orders`, [order, mall]);
