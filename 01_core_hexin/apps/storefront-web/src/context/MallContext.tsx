@@ -7,6 +7,7 @@ import type { AndroidAppPage, AppMode, LaptopPage, LoginCredentials, MallContext
 import { useDeviceNavigation } from './useDeviceNavigation';
 import { checkoutSelectedCartRequest, PaymentPhoneVerificationRequired, prepareCheckoutSelection, refreshRejectedCheckoutCart } from './checkoutSelectedCart';
 import { useProductionSync } from './useProductionSync';
+import { mapApiOrder } from './mallMappers';
 import { purchaseAvailabilityMessage } from './purchaseAvailabilityMessage';
 import { useToasts } from './useToasts';
 import { guestStorefrontProfile } from './guestStorefrontProfile';
@@ -74,6 +75,11 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
   const [malls, setMalls] = useState<EnterpriseMall[]>(() => (showcaseService ? showcaseService.getMalls() : []));
   const [cart, setCartState] = useState<CartItem[]>(() => (showcaseService ? showcaseService.getCart() : []));
   const [orders, setOrders] = useState<Order[]>(() => (showcaseService ? showcaseService.getOrders() : []));
+  const [linkedOrderResult, setLinkedOrderResult] = useState<{
+    scope: string;
+    id: string;
+    result: { order: Order } | { error: 'missing' | 'error' };
+  }>();
   const [mobileFulfillmentSimulationStage, setMobileFulfillmentSimulationStage] = useState<MobileFulfillmentStage | null>(null);
   const [products, setProducts] = useState<Product[]>(() => (showcaseService ? showcaseService.getProducts() : []));
   const [accountLogs, setAccountLogs] = useState<AccountLog[]>(() => (showcaseService ? showcaseService.getAccountLogs() : []));
@@ -135,9 +141,42 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     });
   }, []);
   const presentationProducts = useMemo(() => toFrontendProducts(products), [products]);
-  const presentationOrders = useMemo(() => toFrontendOrders(orders, presentationProducts), [orders, presentationProducts]);
-  const presentationCategories = useMemo(() => toFrontendCategories(products), [products]);
   const currentPaymentScope = useMemo(() => paymentRecoveryScope(user.id, currentMall.id), [currentMall.id, user.id]);
+  const linkedOrderId = !isShowcase && navigation.currentPage === 'orders' ? navigation.routeParams.orderId : undefined;
+  const linkedOrder = sessionStatus === 'authenticated' && linkedOrderResult?.scope === currentPaymentScope
+    && linkedOrderResult.id === linkedOrderId ? linkedOrderResult.result : undefined;
+  const independentlyReadOrder = linkedOrder && 'order' in linkedOrder ? linkedOrder.order : undefined;
+  const linkedOrderStatus = !linkedOrderId ? undefined : sessionStatus === 'guest' ? 'sign-in'
+    : linkedOrder === undefined ? 'loading' : 'error' in linkedOrder ? linkedOrder.error : 'ready';
+  const visibleOrders = useMemo(() => {
+    if (!independentlyReadOrder) return orders;
+    const existing = orders.findIndex(({ id }) => id === independentlyReadOrder.id);
+    if (existing === -1) return [independentlyReadOrder, ...orders];
+    return orders.map((order, index) => index === existing ? independentlyReadOrder : order);
+  }, [orders, independentlyReadOrder]);
+  const presentationOrders = useMemo(() => toFrontendOrders(visibleOrders, presentationProducts), [visibleOrders, presentationProducts]);
+  const presentationCategories = useMemo(() => toFrontendCategories(products), [products]);
+
+  const { id: mallId, mallName, enterpriseId, enterpriseName } = currentMall;
+  useEffect(() => {
+    if (sessionStatus !== 'authenticated' || !linkedOrderId) return;
+    let ignore = false;
+    const request = { scope: currentPaymentScope, id: linkedOrderId };
+    void loadProductionApi().then(async (api) => {
+      if (ignore) return;
+      const order = await api.readOrder(linkedOrderId);
+      if (!ignore) setLinkedOrderResult({
+        ...request,
+        result: order ? { order: mapApiOrder(order, { mallId, mallName, enterpriseId, enterpriseName }) } : { error: 'missing' },
+      });
+    }).catch((error: unknown) => {
+      if (!ignore) setLinkedOrderResult({
+        ...request,
+        result: { error: error instanceof ProductionApiError && error.status === 404 ? 'missing' : 'error' },
+      });
+    });
+    return () => { ignore = true; };
+  }, [sessionStatus, linkedOrderId, currentPaymentScope, mallId, mallName, enterpriseId, enterpriseName]);
   const activatePaymentSession = useCallback((record: PaymentRecoveryRecord | null) => {
     activePaymentSessionRef.current = record;
     setActivePaymentSession(record);
@@ -814,7 +853,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
 
   const continueOrderPayment = async (orderId: string): Promise<void> => {
     if (showcaseService || sessionStatus !== 'authenticated' || paymentInFlightRef.current) return;
-    const order = orders.find((candidate) => candidate.id === orderId && candidate.status === 'pending_payment');
+    const order = visibleOrders.find((candidate) => candidate.id === orderId && candidate.status === 'pending_payment');
     if (!order) return;
     const current = activePaymentSessionRef.current;
     const saved = loadPaymentRecovery(currentPaymentScope);
@@ -941,6 +980,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
         products,
         presentationProducts,
         presentationOrders,
+        linkedOrderStatus,
         mobileFulfillmentSimulationStage,
         setMobileFulfillmentSimulationStage,
         presentationCategories,

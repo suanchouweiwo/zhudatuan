@@ -33,7 +33,8 @@ type CatalogSearch = {
 };
 
 export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface = 'laptop', navigationBoundary = 'showcase' }) => {
-  const { laptopPage, setLaptopPage, navigateTo, activePaymentSession, presentationProducts, sessionStatus } = useMall();
+  const { laptopPage, setLaptopPage, currentPage, routeParams, navigateTo, activePaymentSession, presentationProducts, sessionStatus } = useMall();
+  const linkedOrderId = navigationBoundary === 'production' && currentPage === 'orders' ? routeParams.orderId : undefined;
   const [ordersOpenedFromCheckout, setOrdersOpenedFromCheckout] = useState(false);
   const paymentSessionSeen = useRef<string | null>(null);
   const [search, setSearch] = useState<CatalogSearch | null>(null);
@@ -41,8 +42,8 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
   useEffect(() => {
     if (!isPaymentRecoveryPending(activePaymentSession) || paymentSessionSeen.current === activePaymentSession.idempotencyKey) return;
     paymentSessionSeen.current = activePaymentSession.idempotencyKey;
-    if (laptopPage !== 'cart') setLaptopPage('cart');
-  }, [activePaymentSession, laptopPage, setLaptopPage]);
+    if (!linkedOrderId && laptopPage !== 'cart') setLaptopPage('cart');
+  }, [activePaymentSession, laptopPage, linkedOrderId, setLaptopPage]);
 
   useEffect(() => {
     if (navigationBoundary !== 'production') return;
@@ -81,13 +82,18 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
   const handleSelectTab = (tab: LaptopPage) => {
     setOrdersOpenedFromCheckout(false);
     setSearchProduct(undefined);
+    if (linkedOrderId) {
+      if (tab === 'member' || tab === 'account-security') navigateTo('user-center');
+      else if (tab === 'home-1366' || tab === 'home-1440') navigateTo('home');
+      else navigateTo(tab);
+    }
     setLaptopPage(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleHeaderTab = (tab: LaptopPage) => {
     setSearch(null);
-    if (ordersOpenedFromCheckout && tab === 'orders') navigateTo('orders');
+    if (!linkedOrderId && ordersOpenedFromCheckout && tab === 'orders') navigateTo('orders');
     handleSelectTab(tab);
   };
 
@@ -113,6 +119,7 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
   };
 
   const renderLaptopContent = () => {
+    if (linkedOrderId) return <LaptopOrdersPage onReturnToCheckout={returnToCheckout} surface={surface} />;
     const isMemberPage = laptopPage === 'member' || laptopPage === 'account-security';
     const visiblePage = isMemberPage && sessionStatus !== 'authenticated' ? defaultStorefrontWebPage(surface) : laptopPage;
     switch (visiblePage) {
@@ -151,7 +158,7 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
     >
       {/* 2. 消费者 Web 标准页头；桌面仅改变密度，不改变组件与交互。 */}
       <LaptopHeader
-        activeTab={laptopPage}
+        activeTab={linkedOrderId ? 'orders' : laptopPage}
         onSelectTab={handleHeaderTab}
         onSearch={navigationBoundary === 'production' ? handleSearch : undefined}
         surface={surface}

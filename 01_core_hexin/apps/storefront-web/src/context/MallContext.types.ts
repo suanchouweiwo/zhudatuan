@@ -87,6 +87,7 @@ export interface MallContextType {
   products: Product[];
   presentationProducts: FrontendProduct[];
   presentationOrders: FrontendOrder[];
+  linkedOrderStatus: 'loading' | 'sign-in' | 'missing' | 'error' | 'ready' | undefined;
   mobileFulfillmentSimulationStage: MobileFulfillmentStage | null;
   setMobileFulfillmentSimulationStage: Dispatch<SetStateAction<MobileFulfillmentStage | null>>;
   presentationCategories: FrontendCategory[];

@@ -20,7 +20,7 @@ const orderFilters: ReadonlyArray<{ id: OrderFilter; name: string; statuses: rea
 ];
 
 export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCheckout, surface = 'laptop' }) => {
-  const { triggerPendingFeature, presentationOrders, continueOrderPayment, isSubmittingOrder } = useMall();
+  const { triggerPendingFeature, presentationOrders, linkedOrderStatus, continueOrderPayment, isSubmittingOrder } = useMall();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
   const [activeStatus, setActiveStatus] = useState<OrderFilter>('all');
   const [orderToPay, setOrderToPay] = useState<string>();
@@ -72,6 +72,10 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
 
           {/* 右侧订单卡片列表 (9列) */}
           <div className="sw-web-orders-list md:col-span-9 space-y-2.5">
+            {linkedOrderStatus === 'loading' && <p role="status" className="text-sm text-gray-600">正在读取订单状态…</p>}
+            {linkedOrderStatus === 'sign-in' && <p role="status" className="text-sm text-gray-600">请登录下单会员账号后查看订单。</p>}
+            {linkedOrderStatus === 'missing' && <p role="status" className="text-sm text-gray-600">当前会员账号下未找到这笔订单。</p>}
+            {linkedOrderStatus === 'error' && <p role="status" className="text-sm text-gray-600">订单状态读取失败，请刷新页面重试。</p>}
             {filteredOrders.map((order) => (
               <div key={order.orderId} className="bg-white border border-gray-200 rounded-lg shadow-2xs overflow-hidden text-xs">
                 {/* 订单头部信息 */}

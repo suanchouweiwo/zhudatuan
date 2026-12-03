@@ -213,6 +213,13 @@ export const productionApi = {
     return { items: await orders() };
   },
 
+  async readOrder(orderId: string): Promise<ApiOrder | undefined> {
+    const value = await canonicalCall(() => canonicalClient().order.ordersRead({
+      query: { order: orderId, limit: 1 },
+    }, sessionContext()));
+    return mapCanonicalOrders(value).items.find((order) => order.id === orderId);
+  },
+
   async readOrderReturns(orderId: string) {
     const value = await canonicalCall(() => canonicalClient().order.ordersRead({ query: { order: orderId, limit: 1 } }, sessionContext()));
     return mapCanonicalOrderReturns(value, orderId);
