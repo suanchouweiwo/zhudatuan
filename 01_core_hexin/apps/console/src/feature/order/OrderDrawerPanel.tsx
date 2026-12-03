@@ -238,6 +238,15 @@ function ProductsPanel({ order, productDirectoryPath }: Readonly<{ order: OrderR
           </div>
         )}
       </DetailSection>
+      {order.shipment_simulation_receipt && (
+        <DetailSection title="模拟发货回执">
+          <div className="orderdetailgrid">
+            <Info label="模拟结果" value="模拟发货完成" />
+            <Info label="模拟时间" value={formatOrderTime(order.shipment_simulation_receipt.simulatedAt)} />
+            <Info label="实际发货" value="未发货" />
+          </div>
+        </DetailSection>
+      )}
       <DetailSection title="发货运单">
         {(order.fulfillments ?? []).flatMap((item) => item.milestones.filter((step) => step.kind === 'shipment' && step.tracking)
           .map((step) => <Info key={step.id} label="运单号" value={step.tracking!} />))}
