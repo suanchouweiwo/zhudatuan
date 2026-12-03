@@ -328,5 +328,17 @@ export const productionApi = {
 
   checkout: checkoutWithCanonicalPayment,
   continuePayment: continueWithCanonicalPayment,
+  async deferWechatPayment(orderId: string): Promise<void> {
+    const result = record(await canonicalCall(() => canonicalClient().payment.intentsCreate({
+      body: { order: orderId, scene: 'defer_wechat' },
+    }, sessionContext({ write: true, idempotencyKey: `defer-wechat:${orderId}` }))), 'payment.defer');
+    if (result.state !== 'deferred') throw new ProductionApiError('订单暂未转为待收款', 409, 'ORDER_PAYMENT_DEFERRAL_UNAVAILABLE');
+  },
+  async receiveOrder(orderId: string, expectedVersion: number): Promise<void> {
+    await canonicalCall(() => canonicalClient().order.ordersReceive(
+      { path: { orderid: orderId }, body: {} },
+      sessionContext({ write: true, expectedVersion, idempotencyKey: `receive:${orderId}:${expectedVersion}` }),
+    ));
+  },
   readPaymentResult: readCanonicalPaymentResult,
 };

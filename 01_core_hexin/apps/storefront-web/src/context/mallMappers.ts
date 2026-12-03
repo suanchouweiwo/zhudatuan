@@ -102,6 +102,8 @@ export function mapApiOrder(order: ApiOrder, scope: { enterpriseId: string; ente
   const deductions = confirmedCardDeductions(order.benefitAllocations, accounts);
   return {
     id: order.id,
+    ...(order.version === undefined ? {} : { version: order.version }),
+    ...(order.paymentDeferred ? { paymentDeferred: true } : {}),
     orderNo: order.orderNo,
     ...(order.simulationReceipt ? { simulationReceipt: order.simulationReceipt } : {}),
     ...(order.shipmentSimulationReceipt ? { shipmentSimulationReceipt: order.shipmentSimulationReceipt } : {}),

@@ -13,6 +13,7 @@ const ERROR_MESSAGES: Readonly<Record<string, string>> = Object.freeze({
   PRICE_QUOTE_EXPIRED: '结算报价已过期，请重新提交',
   QUOTE_EXPIRED_OR_CONFLICT: '结算信息已变化，请重新提交',
   WECHAT_IDENTITY_REQUIRED: '该订单需要微信支付，但当前账号未绑定微信',
+  ORDER_PAYMENT_DEFERRAL_UNAVAILABLE: '当前订单无法跳过微信支付，请查看订单状态。',
   CHALLENGE_INVALID: '验证码不正确、已过期或已经使用',
   STEP_UP_DESTINATION_MISSING: '当前账号没有可验证的手机号',
   NOT_FOUND: '请求的内容仍在同步，请稍后重试',

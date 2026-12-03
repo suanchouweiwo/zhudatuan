@@ -33,6 +33,8 @@ export interface ApiOrder {
   id: string;
   simulationReceipt?: import('../types').Order['simulationReceipt'];
   shipmentSimulationReceipt?: import('../types').Order['shipmentSimulationReceipt'];
+  version?: number;
+  paymentDeferred?: boolean;
   hasAftersale?: boolean;
   orderNo: string;
   status: string;

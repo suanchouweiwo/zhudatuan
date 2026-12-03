@@ -119,6 +119,8 @@ function mapOrder(item: Record<string, unknown>): ApiOrder {
       },
     } : {}),
     id: text(item.id, 'order.id'),
+    ...(item.version == null ? {} : { version: nonNegativeInteger(item.version, 'order.version') }),
+    ...(typeof item.payment_deferred_at === 'string' && paymentState === 'unpaid' ? { paymentDeferred: true } : {}),
     orderNo: text(item.order_number, 'order.order_number'),
     status: orderStatus(item),
     ...(typeof item.aftersale_state === 'string' && item.aftersale_state !== 'none' ? { hasAftersale: true } : {}),
@@ -152,7 +154,7 @@ function orderStatus(item: Record<string, unknown>): string {
   const lifecycle = optionalText(item.lifecycle_state) ?? 'created';
   if (lifecycle === 'cancelled' || lifecycle === 'closed') return 'cancelled';
   const payment = optionalText(item.payment_state) ?? 'unpaid';
-  if (payment === 'unpaid' || payment === 'authorizing') return 'pending_payment';
+  if ((payment === 'unpaid' || payment === 'authorizing') && item.payment_deferred_at == null) return 'pending_payment';
   const fulfillment = optionalText(item.fulfillment_state) ?? 'unallocated';
   if (fulfillment === 'shipped') return 'shipped';
   if (fulfillment === 'delivered' || lifecycle === 'completed') return 'completed';

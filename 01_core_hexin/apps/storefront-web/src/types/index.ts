@@ -165,6 +165,8 @@ export interface OrderPaymentDetail {
 
 export interface Order {
   id: string;
+  version?: number;
+  paymentDeferred?: boolean;
   orderNo: string;
   parentOrderNo?: string;
   simulationReceipt?: { receiptNumber: string; amountMinor: number; currency: string };

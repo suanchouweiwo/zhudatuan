@@ -4,6 +4,7 @@ import { ArrowLeft, FileText, Truck } from 'lucide-react';
 import type { OrderStatus } from '../../types';
 import { STOREFRONT_WEB_SURFACE_COPY, type StorefrontWebSurface } from './StorefrontWebStandard';
 import { OrderReturnProgress } from './OrderReturnProgress';
+import { loadProductionApi } from '../../services/productionApiLoader';
 
 interface LaptopOrdersPageProps {
   onReturnToCheckout?: () => void;
@@ -20,10 +21,26 @@ const orderFilters: ReadonlyArray<{ id: OrderFilter; name: string; statuses: rea
 ];
 
 export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCheckout, surface = 'laptop' }) => {
-  const { triggerPendingFeature, presentationOrders, linkedOrderStatus, continueOrderPayment, isSubmittingOrder, isShowcase } = useMall();
+  const { triggerPendingFeature, presentationOrders, linkedOrderStatus, continueOrderPayment,
+    isSubmittingOrder, isShowcase, sessionStatus, refreshProductionData, showToast } = useMall();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
   const [activeStatus, setActiveStatus] = useState<OrderFilter>('all');
   const [orderToPay, setOrderToPay] = useState<string>();
+  const [orderActionPending, setOrderActionPending] = useState(false);
+
+  const submitOrderAction = async (action: (api: Awaited<ReturnType<typeof loadProductionApi>>) => Promise<void>) => {
+    if (orderActionPending || isSubmittingOrder) return;
+    setOrderActionPending(true);
+    try {
+      await action(await loadProductionApi());
+      setOrderToPay(undefined);
+      await refreshProductionData();
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : '订单操作暂未完成', 'warning');
+    } finally {
+      setOrderActionPending(false);
+    }
+  };
 
   const tabs = orderFilters.map((filter) => ({
     ...filter,
@@ -153,6 +170,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                     </span>
                     <span>·</span>
                     <span className="text-[var(--sw-brand-dark)] font-bold">福利卡扣减: {order.welfareDeduction > 0 ? '-' : ''}¥{order.welfareDeduction.toFixed(2)}</span>
+                    {order.paymentDeferred && <span>待收款 ¥{(order.payment.payableAmount ?? order.totalAmount).toFixed(2)}</span>}
                   </div>
 
                   {order.status === 'pending_payment' ? (
@@ -169,6 +187,15 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                       <span>查看物流状态</span>
                     </button>
                   ) : null}
+                  {sessionStatus === 'authenticated' && order.status === 'pending_receipt' && order.version !== undefined &&
+                    <button type="button" disabled={orderActionPending || isSubmittingOrder}
+                      onClick={() => {
+                        const version = order.version;
+                        if (version !== undefined) void submitOrderAction((api) => api.receiveOrder(order.orderId, version));
+                      }}
+                      className="rounded border border-gray-300 bg-white px-2.5 py-1 font-bold text-gray-700 disabled:opacity-50">
+                      确认收货
+                    </button>}
                 </div>
                 {order.hasAftersale && <OrderReturnProgress orderId={order.orderId} />}
                 {order.status === 'pending_payment' && orderToPay === order.orderId && (
@@ -180,7 +207,16 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                     <div className="flex items-center gap-2 text-[11px]">
                       <button type="button" onClick={() => setOrderToPay(undefined)}
                         className="rounded border border-gray-300 bg-white px-2.5 py-1 font-bold text-gray-700">取消</button>
-                      <button type="button" disabled={isSubmittingOrder} onClick={() => void continueOrderPayment(order.orderId)}
+                      {sessionStatus === 'authenticated' && order.mallId === 'mall-zhudatuan'
+                        && order.payment.personalPayableCents === Math.round((order.payment.payableAmount ?? order.totalAmount) * 100)
+                        && order.items.length > 0 && order.items.every((item) => item.product.title.startsWith('t')) && (
+                        <button type="button" disabled={isSubmittingOrder || orderActionPending}
+                          onClick={() => void submitOrderAction((api) => api.deferWechatPayment(order.orderId))}
+                          className="rounded border border-gray-300 bg-white px-2.5 py-1 font-bold text-gray-700 disabled:opacity-50">
+                          跳过微信支付
+                        </button>
+                      )}
+                      <button type="button" disabled={isSubmittingOrder || orderActionPending} onClick={() => void continueOrderPayment(order.orderId)}
                         className="rounded bg-[var(--sw-brand)] px-2.5 py-1 font-bold text-white hover:bg-blue-700 disabled:opacity-50">确认继续付款</button>
                     </div>
                   </section>
