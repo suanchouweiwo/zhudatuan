@@ -148,7 +148,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                   {order.status === 'pending_payment' ? (
                     <button type="button" aria-expanded={orderToPay === order.orderId} onClick={() => setOrderToPay(order.orderId)}
                       className="rounded bg-[var(--sw-brand)] px-2.5 py-1 font-bold text-white hover:bg-blue-700">
-                      继续付款
+                      {order.simulationReceipt ? '模拟付款' : '继续付款'}
                     </button>
                   ) : (order.hasShipment || order.trackingNo) ? (
                     <button
@@ -162,16 +162,16 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                 </div>
                 {order.hasAftersale && <OrderReturnProgress orderId={order.orderId} />}
                 {order.status === 'pending_payment' && orderToPay === order.orderId && (
-                  <section aria-label="继续结算原订单" className="flex flex-wrap items-center justify-between gap-2 border-t border-blue-100 bg-blue-50/60 px-3 py-2.5">
+                  <section aria-label={order.simulationReceipt ? '模拟付款' : '继续结算原订单'} className="flex flex-wrap items-center justify-between gap-2 border-t border-blue-100 bg-blue-50/60 px-3 py-2.5">
                     <div className="space-y-0.5">
-                      <h2 className="font-bold text-gray-900">继续结算原订单</h2>
+                      <h2 className="font-bold text-gray-900">{order.simulationReceipt ? '模拟付款' : '继续结算原订单'}</h2>
                       <p className="text-[11px] text-gray-600">订单 {order.orderNo} · 订单总额 ¥{(order.payment.payableAmount ?? order.totalAmount).toFixed(2)}</p>
                     </div>
                     <div className="flex items-center gap-2 text-[11px]">
                       <button type="button" onClick={() => setOrderToPay(undefined)}
                         className="rounded border border-gray-300 bg-white px-2.5 py-1 font-bold text-gray-700">取消</button>
                       <button type="button" disabled={isSubmittingOrder} onClick={() => void continueOrderPayment(order.orderId)}
-                        className="rounded bg-[var(--sw-brand)] px-2.5 py-1 font-bold text-white hover:bg-blue-700 disabled:opacity-50">确认继续付款</button>
+                        className="rounded bg-[var(--sw-brand)] px-2.5 py-1 font-bold text-white hover:bg-blue-700 disabled:opacity-50">{order.simulationReceipt ? '确认模拟付款' : '确认继续付款'}</button>
                     </div>
                   </section>
                 )}

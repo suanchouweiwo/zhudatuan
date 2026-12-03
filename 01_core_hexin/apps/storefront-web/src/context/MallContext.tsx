@@ -812,11 +812,31 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
 
   const continueActivePayment = async (checkoutUser = user): Promise<void> => {
     const current = activePaymentSessionRef.current;
-    if (!current) return;
+    if (!current || current.scope !== currentPaymentScope) return;
     if (!current.orderId) {
-      await submitSelectedCart(user, current.checkoutAddressId);
+      await submitSelectedCart(checkoutUser, current.checkoutAddressId);
       return;
     }
+
+    const order = visibleOrders.find(({ id }) => id === current.orderId);
+    const simulationReceipt = order?.status === 'pending_payment' ? order.simulationReceipt : undefined;
+    if (order && simulationReceipt) {
+      if (!checkoutUser.phoneVerified || !checkoutUser.paymentEligible) {
+        requestOrderPhoneVerification(order.id);
+        return;
+      }
+      dismissedPaymentKeyRef.current = null;
+      activatePaymentSession(resumeOrderPaymentRecovery({
+        orderId: order.id,
+        scope: currentPaymentScope,
+        amountMinor: simulationReceipt.amountMinor,
+        currency: simulationReceipt.currency,
+        mallName: order.mallName,
+      }));
+      showToast('模拟付款完成，原订单仍为待付款', 'success');
+      return;
+    }
+
     if (!tryBeginPaymentSubmission(paymentInFlightRef)) return;
     setIsSubmittingOrder(true);
     try {
@@ -1103,6 +1123,8 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
               paymentVerificationRef.current = null;
               setPaymentPhoneVerificationOpen(false);
             }}
+            confirmSimulation={visibleOrders.some(({ id, status, simulationReceipt }) =>
+              id === activePaymentSession?.orderId && status === 'pending_payment' && Boolean(simulationReceipt))}
             onVerified={completePaymentPhoneVerification}
           />
         </React.Suspense>
