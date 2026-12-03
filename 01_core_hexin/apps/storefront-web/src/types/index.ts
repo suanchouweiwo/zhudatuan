@@ -167,6 +167,7 @@ export interface Order {
   id: string;
   orderNo: string;
   parentOrderNo?: string;
+  simulationReceipt?: { receiptNumber: string; amountMinor: number; currency: string };
   enterpriseId: string;
   enterpriseName: string;
   mallId: string;

@@ -29,15 +29,9 @@ export interface ApiProduct {
   };
 }
 
-export interface OrderSimulationReceipt {
-  receiptNumber: string;
-  amountMinor: number;
-  currency: string;
-}
-
 export interface ApiOrder {
   id: string;
-  simulationReceipt?: OrderSimulationReceipt;
+  simulationReceipt?: import('../types').Order['simulationReceipt'];
   hasAftersale?: boolean;
   orderNo: string;
   status: string;

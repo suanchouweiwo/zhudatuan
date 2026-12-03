@@ -188,8 +188,8 @@ export const productionApi = {
     return { items: await accounts() };
   },
 
-  async listAccountLedgers(): Promise<{ items: ApiAccountLedger[] }> {
-    const accountItems = await accounts();
+  async listAccountLedgers(preloadedAccounts?: readonly ApiAccount[]): Promise<{ items: ApiAccountLedger[] }> {
+    const accountItems = preloadedAccounts ?? await accounts();
     return { items: await ledgers(accountItems) };
   },
 

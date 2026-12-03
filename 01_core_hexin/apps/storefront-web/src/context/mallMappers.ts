@@ -103,6 +103,7 @@ export function mapApiOrder(order: ApiOrder, scope: { enterpriseId: string; ente
   return {
     id: order.id,
     orderNo: order.orderNo,
+    ...(order.simulationReceipt ? { simulationReceipt: order.simulationReceipt } : {}),
     enterpriseId: scope.enterpriseId,
     enterpriseName: scope.enterpriseName,
     mallId: scope.mallId,

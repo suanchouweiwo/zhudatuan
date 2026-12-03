@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { AccountLog, CartItem, DeliveryAddress, EnterpriseMall, Order, Product, UserProfile } from '../types';
 import { ProductionApiError } from '../services/productionApi.error';
-import type { ApiBootstrap, ApiHomeSnapshot, ApiProduct } from '../services/productionApi.types';
+import type { ApiBootstrap, ApiProduct } from '../services/productionApi.types';
 import { listPublicProducts, type PublicCatalogOptions } from '../services/publicCatalogApi';
 import { loadProductionApi } from '../services/productionApiLoader';
 import { mapApiOrder, mapApiProduct } from './mallMappers';
@@ -253,28 +253,28 @@ export function useProductionSync(setters: ProductionSyncSetters, enabled = true
         }
       });
 
-    let snapshot: ApiHomeSnapshot;
-    try {
-      const productionApi = await productionApiRequest;
-      snapshot = await productionApi.getHomeSnapshot(bootstrap);
-    } catch (error) {
-      if (syncVersion !== syncVersionRef.current) return;
-      // The identity session and member shell have already been verified above.
-      // A denied or unavailable account, order, or ledger read must not turn a
-      // real member back into a guest or stop their qualified catalog refresh.
-      return;
-    }
+    const productionApi = await productionApiRequest;
+    const [accountResult, orderResult] = await Promise.allSettled([
+      productionApi.listAccounts(),
+      productionApi.listOrders(),
+    ]);
     if (syncVersion !== syncVersionRef.current) return;
 
-    const { accounts, orders: orderResult, accountLedgers: ledgerResult } = snapshot;
-    const welfare = accounts.items.find((account) => account.type === 'welfare');
-    const meal = accounts.items.find((account) => account.type === 'meal');
+    const accounts = accountResult.status === 'fulfilled' ? accountResult.value.items : undefined;
+    if (orderResult.status === 'fulfilled') {
+      setters.setOrders(orderResult.value.items.map((order) => mapApiOrder(order, bootstrap.scope, accounts)));
+    }
+    if (!accounts) return;
+
+    const welfare = accounts.find((account) => account.type === 'welfare');
+    const meal = accounts.find((account) => account.type === 'meal');
     setters.setUser((previous) => ({
       ...previous,
       welfareBalance: (welfare?.balanceCents ?? 0) / 100,
       mealBalance: (meal?.balanceCents ?? 0) / 100,
     }));
-    setters.setOrders(orderResult.items.map((order) => mapApiOrder(order, bootstrap.scope, accounts.items)));
+    const ledgerResult = await productionApi.listAccountLedgers(accounts).catch(() => undefined);
+    if (!ledgerResult || syncVersion !== syncVersionRef.current) return;
     setters.setAccountLogs(
       ledgerResult.items.map((ledger) => ({
         id: ledger.id,
