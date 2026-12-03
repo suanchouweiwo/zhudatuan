@@ -37,6 +37,7 @@ export const WEB_CART_OPERATION_IDS = Object.freeze([
 
 export const WEB_ORDER_OPERATION_IDS = Object.freeze([
   'order.orders.read',
+  'order.orders.receive',
 ] as const satisfies readonly OperationId[]);
 
 export const WEB_FULFILLMENT_OPERATION_IDS = Object.freeze([

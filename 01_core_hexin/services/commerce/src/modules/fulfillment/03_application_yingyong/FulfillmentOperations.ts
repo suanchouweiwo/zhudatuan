@@ -30,7 +30,8 @@ export function fulfillmentOperations(context: ModuleContext): ModuleOperations 
       const fulfillment = request.input.path.fulfillmentid!;
       const tracking = textField(body, 'tracking', 128);
       const loaded = await database.query<{ order_id: string; mall_id: string; can_ship: boolean }>(`select orders.id order_id,orders.mall_id,
-        (orders.payment_state='paid' and orders.lifecycle_state='active' and shipment.kind='shipment'
+        ((orders.payment_state='paid' or orders.payment_deferred_at is not null)
+          and orders.lifecycle_state='active' and shipment.kind='shipment'
           and shipment.state not in('completed','cancelled')) can_ship
         from ordering.orderrecord orders join fulfillment.fulfillmentorder shipment on shipment.mall_id=orders.mall_id and shipment.order_id=orders.id
         where shipment.id=$1 and ($2::text is null or orders.mall_id=$2)

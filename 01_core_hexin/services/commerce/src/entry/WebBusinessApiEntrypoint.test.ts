@@ -31,6 +31,8 @@ const APPROVED_BUSINESS_OPERATIONS = [
   'cart.items.put',
   'cart.items.batch',
   'order.orders.read',
+  'order.orders.receive',
+  'fulfillment.shipments.create',
   'benefit.accounts.read',
   'benefit.ledgers.read',
 ] as const satisfies readonly OperationId[];

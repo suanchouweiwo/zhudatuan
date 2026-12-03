@@ -4,10 +4,12 @@ import { ModuleOperations, requireAccess } from '../../foundation/application/Mo
 import { keysetResult, queryPage } from '../../foundation/interface/Validation';
 import { DATABASE_POOL } from '../../foundation/persistence/Pool';
 import { WEB_ORDER_OPERATION_IDS } from './WebBusinessOperationIds';
+import { confirmOrderReceiptOperations } from '../order_dingdan/03_application_yingyong/commands_xieru/ConfirmOrderReceipt';
 
 export function webOrderOperations(context: ModuleContext): ModuleOperations {
   const pool = context.container.get(DATABASE_POOL);
   return new ModuleOperations('order', pool, context.container.get(AUDIT_SINK), {
+    ...confirmOrderReceiptOperations(),
     'order.orders.read': async (request, database) => {
       const access = requireAccess(request);
       const owner = access.scope.kind === 'owner';
