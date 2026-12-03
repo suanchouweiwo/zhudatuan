@@ -42,6 +42,10 @@ export const fulfillmentLabel = (value: string): string => fulfillmentLabels[val
 export const aftersaleLabel = (value: string): string => aftersaleLabels[value] ?? value;
 export const lifecycleLabel = (value: string): string => lifecycleLabels[value] ?? value;
 
+export function orderNumberLabel(order: OrderRecord): string {
+  return order.is_simulation || order.simulation_receipt ? '模拟 ' + order.order_number : order.order_number;
+}
+
 export function financeLabel(order: OrderRecord): string {
   if (order.payment_state === 'paid') return '现金已确认，待结算核验';
   if (order.payment_state === 'partially_refunded' || order.payment_state === 'refunded') return '退款冲销待核验';

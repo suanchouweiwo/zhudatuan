@@ -7,6 +7,7 @@ import { DataTable, type DataColumn } from '../../shared/ui/DataTable';
 import { formatDate, formatMinor } from '../../shared/ui/Format';
 import { MetricCards } from '../../shared/ui/MetricCards';
 import { orderDetailKey, readOrderDetail } from './OrderDetailQuery';
+import { orderNumberLabel } from './OrderPresentation';
 import type { OrderLine } from './OrderSchema';
 
 const columns: readonly DataColumn<OrderLine>[] = [
@@ -52,7 +53,7 @@ export function Component() {
         <div className="featurestack">
           <MetricCards
             items={[
-              { label: '订单号', value: data.order_number },
+              { label: '订单号', value: orderNumberLabel(data) },
               { label: '服务端应付', value: formatMinor(data.total_minor, data.currency) },
               { label: '支付状态', value: data.payment_state },
               { label: '履约状态', value: data.fulfillment_state },

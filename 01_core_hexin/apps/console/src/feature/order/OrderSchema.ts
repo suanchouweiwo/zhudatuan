@@ -159,6 +159,7 @@ export const OrderSchema = z.object({
     inTransitAt: z.optional(z.nullable(z.string())),
     signedAt: z.optional(z.nullable(z.string())),
   }))),
+  is_simulation: z.optional(z.nullable(z.boolean())),
   simulation_receipt: z.optional(z.nullable(z.object({
     receiptNumber: z.string(),
     amountMinor: DatabaseIntegerSchema,

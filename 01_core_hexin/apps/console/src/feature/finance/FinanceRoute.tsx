@@ -6,7 +6,7 @@ import { safeQueryError } from '../../shared/api/QueryState';
 import { formatMinor } from '../../shared/ui/Format';
 import { scopePath } from '../../shared/url/ScopePath';
 import { orderDetailKey, readOrderDetail } from '../order/OrderDetailQuery';
-import { paymentLabel } from '../order/OrderPresentation';
+import { orderNumberLabel, paymentLabel } from '../order/OrderPresentation';
 import { FinanceColumnSettings } from './FinanceColumnSettings';
 import { FinanceFilters, emptyFinanceFilter } from './FinanceFilters';
 import { FinanceHeader, type FinanceHeaderAction } from './FinanceHeader';
@@ -192,7 +192,7 @@ export function Component() {
                   <tr>
                     <td>
                       <Link to={`${scopePath(context.scope, 'orders')}?selected=${encodeURIComponent(simulationOrder.id)}&tab=payment`}>
-                        {simulationOrder.order_number}
+                        {orderNumberLabel(simulationOrder)}
                       </Link>
                     </td>
                     <td>{simulationReceipt.receiptNumber}</td>

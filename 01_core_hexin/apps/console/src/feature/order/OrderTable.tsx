@@ -3,6 +3,7 @@ import { formatMinor } from '../../shared/ui/Format';
 import { OrderIcon } from './OrderIcon';
 import { OrderPreviewAction } from './OrderPreviewAction';
 import { aftersaleLabel, aftersaleTone, financeLabel, formatOrderTime, fulfillmentLabel, fulfillmentTone, inventoryLabel, lifecycleLabel, paymentLabel, paymentTone, previewRecord, productSummary } from './OrderPresentation';
+import { orderNumberLabel } from './OrderPresentation';
 import type { OrderRecord } from './OrderSchema';
 
 export type OrderColumnKey = 'member' | 'finance' | 'product' | 'payment' | 'fulfillment' | 'aftersale' | 'sla';
@@ -110,7 +111,7 @@ function OrderRow({
       </td>
       <td className="orderidentitycol">
         <div className="orderprimarycell">
-          <strong>{order.order_number}</strong>
+          <strong>{orderNumberLabel(order)}</strong>
           <span>{lifecycleLabel(order.lifecycle_state)} · {formatOrderTime(order.created_at)}</span>
         </div>
       </td>

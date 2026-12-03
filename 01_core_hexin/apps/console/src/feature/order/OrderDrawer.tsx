@@ -8,7 +8,7 @@ import { orderDetailKey, readOrderDetail } from './OrderDetailQuery';
 import { OrderDetailTabs } from './OrderDetailTabs';
 import { OrderDrawerPanel } from './OrderDrawerPanel';
 import { OrderIcon } from './OrderIcon';
-import { aftersaleLabel, aftersaleTone, formatOrderTime, fulfillmentLabel, fulfillmentTone, lifecycleLabel, paymentLabel, paymentTone } from './OrderPresentation';
+import { aftersaleLabel, aftersaleTone, formatOrderTime, fulfillmentLabel, fulfillmentTone, lifecycleLabel, orderNumberLabel, paymentLabel, paymentTone } from './OrderPresentation';
 import { OrderPreviewAction } from './OrderPreviewAction';
 import { OrderShipmentAction } from './OrderShipmentAction';
 import type { OrderDetailTab, OrderRecord } from './OrderSchema';
@@ -78,7 +78,7 @@ export function OrderDrawer({
             <div className="orderdrawerheadline">
               <div className="orderdrawertitleline">
                 <h2 id="orderdrawertitle">
-                  {order?.order_number ?? '正在读取订单'}
+                  {order ? orderNumberLabel(order) : '正在读取订单'}
                 </h2>
                 <button type="button" onClick={copyNumber} disabled={order === undefined} aria-label={copied ? '订单号已复制' : '复制订单号'}>
                   <OrderIcon name={copied ? 'check' : 'copy'} />
