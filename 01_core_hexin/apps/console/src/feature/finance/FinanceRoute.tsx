@@ -191,7 +191,7 @@ export function Component() {
                 <tbody>
                   <tr>
                     <td>
-                      <Link to={`${scopePath(context.scope, '/orders')}?selected=${encodeURIComponent(simulationOrder.id)}&tab=payment`}>
+                      <Link to={`${scopePath(context.scope, 'orders')}?selected=${encodeURIComponent(simulationOrder.id)}&tab=payment`}>
                         {simulationOrder.order_number}
                       </Link>
                     </td>
