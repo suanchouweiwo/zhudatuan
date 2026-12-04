@@ -52,6 +52,28 @@ export default function HelpPage() {
           <p>管理员通过运营方发放的邀请或已开通的管理员账号进入后台。收到邀请后，按邀请页提示完成账号开通，再通过运营后台入口登录。已有管理员账号可直接登录。进入后台后，先核对当前商城和管理身份，再使用已开通的管理功能。尚未收到邀请或账号，请联系试用对接人安排开通。</p>
         </section>
 
+        <section aria-labelledby="order-acceptance-guide" className="space-y-3">
+          <h2 id="order-acceptance-guide" className="text-xl font-bold">甲方验收步骤</h2>
+          <p>请使用一笔新的测试订单，记录订单号。会员和后台管理员全程核对同一个订单号。</p>
+          <ol className="list-decimal space-y-3 pl-6">
+            <li>
+              <strong>会员下单。</strong>用测试会员账号登录商城，将名称以「t」开头的测试商品加入购物车，核对商品和金额后提交。遇到短信验证时，按页面提示输入本次收到的验证码。
+            </li>
+            <li>
+              <strong>跳过微信支付。</strong>进入「我的订单」，打开刚提交的订单，点击「继续付款」中的「跳过微信支付」。订单应显示「待发货」，应收为订单金额，实收为 ¥0.00。
+            </li>
+            <li>
+              <strong>后台登记测试发货。</strong>管理员在「订单管理系统」按订单号打开原单，点击「确认发货」，录入以「TEST-」开头的测试运单号，再提交确认。本步骤只登记测试运单，无需实际寄件。
+            </li>
+            <li>
+              <strong>商城查物流并确认收货。</strong>会员在「我的订单 → 待发货 / 运输中」找到原单，点击「查看物流状态」，核对测试运单号。点击「确认收货」后，当前筛选和订单卡片保留，卡片直接显示「已完成」，无需刷新。
+            </li>
+            <li>
+              <strong>核对验收结果。</strong>后台订单应显示「已完成」。财务按同一订单号核对应收和实收。例如订单金额为 ¥340.00，应收 ¥340.00，实收 ¥0.00。
+            </li>
+          </ol>
+        </section>
+
         <MemberFeedbackForm />
 
         <section aria-labelledby="trial-feedback" className="space-y-4">
