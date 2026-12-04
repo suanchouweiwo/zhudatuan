@@ -11,13 +11,18 @@ export interface OrderReceivedEventInput {
 }
 
 export async function publishOrderReceived(database: OperationDatabase, input: OrderReceivedEventInput): Promise<void> {
+  const payload = JSON.stringify({
+    mall: input.mall,
+    order: input.order,
+    member: input.member,
+    source: input.source,
+    actor: input.actor ?? null,
+  });
   await database.query(
     `insert into runtime.outbox(id,event_type,event_version,aggregate_type,aggregate_id,scope_id,payload,trace_id,occurred_at,available_at)
-    values($1,'order.received',1,'order',$2,$3,
-      jsonb_build_object('mall',$3,'order',$2,'member',$4::text,'source',$5::text,'actor',$6::text),
-      $7,clock_timestamp(),clock_timestamp())
+    values($1,'order.received',1,'order',$2,$3,$4::jsonb,$5,clock_timestamp(),clock_timestamp())
     on conflict do nothing`,
-    [eventId(input.order), input.order, input.mall, input.member, input.source, input.actor ?? null, input.correlation]
+    [eventId(input.order), input.order, input.mall, payload, input.correlation]
   );
 }
 
