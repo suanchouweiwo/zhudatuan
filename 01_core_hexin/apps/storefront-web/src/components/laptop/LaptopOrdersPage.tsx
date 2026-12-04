@@ -21,7 +21,7 @@ const orderFilters: ReadonlyArray<{ id: OrderFilter; name: string; statuses: rea
 ];
 
 export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCheckout, surface = 'laptop' }) => {
-  const { triggerPendingFeature, presentationOrders, linkedOrderStatus, continueOrderPayment,
+  const { presentationOrders, linkedOrderStatus, continueOrderPayment,
     isSubmittingOrder, isShowcase, sessionStatus, refreshProductionData, showToast } = useMall();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
   const [activeStatus, setActiveStatus] = useState<OrderFilter>('all');
@@ -180,7 +180,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                     </button>
                   ) : (order.hasShipment || order.trackingNo) ? (
                     <button
-                      onClick={() => triggerPendingFeature('物流追踪', order.trackingNo ? `运单号：${order.trackingNo}` : '订单已发货，运单号暂未同步。')}
+                      onClick={() => showToast(order.trackingNo ? `运单号：${order.trackingNo}` : '订单已发货，运单号暂未同步。', 'info')}
                       className="bg-[var(--sw-brand)] hover:bg-blue-700 text-white font-bold px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer transition-colors shadow-xs"
                     >
                       <Truck className="w-3.5 h-3.5" />
