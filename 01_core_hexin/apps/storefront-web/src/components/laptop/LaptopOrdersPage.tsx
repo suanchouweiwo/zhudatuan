@@ -21,7 +21,7 @@ const orderFilters: ReadonlyArray<{ id: OrderFilter; name: string; statuses: rea
 ];
 
 export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCheckout, surface = 'laptop' }) => {
-  const { presentationOrders, linkedOrderStatus, continueOrderPayment,
+  const { presentationOrders, linkedOrderStatus, continueOrderPayment, receiveOrder,
     isSubmittingOrder, isShowcase, sessionStatus, refreshProductionData, showToast } = useMall();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
   const [activeStatus, setActiveStatus] = useState<OrderFilter>('all');
@@ -29,13 +29,13 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
   const [orderForTracking, setOrderForTracking] = useState<string>();
   const [orderActionPending, setOrderActionPending] = useState(false);
 
-  const submitOrderAction = async (action: (api: Awaited<ReturnType<typeof loadProductionApi>>) => Promise<void>) => {
+  const submitOrderAction = async (action: () => Promise<void>, refreshAfter = true) => {
     if (orderActionPending || isSubmittingOrder) return;
     setOrderActionPending(true);
     try {
-      await action(await loadProductionApi());
+      await action();
       setOrderToPay(undefined);
-      await refreshProductionData();
+      if (refreshAfter) await refreshProductionData();
     } catch (cause) {
       showToast(cause instanceof Error ? cause.message : '订单操作暂未完成', 'warning');
     } finally {
@@ -194,7 +194,11 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                     <button type="button" disabled={orderActionPending || isSubmittingOrder}
                       onClick={() => {
                         const version = order.version;
-                        if (version !== undefined) void submitOrderAction((api) => api.receiveOrder(order.orderId, version));
+                        if (version === undefined) return;
+                        void submitOrderAction(async () => {
+                          await receiveOrder(order.orderId, version);
+                          setActiveStatus((current) => current === 'shipping' ? 'completed' : current);
+                        }, false);
                       }}
                       className="rounded border border-gray-300 bg-white px-2.5 py-1 font-bold text-gray-700 disabled:opacity-50">
                       确认收货
@@ -219,7 +223,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                         && order.payment.personalPayableCents === Math.round((order.payment.payableAmount ?? order.totalAmount) * 100)
                         && order.items.length > 0 && order.items.every((item) => item.product.title.startsWith('t')) && (
                         <button type="button" disabled={isSubmittingOrder || orderActionPending}
-                          onClick={() => void submitOrderAction((api) => api.deferWechatPayment(order.orderId))}
+                          onClick={() => void submitOrderAction(async () => (await loadProductionApi()).deferWechatPayment(order.orderId))}
                           className="rounded border border-gray-300 bg-white px-2.5 py-1 font-bold text-gray-700 disabled:opacity-50">
                           跳过微信支付
                         </button>

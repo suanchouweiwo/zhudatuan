@@ -77,6 +77,10 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
   const [malls, setMalls] = useState<EnterpriseMall[]>(() => (showcaseService ? showcaseService.getMalls() : []));
   const [cart, setCartState] = useState<CartItem[]>(() => (showcaseService ? showcaseService.getCart() : []));
   const [orders, setOrders] = useState<Order[]>(() => (showcaseService ? showcaseService.getOrders() : []));
+  const [orderReceiptVersions, setOrderReceiptVersions] = useState<{
+    scope: string;
+    versions: ReadonlyMap<string, number>;
+  }>();
   const [linkedOrderResult, setLinkedOrderResult] = useState<{
     scope: string;
     id: string;
@@ -154,11 +158,19 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
   const linkedOrderStatus = !linkedOrderId ? undefined : sessionStatus === 'guest' ? 'sign-in'
     : linkedOrder === undefined ? 'loading' : 'error' in linkedOrder ? linkedOrder.error : 'ready';
   const visibleOrders = useMemo(() => {
-    if (!independentlyReadOrder) return orders;
-    const existing = orders.findIndex(({ id }) => id === independentlyReadOrder.id);
-    if (existing === -1) return [independentlyReadOrder, ...orders];
-    return orders.map((order, index) => index === existing ? independentlyReadOrder : order);
-  }, [orders, independentlyReadOrder]);
+    const orderList = !independentlyReadOrder ? orders
+      : orders.some(({ id }) => id === independentlyReadOrder.id)
+        ? orders.map((order) => order.id === independentlyReadOrder.id ? independentlyReadOrder : order)
+        : [independentlyReadOrder, ...orders];
+    // A linked order read can still hold the version from before receipt confirmation.
+    if (sessionStatus !== 'authenticated' || orderReceiptVersions?.scope !== currentPaymentScope) return orderList;
+    return orderList.map((order) => {
+      const receiptVersion = orderReceiptVersions.versions.get(order.id);
+      return receiptVersion !== undefined && receiptVersion > (order.version ?? -1)
+        ? { ...order, version: receiptVersion, status: 'completed' as const }
+        : order;
+    });
+  }, [orders, independentlyReadOrder, orderReceiptVersions, currentPaymentScope, sessionStatus]);
   const presentationOrders = useMemo(() => toFrontendOrders(visibleOrders, presentationProducts), [visibleOrders, presentationProducts]);
   const presentationCategories = useMemo(() => toFrontendCategories(products), [products]);
 
@@ -1023,6 +1035,17 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     return false;
   };
 
+  const receiveOrder = async (orderId: string, expectedVersion: number) => {
+    const generation = sessionGenerationRef.current;
+    const version = await (await loadProductionApi()).receiveOrder(orderId, expectedVersion);
+    if (generation !== sessionGenerationRef.current) return;
+    setOrderReceiptVersions((current) => {
+      const versions = new Map(current?.scope === currentPaymentScope ? current.versions : undefined);
+      versions.set(orderId, Math.max(version, versions.get(orderId) ?? 0));
+      return { scope: currentPaymentScope, versions };
+    });
+  };
+
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
@@ -1061,6 +1084,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
         checkoutPublicationError: checkoutPublicationFailure?.scope === currentPaymentScope ? checkoutPublicationFailure.message : null,
         continueActivePayment,
         continueOrderPayment,
+        receiveOrder,
         readPaymentResult,
         recordPaymentResult,
         checkoutSelectedCart,

@@ -334,11 +334,15 @@ export const productionApi = {
     }, sessionContext({ write: true, idempotencyKey: `defer-wechat:${orderId}` }))), 'payment.defer');
     if (result.state !== 'deferred') throw new ProductionApiError('订单暂未转为待收款', 409, 'ORDER_PAYMENT_DEFERRAL_UNAVAILABLE');
   },
-  async receiveOrder(orderId: string, expectedVersion: number): Promise<void> {
-    await canonicalCall(() => canonicalClient().order.ordersReceive(
+  async receiveOrder(orderId: string, expectedVersion: number): Promise<number> {
+    const result = record(await canonicalCall(() => canonicalClient().order.ordersReceive(
       { path: { orderid: orderId }, body: {} },
       sessionContext({ write: true, expectedVersion, idempotencyKey: `receive:${orderId}:${expectedVersion}` }),
-    ));
+    )), 'order.orders.receive');
+    if (result.id !== orderId || result.lifecycleState !== 'completed' || result.fulfillmentState !== 'delivered') {
+      throw new ProductionApiError('订单暂未确认收货', 409, 'ORDER_RECEIPT_STATE_INVALID');
+    }
+    return nonNegativeInteger(result.version, 'order.orders.receive.version');
   },
   readPaymentResult: readCanonicalPaymentResult,
 };

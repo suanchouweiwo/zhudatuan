@@ -107,6 +107,7 @@ export interface MallContextType {
   checkoutPublicationError: string | null;
   continueActivePayment: () => Promise<void>;
   continueOrderPayment: (orderId: string) => Promise<void>;
+  receiveOrder: (orderId: string, expectedVersion: number) => Promise<void>;
   readPaymentResult: (paymentId: string) => Promise<ApiPaymentResult>;
   recordPaymentResult: (result: ApiPaymentResult) => void;
   isShowcase: boolean;
