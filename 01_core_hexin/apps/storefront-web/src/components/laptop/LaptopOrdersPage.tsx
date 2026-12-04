@@ -24,7 +24,12 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
   const { presentationOrders, linkedOrderStatus, continueOrderPayment, receiveOrder,
     isSubmittingOrder, isShowcase, sessionStatus, refreshProductionData, showToast } = useMall();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
-  const [activeStatus, setActiveStatus] = useState<OrderFilter>('all');
+  const [filterView, setFilterView] = useState<{
+    activeStatus: OrderFilter;
+    visit: number;
+    receivedOrderIds: readonly string[];
+  }>({ activeStatus: 'all', visit: 0, receivedOrderIds: [] });
+  const { activeStatus, visit, receivedOrderIds } = filterView;
   const [orderToPay, setOrderToPay] = useState<string>();
   const [orderForTracking, setOrderForTracking] = useState<string>();
   const [orderActionPending, setOrderActionPending] = useState(false);
@@ -49,7 +54,11 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
       ? presentationOrders
       : presentationOrders.filter((order) => filter.statuses.includes(order.status)),
   }));
-  const filteredOrders = tabs.find((tab) => tab.id === activeStatus)?.orders ?? presentationOrders;
+  const activeTab = tabs.find((tab) => tab.id === activeStatus);
+  const filteredOrders = activeTab && receivedOrderIds.length > 0
+    ? presentationOrders.filter((order) => activeTab.statuses.includes(order.status)
+      || (order.status === 'completed' && receivedOrderIds.includes(order.orderId)))
+    : activeTab?.orders ?? presentationOrders;
 
   return (
     <div className="w-full bg-[#F5F7FA] min-h-[80vh] pb-8 font-sans">
@@ -77,7 +86,8 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
             {tabs.map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveStatus(tab.id)}
+                onClick={() => setFilterView((current) => current.activeStatus === tab.id ? current
+                  : { activeStatus: tab.id, visit: current.visit + 1, receivedOrderIds: [] })}
                 className={`w-full text-left px-2.5 py-2 rounded font-bold cursor-pointer transition-colors flex items-center justify-between ${activeStatus === tab.id ? 'bg-[var(--sw-brand)] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
               >
                 <span>{tab.name}</span>
@@ -197,7 +207,12 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                         if (version === undefined) return;
                         void submitOrderAction(async () => {
                           await receiveOrder(order.orderId, version);
-                          setActiveStatus((current) => current === 'shipping' ? 'completed' : current);
+                          if (activeStatus === 'shipping') {
+                            // Keep the confirmed row visible for this visit to the shipping filter.
+                            setFilterView((current) => current.visit === visit
+                              ? { ...current, receivedOrderIds: [...current.receivedOrderIds, order.orderId] }
+                              : current);
+                          }
                         }, false);
                       }}
                       className="rounded border border-gray-300 bg-white px-2.5 py-1 font-bold text-gray-700 disabled:opacity-50">
