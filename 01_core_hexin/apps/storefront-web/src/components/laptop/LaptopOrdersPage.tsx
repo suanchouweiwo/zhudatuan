@@ -26,6 +26,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
   const [activeStatus, setActiveStatus] = useState<OrderFilter>('all');
   const [orderToPay, setOrderToPay] = useState<string>();
+  const [orderForTracking, setOrderForTracking] = useState<string>();
   const [orderActionPending, setOrderActionPending] = useState(false);
 
   const submitOrderAction = async (action: (api: Awaited<ReturnType<typeof loadProductionApi>>) => Promise<void>) => {
@@ -180,7 +181,9 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                     </button>
                   ) : (order.hasShipment || order.trackingNo) ? (
                     <button
-                      onClick={() => showToast(order.trackingNo ? `运单号：${order.trackingNo}` : '订单已发货，运单号暂未同步。', 'info')}
+                      type="button"
+                      aria-expanded={orderForTracking === order.orderId}
+                      onClick={() => setOrderForTracking((current) => current === order.orderId ? undefined : order.orderId)}
                       className="bg-[var(--sw-brand)] hover:bg-blue-700 text-white font-bold px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer transition-colors shadow-xs"
                     >
                       <Truck className="w-3.5 h-3.5" />
@@ -197,6 +200,11 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                       确认收货
                     </button>}
                 </div>
+                {orderForTracking === order.orderId && (order.hasShipment || order.trackingNo) && (
+                  <section aria-label="物流状态" className="border-t border-gray-100 bg-gray-50/60 px-3 py-2.5 text-[11px] text-gray-700">
+                    {order.trackingNo ? `运单号：${order.trackingNo}` : '订单已发货，运单号暂未同步。'}
+                  </section>
+                )}
                 {order.hasAftersale && <OrderReturnProgress orderId={order.orderId} />}
                 {order.status === 'pending_payment' && orderToPay === order.orderId && (
                   <section aria-label="继续结算原订单" className="flex flex-wrap items-center justify-between gap-2 border-t border-blue-100 bg-blue-50/60 px-3 py-2.5">
