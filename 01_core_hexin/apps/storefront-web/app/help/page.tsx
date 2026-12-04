@@ -53,7 +53,7 @@ export default function HelpPage() {
         </section>
 
         <section aria-labelledby="order-acceptance-guide" className="space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <div className="-mx-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-md bg-blue-50 px-3 py-2">
             <h2 id="order-acceptance-guide" className="text-xl font-bold">验收步骤</h2>
             <p className="ml-auto text-right">更新日期 <time dateTime="2026-12-04">2026年12月4日</time></p>
           </div>
