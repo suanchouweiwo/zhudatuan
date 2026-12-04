@@ -54,6 +54,7 @@ export default function HelpPage() {
 
         <section aria-labelledby="order-acceptance-guide" className="space-y-3">
           <h2 id="order-acceptance-guide" className="text-xl font-bold">验收步骤</h2>
+          <p>更新日期 <time dateTime="2026-12-04">2026年12月4日</time></p>
           <p><strong>已完成功能。</strong>测试订单可跳过微信支付，后台可登记测试运单，会员可在商城查物流并确认收货。收货成功后，当前列表里的订单卡片直接显示「已完成」。</p>
           <h3 className="font-semibold">如何使用</h3>
           <p>请使用一笔新的测试订单，记录订单号。会员和后台管理员全程核对同一个订单号。</p>
