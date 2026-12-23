@@ -86,7 +86,7 @@ export function voucherActions(context: ModuleContext): OperationActions {
       const access = requireAccess(request);
       const body = bodyRecord(request);
       const count = integerField(body, 'count', 1);
-      const program = await database.query<{ value_minor: number; version: number }>('select value_minor::float8 value_minor,version::integer from voucher.program where id=$1 and scope_id=$2 and status=\'active\'', [body.program, access.scope.id]);
+      const program = await database.query<{ value_minor: number; version: number }>('select value_minor::float8 value_minor,version::integer from voucher.program where id=$1 and access.scope_allowed(scope_id) and exists(select 1 from organization.unitclosure owners where owners.ancestor_id=voucher.program.scope_id and owners.descendant_id=$2) and status=\'active\'', [body.program, access.scope.id]);
       if (!program.rows[0]) throw new Error('VOUCHER_PROGRAM_INACTIVE');
       const id = `reserve:${randomUUID()}`;
       const result = await database.query(`insert into voucher.reserverequest(id,request_number,scope_id,program_id,program_version,requested_count,requested_minor,reason,state,requested_by,submitted_at,created_at,updated_at)
@@ -127,7 +127,7 @@ export function voucherActions(context: ModuleContext): OperationActions {
       const program = textField(body, 'program');
       const cardpool = textField(body, 'cardpool');
       const configuration = (await database.query<{ approval_required: boolean; version: number }>(`select approval_required,version::integer from voucher.program
-        where id=$1 and scope_id=$2 and status='active' for update`, [program, access.scope.id])).rows[0];
+        where id=$1 and access.scope_allowed(scope_id) and exists(select 1 from organization.unitclosure owners where owners.ancestor_id=voucher.program.scope_id and owners.descendant_id=$2) and status='active' for update`, [program, access.scope.id])).rows[0];
       if (!configuration) throw new Error('VOUCHER_PROGRAM_INACTIVE');
       const poolrecord = await database.query<{ id: string; scope_id: string; mode: string; available: number }>(`select pool.id,pool.scope_id,pool.mode,
         (select count(*)::integer from voucher.card where cardpool_id=pool.id and state='available') available
@@ -157,7 +157,7 @@ export function voucherActions(context: ModuleContext): OperationActions {
       const result = await database.query(`insert into voucher.issuebatch(id,program_id,program_version,cardpool_id,reserve_request_id,state,requested_count,issued_count,created_at)
         values($1,$2,$3,$4,$5,'issuing',$6,0,clock_timestamp()) returning *`, [id, program, version, cardpool, reserve, count]);
       await database.query(`insert into runtime.job(id,kind,owner,scope_id,payload,state,priority,available_at,created_at,updated_at)
-        values($1,'voucherissue','voucher',$2,jsonb_build_object('batch',$3),'queued',20,clock_timestamp(),clock_timestamp(),clock_timestamp())`, [`job:${id}`, access.scope.id, id]);
+        values($1,'voucherissue','voucher',$2,jsonb_build_object('batch',$3::text),'queued',20,clock_timestamp(),clock_timestamp(),clock_timestamp())`, [`job:${id}`, access.scope.id, id]);
       return rowResult(result, 202);
     },
     'voucher.batches.read': async (request, database) => {
@@ -174,9 +174,9 @@ export function voucherActions(context: ModuleContext): OperationActions {
       const batchid = request.input.path.batchid!;
       const batch = await database.query<{ id: string; cardpool_id: string; requested_count: number; issued_count: number; scope_id: string;
         owner_scope: string; mode: string; available: number }>(`select batch.id,batch.cardpool_id,batch.requested_count,batch.issued_count,
-        program.scope_id,pool.scope_id owner_scope,pool.mode,(select count(*)::integer from voucher.card where cardpool_id=pool.id and state='available') available
+        job.scope_id,pool.scope_id owner_scope,pool.mode,(select count(*)::integer from voucher.card where cardpool_id=pool.id and state='available') available
         from voucher.issuebatch batch join voucher.program program on program.id=batch.program_id join voucher.cardpool pool on pool.id=batch.cardpool_id
-        where batch.id=$1 and program.scope_id=$2 and batch.state='failed' and pool.status='ready' for update of batch,pool`, [batchid, access.scope.id]);
+        join lateral (select scope_id from runtime.job where kind='voucherissue' and owner='voucher' and payload->>'batch' = batch.id and scope_id=$2 limit 1) job on true where batch.id=$1 and access.scope_allowed(program.scope_id) and batch.state='failed' and pool.status='ready' for update of batch,pool`, [batchid, access.scope.id]);
       const selected = batch.rows[0];
       if (!selected) throw new Error('VOUCHER_ISSUE_BATCH_NOT_RETRYABLE');
       const remaining = selected.requested_count-selected.issued_count;
@@ -194,7 +194,7 @@ export function voucherActions(context: ModuleContext): OperationActions {
       }
       const result = await database.query(`update voucher.issuebatch set state='issuing' where id=$1 and state='failed' returning *`, [batchid]);
       await database.query(`insert into runtime.job(id,kind,owner,scope_id,payload,state,priority,available_at,created_at,updated_at)
-        values($1,'voucherissue','voucher',$2,jsonb_build_object('batch',$3),'queued',30,clock_timestamp(),clock_timestamp(),clock_timestamp())`,
+        values($1,'voucherissue','voucher',$2,jsonb_build_object('batch',$3::text),'queued',30,clock_timestamp(),clock_timestamp(),clock_timestamp())`,
       [`job:${randomUUID()}`, selected.scope_id, batchid]);
       await database.query(`update runtime.deadletter set reviewed_at=clock_timestamp() where owner='voucher' and payload->>'batch'=$1 and reviewed_at is null`, [batchid]);
       return rowResult(result, 202);
@@ -216,7 +216,7 @@ export function voucherActions(context: ModuleContext): OperationActions {
       await database.query(`insert into voucher.statusitem(batch_id,voucher_id,state,updated_at)
         select $1,id,'queued',clock_timestamp() from unnest($2::text[]) id`, [batchid, body.ids]);
       await database.query(`insert into runtime.job(id,kind,owner,scope_id,payload,state,priority,available_at,created_at,updated_at)
-        values($1,'voucherstatus','voucher',$2,jsonb_build_object('batch',$3),'queued',20,clock_timestamp(),clock_timestamp(),clock_timestamp())`,
+        values($1,'voucherstatus','voucher',$2,jsonb_build_object('batch',$3::text),'queued',20,clock_timestamp(),clock_timestamp(),clock_timestamp())`,
       [`job:${batchid}`, access.scope.id, batchid]);
       return rowResult(result, 202);
     },
