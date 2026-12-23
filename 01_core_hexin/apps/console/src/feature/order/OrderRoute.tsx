@@ -211,7 +211,7 @@ export function Component() {
               </div>
 
               <p id="orderwriteboundary" className="ordercontractnote" role="note">
-                当前列表读取本节点及授权下游的权威订单。待发货订单可在详情确认发货；退款与售后审批功能待接入。
+                当前列表读取本节点及授权下游的权威订单。待发货订单可在详情确认发货，待审核售后申请可在更多操作中处理。
               </p>
 
               <div className="orderfilterarea">

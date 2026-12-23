@@ -147,7 +147,7 @@ export function OrderDrawer({
 
           <footer className="orderdrawerfooter">
             <p id="orderactionboundary" className="sr-only">
-              在订单详情中查看操作记录；符合发货条件的履约单可确认发货。
+              在订单详情中查看操作记录、处理待审核售后申请，并确认符合发货条件的履约单。
             </p>
             <button type="button" onClick={onClose}>
               关闭

@@ -68,7 +68,7 @@ export function Component() {
           />
           <section className="capabilitynote" aria-labelledby="orderdetailboundary">
             <h2 id="orderdetailboundary">订单处理</h2>
-            <p>符合发货条件的履约单可确认发货。退款与售后审批功能待接入。</p>
+            <p>符合发货条件的履约单可确认发货，待审核售后申请可通过订单列表的详情处理。</p>
           </section>
           <DataTable caption="订单商品明细" columns={columns} rows={data.lines ?? []} rowKey={(row) => row.id} />
         </div>
