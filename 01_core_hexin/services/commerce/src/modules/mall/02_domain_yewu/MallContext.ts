@@ -16,7 +16,7 @@ export class ResolveMallContext {
     const directMallIds = [...new Set(membership.grants
       .filter((grant) => grant.scope.kind === 'mall')
       .map((grant) => grant.scope.id))];
-    const candidates = preferredMall === undefined
+    const candidates = preferredMall === undefined || preferredMall === scope.id
       ? directMallIds
       : directMallIds.filter((mall) => mall === preferredMall);
     return candidates.length === 1 ? context({ mall_id: candidates[0]! }) : null;
