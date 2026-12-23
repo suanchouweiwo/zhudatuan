@@ -43,7 +43,7 @@ export function groupOrderPackages(order: FrontendOrder, fulfillmentStage: Mobil
     id: `${order.id}-package-${index + 1}`,
     merchantName,
     items,
-    statusLabel: packageStatusLabel(order.status, fulfillmentStage),
+    statusLabel: order.aftersaleResolved ? order.statusText : packageStatusLabel(order.status, fulfillmentStage),
     deliveryHint: packageDeliveryHint(order, index, fulfillmentStage),
   }));
 }

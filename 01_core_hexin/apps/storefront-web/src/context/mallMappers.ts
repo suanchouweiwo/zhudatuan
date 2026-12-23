@@ -143,7 +143,7 @@ export function mapApiOrder(order: ApiOrder, scope: { enterpriseId: string; ente
       ...(deductions === undefined ? {} : { confirmedCardDeductions: deductions }),
       wechatPaid: 0,
       finalPaidAmount: order.paidCents / 100,
-      payMethodText: order.paidCents > 0 ? '内部福利账户支付' : '待支付',
+      payMethodText: order.simulationReceipt ? (order.status === 'refunded' ? '模拟支付 · 售后已完成' : '模拟支付') : order.paidCents > 0 ? '内部福利账户支付' : '待支付',
     },
   };
 }

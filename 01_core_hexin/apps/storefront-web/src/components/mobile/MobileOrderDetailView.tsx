@@ -50,7 +50,7 @@ export function MobileOrderDetailView({ order, onBack, onContinuePayment, onAfte
             <div className="min-w-0">
               <p className="text-[9px] font-semibold tracking-[0.12em] text-[#7890AA]">当前进度</p>
               <h2 className="mt-1.5 text-[22px] font-black tracking-[-0.03em] text-[#203A59]">{displayStatusText}</h2>
-              <p className="mt-1.5 max-w-[245px] text-[10px] leading-4 text-[#6F8298]">{statusHint(order.status, fulfillmentStage)}</p>
+              <p className="mt-1.5 max-w-[245px] text-[10px] leading-4 text-[#6F8298]">{order.aftersaleResolved ? '售后已完成，可查看售后进度与处理记录' : statusHint(order.status, fulfillmentStage)}</p>
             </div>
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[17px] border border-white bg-white/75 text-[#597CA5] shadow-[0_7px_18px_rgba(66,96,132,0.09)]">
               <OrderStageIcon status={order.status} fulfillmentStage={fulfillmentStage} />
