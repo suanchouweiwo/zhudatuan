@@ -1,3 +1,4 @@
+import { SupplierOperations, testSupplier } from './SupplierOperations';
 import { ResourceState } from '@shop/design';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
@@ -32,7 +33,7 @@ export function Component() {
     return normalized === '' ? partners : partners.filter(({ name }) => name.toLocaleLowerCase('zh-CN').includes(normalized));
   }, [partners, queryText]);
   const [selectedId, setSelectedId] = useState<string>();
-  const [activeTab, setActiveTab] = useState<'overview' | 'economics'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'economics' | 'inventory' | 'orders'>('overview');
   const [slowLoading, setSlowLoading] = useState(false);
   const selected = visiblePartners.find(({ id }) => id === selectedId) ?? visiblePartners[0];
   useEffect(() => {
@@ -78,9 +79,15 @@ export function Component() {
               <header><span className="supplylogo" aria-hidden="true">{Array.from(selected.name)[0]}</span><div><h1>{selected.name}<span>{agreementLabel(selected.agreementStatus)}</span></h1><p>{selected.channel} · 商品、价格和库存已经进入正式供应关系</p></div><button type="button" onClick={() => { void navigate(scopePath(context.scope, 'products')); }}>查看供应商品</button></header>
               <div className="supplymetrics" aria-label="供应经营指标"><article><span>供应商品</span><strong>{formatCount(selected.productCount)}</strong><small>{formatCount(selected.skuCount)} 个 SKU</small></article><article><span>已上架</span><strong>{formatCount(selected.publishedCount)}</strong><small>实时上架状态</small></article><article><span>可用库存</span><strong>{formatStock(selected.availableStock)}</strong><small>扣除安全库存</small></article><article><span>库存货值</span><strong>{formatMoney(selected.inventoryValueMinor)}</strong><small>按当前销售价</small></article></div>
               <section className="supplyroute"><h2>供应链路径</h2><div><article><strong>{selected.name}</strong><span>供应商</span></article><i><small>供货</small></i><article><strong>{selected.channel}</strong><span>渠道关系</span></article><i><small>进入</small></i><article><strong>{context.scope.name ?? '当前商城'}</strong><span>销售商城</span></article></div></section>
-              <nav className="supplytabs"><button type="button" aria-current={activeTab === 'overview' ? 'page' : undefined} onClick={() => setActiveTab('overview')}>合作概览</button><button type="button" aria-current={activeTab === 'economics' ? 'page' : undefined} onClick={() => setActiveTab('economics')}>价格与库存</button></nav>
+              <nav className="supplytabs"><button type="button" aria-current={activeTab === 'overview' ? 'page' : undefined} onClick={() => setActiveTab('overview')}>合作概览</button><button type="button" aria-current={activeTab === 'economics' ? 'page' : undefined} onClick={() => setActiveTab('economics')}>价格与库存</button>
+                {selected.id === testSupplier && context.session.governance?.level === 'administrator' && context.session.capabilities.includes('channel.syncruns.read') && <>
+                  <button type="button" aria-current={activeTab==='inventory'?'page':undefined} onClick={()=>setActiveTab('inventory')}>库存同步</button>
+                  <button type="button" aria-current={activeTab==='orders'?'page':undefined} onClick={()=>setActiveTab('orders')}>履约与对账</button>
+                </>}
+              </nav>
               {activeTab === 'overview' ? <SupplyOverview selected={selected} mallName={context.scope.name ?? '当前经营范围'} />
-                : <SupplyEconomics selected={selected} />}
+                : activeTab === 'economics' || selected.id !== testSupplier ? <SupplyEconomics selected={selected} />
+                : <SupplierOperations key={activeTab} inventory={activeTab==='inventory'} refresh={()=>{void query.refetch();}} />}
             </section>}
           </div>
         )}
