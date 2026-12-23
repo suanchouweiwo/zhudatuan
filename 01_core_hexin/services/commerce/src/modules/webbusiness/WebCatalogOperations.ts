@@ -74,21 +74,30 @@ export function webCatalogActions(): OperationActions {
           order by listing.updated_at desc,listing.id desc limit $7
         ) select listing.id,listing.pool_id,listing.sku_id,listing.title,listing.status,listing.effective_at,listing.expires_at,listing.version,listing.updated_at cursor_sort,
         sku.code,product.id product_id,product.product_type,product.attributes->>'coverUrl' cover_url,
-        product.attributes->>'subtitle' subtitle,
+        product.attributes->>'subtitle' subtitle,product.attributes->'media' media,
+        product.attributes->>'description' description, product.version product_version,
+        product.owner_partner_id supplier_id, supplier.name supplier_name,
+        coalesce(product.attributes->>'simulated'='true',false) is_test,
         (select count(*)::integer from catalog.sku productsku where productsku.product_id=product.id) sku_count,
         ${CATALOG_LISTING_MANAGEMENT_STATUS_SQL} management_status
         from listing_page listing join catalog.sku sku on sku.id=listing.sku_id
         join catalog.product product on product.id=sku.product_id
+        left join partner.partner supplier on supplier.id=product.owner_partner_id
         order by listing.updated_at desc,listing.id desc`,
         [access.scope.id, poolFilter, access.scope.kind === 'store', page.sort, page.id, status, page.fetch],
       ) : await database.query(
         `select listing.id,listing.pool_id,listing.sku_id,listing.title,listing.status,listing.effective_at,listing.expires_at,listing.version,listing.updated_at cursor_sort,
         sku.code,product.id product_id,product.product_type,product.attributes->>'coverUrl' cover_url,
-        product.attributes->>'subtitle' subtitle,
+        product.attributes->>'subtitle' subtitle,product.attributes->'media' media,
+        product.attributes->>'description' description, product.version product_version,
+        product.owner_partner_id supplier_id, supplier.name supplier_name,
+        coalesce(product.attributes->>'simulated'='true',false) is_test,
         (select count(*)::integer from catalog.sku productsku where productsku.product_id=product.id) sku_count,
         ${CATALOG_LISTING_MANAGEMENT_STATUS_SQL} management_status
         from catalog.listing listing join catalog.sku sku on sku.id=listing.sku_id
-        join catalog.product product on product.id=sku.product_id where (exists(select 1 from organization.unitclosure where ancestor_id=$1 and descendant_id=listing.scope_id)
+        join catalog.product product on product.id=sku.product_id
+        left join partner.partner supplier on supplier.id=product.owner_partner_id
+        where (exists(select 1 from organization.unitclosure where ancestor_id=$1 and descendant_id=listing.scope_id)
           or ($11 and exists(select 1 from organization.unitclosure where ancestor_id=listing.scope_id and descendant_id=$1)))
         and ($2='' or listing.title ilike '%'||$2||'%' or sku.code ilike '%'||$2||'%') and ($3='' or product.category_id=$3) and ($4='' or product.id=$4)
         and ($5='' or listing.pool_id=$5) and (not $6 or (listing.status='published' and (listing.effective_at is null or listing.effective_at<=clock_timestamp())
