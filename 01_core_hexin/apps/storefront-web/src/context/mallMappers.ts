@@ -44,7 +44,7 @@ export function mapApiProduct(product: ApiProduct): Product {
     supplierName: product.supplierName,
     supplierType: product.supplierName.includes('央企') ? 'group_owned' : 'third_party',
     itemType: isVirtual ? 'virtual_coupon' : 'physical',
-    allowedAccounts: isVirtual ? ['welfare', 'wechat'] : ['welfare', 'meal', 'wechat'],
+    allowedAccounts: isVirtual || (product.isTest && product.storefrontCategory !== 'food') ? ['welfare', 'wechat'] : ['welfare', 'meal', 'wechat'],
     stock: product.availableStock,
     salesCount: 0,
     rating: 5,

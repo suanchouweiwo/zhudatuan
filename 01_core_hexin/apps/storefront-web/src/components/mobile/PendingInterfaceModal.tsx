@@ -3,7 +3,9 @@ import { useMall } from '../../context/MallContext';
 import { AlertTriangle, X, ShieldAlert, Cpu } from 'lucide-react';
 
 export const PendingInterfaceModal: React.FC = () => {
-  const { pendingFeature, closePendingFeatureModal } = useMall();
+  const { pendingFeature, closePendingFeatureModal, accountLogs, sessionStatus } = useMall();
+  const inbox = pendingFeature.featureName === '员工福利通知';
+  const messages = sessionStatus==='authenticated'?accountLogs.filter(r=>r.id.startsWith('grant:')||r.id.startsWith('SIM-')):[];
 
   if (!pendingFeature.isOpen) return null;
 
@@ -20,18 +22,18 @@ export const PendingInterfaceModal: React.FC = () => {
           </div>
 
           <div>
-            <span className="inline-block bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full mb-1">原生 SDK 接口扩展</span>
-            <h3 className="text-base font-black text-gray-900">{pendingFeature.featureName} · 接口待接入</h3>
+            <span className="inline-block bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full mb-1">{inbox?'站内通知':'原生 SDK 接口扩展'}</span>
+            <h3 className="text-base font-black text-gray-900">{pendingFeature.featureName}{inbox?'':' · 接口待接入'}</h3>
           </div>
 
           <p className="text-xs text-gray-600 leading-relaxed bg-gray-50 p-3 rounded-xl border border-gray-200/80">
-            {pendingFeature.desc ||
+            {inbox ? <span className="block max-h-64 overflow-y-auto">{messages.length?messages.map(r=><span key={r.id} className="block py-1">{r.time} · {r.accountType==='meal'?'餐卡':'福利卡'}{r.id.startsWith('grant:')?'到账':r.direction==='out'?'消费抵扣':'退回'} {Math.abs(r.amount).toFixed(2)} 元</span>):'暂无福利通知'}</span> : pendingFeature.desc ||
               `当前“${pendingFeature.featureName}”为客户端高保真 UI 与交互状态示例。该功能需在打包发布至实际运行终端后，接入对应平台原生 SDK API（如微信开放平台支付/授权、Android Biometric 生物识别、极光 Push 推送）。`}
           </p>
 
           <div className="w-full pt-2 flex items-center gap-2">
             <button onClick={closePendingFeatureModal} className="w-full bg-[var(--sw-brand)] hover:bg-blue-700 text-white font-bold text-xs py-2.5 rounded-xl shadow-md shadow-blue-500/20 transition-all cursor-pointer">
-              已知晓 (高保真交互预览)
+              {inbox?'已知晓':'已知晓 (高保真交互预览)'}
             </button>
           </div>
         </div>

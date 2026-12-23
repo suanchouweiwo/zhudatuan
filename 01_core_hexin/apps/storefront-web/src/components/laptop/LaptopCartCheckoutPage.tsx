@@ -90,7 +90,8 @@ export const LaptopCartCheckoutPage: React.FC<LaptopCartCheckoutPageProps> = ({ 
   const remainingAfterWelfare = Math.max(0, subtotal - maxWelfareDeduction);
 
   // Meal deduction applied to eligible items or remaining
-  const maxMealDeduction = useMealDeduction ? Math.min(remainingAfterWelfare, user.mealBalance) : 0;
+  const eligibleMinor = cart.reduce((sum,item)=>sum+(item.product.allowedAccounts.includes('meal')?Math.round(item.product.priceWelfare*100)*item.quantity:0),0);
+  const maxMealDeduction = useMealDeduction ? Math.min(remainingAfterWelfare, user.mealBalance, eligibleMinor/100) : 0;
 
   const totalDeduction = maxWelfareDeduction + maxMealDeduction;
   const gapPayment = Math.max(0, subtotal - totalDeduction);

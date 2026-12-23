@@ -179,14 +179,14 @@ export const MPProfilePage: React.FC = () => {
 
           <div className="divide-y divide-gray-100 text-gray-700">
             <button
-              onClick={() => triggerPendingFeature('微信小程序服务通知消息订阅', '开启端内订单物流变动与福利卡发放通知。')}
+              onClick={() => triggerPendingFeature('员工福利通知')}
               className="w-full py-2.5 flex items-center justify-between hover:bg-gray-50 px-1 rounded-lg transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2 font-medium">
                 <BellRing className="w-4 h-4 text-purple-500" />
-                <span>服务通知推送订阅</span>
+                <span>员工福利通知</span>
               </div>
-              <span className="text-xs text-amber-600 bg-amber-50 font-bold px-1.5 py-0.2 rounded border border-amber-200">接口待接入</span>
+              <span className="text-xs text-amber-600 bg-amber-50 font-bold px-1.5 py-0.2 rounded border border-amber-200">站内通知</span>
             </button>
 
             <button onClick={() => triggerPendingFeature('微信企微客服', '调起企业微信客服小助手。')} className="w-full py-2.5 flex items-center justify-between hover:bg-gray-50 px-1 rounded-lg transition-colors cursor-pointer">
