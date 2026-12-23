@@ -358,6 +358,10 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     void refreshServerCart().catch(() => undefined);
   }, [ensureCartQuantitySync, refreshServerCart, showcaseService]);
   useEffect(() => {
+    if (navigation.currentPage !== 'cart' || sessionStatus !== 'authenticated' || showcaseService) return;
+    prepareCart();
+  }, [navigation.currentPage, sessionStatus, catalogSyncStatus, prepareCart, showcaseService]);
+  useEffect(() => {
     if (sessionStatus !== 'authenticated') {
       activatePaymentSession(null);
       return;
