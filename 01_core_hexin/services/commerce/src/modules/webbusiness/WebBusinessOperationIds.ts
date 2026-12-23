@@ -53,10 +53,7 @@ export const WEB_BENEFIT_OPERATION_IDS = Object.freeze([
   'benefit.ledgers.read',
 ] as const satisfies readonly OperationId[]);
 
-export const WEB_SYNC_IDS = Object.freeze(['channel.syncruns.read','channel.syncruns.start'] as const satisfies readonly OperationId[]);
-
 export const WEB_BUSINESS_OPERATION_IDS = Object.freeze([
-  ...WEB_SYNC_IDS,
   ...WEB_ORGANIZATION_OPERATION_IDS,
   ...WEB_MEMBER_OPERATION_IDS,
   ...WEB_CATALOG_OPERATION_IDS,
