@@ -1,0 +1,5 @@
+begin;
+grant select(owner,payload,reviewed_at),update(reviewed_at) on runtime.deadletter to zhudatuanidentityapi;
+create policy voucher_retry_read on runtime.deadletter for select to zhudatuanidentityapi using (owner='voucher' and exists(select 1 from runtime.job j where j.owner='voucher' and j.kind='voucherissue' and j.payload->>'batch'=deadletter.payload->>'batch' and j.scope_id=current_setting('app.scope_id',true) and access.scope_allowed(j.scope_id)));
+create policy voucher_retry_review on runtime.deadletter for update to zhudatuanidentityapi using (owner='voucher' and exists(select 1 from runtime.job j where j.owner='voucher' and j.kind='voucherissue' and j.payload->>'batch'=deadletter.payload->>'batch' and j.scope_id=current_setting('app.scope_id',true) and access.scope_allowed(j.scope_id))) with check (owner='voucher' and exists(select 1 from runtime.job j where j.owner='voucher' and j.kind='voucherissue' and j.payload->>'batch'=deadletter.payload->>'batch' and j.scope_id=current_setting('app.scope_id',true) and access.scope_allowed(j.scope_id)));
+commit;
