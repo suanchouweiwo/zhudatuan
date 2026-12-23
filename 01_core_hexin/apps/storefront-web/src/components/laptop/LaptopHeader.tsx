@@ -9,11 +9,12 @@ import { defaultStorefrontWebPage, STOREFRONT_WEB_SURFACE_COPY, type StorefrontW
 interface LaptopHeaderProps {
   activeTab?: LaptopPage;
   onSelectTab?: (tab: LaptopPage) => void;
+  onCategory?: (category: string) => void;
   onSearch?: (query: string) => void;
   surface?: StorefrontWebSurface;
 }
 
-export const LaptopHeader: React.FC<LaptopHeaderProps> = ({ activeTab, onSelectTab, onSearch, surface = 'laptop' }) => {
+export const LaptopHeader: React.FC<LaptopHeaderProps> = ({ activeTab, onSelectTab, onCategory, onSearch, surface = 'laptop' }) => {
   const { currentMall, user, cartCount, setLaptopPage, malls, switchMall, triggerPendingFeature } = useMall();
   const { brandName } = resolveStorefrontPresentationIdentity();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
@@ -85,7 +86,7 @@ export const LaptopHeader: React.FC<LaptopHeaderProps> = ({ activeTab, onSelectT
               <span>我的订单</span>
             </button>
             <span className="text-blue-400/60">|</span>
-            <button onClick={() => triggerPendingFeature('专属客服', '7x24小时企业福利专属坐席为您服务')} className="hover:text-yellow-300 transition-colors flex items-center gap-1 cursor-pointer">
+            <button onClick={() => window.location.assign('/help#feedback')} className="hover:text-yellow-300 transition-colors flex items-center gap-1 cursor-pointer">
               <Headphones className="w-3 h-3" />
               <span>客服中心</span>
             </button>
@@ -194,24 +195,24 @@ export const LaptopHeader: React.FC<LaptopHeaderProps> = ({ activeTab, onSelectT
                 <span>企业福利专区</span>
               </button>
 
-              <button onClick={() => triggerPendingFeature('生活缴费', '支持水费、电费、燃气费与话费扣减')} className="px-3 py-1.5 rounded font-medium hover:bg-white/10 text-blue-100 transition-colors cursor-pointer text-xs">
+              <button onClick={() => window.location.assign('/help#benefits')} className="px-3 py-1.5 rounded font-medium hover:bg-white/10 text-blue-100 transition-colors cursor-pointer text-xs">
                 生活缴费
               </button>
 
               <button
-                onClick={() => triggerPendingFeature('电影票务', '全国院线特惠通兑卡与在线选座')}
+                onClick={() => onCategory?.('cat_movie')}
                 className="px-3 py-1.5 rounded font-medium hover:bg-white/10 text-blue-100 transition-colors cursor-pointer text-xs flex items-center gap-1"
               >
                 <Ticket className="w-3.5 h-3.5 text-amber-300" />
                 <span>电影票务</span>
               </button>
 
-              <button onClick={() => triggerPendingFeature('虚拟卡券', '京东E卡、盒马鲜生、沃尔玛与品牌卡券')} className="px-3 py-1.5 rounded font-medium hover:bg-white/10 text-blue-100 transition-colors cursor-pointer text-xs">
+              <button onClick={() => onCategory?.('cat_virtual')} className="px-3 py-1.5 rounded font-medium hover:bg-white/10 text-blue-100 transition-colors cursor-pointer text-xs">
                 虚拟卡券
               </button>
 
               <button
-                onClick={() => triggerPendingFeature('附近门店核销', '支持合作线下超市与园区餐饮扫码核销')}
+                onClick={() => window.location.assign('/help#stores')}
                 className="px-3 py-1.5 rounded font-medium hover:bg-white/10 text-blue-100 transition-colors cursor-pointer text-xs flex items-center gap-1"
               >
                 <MapPin className="w-3.5 h-3.5 text-emerald-300" />

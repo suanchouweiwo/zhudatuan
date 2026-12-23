@@ -6,7 +6,7 @@ export function MemberProfileDetails({ user, onSaveName }: {
   onSaveName?: (displayName: string) => Promise<void>;
 }) {
   const details = [
-    ['会员身份码', user.identityCode],
+    user.identityCode ? ['会员身份码', user.identityCode] : ['会员编号', user.id],
     ['登录手机号', user.accountSettingsPhone ?? user.phone],
     ['手机号验证', user.phoneVerified ? '已验证' : '待验证'],
     ['所属企业', user.enterpriseName],

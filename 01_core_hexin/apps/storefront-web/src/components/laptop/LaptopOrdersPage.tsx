@@ -7,6 +7,7 @@ import { OrderReturnProgress } from './OrderReturnProgress';
 import { loadProductionApi } from '../../services/productionApiLoader';
 
 interface LaptopOrdersPageProps {
+  selectedId?: string;
   onReturnToCheckout?: () => void;
   surface?: StorefrontWebSurface;
 }
@@ -20,8 +21,8 @@ const orderFilters: ReadonlyArray<{ id: OrderFilter; name: string; statuses: rea
   { id: 'completed', name: '已完成 / 已开票', statuses: ['completed'] },
 ];
 
-export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCheckout, surface = 'laptop' }) => {
-  const { presentationOrders, linkedOrderStatus, continueOrderPayment, receiveOrder,
+export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ selectedId, onReturnToCheckout, surface = 'laptop' }) => {
+  const { presentationOrders, navigateTo, linkedOrderStatus, continueOrderPayment, receiveOrder,
     isSubmittingOrder, isShowcase, sessionStatus, refreshProductionData, showToast } = useMall();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
   const [filterView, setFilterView] = useState<{
@@ -55,7 +56,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
       : presentationOrders.filter((order) => filter.statuses.includes(order.status)),
   }));
   const activeTab = tabs.find((tab) => tab.id === activeStatus);
-  const filteredOrders = activeTab && receivedOrderIds.length > 0
+  const filteredOrders = selectedId && activeStatus === 'all' ? presentationOrders.filter(order => order.orderId === selectedId) : activeTab && receivedOrderIds.length > 0
     ? presentationOrders.filter((order) => activeTab.statuses.includes(order.status)
       || (order.status === 'completed' && receivedOrderIds.includes(order.orderId)))
     : activeTab?.orders ?? presentationOrders;
@@ -109,7 +110,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                 {/* 订单头部信息 */}
                 <div className="bg-gray-50 px-3 py-2 border-b border-gray-200 flex items-center justify-between text-[11px] text-gray-600 flex-wrap gap-2">
                   <div className="flex items-center gap-3">
-                    <span className="font-bold text-gray-900">订单号: {order.simulationReceipt ? '模拟 ' : ''}{order.orderNo}</span>
+                    <button type="button" onClick={() => navigateTo('orders', selectedId ? {} : { orderId: order.orderId })} className="font-bold text-gray-900">订单号: {order.simulationReceipt ? '模拟 ' : ''}{order.orderNo}</button>
                     <span>下单时间: {order.createdAt}</span>
                     <span className="bg-blue-50 text-[var(--sw-brand)] font-bold px-1.5 py-0.2 rounded">{order.supplierName || '平台自营仓'}</span>
                   </div>
@@ -118,9 +119,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ onReturnToCh
                     <span className="font-bold text-[#E5484D]">
                       {order.status === 'pending_receipt'
                         ? '运输中'
-                        : order.status === 'pending_shipment' || order.status === 'completed'
-                          ? order.statusText
-                          : '待付款'}
+                        : order.statusText}
                     </span>
                   </div>
                 </div>

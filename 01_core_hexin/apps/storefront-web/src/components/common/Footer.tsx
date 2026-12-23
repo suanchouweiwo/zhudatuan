@@ -9,7 +9,7 @@ import { useMall } from '../../context/MallContext';
 import { resolveStorefrontPresentationIdentity } from '../../config/storefrontIdentity';
 import { ShieldCheck, Truck, CreditCard, Headphones, Award, Building2, Lock, Sparkles } from 'lucide-react';
 
-export const Footer: React.FC<{ switcher?: React.ReactNode }> = ({ switcher }) => {
+export const Footer: React.FC<{ switcher?: React.ReactNode; onSelectTab?: (page: 'cart' | 'orders') => void }> = ({ switcher, onSelectTab }) => {
   const { currentMall, navigateTo } = useMall();
   const { brandName } = resolveStorefrontPresentationIdentity();
 
@@ -65,19 +65,19 @@ export const Footer: React.FC<{ switcher?: React.ReactNode }> = ({ switcher }) =
         <div>
           <div className="font-bold text-white text-sm mb-3 border-l-2 border-[var(--sw-brand)] pl-2">关于商城</div>
           <ul className="space-y-2 text-gray-400">
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('home')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#about')}>
               商城简介
             </li>
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('home')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#benefits')}>
               企业福利解决方案
             </li>
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('architecture')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#architecture')}>
               系统 Canvas 架构图
             </li>
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('home')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#supply')}>
               供应商入驻标准
             </li>
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('home')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#distribution')}>
               分销服务商政策 (distributorId)
             </li>
           </ul>
@@ -86,16 +86,16 @@ export const Footer: React.FC<{ switcher?: React.ReactNode }> = ({ switcher }) =
         <div>
           <div className="font-bold text-white text-sm mb-3 border-l-2 border-[var(--sw-brand)] pl-2">福利与账户</div>
           <ul className="space-y-2 text-gray-400">
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('balance', { accountTab: 'welfare' })}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#welfare')}>
               福利卡充值与规则
             </li>
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('balance', { accountTab: 'meal' })}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#meal')}>
               餐卡使用规则与补差
             </li>
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('coupons')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#vouchers')}>
               电子卡券与核销指南
             </li>
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('balance')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#balance')}>
               账户交易日志查询
             </li>
           </ul>
@@ -104,16 +104,16 @@ export const Footer: React.FC<{ switcher?: React.ReactNode }> = ({ switcher }) =
         <div>
           <div className="font-bold text-white text-sm mb-3 border-l-2 border-[var(--sw-brand)] pl-2">购物与配送</div>
           <ul className="space-y-2 text-gray-400">
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('orders')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => onSelectTab ? onSelectTab('orders') : navigateTo('orders')}>
               订单查询与跟踪
             </li>
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('cart')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => onSelectTab ? onSelectTab('cart') : navigateTo('cart')}>
               合并结算与供应商拆单
             </li>
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('home')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#invoices')}>
               发票开具（企业/个人）
             </li>
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('home')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#delivery')}>
               配送时效与运费说明
             </li>
           </ul>
@@ -122,16 +122,16 @@ export const Footer: React.FC<{ switcher?: React.ReactNode }> = ({ switcher }) =
         <div>
           <div className="font-bold text-white text-sm mb-3 border-l-2 border-[var(--sw-brand)] pl-2">售后与保障</div>
           <ul className="space-y-2 text-gray-400">
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('orders', { statusFilter: 'after_sale' })}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#returns')}>
               退换货流程与申请
             </li>
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('home')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#lost')}>
               虚拟卡券挂失与补发
             </li>
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('home')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#stores')}>
               线下门店核销维权
             </li>
-            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => navigateTo('home')}>
+            <li className="hover:text-white transition-colors cursor-pointer" onClick={() => window.location.assign('/help#privacy')}>
               隐私保护与合规承诺
             </li>
           </ul>

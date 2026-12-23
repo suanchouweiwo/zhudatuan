@@ -6,6 +6,7 @@ import { defaultStorefrontWebPage, type StorefrontWebSurface } from './Storefron
 interface LaptopCategoryPageProps {
   onSelectTab: (tab: LaptopPage) => void;
   surface?: StorefrontWebSurface;
+  initialCategory?: string;
   searchResults?: readonly FrontendProduct[];
   searchStatus?: 'loading' | 'error' | 'ready';
   onOpenSearchProduct?: (product: FrontendProduct) => void;
@@ -21,11 +22,11 @@ export function productPriceInRange(
 }
 
 export const LaptopCategoryPage: React.FC<LaptopCategoryPageProps> = ({
-  onSelectTab, surface = 'laptop', searchResults, searchStatus, onOpenSearchProduct,
+  onSelectTab, surface = 'laptop', initialCategory = 'all', searchResults, searchStatus, onOpenSearchProduct,
 }) => {
   const { addToCart, showToast, presentationProducts: MOCK_PRODUCTS } = useMall();
   const homePage = defaultStorefrontWebPage(surface);
-  const [filterCategory, setFilterCategory] = useState<string>('all');
+  const [filterCategory, setFilterCategory] = useState<string>(initialCategory);
   const [allowMealCardOnly, setAllowMealCardOnly] = useState<boolean>(false);
   const [subsidyOnly, setSubsidyOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<'default' | 'sales' | 'price-asc' | 'price-desc'>('default');
@@ -33,7 +34,9 @@ export const LaptopCategoryPage: React.FC<LaptopCategoryPageProps> = ({
   const [priceRange, setPriceRange] = useState<[number, number | null]>(() => [...DEFAULT_PRICE_RANGE]);
   // Filter products
   let filtered = (searchResults ?? MOCK_PRODUCTS).filter((p) => {
-    if (filterCategory !== 'all' && p.category !== filterCategory) return false;
+    if (filterCategory === 'coffee') {
+      if (!/咖啡|星巴克|瑞幸/.test(p.title)) return false;
+    } else if (filterCategory !== 'all' && p.categoryId !== filterCategory) return false;
     if (allowMealCardOnly && !p.allowMealCard) return false;
     if (subsidyOnly && !p.isEnterpriseSubsidized) return false;
     if (!productPriceInRange(p.welfarePrice, priceRange)) return false;
@@ -92,11 +95,11 @@ export const LaptopCategoryPage: React.FC<LaptopCategoryPageProps> = ({
                   <div className="space-y-1">
                     {[
                       { id: 'all', label: '全部商品' },
-                      { id: 'office', label: '办公设备' },
-                      { id: 'food', label: '米面粮油与生鲜' },
-                      { id: 'appliance', label: '居家防暑电器' },
-                      { id: 'virtual', label: '虚拟卡券' },
-                      { id: 'cinema', label: '电影票务' },
+                      { id: 'cat_digital', label: '办公设备' },
+                      { id: 'cat_food', label: '米面粮油与生鲜' },
+                      { id: 'cat_appliance', label: '居家防暑电器' },
+                      { id: 'cat_virtual', label: '虚拟卡券' },
+                      { id: 'cat_movie', label: '电影票务' },
                     ].map((item) => (
                       <button
                         key={item.id}
@@ -183,6 +186,7 @@ export const LaptopCategoryPage: React.FC<LaptopCategoryPageProps> = ({
               </div>
             </div>
             <div className="sw-web-category-product-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              {filtered.length === 0 && !['loading','error'].includes(searchStatus ?? '') && <p role="status">暂无匹配商品</p>}
               {filtered.map((product) => (
                 <div
                   key={product.id}

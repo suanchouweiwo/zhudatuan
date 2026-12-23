@@ -1,3 +1,4 @@
+import type { FrontendProduct } from '../../adapters/frontendData';
 import React from 'react';
 import { LaptopAccountPane1440 } from './LaptopAccountPane1440';
 import { useMall, LaptopPage } from '../../context/MallContext';
@@ -5,26 +6,37 @@ import { Sparkles, CreditCard, Gift, ChevronRight, ShieldCheck, Zap, Tag, ArrowR
 import { STOREFRONT_WEB_SURFACE_COPY, type StorefrontWebSurface } from './StorefrontWebStandard';
 
 interface LaptopHomePage1440Props {
+  onCategory: (category: string) => void;
+  onProduct: (product: FrontendProduct) => void;
   onSelectTab: (tab: LaptopPage) => void;
   surface?: StorefrontWebSurface;
 }
 
-export const LaptopHomePage1440: React.FC<LaptopHomePage1440Props> = ({ onSelectTab, surface = 'laptop' }) => {
+export const LaptopHomePage1440: React.FC<LaptopHomePage1440Props> = ({ onCategory, onProduct, onSelectTab, surface = 'laptop' }) => {
   const { user, addToCart, triggerPendingFeature, showToast, presentationProducts: MOCK_PRODUCTS } = useMall();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
 
   // Categories list for left sidebar (extended for 1440)
   const categories = [
-    { name: '企采高频与办公设备', sub: '电脑/打印机/人体工学椅', badge: '企业专享' },
-    { name: '员工米面粮油与生鲜', sub: '五常大米/鲁花花生油/三月红', badge: '餐卡可用' },
-    { name: '居家家电与劳保关怀', sub: '空气净化器/除螨仪/按压壶', badge: '福利卡' },
-    { name: '虚拟卡券与商超卡', sub: '京东E卡/盒马卡/沃尔玛', badge: '秒到账' },
-    { name: '电影票务与生活服务', sub: '全国通兑/在线选座/水电缴费', badge: '实时核销' },
-    { name: '园区咖啡与快餐便利', sub: '瑞幸/星巴克/肯德基', badge: '餐卡支持' },
-    { name: '健康医药与体检套餐', sub: '爱康国宾/美年大健康/口罩', badge: '健康福利' },
+    { category: 'cat_digital', name: '企采高频与办公设备', sub: '电脑/打印机/人体工学椅', badge: '企业专享' },
+    { category: 'cat_food', name: '员工米面粮油与生鲜', sub: '五常大米/鲁花花生油/三月红', badge: '餐卡可用' },
+    { category: 'cat_appliance', name: '居家家电与劳保关怀', sub: '空气净化器/除螨仪/按压壶', badge: '福利卡' },
+    { category: 'cat_virtual', name: '虚拟卡券与商超卡', sub: '京东E卡/盒马卡/沃尔玛', badge: '秒到账' },
+    { category: 'cat_movie', name: '电影票务与生活服务', sub: '全国通兑/在线选座/水电缴费', badge: '实时核销' },
+    { category: 'coffee', name: '园区咖啡与快餐便利', sub: '瑞幸/星巴克/肯德基', badge: '餐卡支持' },
+    { category: 'cat_personal', name: '健康医药与体检套餐', sub: '爱康国宾/美年大健康/口罩', badge: '健康福利' },
   ];
 
   const products = MOCK_PRODUCTS.slice(0, surfaceCopy.wideHomeProductCount);
+
+  const openShortcut = (label: string) => {
+    const shortcuts: Record<string, string> = {
+      园区咖啡: 'coffee', 企采数码: 'cat_digital', 电影通兑: 'cat_movie', 米面粮油: 'cat_food',
+      虚拟卡券: 'cat_virtual', 劳保用品: 'cat_home', 劳保关怀: 'cat_home',
+    };
+    if (shortcuts[label]) onCategory(shortcuts[label]);
+    else window.location.assign('/help#benefits');
+  };
 
   const handleAddToCart = (product: any, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -59,7 +71,7 @@ export const LaptopHomePage1440: React.FC<LaptopHomePage1440Props> = ({ onSelect
 
             <div className="divide-y divide-gray-100 text-xs">
               {categories.map((cat, idx) => (
-                <div key={idx} onClick={() => onSelectTab('category')} className="p-2.5 hover:bg-blue-50/70 transition-colors cursor-pointer group flex items-center justify-between">
+                <div key={idx} onClick={() => onCategory(cat.category)} className="p-2.5 hover:bg-blue-50/70 transition-colors cursor-pointer group flex items-center justify-between">
                   <div className="min-w-0 pr-1">
                     <div className="font-bold text-gray-800 group-hover:text-[var(--sw-brand)] truncate text-xs leading-tight">{cat.name}</div>
                     <div className="text-[10px] text-gray-400 truncate mt-0.5">{cat.sub}</div>
@@ -132,7 +144,7 @@ export const LaptopHomePage1440: React.FC<LaptopHomePage1440Props> = ({ onSelect
                 { icon: CreditCard, label: '补差差额', color: 'bg-teal-100 text-teal-700' },
                 { icon: Sparkles, label: '积分兑换', color: 'bg-orange-100 text-orange-700' },
               ].map((item, i) => (
-                <div key={i} onClick={() => onSelectTab('category')} className="p-1.5 hover:bg-blue-50/60 rounded-md transition-colors cursor-pointer group flex flex-col items-center">
+                <div key={i} onClick={() => openShortcut(item.label)} className="p-1.5 hover:bg-blue-50/60 rounded-md transition-colors cursor-pointer group flex flex-col items-center">
                   <div className={`w-8 h-8 rounded-lg ${item.color} flex items-center justify-center mb-1 group-hover:scale-110 transition-transform`}>
                     <item.icon className="w-4 h-4" />
                   </div>
@@ -160,7 +172,7 @@ export const LaptopHomePage1440: React.FC<LaptopHomePage1440Props> = ({ onSelect
                 {products.map((product) => (
                   <div
                     key={product.id}
-                    onClick={() => onSelectTab('detail')}
+                    onClick={() => onProduct(product)}
                     className="border border-gray-200 hover:border-[var(--sw-brand)] rounded-lg p-2.5 bg-white hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group relative"
                   >
                     <div className="absolute top-2 left-2 z-10 flex flex-col gap-1">

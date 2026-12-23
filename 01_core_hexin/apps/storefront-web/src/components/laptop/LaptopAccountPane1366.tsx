@@ -6,7 +6,7 @@ import { useMall, type LaptopPage } from '../../context/MallContext';
 export const LaptopAccountPane1366: React.FC<{
   onSelectTab: (tab: LaptopPage) => void;
 }> = ({ onSelectTab }) => {
-  const { user, triggerPendingFeature } = useMall();
+  const { user, presentationOrders, sessionStatus } = useMall();
   return (
     <>
       {/* 右侧：员工福利账户与操作中心 (宽度 240px) */}
@@ -52,13 +52,13 @@ export const LaptopAccountPane1366: React.FC<{
           {/* 快捷跳转入口 */}
           <div className="grid grid-cols-2 gap-1.5 mt-2.5 pt-2 border-t border-gray-100 text-[11px]">
             <button
-              onClick={() => triggerPendingFeature('卡券包', '查询您的已领福利券与纸质卡券密码')}
+              onClick={() => window.location.assign('/help#vouchers')}
               className="p-1.5 bg-gray-50 hover:bg-blue-50 text-gray-700 hover:text-[var(--sw-brand)] rounded text-center font-bold transition-colors cursor-pointer"
             >
               我的卡券包 (3)
             </button>
             <button
-              onClick={() => triggerPendingFeature('账户明细', '查询福利卡与餐卡扣减消费流水记录')}
+              onClick={() => window.location.assign('/help#balance')}
               className="p-1.5 bg-gray-50 hover:bg-blue-50 text-gray-700 hover:text-[var(--sw-brand)] rounded text-center font-bold transition-colors cursor-pointer"
             >
               账户流水
@@ -77,15 +77,15 @@ export const LaptopAccountPane1366: React.FC<{
 
           <div className="grid grid-cols-3 gap-1 text-center">
             <div onClick={() => onSelectTab('orders')} className="p-1.5 bg-gray-50 hover:bg-blue-50 rounded cursor-pointer transition-colors">
-              <div className="text-xs font-black text-[#E5484D]">2</div>
+              <div className="text-xs font-black text-[#E5484D]">{sessionStatus === 'authenticated' ? presentationOrders.filter(order => order.status === 'pending_payment').length : 0}</div>
               <div className="text-[10px] text-gray-500">待付款</div>
             </div>
             <div onClick={() => onSelectTab('orders')} className="p-1.5 bg-gray-50 hover:bg-blue-50 rounded cursor-pointer transition-colors">
-              <div className="text-xs font-black text-[var(--sw-brand)]">1</div>
+              <div className="text-xs font-black text-[var(--sw-brand)]">{sessionStatus === 'authenticated' ? presentationOrders.filter(order => order.status === 'pending_shipment').length : 0}</div>
               <div className="text-[10px] text-gray-500">待发货</div>
             </div>
             <div onClick={() => onSelectTab('orders')} className="p-1.5 bg-gray-50 hover:bg-blue-50 rounded cursor-pointer transition-colors">
-              <div className="text-xs font-black text-emerald-600">3</div>
+              <div className="text-xs font-black text-emerald-600">{sessionStatus === 'authenticated' ? presentationOrders.filter(order => order.status === 'pending_receipt').length : 0}</div>
               <div className="text-[10px] text-gray-500">待收货</div>
             </div>
           </div>

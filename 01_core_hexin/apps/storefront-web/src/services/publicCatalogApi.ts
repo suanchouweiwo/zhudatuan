@@ -49,6 +49,7 @@ function publicProduct(item: Record<string, unknown>): ApiProduct {
     skuId: text(item.skuId, 'catalog.public.skuId'),
     name: text(item.name, 'catalog.public.name'),
     subtitle: optionalText(item.subtitle),
+    storefrontCategory: optionalText(item.storefrontCategory),
     categoryCode: text(item.categoryCode, 'catalog.public.categoryCode'),
     coverUrl: optionalText(item.coverUrl),
     priceCents: nonNegativeInteger(item.priceCents, 'catalog.public.priceCents'),

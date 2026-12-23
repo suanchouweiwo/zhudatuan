@@ -38,6 +38,7 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
   const [ordersOpenedFromCheckout, setOrdersOpenedFromCheckout] = useState(false);
   const paymentSessionSeen = useRef<string | null>(null);
   const [search, setSearch] = useState<CatalogSearch | null>(null);
+  const [category, setCategory] = useState('all');
   const [searchProduct, setSearchProduct] = useState<FrontendProduct>();
   useEffect(() => {
     if (!isPaymentRecoveryPending(activePaymentSession) || paymentSessionSeen.current === activePaymentSession.idempotencyKey) return;
@@ -92,6 +93,7 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
   };
 
   const handleHeaderTab = (tab: LaptopPage) => {
+    setCategory('all');
     setSearch(null);
     if (!linkedOrderId && ordersOpenedFromCheckout && tab === 'orders') navigateTo('orders');
     handleSelectTab(tab);
@@ -109,7 +111,15 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
   };
 
   const handleSearch = (query: string) => {
-    setSearch(query ? { query, status: 'loading', items: [] } : null);
+    setCategory('all');
+    const normalized = query.normalize('NFKC').trim();
+    setSearch(normalized ? { query: normalized, status: 'loading', items: [] } : null);
+    handleSelectTab('category');
+  };
+
+  const openCategory = (categoryId: string) => {
+    setCategory(categoryId);
+    setSearch(null);
     handleSelectTab('category');
   };
 
@@ -119,21 +129,23 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
   };
 
   const renderLaptopContent = () => {
-    if (linkedOrderId) return <LaptopOrdersPage onReturnToCheckout={returnToCheckout} surface={surface} />;
+    if (linkedOrderId) return <LaptopOrdersPage selectedId={linkedOrderId} onReturnToCheckout={ordersOpenedFromCheckout ? returnToCheckout : undefined} surface={surface} />;
     const isMemberPage = laptopPage === 'member' || laptopPage === 'account-security';
     const visiblePage = isMemberPage && sessionStatus !== 'authenticated' ? defaultStorefrontWebPage(surface) : laptopPage;
     switch (visiblePage) {
       case 'home-1366':
-        return <LaptopHomePage1366 onSelectTab={handleSelectTab} />;
+        return <LaptopHomePage1366 onSelectTab={handleHeaderTab} onCategory={openCategory} onProduct={openSearchProduct} />;
       case 'home-1440':
-        return <LaptopHomePage1440 onSelectTab={handleSelectTab} surface={surface} />;
+        return <LaptopHomePage1440 onSelectTab={handleHeaderTab} onCategory={openCategory} onProduct={openSearchProduct} surface={surface} />;
       case 'category':
         return <LaptopCategoryPage
           onSelectTab={handleSelectTab}
           surface={surface}
           searchResults={searchResults}
           searchStatus={search?.status}
-          onOpenSearchProduct={search ? openSearchProduct : undefined}
+          key={JSON.stringify([category, search?.query])}
+          initialCategory={category}
+          onOpenSearchProduct={openSearchProduct}
         />;
       case 'detail':
         return <LaptopDetailPage onSelectTab={handleSelectTab} surface={surface} selectedProduct={searchProduct} />;
@@ -146,7 +158,7 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
       case 'account-security':
         return <LaptopAccountSecurityPage onSelectTab={handleSelectTab} />;
       default:
-        return <LaptopHomePage1366 onSelectTab={handleSelectTab} />;
+        return <LaptopHomePage1366 onSelectTab={handleHeaderTab} onCategory={openCategory} onProduct={openSearchProduct} />;
     }
   };
 
@@ -160,6 +172,7 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
       <LaptopHeader
         activeTab={linkedOrderId ? 'orders' : laptopPage}
         onSelectTab={handleHeaderTab}
+        onCategory={openCategory}
         onSearch={navigationBoundary === 'production' ? handleSearch : undefined}
         surface={surface}
       />
@@ -172,7 +185,7 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
       <ToastContainer />
 
       {/* 5. 底部版权与服务商标识 (雍彻科技) */}
-      <Footer switcher={<LaptopTopSwitcher surface={surface} navigationBoundary={navigationBoundary} />} />
+      <Footer onSelectTab={handleHeaderTab} switcher={<LaptopTopSwitcher surface={surface} navigationBoundary={navigationBoundary} />} />
     </div>
   );
 };

@@ -9,6 +9,7 @@ export interface ApiProduct {
   subtitleEn?: string | null;
   subtitleZh?: string | null;
   categoryCode: string;
+  storefrontCategory?: string | null;
   taxonomy?: { l1: string | null; l2: string | null; l3: string | null; status: string };
   coverUrl: string | null;
   priceCents: number;

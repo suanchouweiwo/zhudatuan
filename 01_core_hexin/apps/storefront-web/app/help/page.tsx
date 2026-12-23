@@ -79,7 +79,33 @@ export default function HelpPage() {
           </ol>
         </section>
 
-        <MemberFeedbackForm />
+        <section aria-labelledby="shopping-guide" className="space-y-4">
+          <h2 id="shopping-guide" className="text-xl font-bold">商城服务指南</h2>
+          {[
+            ['about','商城简介','主打团提供企业福利商品选购、订单查询和售后服务。试用商品关联测试供应商，模拟交易不扣款。'],
+            ['benefits','企业福利与服务','福利额度和适用范围由所属企业确定。生活缴费、秒杀、补差及积分兑换尚未开放办理。'],
+            ['architecture','系统 Canvas 架构','会员从商城下单，运营人员在后台处理订单，供应商按供货关系履约。可用同一订单号核对物流、售后和账务。'],
+            ['supply','供应商入驻','请向运营对接人提供商品规格、供货报价、库存、发货与退货地址，确认供货和结算条款。'],
+            ['distribution','分销服务商','合作范围、佣金和结算周期请向运营对接人确认。试用订单不产生实际佣金。'],
+            ['welfare','福利卡','在「我的会员」查看可用余额。额度发放、充值与使用期限请联系企业福利负责人。'],
+            ['meal','餐卡','在「我的会员」查看餐卡余额，适用商品和抵扣金额请核对结算页。'],
+            ['vouchers','电子卡券与核销','可从首页「虚拟卡券」浏览。试用商品不会发放可实际消费的券码。'],
+            ['balance','账户交易查询','在「我的订单」按订单号核对扣减和退款。查询完整账户流水可在下方留言并注明交易日期。'],
+            ['invoices','开具发票','请向运营人员提供订单号和开票类型。模拟付款不产生实际开票金额。'],
+            ['delivery','配送与运费','收货地址和费用请在提交订单前核对。发货后进入「我的订单」查看运单。测试运单不产生真实配送。'],
+            ['returns','退换货','在手机商城打开对应订单，提交售后原因并选择商品。审核通过后按商家确认的地址寄回，保留运单，收货质检后查看售后进度。'],
+            ['lost','卡券挂失与补发','请保留领取记录，通过下方留言提供订单号和异常时间，请勿公开卡密。'],
+            ['stores','门店核销','试用期间暂未开放线下核销。遇到核销争议，请在下方留言注明门店、订单号和发生时间。'],
+            ['privacy','隐私保护','请仅在本人账号中查看会员和订单信息。反馈问题时请遮挡收货信息、验证码、卡密及支付凭证。']
+          ].map(([id, title, description]) => (
+            <div key={id} id={id} className="space-y-1">
+              <h3 className="font-semibold">{title}</h3>
+              <p>{description}</p>
+            </div>
+          ))}
+        </section>
+
+        <div id="feedback"><MemberFeedbackForm /></div>
 
         <section aria-labelledby="trial-feedback" className="space-y-4">
           <h2 id="trial-feedback" className="text-xl font-bold">试用反馈与处理进度</h2>

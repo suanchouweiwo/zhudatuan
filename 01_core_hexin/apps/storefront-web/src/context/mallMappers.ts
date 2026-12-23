@@ -21,7 +21,7 @@ const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1607082349566-18734217
 export function mapApiProduct(product: ApiProduct): Product {
   const taxonomy = product.taxonomy;
   const strictPath = isStrictTaxonomyPath(taxonomy?.l1 ?? null, taxonomy?.l2 ?? null, taxonomy?.l3 ?? null);
-  const category = CATEGORY_MAP[strictPath ? taxonomy!.l1! : product.categoryCode] ?? {
+  const category = CATEGORY_MAP[strictPath ? taxonomy!.l1! : product.storefrontCategory ?? product.categoryCode] ?? {
     id: 'cat_welfare_zone',
     name: '福利品',
   };

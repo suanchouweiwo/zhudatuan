@@ -32,6 +32,7 @@ export function mapCanonicalProductPage(listingValue: unknown, offerValue: unkno
       skuId,
       name: text(listing.title, 'catalog.listing.title'),
       subtitle: optionalText(listing.subtitle),
+      storefrontCategory: optionalText(listing.storefront_category),
       categoryCode,
       coverUrl: optionalText(listing.cover_url),
       priceCents: priceAvailable ? pricing!.amountMinor : 0,

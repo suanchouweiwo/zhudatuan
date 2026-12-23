@@ -6,7 +6,8 @@ import { useMall, type LaptopPage } from '../../context/MallContext';
 export const LaptopAccountPane1440: React.FC<{
   onSelectTab: (tab: LaptopPage) => void;
 }> = ({ onSelectTab }) => {
-  const { user, triggerPendingFeature } = useMall();
+  const { user, presentationOrders, sessionStatus } = useMall();
+  const latest = sessionStatus === 'authenticated' ? presentationOrders[0] : undefined;
   return (
     <>
       {/* 右侧：员工福利账户与近况流 (宽度 250px) */}
@@ -52,13 +53,13 @@ export const LaptopAccountPane1440: React.FC<{
           {/* 快捷按钮 */}
           <div className="grid grid-cols-2 gap-1.5 mt-3 pt-2.5 border-t border-gray-100 text-xs">
             <button
-              onClick={() => triggerPendingFeature('卡券包', '查询您的已领福利券与纸质卡券密码')}
+              onClick={() => window.location.assign('/help#vouchers')}
               className="p-1.5 bg-gray-50 hover:bg-blue-50 text-gray-700 hover:text-[var(--sw-brand)] rounded font-bold transition-colors cursor-pointer text-center"
             >
               我的卡券包 (3)
             </button>
             <button
-              onClick={() => triggerPendingFeature('流水明细', '查看福利账户实时扣款与变动记录')}
+              onClick={() => window.location.assign('/help#balance')}
               className="p-1.5 bg-gray-50 hover:bg-blue-50 text-gray-700 hover:text-[var(--sw-brand)] rounded font-bold transition-colors cursor-pointer text-center"
             >
               账户流水
@@ -75,14 +76,14 @@ export const LaptopAccountPane1440: React.FC<{
             </button>
           </div>
 
-          <div className="bg-gray-50 rounded-md p-2 border border-gray-100 text-xs space-y-1">
+          <button type="button" onClick={() => onSelectTab('orders')} className="w-full text-left bg-gray-50 rounded-md p-2 border border-gray-100 text-xs space-y-1">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="font-bold text-gray-700">NO.20260722881</span>
-              <span className="text-emerald-600 font-bold text-[10px]">运输中</span>
+              <span className="font-bold text-gray-700">{latest ? 'NO.' + latest.orderNo : '暂无订单'}</span>
+              <span className="text-emerald-600 font-bold text-[10px]">{latest?.statusText}</span>
             </div>
-            <div className="text-[10px] text-gray-500 truncate">戴尔27寸4K专业显示器 x1 ...</div>
-            <div className="text-[9px] text-gray-400">京东快递 · 预估明日14:00送达</div>
-          </div>
+            <div className="text-[10px] text-gray-500 truncate">{latest?.items.map(item => item.productTitle + ' × ' + item.quantity).join('、')}</div>
+            <div className="text-[9px] text-gray-400">{latest?.trackingNo ?? latest?.createdAt}</div>
+          </button>
         </div>
       </div>
     </>
