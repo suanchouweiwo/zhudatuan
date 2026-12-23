@@ -3,6 +3,8 @@ import { ProductDrawerPanels, type ProductDrawerTab } from './ProductDrawerPanel
 import { ProductIcon, type ProductIconName } from './ProductIcon';
 import type { Listing } from './ProductSchema';
 import { StatusBadge } from './ProductTable';
+import { useConsoleContext } from '../../entity/session/ConsoleContext';
+import { ProductEditDialog } from './ProductEditDialog';
 
 const tabs: readonly Readonly<{ key: ProductDrawerTab; label: string; icon: ProductIconName }>[] = Object.freeze([
   { key: 'overview', label: '商品概览', icon: 'inventory' },
@@ -44,6 +46,9 @@ function ProductDrawerContent({ listing, previewEnabled, onClose }: Readonly<{
   const [tab, setTab] = useState<ProductDrawerTab>('overview');
   const [copied, setCopied] = useState(false);
   const [coverFailed, setCoverFailed] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const context = useConsoleContext();
+  const canEdit = listing.product_version !== undefined && context.session.capabilities.includes('catalog.products.update');
   const preview = previewEnabled && listing.preview?.kind === 'console-product-v1' ? listing.preview : undefined;
   const productNumber = listing.code ?? listing.sku_id;
   const copyProductNumber = async () => {
@@ -75,13 +80,13 @@ function ProductDrawerContent({ listing, previewEnabled, onClose }: Readonly<{
             <span className="productdrawermeta">
               <StatusBadge status={listing.management_status ?? listing.status} />
               <small>版本 v{listing.version}</small>
-              <small>供应商：{preview?.supplier.name ?? '待同步'}</small>
+              <small>供应商：{listing.supplier_name ?? preview?.supplier.name ?? '待关联'}</small>
               <small>更新于 {formatDateTime(listing.cursor_sort)}</small>
             </span>
           </div>
         </div>
         <div className="productdraweractions">
-          <button className="producteditaction" type="button" disabled title="当前商品编辑能力尚未开放"><ProductIcon name="edit" />编辑商品</button>
+            <button className="producteditaction" type="button" disabled={!canEdit} onClick={() => setEditing(true)}><ProductIcon name="edit" />编辑商品</button>
           <button className="productdrawerclose" type="button" aria-label="关闭商品详情" onClick={onClose}><ProductIcon name="close" /></button>
         </div>
       </header>
@@ -97,10 +102,11 @@ function ProductDrawerContent({ listing, previewEnabled, onClose }: Readonly<{
         <ProductDrawerPanels tab={tab} listing={listing} {...(preview === undefined ? {} : { preview })} onResolve={() => setTab('malls')} />
       </div>
       <footer className="productdrawerfooter">
-        <span>当前仅开放商品查看与货架操作</span>
+        <span>商品信息与货架操作</span>
         <button type="button" onClick={onClose}>关闭详情</button>
-        <button className="productactionprimary" type="button" disabled title="当前商品编辑能力尚未开放"><ProductIcon name="edit" />编辑商品</button>
+        <button className="productactionprimary" type="button" disabled={!canEdit} onClick={() => setEditing(true)}><ProductIcon name="edit" />编辑商品</button>
       </footer>
+      {editing ? <ProductEditDialog listing={listing} onClose={() => { setEditing(false); setCoverFailed(false); }} /> : null}
     </div>
   );
 }

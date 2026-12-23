@@ -47,12 +47,20 @@ function Overview({ listing, preview, onResolve }: Readonly<{
           <InfoRow label="失效时间" value={formatDateTime(listing.expires_at)} />
         </InfoGroup>
         <InfoGroup title="供应关系" icon="store">
-          <InfoRow label="供应商" value={preview?.supplier.name ?? '待同步'} />
+          <InfoRow label="供应商" value={listing.supplier_name ?? preview?.supplier.name ?? '待关联'} />
           <InfoRow label="来源池" value={listing.pool_id ?? '未绑定'} />
-          <InfoRow label="供应状态" value={preview === undefined ? '待同步' : '正常供货'} />
+          <InfoRow label="供应状态" value={listing.supplier_name ? '已关联' : preview === undefined ? '待关联' : '正常供货'} />
           <InfoRow label="最近同步" value={preview === undefined ? '—' : formatDateTime(preview.lastSyncedAt)} />
         </InfoGroup>
       </div>
+      <section className="productinfogroup" aria-label="商品图片">
+        <h3>商品图片</h3>
+        <div className="productoverviewgrid">
+          {[...new Set([listing.cover_url, ...(listing.media ?? []).filter(item => item.kind === 'image').map(item => item.url)])].filter((url): url is string => Boolean(url))
+            .map(url => <img key={url} src={url} alt={listing.title} style={{ width: '100%', maxWidth: 240, aspectRatio: '1', objectFit: 'contain' }} />)}
+        </div>
+        {listing.description ? <p>{listing.description}</p> : null}
+      </section>
       {preview?.blocker === null || preview?.blocker === undefined ? null : (
         <section className="productblocker" aria-labelledby="productblockertitle">
           <ProductIcon name="warning" />
@@ -130,11 +138,11 @@ function SourcePanel({ preview, listing }: Readonly<{ preview?: ProductListingPr
     <div className="productoverviewgrid">
       <InfoGroup title="来源信息" icon="archive"><InfoRow label="来源池" value={listing.pool_id ?? '未绑定'} />
         <InfoRow label="商品类型" value={productType(listing.product_type)} /><InfoRow label="商品版本" value={`v${listing.version}`} /></InfoGroup>
-      <InfoGroup title="供货信息" icon="store"><InfoRow label="供应商" value={preview?.supplier.name ?? '待同步'} />
-        <InfoRow label="供应状态" value={preview === undefined ? '待同步' : '正常供货'} />
+      <InfoGroup title="供货信息" icon="store"><InfoRow label="供应商" value={listing.supplier_name ?? preview?.supplier.name ?? '待关联'} />
+        <InfoRow label="供应状态" value={listing.supplier_name ? '已关联' : preview === undefined ? '待关联' : '正常供货'} />
         <InfoRow label="最近同步" value={preview === undefined ? '—' : formatDateTime(preview.lastSyncedAt)} /></InfoGroup>
     </div>
-    {preview === undefined ? <CompactEmpty icon="archive" title="供应关系尚未同步" description="来源池和供应商将在对应数据返回后自动补充。" /> : null}
+      {preview === undefined && listing.supplier_name == null ? <CompactEmpty icon="archive" title="供应商尚未关联" description="当前商品没有供应商记录。" /> : null}
   </section>;
 }
 

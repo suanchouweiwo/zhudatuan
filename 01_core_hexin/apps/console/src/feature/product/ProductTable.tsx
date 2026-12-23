@@ -92,7 +92,7 @@ export function ProductTable({ rows, compact = false, previewEnabled, visibleCol
                   </td>
                   {visibleColumns.has('category') ? (
                     <td className="productcolumncategory">
-                      <CellPair primary={preview?.categoryName ?? productType(row.product_type)} secondary={preview?.supplier.name ?? '供应商合同待补'} unavailable={preview === undefined} />
+                      <CellPair primary={preview?.categoryName ?? productType(row.product_type)} secondary={row.supplier_name ?? preview?.supplier.name ?? '供应商合同待补'} unavailable={row.supplier_name == null && preview === undefined} />
                     </td>
                   ) : null}
                   {visibleColumns.has('sku') ? <td className="productcolumnsku">{preview === undefined
