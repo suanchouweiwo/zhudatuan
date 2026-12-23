@@ -58,12 +58,13 @@ export function voucherActions(context: ModuleContext): OperationActions {
       const body = bodyRecord(request);
       const pid = request.input.path.programid!;
       if(body.action==='bindEmployee'){
-        if(access.scope.id!=='mall-zhudatuan') throw Error('MALL_REQUIRED');
+        if(!['tenant-zhudatuan','mall-zhudatuan'].includes(access.scope.id)) throw Error('MALL_REQUIRED');
         return rowResult(await database.query('select voucher.pilot_bind($1,$2,$3,$4) id',
           [pid,textField(body,'scope',32),textField(body,'name',32),textField(body,'member',128)]));
       }
+      const roster=typeof body.evidence==='string' && body.action==='importEmployees'?JSON.parse(body.evidence):body.evidence;
       const pilot=body.action==='importEmployees';
-      if(pilot && (access.scope.id!=='mall-zhudatuan'||!Array.isArray(body.evidence))) throw Error('EMPLOYEE_IMPORT_INVALID');
+      if(pilot && (!['tenant-zhudatuan','mall-zhudatuan'].includes(access.scope.id)||!Array.isArray(roster))) throw Error('EMPLOYEE_IMPORT_INVALID');
       const status = textField(body, 'status', 16);
       if (!['draft', 'active', 'paused', 'retired'].includes(status)) throw new Error('VOUCHER_PROGRAM_STATUS_INVALID');
       const result = await database.query<{ id: string; value_minor: number; default_valid_days: number; approval_required: boolean; status: string; version: number }>(
@@ -74,7 +75,7 @@ export function voucherActions(context: ModuleContext): OperationActions {
         integerField(body, 'validityDays', 1), status, body.approvalRequired !== false, request.input.expectedVersion ?? null]);
       if (!result.rows[0]) throw new Error('VERSION_CONFLICT');
       const changed = result.rows[0];
-      if(pilot) await database.query('select voucher.pilot_import($1,$2,$3::jsonb)',[pid,body.reason,JSON.stringify(body.evidence)]);
+      if(pilot) await database.query('select voucher.pilot_import($1,$2,$3::jsonb)',[pid,body.reason,JSON.stringify(roster)]);
       await database.query(`insert into voucher.programversion(program_id,version,value_minor,default_valid_days,approval_required,status,changed_by,changed_at)
         values($1,$2,$3,$4,$5,$6,$7,clock_timestamp())`, [changed.id, changed.version, changed.value_minor, changed.default_valid_days,
         changed.approval_required, changed.status, access.actor.id]);
