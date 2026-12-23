@@ -45,19 +45,21 @@ export function qualificationActions(): OperationActions {
       const rule = body.rule;
       if (rule === null || typeof rule !== 'object' || Array.isArray(rule)) throw new Error('VALIDATION_FAILED:rule');
       const hash = createHash('sha256').update(JSON.stringify(rule)).digest('hex');
-      const result = await database.query(`with target as (
+      const result = await database.query<{active_version:number}>(`
           insert into qualification.policy(id,scope_id,name,status,active_version,created_at,updated_at) values($1,$2,$3,'published',1,clock_timestamp(),clock_timestamp())
           on conflict(id) do update set name=excluded.name,status='published',active_version=coalesce(qualification.policy.active_version,0)+1,updated_at=clock_timestamp()
           where qualification.policy.scope_id=$2 returning *
-        ), version as (insert into qualification.policyversion(policy_id,version,rule,rule_hash,published_at,created_by)
-          select id,active_version,$4::jsonb,$5,clock_timestamp(),$6 from target returning *) select target.*,version.rule_hash from target join version on true`,
-      [id, (access.scope.id==='tenant-zhudatuan' && access.governance?.governanceLevel==='administrator' && !access.governance.isExactOwner && access.actor.target==='console' ? 'mall-zhudatuan' : access.scope.id), textField(body, 'name'), JSON.stringify(rule), hash, access.actor.id]);
+        `,
+      [id, (access.scope.id==='tenant-zhudatuan' && access.governance?.governanceLevel==='administrator' && !access.governance.isExactOwner && access.actor.target==='console' ? 'mall-zhudatuan' : access.scope.id), textField(body, 'name')]);
+      const target=result.rows[0];
+      if(!target)throw new Error('VERSION_CONFLICT');
+      await database.query('insert into qualification.policyversion(policy_id,version,rule,rule_hash,published_at,created_by) values ($1,$2,$3::jsonb,$4,clock_timestamp(),$5)',[id,target.active_version,JSON.stringify(rule),hash,access.actor.id]);
       const resources=(rule as Record<string,unknown>).resources;
       if(result.rows.length && resources!==undefined){
         if(!Array.isArray(resources))throw new Error('VALIDATION_FAILED:resources');
         for(const resource of resources){
           if(!resource || !['product','sku','listing'].includes(resource.kind) || typeof resource.id!=='string'||!resource.id.trim())throw new Error('VALIDATION_FAILED:resources');
-          await database.query('insert into qualification.resource(policy_id,policy_version,kind,resource_id) values ($1,$2,$3,$4)',[id,result.rows[0].active_version,resource.kind,resource.id]);
+          await database.query('insert into qualification.resource(policy_id,policy_version,kind,resource_id) values ($1,$2,$3,$4)',[id,target.active_version,resource.kind,resource.id]);
         }
       }
       return rowResult(result);
