@@ -14,7 +14,7 @@ export interface CanonicalPaymentProgress {
 export interface CanonicalCheckoutInput {
   readonly addressId: string;
   readonly simulateTest?: boolean;
-  readonly trialWelfareMinor?:number;
+  readonly trialMealMinor?:number; readonly trialWelfareMinor?:number;
   readonly items: readonly Readonly<{ listingId: string; quantity: number }>[];
   readonly idempotencyKey: string;
   readonly onPaymentProgress?: (progress: CanonicalPaymentProgress) => void | Promise<void>;
@@ -44,10 +44,16 @@ export async function checkoutWithCanonicalPayment(input: CanonicalCheckoutInput
   const cart = record(cartValue, 'cart.current');
   assertCartMatches(records(cart.items ?? [], 'cart.current.items'), input.items);
   const benefits = benefitChoices(accountValue);
-  const trial=records(record(accountValue,'benefit.accounts').items??[],'benefit.accounts.items').find(a=>a.trial && String(a.id).startsWith('trial:'));
+  const accounts=records(record(accountValue,'benefit.accounts').items??[],'benefit.accounts.items');
+  const trial=accounts.find(a=>a.trial && String(a.id).startsWith('trial:'));
   const amount=input.trialWelfareMinor??0;
   if (trial && amount>0 && (!input.simulateTest || amount>Number(trial.available_minor))) throw new ProductionApiError('测试券仅用于测试商品，请核对福利余额',409,'TRIAL_BALANCE_CHANGED');
-  const delivery=trial && amount>0 ? {trialWelfareMinor:amount} : {};
+  const pilot=accounts.some(a=>a.trial && String(a.id).startsWith('pilot:'));
+  const meal=input.trialMealMinor??0;
+  const balance=(kind:string)=>Number(accounts.find(a=>a.id==='pilot:'+kind)?.available_minor??0);
+  if(pilot && (meal+amount>0 && !input.simulateTest || amount>balance('welfare') || meal>balance('meal')))
+    throw new ProductionApiError('测试卡仅用于测试商品，请核对福利卡和餐卡余额',409,'TRIAL_BALANCE_CHANGED');
+  const delivery=pilot && amount+meal>0 ? {pilotWelfareMinor:amount,pilotMealMinor:meal} : trial && amount>0 ? {trialWelfareMinor:amount} : {};
   const quoteValue = await canonicalCall(() => client.checkout.quoteCreate({
     body: { address: input.addressId, invoice: null, delivery, vouchers: [], benefits },
   }, sessionContext({ write: true, idempotencyKey: `${input.idempotencyKey}:quote`, expectedVersion: version(cart.version ?? 0, 'cart.current.version') })));

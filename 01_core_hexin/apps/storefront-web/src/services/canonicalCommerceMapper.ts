@@ -108,6 +108,9 @@ function mapOrder(item: Record<string, unknown>): ApiOrder {
   if (receipt && Number(receipt.trialMinor)>0 && typeof receipt.trialAccount==='string') {
     benefitAllocations=[{accountId:receipt.trialAccount,amountCents:nonNegativeInteger(receipt.trialMinor,'trialMinor')}];
   }
+  const pw=nonNegativeInteger(receipt?.pilotWelfareMinor??0,'pilotWelfareMinor');
+  const pm=nonNegativeInteger(receipt?.pilotMealMinor??0,'pilotMealMinor');
+  if(pw+pm>0)benefitAllocations=[{accountId:'pilot:welfare',amountCents:pw},{accountId:'pilot:meal',amountCents:pm}].filter(a=>a.amountCents>0);
   const shipmentReceipt = item.shipment_simulation_receipt == null
     ? undefined : record(item.shipment_simulation_receipt, 'order.shipment_simulation_receipt');
   return {
@@ -142,8 +145,8 @@ function mapOrder(item: Record<string, unknown>): ApiOrder {
     payableCents: total,
     ...(personalPayableCents === undefined ? {} : { personalPayableCents }),
     paidCents: paymentState === 'paid' || paymentState.includes('refund') ? total : 0,
-    welfarePaidCents: benefitPaid,
-    mealPaidCents: 0,
+    welfarePaidCents: pw || benefitPaid,
+    mealPaidCents: pm,
     ...(benefitAllocations === undefined ? {} : { benefitAllocations }),
     createdAt: asDate(item.created_at),
     updatedAt: asDate(item.updated_at),

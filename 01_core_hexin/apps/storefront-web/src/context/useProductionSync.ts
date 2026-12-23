@@ -268,11 +268,11 @@ export function useProductionSync(setters: ProductionSyncSetters, enabled = true
     }
     if (!accounts) return;
 
-    const welfare = accounts.find((account) => account.type === 'welfare');
-    const meal = accounts.find((account) => account.type === 'meal');
+    const welfare = accounts.find(a=>a.type==='welfare' && a.trial?.pilot) ?? accounts.find((account) => account.type === 'welfare');
+    const meal = accounts.find(a=>a.type==='meal' && a.trial?.pilot) ?? accounts.find((account) => account.type === 'meal');
     setters.setUser((previous) => ({
       ...previous,
-      ...(welfare?.trial ? {employeeId:welfare.trial.employee, enterpriseName:welfare.trial.enterprise,department:"福利测试组 · "+welfare.trial.employee,jobTitle:welfare.trial.stage==='submitted'?'福利待审批':'测试员工'}:{}),
+      ...(welfare?.trial ? {employeeId:welfare.trial.employee, enterpriseName:welfare.trial.enterprise,department:welfare.trial.department ?? "福利测试组 · "+welfare.trial.employee,jobTitle:welfare.trial.stage==='submitted'?'福利待审批':'测试员工'}:{}),
       welfareBalance: (welfare?.balanceCents ?? 0) / 100,
       mealBalance: (meal?.balanceCents ?? 0) / 100,
     }));
@@ -282,7 +282,7 @@ export function useProductionSync(setters: ProductionSyncSetters, enabled = true
       ledgerResult.items.map((ledger) => ({
         id: ledger.id,
         accountType: ledger.accountType,
-        title: ledger.businessType==='trial.spend'?'测试福利券抵扣':ledger.businessType==='trial.return'?'退货原券退回':ledger.businessType==='trial.grant'?'测试福利券到账':ledger.businessType === 'order_payment' ? '商城订单账户支付' : ledger.businessType === 'refund' ? '售后退款原路退回' : '企业福利额度发放',
+        title: ledger.businessType==='trial.spend'?(ledger.accountType==='meal'?'测试餐卡抵扣':'测试福利券抵扣'):ledger.businessType==='trial.return'?'退货原券退回':ledger.businessType==='trial.grant'?(ledger.accountType==='meal'?'测试餐卡到账':'测试福利券到账'):ledger.businessType === 'order_payment' ? '商城订单账户支付' : ledger.businessType === 'refund' ? '售后退款原路退回' : '企业福利额度发放',
         amount: ((ledger.direction === 'credit' ? 1 : -1) * ledger.amountCents) / 100,
         direction: ledger.direction === 'credit' ? 'in' : 'out',
         orderNo: ledger.orderNo ?? undefined,

@@ -78,7 +78,7 @@ export interface ApiPaymentResult {
 }
 
 export interface ApiAccount {
-  trial?: {employee:string; enterprise:string; budget:number; stage:string};
+  trial?: {pilot?:boolean; department?:string; employee:string; enterprise:string; budget:number; stage:string};
   id: string;
   type: 'welfare' | 'meal';
   balanceCents: number;
