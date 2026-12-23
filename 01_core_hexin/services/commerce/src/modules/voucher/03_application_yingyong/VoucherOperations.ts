@@ -56,16 +56,25 @@ export function voucherActions(context: ModuleContext): OperationActions {
     'voucher.programs.manage': async (request, database) => {
       const access = requireAccess(request);
       const body = bodyRecord(request);
+      const pid = request.input.path.programid!;
+      if(body.action==='bindEmployee'){
+        if(access.scope.id!=='mall-zhudatuan') throw Error('MALL_REQUIRED');
+        return rowResult(await database.query('select voucher.pilot_bind($1,$2,$3,$4) id',
+          [pid,textField(body,'scope',32),textField(body,'name',32),textField(body,'member',128)]));
+      }
+      const pilot=body.action==='importEmployees';
+      if(pilot && (access.scope.id!=='mall-zhudatuan'||!Array.isArray(body.evidence))) throw Error('EMPLOYEE_IMPORT_INVALID');
       const status = textField(body, 'status', 16);
       if (!['draft', 'active', 'paused', 'retired'].includes(status)) throw new Error('VOUCHER_PROGRAM_STATUS_INVALID');
       const result = await database.query<{ id: string; value_minor: number; default_valid_days: number; approval_required: boolean; status: string; version: number }>(
         `insert into voucher.program(id,scope_id,name,value_minor,default_valid_days,currency,status,approval_required,version)
         values($1,$2,$3,$4,$5,'CNY',$6,$7,1) on conflict(id) do update set name=excluded.name,value_minor=excluded.value_minor,default_valid_days=excluded.default_valid_days,status=excluded.status,
-        approval_required=excluded.approval_required,version=voucher.program.version+1 where voucher.program.scope_id=$2
+        approval_required=excluded.approval_required,version=voucher.program.version+1 where voucher.program.scope_id=$2 and voucher.pilot_roster(voucher.program.id) is null
         and ($8::bigint is null or voucher.program.version=$8) returning *`, [request.input.path.programid!, access.scope.id, textField(body, 'name'), integerField(body, 'valueMinor', 1),
         integerField(body, 'validityDays', 1), status, body.approvalRequired !== false, request.input.expectedVersion ?? null]);
       if (!result.rows[0]) throw new Error('VERSION_CONFLICT');
       const changed = result.rows[0];
+      if(pilot) await database.query('select voucher.pilot_import($1,$2,$3::jsonb)',[pid,body.reason,JSON.stringify(body.evidence)]);
       await database.query(`insert into voucher.programversion(program_id,version,value_minor,default_valid_days,approval_required,status,changed_by,changed_at)
         values($1,$2,$3,$4,$5,$6,$7,clock_timestamp())`, [changed.id, changed.version, changed.value_minor, changed.default_valid_days,
         changed.approval_required, changed.status, access.actor.id]);
@@ -88,6 +97,7 @@ export function voucherActions(context: ModuleContext): OperationActions {
       const count = integerField(body, 'count', 1);
       const program = await database.query<{ value_minor: number; version: number }>('select value_minor::float8 value_minor,version::integer from voucher.program where id=$1 and access.scope_allowed(scope_id) and exists(select 1 from organization.unitclosure owners where owners.ancestor_id=voucher.program.scope_id and owners.descendant_id=$2) and status=\'active\'', [body.program, access.scope.id]);
       if (!program.rows[0]) throw new Error('VOUCHER_PROGRAM_INACTIVE');
+      await database.query('select voucher.pilot_reserve($1,$2)',[body.program,count]);
       const id = `reserve:${randomUUID()}`;
       const result = await database.query(`insert into voucher.reserverequest(id,request_number,scope_id,program_id,program_version,requested_count,requested_minor,reason,state,requested_by,submitted_at,created_at,updated_at)
         values($1,$2,$3,$4,$5,$6,$7,$8,'submitted',$9,clock_timestamp(),clock_timestamp(),clock_timestamp()) returning *`, [id, `VR${Date.now()}${randomUUID().slice(0, 8)}`,

@@ -44,7 +44,7 @@ export function voucherOperatorReadActions(): OperationActions {
     'voucher.programs.read': async (request, database) => {
       requireAccess(request);
       const page = queryPage(request);
-      const result = await database.query(`select program.id,program.scope_id,program.name,program.value_minor,program.currency,program.default_valid_days,
+      const result = await database.query(`select program.id,program.scope_id,program.name,voucher.pilot_roster(program.id) pilot,program.value_minor,program.currency,program.default_valid_days,
         program.status,program.approval_required,program.version,coalesce((select jsonb_agg(jsonb_build_object('version',version.version,
           'valueMinor',version.value_minor,'validityDays',version.default_valid_days,'approvalRequired',version.approval_required,'status',version.status,
           'changedBy',version.changed_by,'changedAt',version.changed_at) order by version.version desc) from voucher.programversion version
