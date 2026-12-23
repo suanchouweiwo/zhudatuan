@@ -149,7 +149,7 @@ function OrderRow({
           <div className="orderprimarycell">
             <span className={`orderstatustext tone-${paymentTone(order.payment_state)}`}>
               <i />
-              {preview?.paymentMethod ?? paymentLabel(order.payment_state)}
+              {order.simulation_receipt ? "模拟付款" : preview?.paymentMethod ?? paymentLabel(order.payment_state)}
             </span>
             <small>{preview === undefined ? '现金结果' : formatMinor(paidMinor, order.currency)}</small>
           </div>

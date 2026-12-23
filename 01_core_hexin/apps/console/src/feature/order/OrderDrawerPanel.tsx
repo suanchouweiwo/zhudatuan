@@ -96,9 +96,9 @@ function OverviewPanel({
       <DetailSection title="金额与支付">
         <div className="orderdetailgrid">
           <Info label="订单应付" value={formatMinor(order.total_minor, order.currency)} />
-          <Info label="支付状态" value={paymentLabel(order.payment_state)} />
-          <Info label="实付金额" value={preview === undefined ? '当前读模型未提供' : formatMinor(preview.paidMinor, order.currency)} />
-          <Info label="支付拆分" value={preview === undefined ? '当前读模型未提供' : `${preview.paymentMethod} · 已对齐`} />
+          <Info label="支付状态" value={order.simulation_receipt ? "模拟付款" : paymentLabel(order.payment_state)} />
+          <Info label="实付金额" value={order.simulation_receipt ? formatMinor(0,order.currency) : preview === undefined ? '当前读模型未提供' : formatMinor(preview.paidMinor, order.currency)} />
+          <Info label="支付拆分" value={order.simulation_receipt?.trialMinor ? "测试卡抵扣 "+formatMinor(order.simulation_receipt.trialMinor,order.currency) : preview === undefined ? '当前读模型未提供' : `${preview.paymentMethod} · 已对齐`} />
         </div>
       </DetailSection>
 
@@ -270,7 +270,7 @@ function PaymentPanel({ order, previewEnabled }: Readonly<{ order: OrderRecord; 
   const preview = previewRecord(order, previewEnabled);
   const payment = order.payment_fact;
   const journals = order.finance_facts ?? [];
-  const awaitingCollection = order.payment_deferred_at != null && order.payment_state === 'unpaid';
+  const awaitingCollection = !order.simulation_receipt && order.payment_deferred_at != null && order.payment_state === 'unpaid';
   return (
     <div className="orderdrawerstack">
       <DetailSection title="支付快照">
@@ -278,8 +278,8 @@ function PaymentPanel({ order, previewEnabled }: Readonly<{ order: OrderRecord; 
           <Info label="订单应付" value={formatMinor(order.total_minor, order.currency)} />
           {awaitingCollection && <Info label="待收款" value={formatMinor(order.total_minor, order.currency)} />}
           <Info label="支付意图" value={payment?.intentId ?? '当前没有支付意图'} />
-          <Info label="现金结果" value={payment?.paymentState ?? paymentLabel(order.payment_state)} />
-          <Info label="实付金额" value={awaitingCollection ? formatMinor(0, order.currency) : payment?.capturedMinor === null || payment?.capturedMinor === undefined
+          <Info label="现金结果" value={order.simulation_receipt ? "模拟付款未扣款" : payment?.paymentState ?? paymentLabel(order.payment_state)} />
+          <Info label="实付金额" value={order.simulation_receipt || awaitingCollection ? formatMinor(0, order.currency) : payment?.capturedMinor === null || payment?.capturedMinor === undefined
             ? preview === undefined ? '当前读模型未提供' : formatMinor(preview.paidMinor, order.currency)
             : formatMinor(payment.capturedMinor, order.currency)} />
           <Info label="已退款" value={payment?.refundedMinor === null || payment?.refundedMinor === undefined ? '—' : formatMinor(payment.refundedMinor, order.currency)} />
@@ -362,7 +362,7 @@ function AftersalePanel({ order }: Readonly<{ order: OrderRecord }>) {
       </DetailSection>
       <DetailSection title="关联状态">
         <div className="orderdetailgrid">
-          <Info label="支付状态" value={paymentLabel(order.payment_state)} />
+          <Info label="支付状态" value={order.simulation_receipt ? "模拟付款" : paymentLabel(order.payment_state)} />
           <Info label="履约状态" value={fulfillmentLabel(order.fulfillment_state)} />
         </div>
       </DetailSection>
