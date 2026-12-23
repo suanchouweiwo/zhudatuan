@@ -122,6 +122,10 @@ export async function createIdentityRegistrationApiRuntime(
     undefined,
     undefined,
     new PgGovernanceResolver(pool),
+    async actor => (await pool.query<{verified:boolean}>(
+      'select access.operator_recent_password($1,$2,$3) verified',
+      [actor.session,actor.id,actor.membership],
+    )).rows[0]?.verified === true,
   );
   const handlers = new Map<OperationId, OperationHandler>();
   const extensions = new ExtensionRegistry({ verify: async () => false });

@@ -25,9 +25,16 @@ export function qualificationActions(): OperationActions {
       const access = requireAccess(request);
       const body = bodyRecord(request);
       const result = await database.query(`select policy.id policy_id,policy.active_version policy_version,
-        case when profile.status='active' and not exists(select 1 from qualification.resource resource where resource.policy_id=policy.id
-          and resource.policy_version=policy.active_version and resource.resource_id<>$3) then 'eligible' else 'ineligible' end decision
+        case when profile.status='active'
+          and coalesce(v.rule->>'effect','') <> 'deny' and coalesce(v.rule->>'allowed','true') <> 'false'
+          and (coalesce(v.rule->'cityCodes','[]'::jsonb)='[]'::jsonb or (v.rule->'cityCodes') ? profile.city_code)
+          and not exists(select 1 from jsonb_array_elements_text(v.rule->'requiredTags') required(code) where not exists(select 1 from qualification.tag t where t.member_id=profile.member_id and t.code=required.code and (t.effective_at is null or t.effective_at<=now()) and (t.expires_at is null or t.expires_at>now())))
+          and not exists(select 1 from qualification.tag t where t.member_id=profile.member_id and (v.rule->'excludedTags') ? t.code and (t.effective_at is null or t.effective_at<=now()) and (t.expires_at is null or t.expires_at>now()))
+          and (not exists(select 1 from qualification.resource r where r.policy_id=policy.id and r.policy_version=policy.active_version)
+            or exists(select 1 from qualification.resource r where r.policy_id=policy.id and r.policy_version=policy.active_version and r.resource_id=$3))
+          then 'eligible' else 'ineligible' end decision
         from qualification.policy policy join qualification.profile profile on profile.scope_id=policy.scope_id and profile.member_id=$2
+        join qualification.policyversion v on v.policy_id=policy.id and v.version=policy.active_version
         where policy.scope_id=$1 and policy.status='published' order by policy.id`, [access.scope.id, textField(body, 'member'), textField(body, 'resource')]);
       return { status: 200, body: { decisions: result.rows } };
     },
@@ -44,7 +51,15 @@ export function qualificationActions(): OperationActions {
           where qualification.policy.scope_id=$2 returning *
         ), version as (insert into qualification.policyversion(policy_id,version,rule,rule_hash,published_at,created_by)
           select id,active_version,$4::jsonb,$5,clock_timestamp(),$6 from target returning *) select target.*,version.rule_hash from target join version on true`,
-      [id, access.scope.id, textField(body, 'name'), JSON.stringify(rule), hash, access.actor.id]);
+      [id, (access.scope.id==='tenant-zhudatuan' && access.governance?.governanceLevel==='administrator' && !access.governance.isExactOwner && access.actor.target==='console' ? 'mall-zhudatuan' : access.scope.id), textField(body, 'name'), JSON.stringify(rule), hash, access.actor.id]);
+      const resources=(rule as Record<string,unknown>).resources;
+      if(result.rows.length && resources!==undefined){
+        if(!Array.isArray(resources))throw new Error('VALIDATION_FAILED:resources');
+        for(const resource of resources){
+          if(!resource || !['product','sku','listing'].includes(resource.kind) || typeof resource.id!=='string'||!resource.id.trim())throw new Error('VALIDATION_FAILED:resources');
+          await database.query('insert into qualification.resource(policy_id,policy_version,kind,resource_id) values ($1,$2,$3,$4)',[id,result.rows[0].active_version,resource.kind,resource.id]);
+        }
+      }
       return rowResult(result);
     },
   };

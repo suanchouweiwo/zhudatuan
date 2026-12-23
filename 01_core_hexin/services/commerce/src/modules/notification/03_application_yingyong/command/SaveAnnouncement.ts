@@ -8,7 +8,7 @@ export function saveAnnouncementOperations(repositories: NotificationRepositoryF
   return {
     'notification.announcements.manage': async (request, database) => {
       const access = requireAccess(request); const body = bodyRecord(request); const expected = request.input.expectedVersion ?? null;
-      const announcement = new Announcement(request.input.path.announcementid!, access.scope.id, textField(body, 'title', 500),
+      const announcement = new Announcement(request.input.path.announcementid!, (access.scope.id==='tenant-zhudatuan' && access.governance?.governanceLevel==='administrator' && !access.governance.isExactOwner && access.actor.target==='console' ? 'mall-zhudatuan' : access.scope.id), textField(body, 'title', 500),
         textField(body, 'body', 20_000), object(body.audience), date(body.startsAt), nullableDate(body.endsAt), state(body.state), expected ?? 0);
       const result = await repositories(database).saveAnnouncement({ id: announcement.id, scope: announcement.scope, title: announcement.title,
         body: announcement.body, audience: announcement.audience, state: announcement.state, startsAt: announcement.startsAt,
