@@ -136,7 +136,18 @@ export function purchasePaymentOperations(context: ModuleContext,
   const captureInternalPayment = purchasePaymentAction(gateway, risk, decisions, settlementFactory);
   const internal = new ModuleOperations('payment', pool, audit, {
     'payment.intents.create': async (request, database) => {
-      if (bodyRecord(request).scene === 'defer_wechat') return deferWechatPayment(request, database);
+        const scene = bodyRecord(request).scene;
+        if (scene === 'defer_wechat') return deferWechatPayment(request, database);
+        if (scene === 'simulate_test') {
+          await deferWechatPayment(request, database);
+          const result = await database.query<{ intent: string; receipt_number: string; amount_minor: string; currency: string }>(
+            'select * from ordering.record_test_payment_simulation($1)',
+            [textField(bodyRecord(request), 'order')]);
+          const receipt = result.rows[0];
+          if (!receipt) reject(409, 'TEST_PAYMENT_SIMULATION_UNAVAILABLE');
+          return { status: 200, body: { intent: receipt.intent, state: 'simulated', receiptNumber: receipt.receipt_number,
+            amountMinor: receipt.amount_minor, currency: receipt.currency } };
+        }
       return captureInternalPayment(request, database);
     },
   }, ['payment.intents.create']);
@@ -146,7 +157,7 @@ export function purchasePaymentOperations(context: ModuleContext,
   return {
     async invoke(request) {
       if (request.type === 'payment.intents.read') return read.invoke(request);
-      if (bodyRecord(request).scene === 'defer_wechat') return markEnforcedWriteResult(await internal.invoke(request));
+      if (['defer_wechat', 'simulate_test'].includes(String(bodyRecord(request).scene))) return markEnforcedWriteResult(await internal.invoke(request));
       try {
         return await external.invoke(request);
       } catch (cause) {
