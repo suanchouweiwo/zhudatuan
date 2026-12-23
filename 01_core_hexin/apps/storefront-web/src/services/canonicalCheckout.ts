@@ -14,6 +14,7 @@ export interface CanonicalPaymentProgress {
 export interface CanonicalCheckoutInput {
   readonly addressId: string;
   readonly simulateTest?: boolean;
+  readonly trialWelfareMinor?:number;
   readonly items: readonly Readonly<{ listingId: string; quantity: number }>[];
   readonly idempotencyKey: string;
   readonly onPaymentProgress?: (progress: CanonicalPaymentProgress) => void | Promise<void>;
@@ -43,8 +44,12 @@ export async function checkoutWithCanonicalPayment(input: CanonicalCheckoutInput
   const cart = record(cartValue, 'cart.current');
   assertCartMatches(records(cart.items ?? [], 'cart.current.items'), input.items);
   const benefits = benefitChoices(accountValue);
+  const trial=records(record(accountValue,'benefit.accounts').items??[],'benefit.accounts.items').find(a=>a.trial && String(a.id).startsWith('trial:'));
+  const amount=input.trialWelfareMinor??0;
+  if (trial && amount>0 && (!input.simulateTest || amount>Number(trial.available_minor))) throw new ProductionApiError('测试券仅用于测试商品，请核对福利余额',409,'TRIAL_BALANCE_CHANGED');
+  const delivery=trial && amount>0 ? {trialWelfareMinor:amount} : {};
   const quoteValue = await canonicalCall(() => client.checkout.quoteCreate({
-    body: { address: input.addressId, invoice: null, delivery: {}, vouchers: [], benefits },
+    body: { address: input.addressId, invoice: null, delivery, vouchers: [], benefits },
   }, sessionContext({ write: true, idempotencyKey: `${input.idempotencyKey}:quote`, expectedVersion: version(cart.version ?? 0, 'cart.current.version') })));
   const quoteEnvelope = record(quoteValue, 'checkout.quote');
   const quote = record(quoteEnvelope.quote, 'checkout.quote.quote');
@@ -134,6 +139,7 @@ function assertCartMatches(serverItems: readonly Record<string, unknown>[], expe
 function benefitChoices(value: unknown): Array<{ account: string; amountMinor: number }> {
   const source = record(value, 'benefit.accounts');
   return records(source.items ?? [], 'benefit.accounts.items').flatMap((item) => {
+    if(item.trial || String(item.id).startsWith('trial:'))return [];
     const kind = typeof item.kind === 'string' ? item.kind : '';
     const amountMinor = nonNegativeInteger(item.available_minor, 'benefit.account.available_minor');
     if (!['welfare', 'meal', 'allowance'].includes(kind) || item.currency !== 'CNY' || amountMinor === 0) return [];

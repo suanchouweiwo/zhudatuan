@@ -27,6 +27,7 @@ export interface PreparedCheckoutSelection {
 }
 
 interface CheckoutSelectedCartOptions {
+  readonly trialWelfareMinor?:number;
   readonly addressId?: string;
   readonly idempotencyKey?: string;
   readonly onPaymentProgress?: (progress: CanonicalPaymentProgress) => void | Promise<void>;
@@ -76,6 +77,7 @@ export async function checkoutSelectedCartRequest(
     addressId: selection.address.id,
     items: selection.items,
     idempotencyKey: options.idempotencyKey ?? `checkout-${createSecureId()}`,
+    trialWelfareMinor: options.trialWelfareMinor ?? 0,
     simulateTest: selection.selectedItems.every(item => item.product.isTest === true),
     onPaymentProgress: options.onPaymentProgress,
   });

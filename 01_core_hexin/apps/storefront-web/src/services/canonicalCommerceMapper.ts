@@ -8,6 +8,7 @@ export function mapCanonicalAccounts(value: unknown): ApiAccount[] {
     return [{
       id: text(item.id, 'benefit.account.id'),
       type: kind,
+      ...(item.trial && typeof item.trial==='object' ? {trial:item.trial as NonNullable<ApiAccount['trial']>} : {}),
       balanceCents: nonNegativeInteger(item.available_minor, 'benefit.account.available_minor'),
       status: optionalText(item.status) ?? 'available',
       updatedAt: optionalText(item.updated_at) ?? '',
@@ -100,10 +101,13 @@ function mapOrder(item: Record<string, unknown>): ApiOrder {
   const paymentState = optionalText(item.payment_state) ?? 'unpaid';
   const lines = records(item.lines ?? [], 'order.lines');
   const benefitPaid = paymentState === 'paid' ? benefitTenderAmount(item.evidence, total) : 0;
-  const benefitAllocations = paymentState === 'paid' ? paidBenefitAllocations(item.evidence) : undefined;
+  let benefitAllocations = paymentState === 'paid' ? paidBenefitAllocations(item.evidence) : undefined;
   const personalPayableCents = personalTenderAmount(item.evidence);
   const trackingNo = optionalText(item.tracking_no);
   const receipt = item.simulation_receipt == null ? undefined : record(item.simulation_receipt, 'order.simulation_receipt');
+  if (receipt && Number(receipt.trialMinor)>0 && typeof receipt.trialAccount==='string') {
+    benefitAllocations=[{accountId:receipt.trialAccount,amountCents:nonNegativeInteger(receipt.trialMinor,'trialMinor')}];
+  }
   const shipmentReceipt = item.shipment_simulation_receipt == null
     ? undefined : record(item.shipment_simulation_receipt, 'order.shipment_simulation_receipt');
   return {

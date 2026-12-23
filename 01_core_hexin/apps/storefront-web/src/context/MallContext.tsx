@@ -115,7 +115,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
   const paymentResultRequestsRef = useRef(new Map<string, Promise<ApiPaymentResult>>());
   const paymentVerificationRef = useRef<{
     scope: string;
-  } & ({ addressId: string | undefined } | { orderId: string }) | null>(null);
+  } & ({ addressId: string | undefined; trialWelfare?:number } | { orderId: string }) | null>(null);
   const dismissedPaymentKeyRef = useRef<string | null>(null);
   const capturedPaymentsRef = useRef(new Set<string>());
   const { toasts, showToast, removeToast } = useToasts();
@@ -718,7 +718,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     if (progress.stage === 'opening-wechat') await afterPaymentCarrierPaint();
   };
 
-  const submitSelectedCart = async (checkoutUser: UserProfile, addressId?: string): Promise<boolean> => {
+  const submitSelectedCart = async (checkoutUser: UserProfile, addressId?: string, trialWelfare=0): Promise<boolean> => {
     if (sessionStatus !== 'authenticated') {
       showToast('请先登录账户，再提交订单', 'warning');
       return false;
@@ -762,6 +762,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       }
       patchActivePaymentSession({ stage: 'creating-order' });
       const checkout = await checkoutSelectedCartRequest(cart, addresses, checkoutUser, {
+        trialWelfareMinor: Math.round(trialWelfare*100),
         ...(addressId === undefined ? {} : { addressId }),
         idempotencyKey: recovery.idempotencyKey,
         onPaymentProgress: paymentProgress,
@@ -781,7 +782,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       return true;
     } catch (error) {
       if (error instanceof PaymentPhoneVerificationRequired) {
-        paymentVerificationRef.current = { scope: currentPaymentScope, addressId };
+        paymentVerificationRef.current = { scope: currentPaymentScope, addressId, trialWelfare };
         activatePaymentSession(null);
         clearPaymentRecovery(currentPaymentScope);
         setPaymentPhoneVerificationOpen(true);
@@ -925,7 +926,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
   };
 
   const checkoutSelectedCart = async (addressId?: string, deductions?: ShowcaseDeductions): Promise<boolean> => {
-    if (!showcaseService) return submitSelectedCart(user, addressId);
+    if (!showcaseService) return submitSelectedCart(user, addressId, deductions?.welfare);
     const items = cart.filter((item) => item.selected);
     const address = checkoutDeliveryAddress(addresses, addressId);
     if (items.length === 0 || !address) {
@@ -981,7 +982,7 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
       if (activePaymentSessionRef.current?.orderId !== verification.orderId) return;
       await continueActivePayment(verifiedUser);
     } else {
-      await submitSelectedCart(verifiedUser, verification.addressId);
+      await submitSelectedCart(verifiedUser, verification.addressId, verification.trialWelfare);
     }
   };
 
