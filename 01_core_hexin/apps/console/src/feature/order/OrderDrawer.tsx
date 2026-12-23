@@ -143,7 +143,7 @@ export function OrderDrawer({
 
           <footer className="orderdrawerfooter">
             <p id="orderactionboundary" className="sr-only">
-              最终动作缺少权限版本重读、服务端预览、Step-up、action-bound proof 与 Operation 回执，当前保持关闭。
+              在订单详情中查看操作记录；符合发货条件的履约单可确认发货。
             </p>
             <button type="button" onClick={onClose}>
               关闭

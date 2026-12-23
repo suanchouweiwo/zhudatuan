@@ -7,6 +7,7 @@ import { DataTable, type DataColumn } from '../../shared/ui/DataTable';
 import { formatDate, formatMinor } from '../../shared/ui/Format';
 import { MetricCards } from '../../shared/ui/MetricCards';
 import { orderDetailKey, readOrderDetail } from './OrderDetailQuery';
+import { OrderShipmentAction } from './OrderShipmentAction';
 import { orderNumberLabel } from './OrderPresentation';
 import type { OrderLine } from './OrderSchema';
 
@@ -38,13 +39,17 @@ export function Component() {
         void query.refetch();
       }}
       actions={
-        <Button
+        <>
+          <Button
           onPress={() => {
             void query.refetch();
           }}
         >
           刷新订单
         </Button>
+          <OrderShipmentAction key={orderId} order={data} refreshed={query.isSuccess && !query.isPlaceholderData}
+            onShipped={() => { void query.refetch(); }} />
+        </>
       }
     >
       {data === undefined ? (
@@ -62,8 +67,8 @@ export function Component() {
             ]}
           />
           <section className="capabilitynote" aria-labelledby="orderdetailboundary">
-            <h2 id="orderdetailboundary">最终动作保持关闭</h2>
-            <p>发货、退款与售后审批缺完整 Preview、Step-up、expectedVersion 和 action-bound proof 时不执行。</p>
+            <h2 id="orderdetailboundary">订单处理</h2>
+            <p>符合发货条件的履约单可确认发货。退款与售后审批功能待接入。</p>
           </section>
           <DataTable caption="订单商品明细" columns={columns} rows={data.lines ?? []} rowKey={(row) => row.id} />
         </div>
