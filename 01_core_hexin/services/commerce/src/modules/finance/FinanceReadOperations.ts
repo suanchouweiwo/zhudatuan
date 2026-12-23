@@ -4,8 +4,10 @@ import { AUDIT_SINK } from '../../foundation/application/AuditSink';
 import { ModuleOperations, requireAccess, type OperationActions, type OperationDatabase } from '../../foundation/application/ModuleOperations';
 import { keysetResult, queryPage } from '../../foundation/interface/Validation';
 import { DATABASE_POOL } from '../../foundation/persistence/Pool';
+import { getFinanceOverviewOperations } from './03_application_yingyong/query/GetFinanceOverview';
 
 export const FINANCE_OPERATOR_READ_OPERATION_IDS = Object.freeze([
+  'finance.overview.read',
   'finance.entries.read',
   'finance.statements.read',
   'finance.reconciliations.read',
@@ -16,6 +18,7 @@ export const FINANCE_OPERATOR_READ_OPERATION_IDS = Object.freeze([
 
 export function financeOperatorReadActions(): OperationActions {
   return {
+    ...getFinanceOverviewOperations(),
     'finance.entries.read': async (request, database) => {
       const access = requireAccess(request);
       const page = queryPage(request);
