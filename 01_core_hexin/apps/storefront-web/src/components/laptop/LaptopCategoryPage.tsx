@@ -186,7 +186,7 @@ export const LaptopCategoryPage: React.FC<LaptopCategoryPageProps> = ({
               </div>
             </div>
             <div className="sw-web-category-product-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-              {filtered.length === 0 && !['loading','error'].includes(searchStatus ?? '') && <p role="status">暂无匹配商品</p>}
+              {filtered.length === 0 && !['loading','error'].includes(searchStatus ?? '') && <p role="status">{filterCategory === 'cat_movie' && !searchStatus ? '暂无符合条件的电影票，当前未开放选座和兑票。' : '暂无匹配商品'}</p>}
               {filtered.map((product) => (
                 <div
                   key={product.id}

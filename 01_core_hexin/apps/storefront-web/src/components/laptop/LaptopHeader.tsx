@@ -195,7 +195,7 @@ export const LaptopHeader: React.FC<LaptopHeaderProps> = ({ activeTab, onSelectT
                 <span>企业福利专区</span>
               </button>
 
-              <button onClick={() => window.location.assign('/help#benefits')} className="px-3 py-1.5 rounded font-medium hover:bg-white/10 text-blue-100 transition-colors cursor-pointer text-xs">
+              <button onClick={() => window.location.assign('/help#utilities')} className="px-3 py-1.5 rounded font-medium hover:bg-white/10 text-blue-100 transition-colors cursor-pointer text-xs">
                 生活缴费
               </button>
 

@@ -129,7 +129,10 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
       虚拟卡券: 'cat_virtual', 劳保用品: 'cat_home', 劳保关怀: 'cat_home',
     };
     if (shortcuts[label]) openCategory(shortcuts[label]);
-    else window.location.assign('/help#benefits');
+    else {
+      const guides: Record<string,string> = { 生活缴费:'utilities', 秒杀特惠:'flash-sale', 补差差额:'difference', 积分兑换:'points' };
+      window.location.assign('/help#' + (guides[label] ?? 'benefits'));
+    }
   };
 
   const openSearchProduct = (product: FrontendProduct) => {
