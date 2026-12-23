@@ -372,8 +372,13 @@ function AftersalePanel({ order }: Readonly<{ order: OrderRecord }>) {
         ) : (
           <div className="orderdetailgrid">
             {aftersales.map((aftersale) => (
-              <Info key={aftersale.id} label={`${aftersaleKindLabel(aftersale.kind)} · ${aftersale.state}`}
-                value={`${aftersale.lineId ?? '整单'} · ${aftersale.routeSnapshot === null || aftersale.routeSnapshot === undefined ? '历史订单未冻结路径' : '已绑定原商品路径'}`} />
+              <div key={aftersale.id}>
+                <Info label={`${aftersaleKindLabel(aftersale.kind)} · ${aftersale.state}`}
+                  value={`${aftersale.lineId ?? '整单'} · ${aftersale.routeSnapshot === null || aftersale.routeSnapshot === undefined ? '历史订单未冻结路径' : '已绑定原商品路径'}`} />
+                {(aftersale.returns ?? []).map(record => <Info key={record.id} label="退货单"
+                  value={`${record.state}${record.tracking ? ' · '+record.tracking : ''}`} />)}
+                {aftersale.simulationRefund ? <Info label="模拟退款凭证" value={aftersale.simulationRefund.receiptNumber} /> : null}
+              </div>
             ))}
           </div>
         )}

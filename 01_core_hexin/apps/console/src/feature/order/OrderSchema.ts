@@ -144,6 +144,13 @@ export const OrderSchema = z.object({
         requestedAt: z.string().check(z.minLength(1)),
         updatedAt: z.string().check(z.minLength(1)),
         routeSnapshot: z.optional(z.nullable(z.record(z.string(), z.unknown()))),
+          returnMethod: z.optional(z.nullable(z.string())),
+          returns: z.optional(z.array(z.object({
+            id: z.string(), state: z.string(), version: DatabaseIntegerSchema, tracking: z.nullable(z.string()),
+          }))),
+          simulationRefund: z.optional(z.nullable(z.object({
+            receiptNumber: z.string(), amountMinor: DatabaseIntegerSchema, currency: z.string(), verifiedAt: z.string(),
+          }))),
       })
     )
   ),

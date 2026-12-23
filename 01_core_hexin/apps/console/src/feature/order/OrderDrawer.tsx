@@ -12,6 +12,7 @@ import { aftersaleLabel, aftersaleTone, formatOrderTime, fulfillmentLabel, fulfi
 import { OrderPreviewAction } from './OrderPreviewAction';
 import { OrderShipmentAction } from './OrderShipmentAction';
 import { OrderAftersaleReview } from './OrderAftersaleReview';
+import { OrderReturnAction } from './OrderReturnAction';
 import type { OrderDetailTab, OrderRecord } from './OrderSchema';
 
 export function OrderDrawer({
@@ -50,6 +51,10 @@ export function OrderDrawer({
   const reviewable = (order?.aftersales ?? []).filter(item => item.state === 'requested' && item.version !== undefined);
   const canReview = reviewable.length > 0 && query.isSuccess && !query.isPlaceholderData
     && context.session.capabilities.some(capability => capability === 'order.aftersales.approve' || capability === 'order.aftersales.reject');
+  const pendingReturns = (order?.aftersales ?? []).flatMap(item => item.returns ?? []).filter(item =>
+    (['authorized', 'intransit'].includes(item.state) && context.session.capabilities.includes('fulfillment.returns.receive'))
+    || (item.state === 'received' && context.session.capabilities.includes('fulfillment.returns.inspect')));
+  const canReturn = pendingReturns.length > 0 && query.isSuccess && !query.isPlaceholderData;
   const error = safeQueryError(query.error);
 
   useEffect(() => {
@@ -155,10 +160,10 @@ export function OrderDrawer({
             <OrderPreviewAction
               ariaLabel="更多"
               title="更多订单操作"
-              disabled={(!previewEnabled && !canReview) || order === undefined}
+              disabled={(!previewEnabled && !canReview && !canReturn) || order === undefined}
               describedBy="orderactionboundary"
               placement="top end"
-              triggerTitle={canReview ? '处理售后申请' : previewEnabled ? '打开更多订单操作预览' : '查看订单操作'}
+              triggerTitle={canReview || canReturn ? '处理售后申请' : previewEnabled ? '打开更多订单操作预览' : '查看订单操作'}
               {...(canReview ? { description: '请选择需要处理的售后申请。' } : {})}
               trigger="更多"
             >
@@ -175,6 +180,8 @@ export function OrderDrawer({
                   </Button>
                   {canReview && order ? <OrderAftersaleReview key={orderId} order={order} cases={reviewable}
                     onReviewed={() => { close(); void query.refetch(); onTab('aftersale'); }} /> : null}
+                  {canReturn && order ? <OrderReturnAction key={pendingReturns[0]?.id} order={order} returns={pendingReturns}
+                    onProcessed={() => { close(); void query.refetch(); onTab('aftersale'); }} /> : null}
                 </div>
               )}
             </OrderPreviewAction>
