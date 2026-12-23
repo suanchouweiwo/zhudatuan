@@ -74,7 +74,7 @@ export function FinanceFilters({
           应用筛选
         </button>
         <p id="financefilterboundary" className="sr-only">
-          当前账目暂不支持筛选。
+          {previewEnabled?'选择条件自动筛选，输入关键词后按回车搜索。':'当前账目暂不支持筛选。'}
         </p>
       </Form>
       <Dialog open={moreOpen} title="更多筛选" onClose={() => setMoreOpen(false)}>
