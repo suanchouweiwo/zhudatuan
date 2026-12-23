@@ -73,6 +73,7 @@ export function webCatalogActions(): OperationActions {
           and ($4::timestamptz is null or (listing.updated_at,listing.id)<($4::timestamptz,$5))
           order by listing.updated_at desc,listing.id desc limit $7
         ) select listing.id,listing.pool_id,listing.sku_id,listing.title,listing.status,listing.effective_at,listing.expires_at,listing.version,listing.updated_at cursor_sort,
+        catalog.storefront_category(listing.id) storefront_category,
         sku.code,product.id product_id,product.product_type,product.attributes->>'coverUrl' cover_url,
         product.attributes->>'subtitle' subtitle,product.attributes->'media' media,
         product.attributes->>'description' description, product.version product_version,
@@ -87,6 +88,7 @@ export function webCatalogActions(): OperationActions {
         [access.scope.id, poolFilter, access.scope.kind === 'store', page.sort, page.id, status, page.fetch],
       ) : await database.query(
         `select listing.id,listing.pool_id,listing.sku_id,listing.title,listing.status,listing.effective_at,listing.expires_at,listing.version,listing.updated_at cursor_sort,
+        catalog.storefront_category(listing.id) storefront_category,
         sku.code,product.id product_id,product.product_type,product.attributes->>'coverUrl' cover_url,
         product.attributes->>'subtitle' subtitle,product.attributes->'media' media,
         product.attributes->>'description' description, product.version product_version,

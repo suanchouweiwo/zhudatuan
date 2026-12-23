@@ -9,6 +9,7 @@ interface CatalogRow {
   readonly sku_code?: string;
   readonly name: string;
   readonly subtitle: string | null;
+  readonly storefront_category: string | null;
   readonly product_type: string;
   readonly cover_url: string | null;
   readonly amount_minor: string | number | null;
@@ -62,11 +63,11 @@ export class PublicCatalogHttpHandler implements HttpRequestHandler {
     const database = this.pool.workload('query');
     const result = searchQuery
       ? await database.query<CatalogRow>(
-        'select * from catalog.search_public_storefront_catalog($1,$2,$3,$4,$5)',
+        'select page.*,catalog.storefront_category(page.id) storefront_category from catalog.search_public_storefront_catalog($1,$2,$3,$4,$5) page',
         [applicationSlug, limit, offset, category, searchQuery],
       )
       : await database.query<CatalogRow>(
-        'select * from catalog.public_storefront_catalog($1,$2,$3,$4)',
+        'select page.*,catalog.storefront_category(page.id) storefront_category from catalog.public_storefront_catalog($1,$2,$3,$4) page',
         [applicationSlug, limit, offset, category],
       );
     const items = result.rows.map((row) => product(row));
@@ -97,6 +98,7 @@ function product(row: CatalogRow) {
     ...(row.sku_code ? { skuCode: row.sku_code } : {}),
     name: row.name,
     subtitle: row.subtitle,
+    storefrontCategory: row.storefront_category,
     categoryCode: row.product_type === 'virtual' || row.product_type === 'voucher' ? 'virtual-card'
       : row.product_type === 'service' ? 'life' : 'welfare',
     coverUrl: row.cover_url,
