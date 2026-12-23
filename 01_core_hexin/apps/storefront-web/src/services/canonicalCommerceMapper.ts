@@ -79,6 +79,7 @@ export function mapCanonicalOrderReturns(value: unknown, orderId: string): ApiOr
       const simulation = sale.simulationRefund == null ? undefined : record(sale.simulationRefund, 'order.aftersale.simulationRefund');
     return {
       id,
+      ...(typeof sale.lineId === "string" ? { lineId: sale.lineId } : {}),
       title: optionalText(line?.title) ?? (sale.lineId == null ? '整单退货' : '退货商品'),
       state: text(sale.state, 'order.aftersale.state'),
         returnStates: records(sale.returns ?? [], 'order.aftersale.returns').map(item => text(item.state, 'return.state')),

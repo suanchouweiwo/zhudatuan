@@ -152,6 +152,10 @@ function AfterSaleProgress({ order, onBack }: Readonly<Pick<MobileAfterSaleViewP
     return () => { active = false; };
   }, [order.id]);
   const sale = records[0];
+  const returnedItem = sale?.lineId ? order.items.find(item => item.lineId === sale.lineId) : sale ? order.items[0] : undefined;
+  const refundAmount = sale?.simulationRefund ? sale.simulationRefund.amountMinor / 100
+    : sale?.refunds.length ? sale.refunds.reduce((sum, refund) => sum + refund.amountMinor, 0) / 100
+    : sale?.lineId ? (returnedItem ? returnedItem.priceAtPurchase * returnedItem.quantity : 0) : sale ? order.totalAmount : 0;
   const completed = sale?.state === 'completed';
   const approved = sale?.state === 'approved' || sale?.state === 'processing' || completed;
   const returned = sale?.returnStates?.some(state => ['received','accepted'].includes(state)) ?? false;
@@ -180,8 +184,8 @@ function AfterSaleProgress({ order, onBack }: Readonly<Pick<MobileAfterSaleViewP
 
         <section className="rounded-[22px] border border-white bg-white p-3.5 shadow-[0_10px_28px_rgba(33,52,78,0.045)]">
           <div className="flex items-center gap-3">
-            <img src={storefrontImageUrl(order.items[0]?.product.imageUrl ?? '', 112)} srcSet={`${storefrontImageUrl(order.items[0]?.product.imageUrl ?? '', 56)} 1x, ${storefrontImageUrl(order.items[0]?.product.imageUrl ?? '', 112)} 2x, ${storefrontImageUrl(order.items[0]?.product.imageUrl ?? '', 168)} 3x`} alt="售后商品" width={56} height={56} loading="eager" fetchPriority="high" decoding="async" className="h-14 w-14 rounded-[14px] bg-[#F5F7FA] object-cover" />
-            <div className="min-w-0 flex-1"><p className="line-clamp-2 text-[10px] font-bold leading-4 text-slate-800">{order.items[0]?.productTitle}</p><p className="mt-1.5 text-[9px] text-slate-400">退款金额 <span className="font-black text-slate-700">¥{order.totalAmount.toFixed(2)}</span></p></div>
+            <img src={storefrontImageUrl(returnedItem?.product.imageUrl ?? '', 112)} srcSet={`${storefrontImageUrl(returnedItem?.product.imageUrl ?? '', 56)} 1x, ${storefrontImageUrl(returnedItem?.product.imageUrl ?? '', 112)} 2x, ${storefrontImageUrl(returnedItem?.product.imageUrl ?? '', 168)} 3x`} alt="售后商品" width={56} height={56} loading="eager" fetchPriority="high" decoding="async" className="h-14 w-14 rounded-[14px] bg-[#F5F7FA] object-cover" />
+            <div className="min-w-0 flex-1"><p className="line-clamp-2 text-[10px] font-bold leading-4 text-slate-800">{returnedItem?.productTitle ?? sale?.title}</p><p className="mt-1.5 text-[9px] text-slate-400">退款金额 <span className="font-black text-slate-700">¥{refundAmount.toFixed(2)}</span></p></div>
           </div>
         </section>
       </main>

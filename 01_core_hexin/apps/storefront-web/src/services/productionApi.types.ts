@@ -55,6 +55,7 @@ export interface ApiOrder {
 }
 
 export interface ApiOrderReturn {
+  lineId?: string;
   id: string;
   title: string;
   state: string;
