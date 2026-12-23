@@ -72,13 +72,20 @@ export function mapCanonicalOrderReturns(value: unknown, orderId: string): ApiOr
   const lines = records(order.lines ?? [], 'order.lines');
   const payment = order.payment_fact == null ? undefined : record(order.payment_fact, 'order.payment_fact');
   const refunds = records(payment?.refunds ?? [], 'order.payment_fact.refunds');
-  return records(order.aftersales ?? [], 'order.aftersales').filter(({ kind }) => kind === 'return').map((sale) => {
+    return records(order.aftersales ?? [], 'order.aftersales').filter(({ kind }) => kind === 'return' || kind === 'refund').map((sale) => {
     const id = text(sale.id, 'order.aftersale.id');
     const line = lines.find(({ id: lineId }) => lineId === sale.lineId);
+      const simulation = sale.simulationRefund == null ? undefined : record(sale.simulationRefund, 'order.aftersale.simulationRefund');
     return {
       id,
       title: optionalText(line?.title) ?? (sale.lineId == null ? '整单退货' : '退货商品'),
       state: text(sale.state, 'order.aftersale.state'),
+        returnStates: records(sale.returns ?? [], 'order.aftersale.returns').map(item => text(item.state, 'return.state')),
+        ...(simulation === undefined ? {} : { simulationRefund: {
+          receiptNumber: text(simulation.receiptNumber, 'simulation.refund.receiptNumber'),
+          amountMinor: nonNegativeInteger(simulation.amountMinor, 'simulation.refund.amountMinor'),
+          currency: text(simulation.currency, 'simulation.refund.currency'),
+        } }),
       refunds: refunds.filter((refund) => refund.aftersaleId === id && refund.state === 'succeeded').map((refund) => ({
         id: text(refund.id, 'order.refund.id'),
         amountMinor: nonNegativeInteger(refund.amountMinor, 'order.refund.amountMinor'),
@@ -137,6 +144,7 @@ function mapOrder(item: Record<string, unknown>): ApiOrder {
     createdAt: asDate(item.created_at),
     updatedAt: asDate(item.updated_at),
     items: lines.map((line) => ({
+      ...(typeof line.id === 'string' ? { lineId: line.id } : {}),
       productId: text(line.listing, 'order.line.listing'),
       productTitle: text(line.title, 'order.line.title'),
       productImage: optionalText(line.coverUrl),
@@ -150,6 +158,7 @@ function mapOrder(item: Record<string, unknown>): ApiOrder {
 
 function orderStatus(item: Record<string, unknown>): string {
   const aftersale = optionalText(item.aftersale_state) ?? 'none';
+  if (aftersale === 'resolved') return 'refunded';
   if (!['none', 'resolved', 'rejected'].includes(aftersale)) return 'refund_pending';
   const lifecycle = optionalText(item.lifecycle_state) ?? 'created';
   if (lifecycle === 'cancelled' || lifecycle === 'closed') return 'cancelled';

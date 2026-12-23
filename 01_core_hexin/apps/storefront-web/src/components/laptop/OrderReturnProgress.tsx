@@ -35,6 +35,9 @@ export function OrderReturnProgress({ orderId }: Readonly<{ orderId: string }>) 
             style: 'currency', currency: refund.currency,
           }).format(refund.amountMinor / 100)}</strong> · {refund.id}</p>
         ))}
+        {sale.simulationRefund ? <p><strong>模拟退款完成 · {new Intl.NumberFormat('zh-CN', {
+          style: 'currency', currency: sale.simulationRefund.currency,
+        }).format(sale.simulationRefund.amountMinor / 100)}</strong> · {sale.simulationRefund.receiptNumber}</p> : null}
       </div>
     ))}
   </section>;

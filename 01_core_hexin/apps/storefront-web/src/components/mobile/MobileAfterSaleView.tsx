@@ -2,11 +2,13 @@ import React from 'react';
 import { Camera, Check, ChevronLeft, Clock3, PackageOpen, RotateCcw, Truck, WalletCards } from 'lucide-react';
 import type { FrontendOrder } from '../../adapters/frontendData';
 import { storefrontImageUrl } from '../../services/storefrontImageUrl';
+import { loadProductionApi } from '../../services/productionApiLoader';
+import type { ApiOrderReturn } from '../../services/productionApi.types';
 
 interface MobileAfterSaleViewProps {
   order: FrontendOrder;
   onBack: () => void;
-  onSubmit: () => void;
+  onSubmit: (input: { lines: string[]; kind: 'return' | 'refund'; reason: string; returnMethod?: 'pickup' | 'self_send' }) => Promise<void> | void;
 }
 
 type ServiceType = 'return_goods' | 'refund_only';
@@ -26,6 +28,8 @@ function AfterSaleApplication({ order, onBack, onSubmit }: Readonly<MobileAfterS
   const [reason, setReason] = React.useState(REASONS[0]);
   const [returnMethod, setReturnMethod] = React.useState<ReturnMethod>('pickup');
   const [hasPhoto, setHasPhoto] = React.useState(false);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [error, setError] = React.useState('');
   const selectedAmount = order.items.reduce((sum, item) => selectedIds.has(item.productId) ? sum + item.priceAtPurchase * item.quantity : sum, 0);
   const selectedItemCount = order.items.reduce((sum, item) => selectedIds.has(item.productId) ? sum + item.quantity : sum, 0);
 
@@ -121,13 +125,37 @@ function AfterSaleApplication({ order, onBack, onSubmit }: Readonly<MobileAfterS
 
       <footer className="absolute inset-x-0 bottom-0 z-40 flex min-h-[66px] items-center justify-between gap-3 border-t border-slate-100 bg-white px-3.5 py-2.5 shadow-[0_-8px_24px_rgba(33,52,78,0.04)]">
         <div><p className="text-[8px] tracking-wide text-slate-400">预计退款</p><p className="mt-0.5 text-[18px] font-black tracking-[-0.03em] text-slate-900">¥{selectedAmount.toFixed(2)}</p></div>
-        <button type="button" disabled={selectedIds.size === 0} onClick={onSubmit} className="min-h-11 touch-manipulation rounded-full bg-[var(--sw-brand)] px-7 text-[11px] font-black text-white shadow-[0_8px_18px_rgba(36,105,232,0.2)] transition-transform duration-150 active:scale-95 disabled:bg-slate-300 disabled:shadow-none">提交申请</button>
+        {error ? <p role="alert" className="text-xs text-red-600">{error}</p> : null}
+        <button type="button" disabled={selectedIds.size === 0 || submitting} onClick={async () => {
+          setSubmitting(true); setError('');
+          try {
+            const items = order.items.filter(item => selectedIds.has(item.productId));
+            const lines = items.flatMap(item => item.lineId ? [item.lineId] : []);
+            if (lines.length !== items.length) throw Error('商品明细尚未同步，请刷新订单');
+            await onSubmit({ lines, kind: serviceType === 'return_goods' ? 'return' : 'refund', reason,
+              ...(serviceType === 'return_goods' ? { returnMethod } : {}) });
+          } catch (cause) { setError(cause instanceof Error ? cause.message : '售后申请提交失败'); }
+          finally { setSubmitting(false); }
+        }} className="min-h-11 touch-manipulation rounded-full bg-[var(--sw-brand)] px-7 text-[11px] font-black text-white shadow-[0_8px_18px_rgba(36,105,232,0.2)] transition-transform duration-150 active:scale-95 disabled:bg-slate-300 disabled:shadow-none">{submitting ? '提交中…' : '提交申请'}</button>
       </footer>
     </div>
   );
 }
 
 function AfterSaleProgress({ order, onBack }: Readonly<Pick<MobileAfterSaleViewProps, 'order' | 'onBack'>>) {
+  const [records, setRecords] = React.useState<ApiOrderReturn[]>([]);
+  React.useEffect(() => {
+    let active = true;
+    loadProductionApi().then(api => api.readOrderReturns(order.id)).then(result => {
+      if (active) setRecords(result);
+    }).catch(() => { if (active) setRecords([]); });
+    return () => { active = false; };
+  }, [order.id]);
+  const sale = records[0];
+  const completed = sale?.state === 'completed';
+  const approved = sale?.state === 'approved' || sale?.state === 'processing' || completed;
+  const returned = sale?.returnStates?.some(state => ['received','accepted'].includes(state)) ?? false;
+  const status = sale?.simulationRefund ? '模拟退款完成' : completed ? '售后完成' : sale?.state === 'rejected' ? '审核未通过' : approved ? '退货处理中' : sale ? '审核中' : '读取售后进度';
   return (
     <div className="min-h-full bg-[#F3F5F8] pb-6 text-slate-800 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-1 motion-safe:duration-200">
       <PageHeader title="售后进度" subtitle={`AS-${order.orderNo.slice(-8)}`} onBack={onBack} />
@@ -135,7 +163,7 @@ function AfterSaleProgress({ order, onBack }: Readonly<Pick<MobileAfterSaleViewP
         <section className="relative overflow-hidden rounded-[24px] border border-[#E1DDF0] bg-gradient-to-br from-white via-[#FAF9FD] to-[#F1EFF8] p-4 shadow-[0_12px_30px_rgba(67,56,104,0.06)]">
           <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_92%_4%,rgba(225,218,243,0.56),transparent_42%)]" />
           <div className="relative flex items-start justify-between gap-3">
-            <div><p className="text-[9px] font-semibold tracking-[0.12em] text-[#8A82A0]">当前状态</p><h2 className="mt-1.5 text-[21px] font-black tracking-[-0.03em] text-[#403A55]">审核中</h2><p className="mt-1.5 text-[9px] leading-4 text-[#827A94]">预计 1 个工作日内完成审核</p></div>
+            <div><p className="text-[9px] font-semibold tracking-[0.12em] text-[#8A82A0]">当前状态</p><h2 className="mt-1.5 text-[21px] font-black tracking-[-0.03em] text-[#403A55]">{status}</h2><p className="mt-1.5 text-[9px] leading-4 text-[#827A94]">{sale?.simulationRefund?.receiptNumber ?? '订单售后记录'}</p></div>
             <span className="grid h-12 w-12 place-items-center rounded-[17px] border border-white bg-white/80 text-[#766C99] shadow-[0_7px_18px_rgba(67,56,104,0.08)]"><Clock3 className="h-5 w-5" /></span>
           </div>
         </section>
@@ -144,9 +172,9 @@ function AfterSaleProgress({ order, onBack }: Readonly<Pick<MobileAfterSaleViewP
           <h3 className="text-[12px] font-black text-slate-900">处理进度</h3>
           <div className="mt-4">
             <ProgressLine state="done" title="申请已提交" detail="系统已收到退货退款申请" />
-            <ProgressLine state="current" title="商户审核中" detail="正在核对订单与商品信息" />
-            <ProgressLine state="pending" title="退货取件" detail="审核通过后安排上门取件" />
-            <ProgressLine state="pending" title="退款到账" detail="验收完成后按原支付方式退回" last />
+            <ProgressLine state={approved ? 'done' : 'current'} title="商户审核" detail={sale?.state === 'rejected' ? '审核未通过' : approved ? '申请已受理' : '等待商户审核'} />
+            <ProgressLine state={returned || completed ? 'done' : approved ? 'current' : 'pending'} title="退货收货" detail={returned ? '商户已收货' : '等待退货'} />
+            <ProgressLine state={completed ? 'done' : 'pending'} title={sale?.simulationRefund ? '模拟退款' : '退款到账'} detail={sale?.simulationRefund ? sale.simulationRefund.receiptNumber : completed ? '售后处理完成' : '等待退款结果'} last />
           </div>
         </section>
 

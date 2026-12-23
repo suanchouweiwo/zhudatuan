@@ -139,6 +139,7 @@ export type OrderStatus =
   | 'after_sale'; // 售后中
 
 export interface OrderItem {
+  lineId?: string;
   productId: string;
   productTitle: string;
   productImage: string;

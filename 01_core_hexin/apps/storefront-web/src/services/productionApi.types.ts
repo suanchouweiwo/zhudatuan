@@ -50,7 +50,7 @@ export interface ApiOrder {
   benefitAllocations?: ReadonlyArray<{ accountId: string; amountCents: number }>;
   createdAt: string;
   updatedAt: string;
-  items?: Array<{ productId: string; productTitle: string; productImage: string | null; priceCents: number; quantity: number; specs: Record<string, string>; itemType: string }>;
+  items?: Array<{ lineId?: string; productId: string; productTitle: string; productImage: string | null; priceCents: number; quantity: number; specs: Record<string, string>; itemType: string }>;
 }
 
 export interface ApiOrderReturn {
@@ -58,6 +58,8 @@ export interface ApiOrderReturn {
   title: string;
   state: string;
   refunds: Array<{ id: string; amountMinor: number; currency: string }>;
+  returnStates?: string[];
+  simulationRefund?: { receiptNumber: string; amountMinor: number; currency: string };
 }
 
 export type ApiPaymentResultState = 'preparing' | 'pending' | 'recovery' | 'captured' | 'failed' | 'expired';

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Package, RefreshCw, RotateCcw, Store, Truck,
 import type { FrontendOrder, FrontendOrderItem } from '../../adapters/frontendData';
 import { useMall, type MobileFulfillmentStage } from '../../context/MallContext';
 import { storefrontImageUrl } from '../../services/storefrontImageUrl';
+import { loadProductionApi } from '../../services/productionApiLoader';
 import { MobileAfterSaleView } from './MobileAfterSaleView';
 import { MobileOrderDetailView } from './MobileOrderDetailView';
 import { MobilePaymentSheet } from './MobilePaymentSheet';
@@ -38,6 +39,7 @@ export const MobileOrdersPage: React.FC<MobileOrdersPageProps> = ({ mode }) => {
     setAndroidPage,
     showToast,
     triggerPendingFeature,
+    refreshProductionData,
   } = useMall();
   const [activeFilter, setActiveFilter] = React.useState<MobileOrderFilter>(() => currentMobileOrderFilter());
   const [selectedOrder, setSelectedOrder] = React.useState<FrontendOrder | null>(null);
@@ -117,7 +119,13 @@ export const MobileOrdersPage: React.FC<MobileOrdersPageProps> = ({ mode }) => {
         <MobileAfterSaleView
           order={selectedOrder}
           onBack={() => setOrderView('detail')}
-          onSubmit={() => triggerPendingFeature('售后申请提交', `订单 ${selectedOrder.orderNo} 的退货退款表单已完成，等待接入售后提交与审核接口。`)}
+          onSubmit={async input => {
+            const api = await loadProductionApi();
+            await api.applyAftersale(selectedOrder.id, input);
+            setSelectedOrder({ ...selectedOrder, status: 'after_sale' });
+            await refreshProductionData();
+            showToast('售后申请已提交', 'success');
+          }}
         />
       </div>
     );

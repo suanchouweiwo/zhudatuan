@@ -122,6 +122,7 @@ export function mapApiOrder(order: ApiOrder, scope: { enterpriseId: string; ente
     items: (order.items ?? []).map((item) => ({
       productId: item.productId,
       productTitle: item.productTitle,
+      ...(item.lineId === undefined ? {} : { lineId: item.lineId }),
       productImage: item.productImage ?? FALLBACK_IMAGE,
       price: item.priceCents / 100,
       quantity: item.quantity,

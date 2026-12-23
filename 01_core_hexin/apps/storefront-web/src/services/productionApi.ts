@@ -225,6 +225,11 @@ export const productionApi = {
     return mapCanonicalOrderReturns(value, orderId);
   },
 
+  async applyAftersale(orderId: string, input: { lines: string[]; kind: 'return' | 'refund'; reason: string; returnMethod?: 'pickup' | 'self_send' }): Promise<void> {
+    await canonicalCall(() => canonicalClient().order.aftersalesApply({ path: { orderid: orderId }, body: input },
+      sessionContext({ write: true, idempotencyKey: createSecureId() })));
+  },
+
   async listCart(): Promise<{ items: ApiCartItem[] }> {
     const value = await canonicalCall(() => canonicalClient().cart.currentRead({}, sessionContext()));
     return { items: mapCanonicalCart(value).items };
