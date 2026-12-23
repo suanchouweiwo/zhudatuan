@@ -189,8 +189,8 @@ export function toFrontendOrders(orders: Order[], products: FrontendProduct[]): 
     ...order,
     orderId: order.id,
     createdAt: order.createTime,
-    totalAmount: order.payment.finalPaidAmount,
-    welfareDeduction: order.payment.welfareDeducted,
+    totalAmount: order.simulationReceipt ? order.simulationReceipt.amountMinor / 100 : order.payment.finalPaidAmount,
+    welfareDeduction: order.simulationReceipt ? (order.payment.confirmedCardDeductions?.welfare ?? 0) : order.payment.welfareDeducted,
     statusText: order.aftersaleResolved ? '售后已完成' : statusText(order.status),
     items: order.items.map((item) => {
       const product = products.find((candidate) => candidate.id === item.productId) ?? productFromOrderSnapshot(order, item);
