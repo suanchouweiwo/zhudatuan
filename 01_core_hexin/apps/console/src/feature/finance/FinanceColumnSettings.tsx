@@ -14,12 +14,12 @@ const columns: readonly Readonly<{ key: FinanceColumnKey; label: string }>[] = O
 ]);
 
 export function FinanceColumnSettings({
-  open,
+  books, open,
   visible,
   onToggle,
   onClose,
 }: Readonly<{
-  open: boolean;
+  books?:boolean; open: boolean;
   visible: ReadonlySet<FinanceColumnKey>;
   onToggle: (key: FinanceColumnKey) => void;
   onClose: () => void;
@@ -33,12 +33,12 @@ export function FinanceColumnSettings({
           完成
         </button>
       </header>
-      <p>选择当前设备要显示的列；批次、勾选与操作列固定显示。</p>
+      <p>选择要显示的列。</p>
       <div>
         {columns.map((column) => (
           <label key={column.key}>
             <input type="checkbox" checked={visible.has(column.key)} onChange={() => onToggle(column.key)} />
-            {column.label}
+            {books?({scope:'订单号',expected:'业务编号',time:'账期',channel:'渠道',differenceAmount:'币种',channelAmount:'金额',matched:'实收',ledgerAmount:'实退',state:'状态',differences:'核对结果'})[column.key]:column.label}
           </label>
         ))}
       </div>

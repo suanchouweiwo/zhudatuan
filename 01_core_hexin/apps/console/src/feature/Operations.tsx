@@ -1,5 +1,4 @@
 import { Button, Dialog } from '@shop/design';
-import { createFetchIdentityPasswordVerify } from '@shop/sdk/identity';
 import { createFetchVoucherProgramsManage, createFetchVoucherCardlibrariesCreate, createFetchVoucherReservesRequest,
   createFetchVoucherReservesDecide, createFetchVoucherBatchesIssue, createFetchVoucherBatchesRetry,
   createFetchVoucherStatusBatch, createFetchVoucherCardlibrariesAllocate } from '@shop/sdk/voucher';
@@ -10,7 +9,6 @@ import { useState } from 'react';
 import { useConsoleContext } from '../entity/session/ConsoleContext';
 import { consoleCommand, consoleRequest } from '../shared/api/Client';
 import { appConfig } from '../shared/config/AppConfig';
-import { PasswordVerificationSchema } from './access/OwnerTransferSchema';
 import { readVouchers } from './voucher/VoucherQuery';
 import { createFetchVoucherProgramsRead } from '@shop/sdk/voucher';
 import { createFetchNotificationTemplatesRead, createFetchNotificationAnnouncementsRead } from '@shop/sdk/notification';
@@ -51,7 +49,6 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
   const [id,select]=useState('');
   const [challenge,setChallenge]=useState('');
   const elevated=!['programs','reserves','preview'].includes(mode);
-  const usePassword=session.governance?.level==='administrator' && !session.governance.exactOwner && ['mall','tenant'].includes(scope.kind);
   const send=useMutation({mutationFn:()=>requestStepUp(session),onSuccess:v=>setChallenge(v.id)});
   const source=useQuery({queryKey:['operations',scope.id,session.membership,session.accessVersion,mode],retry:false,refetchOnWindowFocus:false,
     queryFn:async({signal})=>{
@@ -82,8 +79,7 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
     const json=(key:string)=>JSON.parse(val(key)||'{}');
     const opts={accessVersion:session.accessVersion,...(session.csrf?{csrfToken:session.csrf}:{})};
     let active=session;
-    if(elevated && usePassword) PasswordVerificationSchema.parse(await createFetchIdentityPasswordVerify(api)({body:{password:String(data.get('password'))}},consoleCommand(undefined,opts)));
-    else if(elevated) active=await completeStepUpAndReadSession(session,challenge,val('code'));
+    if(elevated) active=await completeStepUpAndReadSession(session,challenge,val('code'));
     const req=consoleCommand(scope,{...opts,...(active.csrf?{csrfToken:active.csrf}:{}),...(row?.version!=null && ['programs','announcements'].includes(mode)?{expectedVersion:Number(row.version)}:{})});
     const name=val('name'),count=Number(val('count')),reason=val('reason'),cardpool=val('pool');
     const key=id||crypto.randomUUID();
@@ -137,7 +133,7 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
       {mode==='announcements'&&<>{field('audience','受众 JSON',JSON.stringify(row?.audience??{}))}{field('start','开始',date(row?.starts_at),'datetime-local')}{field('end','结束',row?.ends_at?date(row.ends_at):'','datetime-local',false)}{pick('state','状态',{draft:'草稿',published:'发布',retired:'退役'},row?.state)}</>}
       {['announcements','templates'].includes(mode)&&<label>正文<textarea name="body" required defaultValue={row?.body??''}/></label>}
     </div>
-    {elevated&&(usePassword?field('password','管理员密码','','password'):<><Button onPress={()=>send.mutate()}>获取验证码</Button>{field('code','验证码')}{send.isError&&<p>验证码发送失败</p>}</>)}
+    {elevated&&(<><Button onPress={()=>send.mutate()}>获取验证码</Button>{field('code','验证码')}{send.isError&&<p>验证码发送失败，请确认此账号已绑定手机号</p>}</>)}
     {save.isError&&<p role="alert">{save.error instanceof SyntaxError?'请检查 JSON 格式':String((save.error as any).code??save.error.message).slice(0,130)}</p>}
     <button className="financeprimarybutton" type="submit" disabled={save.isPending}>{mode==='preview'?'试算':mode==='policy'?'发布策略':'提交'}</button>
   </form>;

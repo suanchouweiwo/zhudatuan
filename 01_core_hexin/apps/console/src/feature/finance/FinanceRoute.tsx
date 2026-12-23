@@ -57,13 +57,14 @@ export function Component() {
     staleTime: FINANCE_PREFETCH_STALE_TIME_MS,
   });
   const books=useBooks();
+  const [reconciled,setReconciled]=useState('');
   const page = query.data;
   const previewEnabled = previewContext && page?.preview?.source === 'local-preview';
   const overviewPreview = previewContext && overviewQuery.data?.preview?.source === 'local-preview' ? overviewQuery.data.preview : undefined;
   const watermark=overviewQuery.data?.items[0]?.watermark;
   const statusSummary = overviewPreview ?? (previewEnabled ? page?.preview : books.data ? {
     asOf:new Date(books.dataUpdatedAt).toISOString(),accountingDate:watermark?.slice(0,10)??'暂无入账',
-    lastReconciledAt:'',pendingDifferenceCount:books.data.payments.filter(r=>/不符|不平/.test(r.difference)).length,
+    lastReconciledAt:reconciled,pendingDifferenceCount:books.data.payments.filter(r=>/不符|不平/.test(r.difference)).length,
     pendingReviewCount:books.data.payments.filter(r=>r.difference==='待核实').length,
   }:undefined);
   const selectedId = search.get('selected') ?? undefined;
@@ -154,7 +155,7 @@ export function Component() {
         previewEnabled={previewContext}
         fetching={query.isFetching || overviewQuery.isFetching || books.isFetching}
         action={headerAction}
-        onAction={action=>{if(action==='start')void books.refetch(); setHeaderAction(action)}}
+        onAction={action=>{if(action==='start')void books.refetch().then(r=>{if(r.isSuccess)setReconciled(new Date(r.dataUpdatedAt).toISOString())}); setHeaderAction(action)}}
         onCloseAction={() => setHeaderAction(undefined)}
         onRefresh={() => {
           void query.refetch();
@@ -165,8 +166,8 @@ export function Component() {
       <FinanceTabs context={context} active={tab} />
       {tab==='rules'||tab==='audit'?<FinanceAuthorityTab context={context} tab={tab} queryInput={{limit,...(cursor?{cursor}:{})}} previewContext={previewContext} onLimit={setLimit} onCursor={setCursor}/>:null}
       {(tab==='payments'||tab==='refunds'||headerAction)&&<>
-        <Books key={tab} query={books} refunds={tab==='refunds'} action={headerAction} close={()=>setHeaderAction(undefined)} columns={columnsOpen} toggle={()=>setColumnsOpen(!columnsOpen)}/>
-        <FinanceColumnSettings open={columnsOpen} visible={visibleColumns} onToggle={toggleColumn} onClose={() => setColumnsOpen(false)} />
+        <Books visible={visibleColumns} key={tab} query={books} refunds={tab==='refunds'} action={headerAction} close={()=>setHeaderAction(undefined)} columns={columnsOpen} toggle={()=>setColumnsOpen(!columnsOpen)}/>
+        <FinanceColumnSettings books={!previewEnabled} open={columnsOpen} visible={visibleColumns} onToggle={toggleColumn} onClose={() => setColumnsOpen(false)} />
       </>}
       {tab!=='payments'?null:(
         <>

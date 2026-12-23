@@ -74,12 +74,12 @@ export function FinanceFilters({
           应用筛选
         </button>
         <p id="financefilterboundary" className="sr-only">
-          生产合同没有这些服务端筛选能力；控件仅在隔离的本地预览范围启用。
+          当前账目暂不支持筛选。
         </p>
       </Form>
       <Dialog open={moreOpen} title="更多筛选" onClose={() => setMoreOpen(false)}>
         <div className="financemorefilters">
-          <p>快捷条件仍由本地预览服务端筛选，不会对当前 DOM 行做全量统计。</p>
+          <p>快捷条件作用于当前范围的对账记录。</p>
           <Button
             onPress={() => {
               applyPatch({ status: 'difference' });
