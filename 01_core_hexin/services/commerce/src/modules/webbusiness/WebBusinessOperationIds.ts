@@ -44,6 +44,8 @@ export const WEB_ORDER_OPERATION_IDS = Object.freeze([
 
 export const WEB_FULFILLMENT_OPERATION_IDS = Object.freeze([
   'fulfillment.shipments.create',
+  'fulfillment.returns.receive',
+  'fulfillment.returns.inspect',
 ] as const satisfies readonly OperationId[]);
 
 export const WEB_BENEFIT_OPERATION_IDS = Object.freeze([

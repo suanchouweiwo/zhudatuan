@@ -80,11 +80,17 @@ export function fulfillmentOperations(context: ModuleContext): ModuleOperations 
         where returned.mall_id=$1 and returned.id=$2 and returned.state='received'
           and ($5::bigint is null or returned.version=$5) returning returned.*`,
       [mall, request.input.path.returnid!, body.accepted === true ? 'accepted' : 'rejected', JSON.stringify(body.inspection ?? {}), request.input.expectedVersion ?? null]);
-      const returned = result.rows[0] as { id?: string; mall_id?: string; fulfillment_id?: string } | undefined;
+      const returned = result.rows[0] as { id?: string; mall_id?: string; fulfillment_id?: string; aftersale_id?: string } | undefined;
       if (!returned?.id) throw new Error('RETURN_INSPECTION_CONFLICT');
-      if (body.accepted === true) await database.query(`insert into runtime.job(id,kind,owner,scope_id,payload,state,priority,available_at,created_at,updated_at)
-        values($1,'inventorysync','inventory',$2,jsonb_build_object('mall',$2,'return',$3),'queued',20,clock_timestamp(),clock_timestamp(),clock_timestamp())`,
-      [`job:return:${returned.id}`, returned.mall_id, returned.id]);
+      if (body.accepted === true && returned.aftersale_id) {
+        const remaining = await database.query('select id from fulfillment.returnrecord where aftersale_id=$1 and state<>\'accepted\' limit 1', [returned.aftersale_id]);
+        if (!remaining.rows.length) {
+          const simulation = await database.query<{ completed: boolean }>('select ordering.complete_simulated_refund($1) completed', [returned.aftersale_id]);
+          if (!simulation.rows[0]?.completed) await database.query(`insert into runtime.job(id,kind,owner,scope_id,payload,state,priority,available_at,created_at,updated_at)
+            values($1,'paymentrefund','payment',$2,jsonb_build_object('aftersale',$3::text),'queued',10,clock_timestamp(),clock_timestamp(),clock_timestamp())
+            on conflict(id) do nothing`, [`job:refund:${returned.aftersale_id}`, returned.mall_id, returned.aftersale_id]);
+        }
+      }
       return rowResult(result);
     },
   });

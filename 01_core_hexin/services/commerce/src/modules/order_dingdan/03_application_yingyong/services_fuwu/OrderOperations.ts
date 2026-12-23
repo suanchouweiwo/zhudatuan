@@ -116,8 +116,8 @@ function review(next: 'approved' | 'rejected') {
   return async (request: Parameters<ModuleOperations['invoke']>[0], database: OperationDatabase) => {
     const access = requireAccess(request);
     const body = bodyRecord(request);
-    const result = await database.query<{ id: string; order_id: string; requested_by: string | null }>(`update ordering.aftersale set state=$2,version=version+1,updated_at=clock_timestamp()
-      where id=$1 and state='requested' and coalesce(requested_by,'')<>$3 and ($4::bigint is null or version=$4) returning id,order_id,requested_by,state,version`,
+    const result = await database.query<{ id: string; order_id: string; requested_by: string | null; kind: string; line_id: string | null }>(`update ordering.aftersale set state=$2,version=version+1,updated_at=clock_timestamp()
+      where id=$1 and state='requested' and coalesce(requested_by,'')<>$3 and ($4::bigint is null or version=$4) returning id,order_id,requested_by,state,version,kind,line_id`,
     [request.input.path.aftersaleid!, next, access.actor.id, request.input.expectedVersion ?? null]);
     const aftersale = result.rows[0];
     if (!aftersale) throw new Error('AFTERSALE_REVIEW_CONFLICT_OR_SEPARATION');
@@ -125,9 +125,21 @@ function review(next: 'approved' | 'rejected') {
       values($1,$2,'requested',$3,$4,$5,$6,$7,$8::jsonb,$9,clock_timestamp())`, [`review:${randomUUID()}`, aftersale.id, next, textField(body, 'reason', 1000), body.evidence ?? null,
       access.actor.id, access.membership.id, JSON.stringify({ permission: 'order.aftersale.decide', scope: access.scope }), access.trace]);
     await database.query(`update ordering.orderrecord set aftersale_state=$2,version=version+1,updated_at=clock_timestamp() where id=$1`, [aftersale.order_id, next === 'approved' ? 'processing' : 'rejected']);
-    if (next === 'approved') await database.query(`insert into runtime.job(id,kind,owner,scope_id,payload,state,priority,available_at,created_at,updated_at)
+    if (next === 'approved' && aftersale.kind === 'return') {
+      const returns = await database.query(`insert into fulfillment.returnrecord(id,mall_id,aftersale_id,fulfillment_id,state)
+        select 'return:'||gen_random_uuid(),delivery.mall_id,$1,delivery.id,'authorized'
+        from fulfillment.fulfillmentorder delivery where delivery.order_id=$2 and delivery.kind='shipment'
+          and ($3::text is null or exists(select 1 from fulfillment.line line where line.mall_id=delivery.mall_id
+            and line.fulfillment_id=delivery.id and line.order_line_id=$3))
+        returning id`, [aftersale.id, aftersale.order_id, aftersale.line_id]);
+      if (!returns.rows.length) throw new Error('RETURN_FULFILLMENT_MISSING');
+    } else if (next === 'approved') {
+      const simulation = await database.query<{ completed: boolean }>(
+        'select ordering.complete_simulated_refund($1) completed', [aftersale.id]);
+      if (!simulation.rows[0]?.completed) await database.query(`insert into runtime.job(id,kind,owner,scope_id,payload,state,priority,available_at,created_at,updated_at)
       select $1,'paymentrefund','payment',orders.scope_id,jsonb_build_object('aftersale',$2::text),'queued',10,clock_timestamp(),clock_timestamp(),clock_timestamp()
       from ordering.orderrecord orders where orders.id=$3`, [`job:refund:${aftersale.id}`, aftersale.id, aftersale.order_id]);
+    }
     return rowResult(result);
   };
 }

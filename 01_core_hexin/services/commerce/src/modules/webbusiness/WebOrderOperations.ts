@@ -145,7 +145,12 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
             join payment.intent intent on intent.id=payment.intent_id where intent.order_id=orders.id))) financefacts on true
         left join lateral(select jsonb_agg(jsonb_build_object('id',aftersale.id,'lineId',aftersale.line_id,'kind',aftersale.kind,
           'state',aftersale.state,'version',aftersale.version,'quantity',aftersale.quantity,'amountMinor',aftersale.amount_minor,'reason',aftersale.reason,
-          'requestedAt',aftersale.created_at,'updatedAt',aftersale.updated_at,'routeSnapshot',aftersale.route_snapshot)
+            'requestedAt',aftersale.created_at,'updatedAt',aftersale.updated_at,'routeSnapshot',aftersale.route_snapshot,
+            'returnMethod',aftersale.return_method,
+            'returns',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'state',r.state,'version',r.version,'tracking',r.tracking_number) order by r.id)
+              from fulfillment.returnrecord r where r.aftersale_id=aftersale.id),'[]'::jsonb),
+            'simulationRefund',(select jsonb_build_object('receiptNumber',receipt.receipt_number,'amountMinor',receipt.amount_minor::text,
+              'currency',receipt.currency,'verifiedAt',receipt.verified_at) from ordering.refundsimulationreceipt receipt where receipt.aftersale_id=aftersale.id))
           order by aftersale.created_at desc,aftersale.id desc) items
           from ordering.aftersale aftersale where $15::boolean and aftersale.order_id=orders.id) aftersales on true
         left join lateral(select jsonb_agg(jsonb_build_object('id',operation.id,'kind',operation.kind,
