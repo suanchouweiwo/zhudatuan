@@ -57,6 +57,7 @@ export function voucherOperatorReadActions(): OperationActions {
       requireAccess(request);
       const page = queryPage(request);
       const result = await database.query(`select request.id,request.request_number,request.program_id,program.name,request.requested_count,
+        voucher.trial_statement(request.program_id) trial,
         request.program_version,request.requested_minor,request.reason,request.state,request.requested_by,request.submitted_at,request.resolved_by,request.resolved_at,
         request.created_at,coalesce(jsonb_agg(jsonb_build_object('sequence',approval.sequence,'decision',approval.decision,'reason',approval.reason,
           'actor',approval.actor_id,'occurredAt',approval.occurred_at) order by approval.sequence) filter(where approval.request_id is not null),'[]'::jsonb) approvals
