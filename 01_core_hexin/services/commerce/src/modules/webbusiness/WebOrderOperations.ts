@@ -37,7 +37,15 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
           or ($12='7days' and orders.created_at>=clock_timestamp()-interval '7 days')
           or ($12='30days' and orders.created_at>=clock_timestamp()-interval '30 days'))
         and ($13='' or ($13='unpaid' and orders.payment_state='unpaid')
-          or ($13='unshipped' and orders.fulfillment_state in('unallocated','allocated','processing'))
+          or ($13='unshipped' and orders.lifecycle_state='active'
+            and (orders.payment_state='paid' or orders.payment_deferred_at is not null)
+            and orders.fulfillment_state in('unallocated','allocated','processing')
+            and exists(select 1 from fulfillment.fulfillmentorder pending
+              where pending.mall_id=orders.mall_id and pending.order_id=orders.id
+                and pending.kind='shipment' and pending.state not in('completed','cancelled')
+                and not exists(select 1 from fulfillment.milestone milestone
+                  where milestone.mall_id=pending.mall_id and milestone.fulfillment_id=pending.id
+                    and milestone.kind='shipment' and milestone.state='shipped')))
           or ($13='active' and orders.lifecycle_state in('created','active'))
           or ($13='completed' and orders.lifecycle_state='completed')
           or ($13='aftersale' and orders.aftersale_state<>'none')
