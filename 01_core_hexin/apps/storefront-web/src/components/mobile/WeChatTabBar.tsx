@@ -12,13 +12,13 @@ export const WECHAT_TABS: readonly { id: MiniProgramPage; label: string; icon: R
 ];
 
 export const WeChatTabBar: React.FC = () => {
-  const { mpPage, setMpPage, cartCount, prepareCart } = useMall();
+  const { mpBrowse, mpPage, setMpPage, cartCount, prepareCart } = useMall();
   const [visualPage, setVisualPage] = React.useState<MiniProgramPage>(mpPage);
 
   React.useEffect(() => setVisualPage(mpPage), [mpPage]);
 
   const selectTab = (page: MiniProgramPage) => {
-    if (page === mpPage) return;
+    if (page === mpPage && !(page === 'welfare' && mpBrowse.zone)) return;
     setVisualPage(page);
     if (page === 'cart') {
       setMpPage(page);

@@ -140,7 +140,7 @@ export const LaptopHeader: React.FC<LaptopHeaderProps> = ({ activeTab, onSelectT
           {/* 右侧：福利卡余额 & 购物车 */}
           <div className="flex items-center gap-3 flex-shrink-0">
             {/* 福利卡余额卡片 */}
-            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/80 rounded-md px-2.5 py-1 flex items-center gap-2">
+            <div onClick={() => service('welfare')} className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/80 rounded-md px-2.5 py-1 flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-[var(--sw-brand)]" />
               <div>
                 <div className="text-[9px] text-gray-500 leading-none">福利卡可用余额</div>
@@ -149,7 +149,7 @@ export const LaptopHeader: React.FC<LaptopHeaderProps> = ({ activeTab, onSelectT
             </div>
 
             {/* 餐卡余额卡片 */}
-            <div className="bg-emerald-50 border border-emerald-200/80 rounded-md px-2.5 py-1 flex items-center gap-2">
+            <div onClick={() => service('meal')} className="bg-emerald-50 border border-emerald-200/80 rounded-md px-2.5 py-1 flex items-center gap-2">
               <Gift className="w-4 h-4 text-emerald-600" />
               <div>
                 <div className="text-[9px] text-gray-500 leading-none">餐卡可用余额</div>

@@ -9,8 +9,8 @@ import { useMall } from '../../context/MallContext';
 import { storefrontImageUrl } from '../../services/storefrontImageUrl';
 
 export const MPCategoryPage: React.FC = () => {
-  const { mpBrowse, mpPage } = useMall();
-  const zone = mpPage === 'welfare' ? mpBrowse.zone : undefined;
+  const { mpBrowse } = useMall();
+  const zone = mpBrowse.zone;
   return <Browse key={mpBrowse.revision} zone={zone} initial={mpBrowse.keyword ?? ''} />;
 };
 
@@ -27,7 +27,7 @@ function Browse({ zone, initial }: { zone?: string; initial: string }) {
     inCollection(p, zone ?? currentCategory.id) && matchesQuery(p, keyword)
   ), [products, zone, currentCategory.id, keyword]);
   const showCategoryRail = !zone && categories.length > 1;
-  const stockedCategoryId = zone ? undefined : 'cat_all';
+  const stockedCategoryId = 'cat_all';
   const openProduct = React.useCallback((productId: string) => setMpPageRef.current('detail', productId), []);
   const addProduct = React.useCallback((product: FrontendProduct) => addToCart(product, 1), [addToCart]);
 
@@ -92,7 +92,7 @@ function Browse({ zone, initial }: { zone?: string; initial: string }) {
                 <h1 className="mt-0.5 truncate text-sm font-black tracking-tight">{zone ?? currentCategory.name}</h1>
                 <p className="mt-1 text-[10px] text-blue-100">共 {filteredProducts.length} 件商品</p>
               </div>
-              <span className="flex-none rounded-full bg-white/15 px-2.5 py-1 text-[9px] font-bold ring-1 ring-inset ring-white/15">{zone === '餐卡专区' ? '餐卡可用' : '福利卡可用'}</span>
+              <span className="flex-none rounded-full bg-white/15 px-2.5 py-1 text-[9px] font-bold ring-1 ring-inset ring-white/15">{zone === '附近门店' ? '门店服务' : zone === '餐卡专区' ? '餐卡可用' : '福利卡可用'}</span>
             </div>
           </section>
 
@@ -119,7 +119,9 @@ function Browse({ zone, initial }: { zone?: string; initial: string }) {
                 <button type="button" onClick={() => setKeyword('')} className="mt-2 min-h-8 px-3 text-[10px] font-bold text-[var(--sw-brand)]">
                   清除搜索条件
                 </button>
-              ) : stockedCategoryId && stockedCategoryId !== activeCategoryId ? (
+              ) : zone && zone !== '附近门店' ? (
+                <button type="button" onClick={() => setMpPage('category')} className="mt-2 min-h-8 px-3 text-[10px] font-bold text-[var(--sw-brand)]">查看全部商品</button>
+              ) : stockedCategoryId !== activeCategoryId ? (
                 <button type="button" onClick={() => setActiveCategoryId(stockedCategoryId)} className="mt-2 min-h-8 px-3 text-[10px] font-bold text-[var(--sw-brand)]">
                   先看已上架商品
                 </button>

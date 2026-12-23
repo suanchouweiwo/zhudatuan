@@ -202,7 +202,7 @@ export const MPHomePage: React.FC = () => {
               const isActive = activeBanner === index;
               return (
                 <article
-                  key={campaign.id} onClick={(event) => { if (!(event.target as Element).closest('button')) openMpBrowse({ zone: '全员礼品' }); }}
+                  key={campaign.id} onClick={(event) => { if (!(event.target as Element).closest('button')) openMpBrowse({ zone: campaign.title }); }}
                   aria-hidden={!isActive}
                   data-campaign-slide={campaign.id}
                   data-active={isActive ? 'true' : 'false'}
@@ -223,7 +223,7 @@ export const MPHomePage: React.FC = () => {
                   <button
                     type="button"
                     tabIndex={isActive ? 0 : -1}
-                    onClick={() => openMpBrowse({ zone: '全员礼品' })}
+                    onClick={() => openMpBrowse({ zone: campaign.title })}
                     className="absolute bottom-3 left-4 z-10 flex min-h-7 items-center gap-0.5 border border-white bg-white px-3 text-[10px] font-bold text-[var(--sw-brand-dark)] shadow-xs transition-[border-color,box-shadow] hover:border-amber-100 hover:shadow-sm"
                   >
                     <span>{campaign.cta}</span>
