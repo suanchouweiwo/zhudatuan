@@ -1,3 +1,5 @@
+import { ServiceNavigation, ShopService } from '../common/ShopService';
+import { matchesQuery } from '../../domain/catalog/browse';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMall } from '../../context/MallContext';
 import { toFrontendProducts, type FrontendProduct } from '../../adapters/frontendData';
@@ -38,6 +40,15 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
   const [ordersOpenedFromCheckout, setOrdersOpenedFromCheckout] = useState(false);
   const paymentSessionSeen = useRef<string | null>(null);
   const [search, setSearch] = useState<CatalogSearch | null>(null);
+  const [topic, setTopic] = useState('');
+  const service = (name: string) => {
+    setTopic(name);
+    window.scrollTo(0, 0);
+  };
+  useEffect(() => {
+    const name = new URLSearchParams(window.location.search).get('service');
+    if (name) service(name);
+  }, []);
   const [category, setCategory] = useState('all');
   const [searchProduct, setSearchProduct] = useState<FrontendProduct>();
   useEffect(() => {
@@ -76,11 +87,14 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
   const searchResults = useMemo(() => {
     if (!search) return undefined;
     const productsById = new Map(presentationProducts.map((product) => [product.id, product]));
-    return toFrontendProducts(search.items.map(mapApiProduct))
-      .map((product) => productsById.get(product.id) ?? product);
+    const results = new Map<string, FrontendProduct>();
+    for (const p of toFrontendProducts(search.items.map(mapApiProduct))) results.set(p.id, productsById.get(p.id) ?? p);
+    for (const p of presentationProducts) if (matchesQuery(p, search.query)) results.set(p.id, p);
+    return [...results.values()];
   }, [search, presentationProducts]);
 
   const handleSelectTab = (tab: LaptopPage) => {
+    setTopic('');
     setOrdersOpenedFromCheckout(false);
     setSearchProduct(undefined);
     if (linkedOrderId) {
@@ -131,7 +145,8 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
     if (shortcuts[label]) openCategory(shortcuts[label]);
     else {
       const guides: Record<string,string> = { 生活缴费:'utilities', 秒杀特惠:'flash-sale', 补差差额:'difference', 积分兑换:'points' };
-      window.location.assign('/help#' + (guides[label] ?? 'benefits'));
+      if (label === '补差差额') handleHeaderTab('cart');
+      else service(guides[label] ?? 'benefits');
     }
   };
 
@@ -175,8 +190,7 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
   };
 
   return (
-    <div
-      className="min-h-screen bg-[#F5F7FA] text-gray-800 flex flex-col justify-between font-sans overflow-x-hidden selection:bg-[var(--sw-brand)] selection:text-white"
+    <ServiceNavigation.Provider value={service}><div className="min-h-screen bg-[#F5F7FA] text-gray-800 flex flex-col justify-between font-sans overflow-x-hidden selection:bg-[var(--sw-brand)] selection:text-white"
       data-storefront-web-standard={STOREFRONT_WEB_STANDARD_ID}
       data-storefront-web-surface={surface}
     >
@@ -190,7 +204,7 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
       />
 
       {/* 3. 笔记本端核心 6 页面视图渲染区 */}
-      <main className="flex-1 w-full overflow-x-hidden">{renderLaptopContent()}</main>
+      <main className="flex-1 w-full overflow-x-hidden">{topic ? <ShopService key={topic} topic={topic} select={handleHeaderTab} browse={openCategory} /> : renderLaptopContent()}</main>
 
       {/* 4. 快速预览 Modal 与 Toast 提示框 */}
       <QuickViewModal />
@@ -198,7 +212,7 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
 
       {/* 5. 底部版权与服务商标识 (雍彻科技) */}
       <Footer onSelectTab={handleHeaderTab} switcher={<LaptopTopSwitcher surface={surface} navigationBoundary={navigationBoundary} />} />
-    </div>
+    </div></ServiceNavigation.Provider>
   );
 };
 

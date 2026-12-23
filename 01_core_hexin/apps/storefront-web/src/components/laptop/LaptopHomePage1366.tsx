@@ -78,7 +78,7 @@ export const LaptopHomePage1366: React.FC<LaptopHomePage1366Props> = ({ onCatego
           </div>
 
           <div className="flex-1 min-w-0 space-y-2.5">
-            <div className="relative rounded-lg overflow-hidden bg-gradient-to-r from-[var(--sw-brand-dark)] via-[var(--sw-brand)] to-indigo-800 text-white p-4 h-[220px] flex flex-col justify-between shadow-xs border border-blue-900">
+            <div onClick={() => onSelectTab('category')} className="relative rounded-lg overflow-hidden bg-gradient-to-r from-[var(--sw-brand-dark)] via-[var(--sw-brand)] to-indigo-800 text-white p-4 h-[220px] flex flex-col justify-between shadow-xs border border-blue-900">
               <div className="absolute top-0 right-0 opacity-15 pointer-events-none transform translate-x-8 -translate-y-6">
                 <Sparkles className="w-48 h-48 text-yellow-300" />
               </div>

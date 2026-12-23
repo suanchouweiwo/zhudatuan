@@ -1,3 +1,4 @@
+import { inCollection } from '../../domain/catalog/browse';
 import React, { useState } from 'react';
 import { useMall, LaptopPage } from '../../context/MallContext';
 import type { FrontendProduct } from '../../adapters/frontendData';
@@ -34,9 +35,7 @@ export const LaptopCategoryPage: React.FC<LaptopCategoryPageProps> = ({
   const [priceRange, setPriceRange] = useState<[number, number | null]>(() => [...DEFAULT_PRICE_RANGE]);
   // Filter products
   let filtered = (searchResults ?? MOCK_PRODUCTS).filter((p) => {
-    if (filterCategory === 'coffee') {
-      if (!/咖啡|星巴克|瑞幸/.test(p.title)) return false;
-    } else if (filterCategory !== 'all' && p.categoryId !== filterCategory) return false;
+    if (!inCollection(p, filterCategory)) return false;
     if (allowMealCardOnly && !p.allowMealCard) return false;
     if (subsidyOnly && !p.isEnterpriseSubsidized) return false;
     if (!productPriceInRange(p.welfarePrice, priceRange)) return false;
@@ -64,7 +63,7 @@ export const LaptopCategoryPage: React.FC<LaptopCategoryPageProps> = ({
               首页
             </span>
             <span>&gt;</span>
-            <span className="font-bold text-gray-800">商品分类与企采搜索结果</span>
+            <span className="font-bold text-gray-800">{({coffee:'园区咖啡',cat_home:'家居日用',cat_personal:'个护清洁',餐卡专区:'餐卡专区',福利卡专区:'福利卡专区'} as Record<string,string>)[filterCategory] ?? '商品分类与企采搜索结果'}</span>
           </div>
           <div className="text-[11px] text-gray-400">
             {searchStatus === 'loading' ? '正在搜索…' : searchStatus === 'error' ? '商品搜索暂时不可用，请重试' : (
@@ -100,6 +99,7 @@ export const LaptopCategoryPage: React.FC<LaptopCategoryPageProps> = ({
                       { id: 'cat_appliance', label: '居家防暑电器' },
                       { id: 'cat_virtual', label: '虚拟卡券' },
                       { id: 'cat_movie', label: '电影票务' },
+
                     ].map((item) => (
                       <button
                         key={item.id}

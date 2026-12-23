@@ -56,7 +56,7 @@ export function homeCampaignIndexForScroll(scrollLeft: number, viewportWidth: nu
 }
 
 export const MPHomePage: React.FC = () => {
-  const { user, currentMall, mpPage, sessionError, sessionStatus, catalogSyncStatus, refreshProductionData, setMpPage, addToCart, triggerPendingFeature, presentationProducts: MOCK_PRODUCTS } = useMall();
+  const { user, currentMall, mpPage, sessionError, sessionStatus, catalogSyncStatus, refreshProductionData, setMpPage, addToCart, openMpBrowse, presentationProducts: MOCK_PRODUCTS } = useMall();
   const [activeBanner, setActiveBanner] = useState(0);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [authHref, setAuthHref] = useState<string | undefined>(undefined);
@@ -162,12 +162,12 @@ export const MPHomePage: React.FC = () => {
             type="text"
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && setMpPage('category')}
+            onKeyDown={(e) => e.key === 'Enter' && openMpBrowse({ keyword: searchKeyword })}
             placeholder="搜索福利卡可兑商品、米面粮油、影音卡券..."
             className="w-full border border-transparent bg-white text-gray-900 placeholder-gray-400 text-xs pl-8 pr-16 py-2 focus:border-blue-300 focus:outline-none shadow-inner font-medium transition-colors"
           />
           <Search className="w-4 h-4 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-          <button onClick={() => setMpPage('category')} className="absolute right-1 top-1/2 -translate-y-1/2 border border-blue-400 bg-[var(--sw-brand)] hover:border-blue-200 hover:bg-blue-700 hover:shadow-sm text-white font-bold text-xs px-3 py-1 cursor-pointer transition-[background-color,border-color,box-shadow]">
+          <button onClick={() => openMpBrowse({ keyword: searchKeyword })} className="absolute right-1 top-1/2 -translate-y-1/2 border border-blue-400 bg-[var(--sw-brand)] hover:border-blue-200 hover:bg-blue-700 hover:shadow-sm text-white font-bold text-xs px-3 py-1 cursor-pointer transition-[background-color,border-color,box-shadow]">
             搜索
           </button>
         </div>
@@ -202,7 +202,7 @@ export const MPHomePage: React.FC = () => {
               const isActive = activeBanner === index;
               return (
                 <article
-                  key={campaign.id}
+                  key={campaign.id} onClick={(event) => { if (!(event.target as Element).closest('button')) openMpBrowse({ zone: '全员礼品' }); }}
                   aria-hidden={!isActive}
                   data-campaign-slide={campaign.id}
                   data-active={isActive ? 'true' : 'false'}
@@ -223,7 +223,7 @@ export const MPHomePage: React.FC = () => {
                   <button
                     type="button"
                     tabIndex={isActive ? 0 : -1}
-                    onClick={() => setMpPage('category')}
+                    onClick={() => openMpBrowse({ zone: '全员礼品' })}
                     className="absolute bottom-3 left-4 z-10 flex min-h-7 items-center gap-0.5 border border-white bg-white px-3 text-[10px] font-bold text-[var(--sw-brand-dark)] shadow-xs transition-[border-color,box-shadow] hover:border-amber-100 hover:shadow-sm"
                   >
                     <span>{campaign.cta}</span>
@@ -264,7 +264,7 @@ export const MPHomePage: React.FC = () => {
           {quickCategories.map((cat) => {
             const Icon = cat.icon;
             return (
-              <button type="button" key={cat.name} onClick={() => setMpPage('category')}
+              <button type="button" key={cat.name} onClick={() => openMpBrowse({ zone: cat.name })}
                 className="flex flex-col items-center gap-1.5 cursor-pointer border border-transparent py-1 transition-[background-color,border-color,box-shadow] hover:border-blue-100 hover:bg-blue-50/40 hover:shadow-xs">
                 <div className={`w-10 h-10 flex items-center justify-center shadow-xs ${cat.color}`}>
                   <Icon className="w-5 h-5" />
@@ -284,7 +284,7 @@ export const MPHomePage: React.FC = () => {
               <span className="bg-[var(--sw-brand-dark)] text-white text-[10px] font-bold px-1.5 py-0.5">企采协议</span>
               <h3 className="text-xs font-black text-gray-900">企业大客户内购补贴</h3>
             </div>
-            <button onClick={() => setMpPage('category')} className="text-[10px] text-[var(--sw-brand)] font-bold flex items-center">
+            <button onClick={() => openMpBrowse({})} className="text-[10px] text-[var(--sw-brand)] font-bold flex items-center">
               <span>查看全部</span>
               <ChevronRight className="w-3 h-3" />
             </button>
@@ -328,8 +328,8 @@ export const MPHomePage: React.FC = () => {
               <h3 className="text-xs font-black text-gray-900">附近门店凭码即刻核销</h3>
               <span className="text-[9px] bg-blue-100 text-[var(--sw-brand)] font-bold px-1.5 py-0.2">免运费 · 到店出示二维码</span>
             </div>
-            <button onClick={() => triggerPendingFeature('微信小程序 LBS 位置定位', '定位附近的加盟美发、烘焙甜品、健身房核销门店。')} className="text-[10px] text-gray-500 hover:text-blue-600 flex items-center">
-              定位: 北京朝阳 &gt;
+            <button onClick={() => openMpBrowse({ zone: '附近门店' })} className="text-[10px] text-gray-500 hover:text-blue-600 flex items-center">
+              附近门店 &gt;
             </button>
           </div>
 

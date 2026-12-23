@@ -1,3 +1,4 @@
+import { MPCategoryPage } from './MPCategoryPage';
 import React from 'react';
 import { ChevronRight, CreditCard, Gift, Plus, Ticket, Utensils } from 'lucide-react';
 import { WeChatCapsule } from '../../components/mobile/WeChatCapsule';
@@ -12,7 +13,8 @@ const WELFARE_CHANNELS = [
 ] as const;
 
 export const MPWelfarePage: React.FC = () => {
-  const { addToCart, presentationProducts, sessionStatus, setMpPage, user } = useMall();
+  const { addToCart, presentationProducts, sessionStatus, setMpPage, user, openMpBrowse, mpBrowse } = useMall();
+  if (mpBrowse.zone) return <MPCategoryPage />;
   const featuredProducts = presentationProducts.slice(0, 4);
   const balance = (value: number) => sessionStatus === 'authenticated'
     ? `¥${value.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}`
@@ -48,7 +50,7 @@ export const MPWelfarePage: React.FC = () => {
           </div>
           <div className="grid grid-cols-2 gap-2">
             {WELFARE_CHANNELS.map(({ icon: Icon, label, note, tone }) => (
-              <button key={label} type="button" onClick={() => setMpPage('category')} className="flex min-h-14 items-center gap-2 rounded-xl bg-gray-50 px-2.5 text-left active:bg-blue-50">
+              <button key={label} type="button" onClick={() => openMpBrowse({ zone: label })} className="flex min-h-14 items-center gap-2 rounded-xl bg-gray-50 px-2.5 text-left active:bg-blue-50">
                 <span className={`flex h-8 w-8 flex-none items-center justify-center rounded-xl ${tone}`}>
                   <Icon className="h-4 w-4" />
                 </span>

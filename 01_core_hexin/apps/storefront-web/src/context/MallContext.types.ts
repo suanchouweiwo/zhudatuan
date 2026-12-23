@@ -59,6 +59,8 @@ export interface MallContextType {
   setAppMode: (mode: AppMode, options?: AppModeSwitchOptions) => void;
   viewportMode: ViewportMode;
   setViewportMode: (mode: ViewportMode) => void;
+  mpBrowse: { zone?: string; keyword?: string; revision: number };
+  openMpBrowse: (options: { zone?: string; keyword?: string }) => void;
   mpPage: MiniProgramPage;
   mpAddressReturnPage: 'cart' | 'profile';
   setMpPage: (page: MiniProgramPage, productId?: string) => void;

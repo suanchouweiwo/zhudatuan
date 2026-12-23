@@ -23,6 +23,11 @@ function pageFromLocation(): PageRoute {
 export function useDeviceNavigation(initialPath = '/') {
   const [appMode, setAppModeState] = useState<AppMode>(() => modeFromPath(initialPath));
   const [viewportMode, setViewportMode] = useState<ViewportMode>('auto');
+  const [mpBrowse, setBrowse] = useState<{ zone?: string; keyword?: string; revision: number }>({ revision: 0 });
+  const openMpBrowse = (options: { zone?: string; keyword?: string }) => {
+    setBrowse(prev => ({ ...options, revision: prev.revision + 1 }));
+    setMpPageState(options.zone ? 'welfare' : 'category');
+  };
   const [mpPage, setMpPageState] = useState<MiniProgramPage>('home');
   const [mpAddressReturnPage, setMpAddressReturnPage] = useState<'cart' | 'profile'>('profile');
   const [androidPage, setAndroidPageState] = useState<AndroidAppPage>('home');
@@ -54,6 +59,9 @@ export function useDeviceNavigation(initialPath = '/') {
 
   const scrollTop = (behavior: ScrollBehavior = 'smooth') => window.scrollTo({ top: 0, behavior });
   const setMpPage = (page: MiniProgramPage, productId?: string) => {
+    if (page === 'welfare' || page === 'category' && mpPage !== 'detail') {
+      setBrowse(prev => ({ revision: prev.revision + 1 }));
+    }
     if (page === 'address') setMpAddressReturnPage(mpPage === 'cart' ? 'cart' : 'profile');
     setMpPageState(page);
     if (productId) setMobileProductId(productId);
@@ -115,7 +123,7 @@ export function useDeviceNavigation(initialPath = '/') {
     setAppMode,
     viewportMode,
     setViewportMode,
-    mpPage,
+    mpBrowse, openMpBrowse, mpPage,
     mpAddressReturnPage,
     setMpPage,
     androidPage,

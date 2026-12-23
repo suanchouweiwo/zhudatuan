@@ -1,3 +1,4 @@
+import { ServiceNavigation } from '../common/ShopService';
 import React from 'react';
 import { LaptopAccountIdentity } from './LaptopMemberPage';
 import { ArrowRight, Award, CheckCircle2, Clock, CreditCard, FileText, Gift, ShieldCheck, ShoppingCart, Truck } from 'lucide-react';
@@ -6,6 +7,7 @@ import { useMall, type LaptopPage } from '../../context/MallContext';
 export const LaptopAccountPane1440: React.FC<{
   onSelectTab: (tab: LaptopPage) => void;
 }> = ({ onSelectTab }) => {
+  const service = React.useContext(ServiceNavigation);
   const { user, presentationOrders, sessionStatus } = useMall();
   const latest = sessionStatus === 'authenticated' ? presentationOrders[0] : undefined;
   return (
@@ -27,7 +29,7 @@ export const LaptopAccountPane1440: React.FC<{
 
           {/* 账户余额卡片 */}
           <div className="mt-3 space-y-2">
-            <div className="bg-blue-50/80 border border-blue-200/80 rounded-md p-2.5">
+            <div onClick={() => service('welfare')} className="bg-blue-50/80 border border-blue-200/80 rounded-md p-2.5">
               <div className="flex items-center justify-between text-xs text-gray-500">
                 <span className="flex items-center gap-1">
                   <CreditCard className="w-3.5 h-3.5 text-[var(--sw-brand)]" />
@@ -38,7 +40,7 @@ export const LaptopAccountPane1440: React.FC<{
               <div className="text-lg font-black text-[var(--sw-brand-dark)] mt-1">¥{user.welfareBalance.toFixed(2)}</div>
             </div>
 
-            <div className="bg-emerald-50/80 border border-emerald-200/80 rounded-md p-2.5">
+            <div onClick={() => service('meal')} className="bg-emerald-50/80 border border-emerald-200/80 rounded-md p-2.5">
               <div className="flex items-center justify-between text-xs text-gray-500">
                 <span className="flex items-center gap-1">
                   <Gift className="w-3.5 h-3.5 text-emerald-600" />
@@ -53,13 +55,13 @@ export const LaptopAccountPane1440: React.FC<{
           {/* 快捷按钮 */}
           <div className="grid grid-cols-2 gap-1.5 mt-3 pt-2.5 border-t border-gray-100 text-xs">
             <button
-              onClick={() => window.location.assign('/help#vouchers')}
+              onClick={() => service('vouchers')}
               className="p-1.5 bg-gray-50 hover:bg-blue-50 text-gray-700 hover:text-[var(--sw-brand)] rounded font-bold transition-colors cursor-pointer text-center"
             >
-              我的卡券包 (3)
+              我的卡券包
             </button>
             <button
-              onClick={() => window.location.assign('/help#balance')}
+              onClick={() => service('balance')}
               className="p-1.5 bg-gray-50 hover:bg-blue-50 text-gray-700 hover:text-[var(--sw-brand)] rounded font-bold transition-colors cursor-pointer text-center"
             >
               账户流水

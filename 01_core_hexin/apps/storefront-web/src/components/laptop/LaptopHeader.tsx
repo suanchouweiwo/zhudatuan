@@ -1,3 +1,4 @@
+import { ServiceNavigation } from '../common/ShopService';
 import React, { useState } from 'react';
 import { useMall } from '../../context/MallContext';
 import type { LaptopPage } from '../../context/MallContext.types';
@@ -15,6 +16,7 @@ interface LaptopHeaderProps {
 }
 
 export const LaptopHeader: React.FC<LaptopHeaderProps> = ({ activeTab, onSelectTab, onCategory, onSearch, surface = 'laptop' }) => {
+  const service = React.useContext(ServiceNavigation);
   const { currentMall, user, cartCount, setLaptopPage, malls, switchMall, triggerPendingFeature } = useMall();
   const { brandName } = resolveStorefrontPresentationIdentity();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
@@ -86,7 +88,7 @@ export const LaptopHeader: React.FC<LaptopHeaderProps> = ({ activeTab, onSelectT
               <span>我的订单</span>
             </button>
             <span className="text-blue-400/60">|</span>
-            <button onClick={() => window.location.assign('/help#feedback')} className="hover:text-yellow-300 transition-colors flex items-center gap-1 cursor-pointer">
+            <button onClick={() => service('feedback')} className="hover:text-yellow-300 transition-colors flex items-center gap-1 cursor-pointer">
               <Headphones className="w-3 h-3" />
               <span>客服中心</span>
             </button>
@@ -195,7 +197,7 @@ export const LaptopHeader: React.FC<LaptopHeaderProps> = ({ activeTab, onSelectT
                 <span>企业福利专区</span>
               </button>
 
-              <button onClick={() => window.location.assign('/help#utilities')} className="px-3 py-1.5 rounded font-medium hover:bg-white/10 text-blue-100 transition-colors cursor-pointer text-xs">
+              <button onClick={() => service('utilities')} className="px-3 py-1.5 rounded font-medium hover:bg-white/10 text-blue-100 transition-colors cursor-pointer text-xs">
                 生活缴费
               </button>
 
@@ -212,7 +214,7 @@ export const LaptopHeader: React.FC<LaptopHeaderProps> = ({ activeTab, onSelectT
               </button>
 
               <button
-                onClick={() => window.location.assign('/help#stores')}
+                onClick={() => service('stores')}
                 className="px-3 py-1.5 rounded font-medium hover:bg-white/10 text-blue-100 transition-colors cursor-pointer text-xs flex items-center gap-1"
               >
                 <MapPin className="w-3.5 h-3.5 text-emerald-300" />

@@ -1,5 +1,6 @@
+import { inCollection, matchesQuery } from '../../domain/catalog/browse';
 import React, { useState } from 'react';
-import { Search, ShoppingBag } from 'lucide-react';
+import { Search } from 'lucide-react';
 import type { FrontendProduct } from '../../adapters/frontendData';
 import { InstantCartAddButton } from '../../components/mobile/InstantCartAddButton';
 import { MobileInventoryBadge } from '../../components/mobile/MobileInventoryBadge';
@@ -8,48 +9,31 @@ import { useMall } from '../../context/MallContext';
 import { storefrontImageUrl } from '../../services/storefrontImageUrl';
 
 export const MPCategoryPage: React.FC = () => {
-  const { setMpPage, addToCart, presentationProducts: products, presentationCategories: categories } = useMall();
-  const [activeCategoryId, setActiveCategoryId] = useState(() => categories[0]?.id ?? 'cat_all');
-  const [keyword, setKeyword] = useState('');
+  const { mpBrowse, mpPage } = useMall();
+  const zone = mpPage === 'welfare' ? mpBrowse.zone : undefined;
+  return <Browse key={mpBrowse.revision} zone={zone} initial={mpBrowse.keyword ?? ''} />;
+};
+
+function Browse({ zone, initial }: { zone?: string; initial: string }) {
+  const { setMpPage, addToCart, presentationProducts: products, presentationCategories } = useMall();
+  const [activeCategoryId, setActiveCategoryId] = useState('cat_all');
+  const [keyword, setKeyword] = useState(initial);
   const setMpPageRef = React.useRef(setMpPage);
   setMpPageRef.current = setMpPage;
-
-  // The preview catalog is replaced by the qualified member catalog after the
-  // session hydrates. Category ids may change across that handoff, so a stale
-  // id must never filter a page to an empty result.
-  const resolvedCategoryId = categories.some((category) => category.id === activeCategoryId)
-    ? activeCategoryId
-    : (categories[0]?.id ?? 'cat_all');
-  const currentCategory = categories.find((category) => category.id === resolvedCategoryId) || categories[0];
-
-  if (!currentCategory) {
-    return (
-      <div className="flex h-full min-h-0 flex-col bg-[#F4F6FA] font-sans text-gray-900">
-        <WeChatCapsule title="商品分类" />
-        <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-[var(--sw-brand)] shadow-[0_10px_30px_rgba(30,64,175,0.10)]">
-            <ShoppingBag className="h-7 w-7" strokeWidth={1.8} />
-          </div>
-          <h1 className="mt-4 text-sm font-black text-gray-900">商品分类正在同步</h1>
-          <p className="mt-1 text-xs leading-5 text-gray-400">网络恢复后会自动加载，无需刷新整个页面。</p>
-        </div>
-      </div>
-    );
-  }
-
-  const filteredProducts = React.useMemo(() => products.filter((product) => {
-    const matchesCategory = resolvedCategoryId === 'cat_all' || product.categoryId === resolvedCategoryId;
-    const matchesKeyword = !keyword || product.title.includes(keyword) || product.subtitle?.includes(keyword);
-    return matchesCategory && matchesKeyword;
-  }), [keyword, products, resolvedCategoryId]);
-  const showCategoryRail = categories.length > 1;
-  const stockedCategoryId = categories.find((category) => products.some((product) => product.categoryId === category.id))?.id;
+  const categories = [{ id:'cat_all', name:'全部商品', subCategories: [] }, ...presentationCategories.filter(c =>
+    c.id !== 'cat_all' && products.some(p => p.categoryId === c.id))];
+  const currentCategory = categories.find(c => c.id === activeCategoryId) ?? categories[0];
+  const filteredProducts = React.useMemo(() => products.filter(p =>
+    inCollection(p, zone ?? currentCategory.id) && matchesQuery(p, keyword)
+  ), [products, zone, currentCategory.id, keyword]);
+  const showCategoryRail = !zone && categories.length > 1;
+  const stockedCategoryId = zone ? undefined : 'cat_all';
   const openProduct = React.useCallback((productId: string) => setMpPageRef.current('detail', productId), []);
   const addProduct = React.useCallback((product: FrontendProduct) => addToCart(product, 1), [addToCart]);
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[#F4F6FA] font-sans text-gray-900">
-      <WeChatCapsule title="商品分类" />
+      <WeChatCapsule title={zone ?? '商品分类'} showBack={!!zone} onBack={() => setMpPage('home')} />
 
       <div className="shrink-0 px-3 pb-2.5 pt-3">
         <label className="flex h-11 items-center gap-2 rounded-2xl border border-gray-100 bg-white px-3 shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
@@ -100,15 +84,15 @@ export const MPCategoryPage: React.FC = () => {
           </nav>
         )}
 
-        <main className="min-w-0 flex-1 overflow-y-auto overscroll-contain no-scrollbar">
+        <main key={currentCategory.id + keyword} className="min-w-0 flex-1 overflow-y-auto overscroll-contain no-scrollbar">
           <section className="rounded-2xl bg-gradient-to-r from-[#123D91] to-[#2166E8] p-3.5 text-white shadow-[0_8px_22px_rgba(29,78,216,0.15)]">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-[9px] font-medium text-blue-100">当前分类</div>
-                <h1 className="mt-0.5 truncate text-sm font-black tracking-tight">{currentCategory.name}</h1>
+                <div className="text-[9px] font-medium text-blue-100">{zone ? '福利专区' : '当前分类'}</div>
+                <h1 className="mt-0.5 truncate text-sm font-black tracking-tight">{zone ?? currentCategory.name}</h1>
                 <p className="mt-1 text-[10px] text-blue-100">共 {filteredProducts.length} 件商品</p>
               </div>
-              <span className="flex-none rounded-full bg-white/15 px-2.5 py-1 text-[9px] font-bold ring-1 ring-inset ring-white/15">福利卡可用</span>
+              <span className="flex-none rounded-full bg-white/15 px-2.5 py-1 text-[9px] font-bold ring-1 ring-inset ring-white/15">{zone === '餐卡专区' ? '餐卡可用' : '福利卡可用'}</span>
             </div>
           </section>
 
@@ -129,8 +113,8 @@ export const MPCategoryPage: React.FC = () => {
 
           {filteredProducts.length === 0 ? (
             <div className="mt-2.5 rounded-2xl border border-gray-100 bg-white px-4 py-10 text-center shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
-              <p className="text-xs font-bold text-gray-700">{keyword ? '没有找到相关商品' : `${currentCategory.name}正在上新`}</p>
-              <p className="mt-1 text-[10px] leading-4 text-gray-400">{keyword ? '换个关键词，或者查看这个分类的全部商品' : '分类入口已经保留，商品上架后会显示在这里'}</p>
+              <p className="text-xs font-bold text-gray-700">{keyword ? '没有找到相关商品' : `${zone ?? currentCategory.name}暂无商品`}</p>
+              <p className="mt-1 text-[10px] leading-4 text-gray-400">{keyword ? '换个关键词，或者查看这个分类的全部商品' : zone === '附近门店' ? '暂无可核销门店，线下核销尚未开放' : '商品上架后会显示在这里'}</p>
               {keyword ? (
                 <button type="button" onClick={() => setKeyword('')} className="mt-2 min-h-8 px-3 text-[10px] font-bold text-[var(--sw-brand)]">
                   清除搜索条件
@@ -181,7 +165,7 @@ const CategoryProductCard = React.memo(function CategoryProductCard({
           <div className="mt-1.5 flex min-w-0 items-center justify-between gap-1">
             <div className="flex min-w-0 gap-1">
               {product.enterpriseSubsidyAmount > 0 ? <span className="truncate rounded-md bg-red-50 px-1.5 py-0.5 text-[8px] font-bold text-[#E5484D]">协议省¥{product.enterpriseSubsidyAmount}</span> : null}
-              <span className="flex-none rounded-md bg-blue-50 px-1.5 py-0.5 text-[8px] font-bold text-blue-700">福利卡可用</span>
+              <span className="flex-none rounded-md bg-blue-50 px-1.5 py-0.5 text-[8px] font-bold text-blue-700">{product.allowMealCard && product.categoryId === 'cat_food' ? '餐卡可用' : '福利卡可用'}</span>
             </div>
             <MobileInventoryBadge product={product} />
           </div>

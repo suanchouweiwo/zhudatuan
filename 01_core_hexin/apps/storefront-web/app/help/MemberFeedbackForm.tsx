@@ -15,10 +15,10 @@ type SessionState = 'checking' | 'guest' | 'member' | 'unavailable';
 const fieldClass = 'block w-full rounded-lg border border-[var(--sw-border)] px-3 py-2';
 const buttonClass = 'rounded-lg bg-[var(--sw-brand)] px-4 py-2 font-medium text-white disabled:opacity-50';
 
-export function MemberFeedbackForm() {
+export function MemberFeedbackForm({ initialSubject = '' }: { initialSubject?: string } = {}) {
   const [session, setSession] = useState<SessionState>('checking');
   const [sessionAttempt, setSessionAttempt] = useState(0);
-  const [subject, setSubject] = useState('');
+  const [subject, setSubject] = useState(initialSubject);
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [receipt, setReceipt] = useState('');
