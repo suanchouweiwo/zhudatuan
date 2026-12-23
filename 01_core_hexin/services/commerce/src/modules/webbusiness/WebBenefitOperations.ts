@@ -19,7 +19,10 @@ export function webBenefitOperations(context: ModuleContext): ModuleOperations {
         from benefit.web_account_balance($1,$2) balance join benefit.account account on account.id=balance.account_id
         union all select w.account_id,'welfare','CNY',w.available::float8,0,1,'[]'::jsonb,
           jsonb_build_object('employee',w.employee_no,'enterprise',w.enterprise,'budget',w.budget,'stage',w.stage)
-          from benefit.trial_wallet($1,$2) w) account
+          from benefit.trial_wallet($1,$2) w
+        union all select w.account_id,w.kind,'CNY',w.available::float8,0,1,'[]'::jsonb,
+         jsonb_build_object('employee',w.employee_no,'enterprise',w.enterprise,'department',w.department,'pilot',true,'stage','bound')
+         from benefit.pilot_wallet($1,$2) w) account
         where ($3::text is null or (account.kind,account.id)>($3,$4))
         order by account.kind,account.id limit $5`, [access.membership.id, access.actor.session, page.sort, page.id, page.fetch]);
       return keysetResult(result, page, 'kind');
@@ -31,7 +34,9 @@ export function webBenefitOperations(context: ModuleContext): ModuleOperations {
         ledger.amount_minor::float8 "amountMinor",ledger.reference_type "referenceType",ledger.reference_id "referenceId",
         ledger.description,ledger.occurred_at "occurredAt" from (select * from benefit.web_ledger($1,$2)
           union all select x->>'id',w.account_id,'welfare','CNY',(x->>'amountMinor')::bigint,x->>'referenceType',x->>'referenceId',
-          '测试员工福利券',(x->>'occurredAt')::timestamptz from benefit.trial_wallet($1,$2) w cross join lateral jsonb_array_elements(w.history) x) ledger
+          '测试员工福利券',(x->>'occurredAt')::timestamptz from benefit.trial_wallet($1,$2) w cross join lateral jsonb_array_elements(w.history) x
+        union all select x->>'id',w.account_id,w.kind,'CNY',(x->>'amountMinor')::bigint,x->>'referenceType',x->>'referenceId',
+          case when w.kind='meal' then '测试餐卡' else '测试福利卡' end,(x->>'occurredAt')::timestamptz from benefit.pilot_wallet($1,$2) w cross join lateral jsonb_array_elements(w.history) x) ledger
         where ($3::timestamptz is null or (ledger.occurred_at,ledger.id)<($3::timestamptz,$4))
         order by ledger.occurred_at desc,ledger.id desc limit $5`,
       [access.membership.id, access.actor.session, page.sort, page.id, page.fetch]);
