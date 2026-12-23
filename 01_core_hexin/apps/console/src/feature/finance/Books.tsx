@@ -45,12 +45,13 @@ export function useBooks(){
           const diff=imbalance?'借贷不平':s?(s.amountMinor===o.total_minor?'模拟交易':'模拟金额不符'):
             returned>paid||complete!==returned?'退款金额不符':p?.capturedMinor!=null?(paid===o.total_minor?'金额一致':'收款金额不符'):
             o.payment_state==='unpaid'?'待付款':'待核实';
+          const split=(w=0,m=0)=>[w?'福利卡 ¥'+money(w):'',m?'餐卡 ¥'+money(m):''].filter(Boolean).join(' / ');
           const line={id:o.id,order:orderNumberLabel(o),reference:s?.receiptNumber??p?.paymentId??p?.intentId??'—',period:o.created_at.slice(0,10),
             channel:s?'模拟付款':p?'支付记录':o.payment_deferred_at?'延期支付':'未收款',currency:o.currency,amount:o.total_minor,paid,returned,
-            status:s?(s.trialMinor?'模拟支付 · 福利抵扣 ¥'+money(Number(s.trialMinor)):'模拟支付'):paymentLabel(o.payment_state),difference:diff,mall:ctx.scope.name??ctx.scope.id};
+            status:s?(s.pilotWelfareMinor||s.pilotMealMinor?'模拟抵扣 · '+split(s.pilotWelfareMinor,s.pilotMealMinor):s.trialMinor?'模拟支付 · 福利抵扣 ¥'+money(Number(s.trialMinor)):'模拟支付'):paymentLabel(o.payment_state),difference:diff,mall:ctx.scope.name??ctx.scope.id};
           payments.push(line);
           for(const r of p?.refunds??[]) refunds.push({...line,reference:r.id,status:r.state,amount:r.amountMinor,returned:["succeeded","refunded","completed","success"].includes(r.state)?r.amountMinor:0,currency:r.currency});
-          for(const a of o.aftersales??[]) if(a.simulationRefund){const r=a.simulationRefund;refunds.push({...line,reference:r.receiptNumber,status:r.trialMinor?"模拟退款 · 原券退回 ¥"+money(Number(r.trialMinor)):"模拟退款",amount:r.amountMinor,returned:0,difference:r.amountMinor<=line.amount?"模拟交易":"退款金额不符"});}
+          for(const a of o.aftersales??[]) if(a.simulationRefund){const r=a.simulationRefund;refunds.push({...line,reference:r.receiptNumber,status:r.pilotWelfareMinor||r.pilotMealMinor?'原券退回 · '+split(r.pilotWelfareMinor,r.pilotMealMinor):r.trialMinor?"模拟退款 · 原券退回 ¥"+money(Number(r.trialMinor)):"模拟退款",amount:r.amountMinor,returned:0,difference:r.amountMinor<=line.amount?"模拟交易":"退款金额不符"});}
           if(!o.aftersales?.some(a=>a.simulationRefund)&&!p?.refunds.length && (returned||o.payment_state.includes('refund')||o.aftersale_state!=='none'))refunds.push({...line,status:returned?line.status:'暂无资金退款记录'});
         }
         }

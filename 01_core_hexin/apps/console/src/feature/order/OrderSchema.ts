@@ -149,7 +149,7 @@ export const OrderSchema = z.object({
             id: z.string(), state: z.string(), version: DatabaseIntegerSchema, tracking: z.nullable(z.string()),
           }))),
           simulationRefund: z.optional(z.nullable(z.object({
-            receiptNumber: z.string(), trialMinor: z.optional(DatabaseIntegerSchema), amountMinor: DatabaseIntegerSchema, currency: z.string(), verifiedAt: z.string(),
+            receiptNumber: z.string(), trialMinor: z.optional(DatabaseIntegerSchema), pilotWelfareMinor:z.optional(DatabaseIntegerSchema), pilotMealMinor:z.optional(DatabaseIntegerSchema), amountMinor: DatabaseIntegerSchema, currency: z.string(), verifiedAt: z.string(),
           }))),
       })
     )
@@ -170,7 +170,7 @@ export const OrderSchema = z.object({
   }))),
   is_simulation: z.optional(z.nullable(z.boolean())),
   simulation_receipt: z.optional(z.nullable(z.object({
-    receiptNumber: z.string(), trialMinor: z.optional(DatabaseIntegerSchema),
+    receiptNumber: z.string(), trialMinor: z.optional(DatabaseIntegerSchema), pilotWelfareMinor:z.optional(DatabaseIntegerSchema), pilotMealMinor:z.optional(DatabaseIntegerSchema),
     amountMinor: DatabaseIntegerSchema,
     currency: z.string(),
     verifiedAt: z.string(),
