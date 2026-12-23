@@ -491,10 +491,6 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
   };
 
   const handleAddToCart = useCallback((product: Product, quantity = 1, selectedSpec: Record<string, string> = {}): boolean => {
-    if (product.isTest) {
-      showToast('测试商品仅用于系统验证，不能加入购物车', 'warning');
-      return false;
-    }
     const sessionDecision = cartSessionDecision(sessionStatus, Boolean(showcaseService));
     if (sessionDecision === 'queue') {
       const shouldStartSessionRecovery = pendingCartAdditionRef.current === null;

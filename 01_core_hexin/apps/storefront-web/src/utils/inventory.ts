@@ -21,16 +21,6 @@ export type InventoryStatus = {
 };
 
 export const getInventoryStatus = (stock: number, isTest: boolean): InventoryStatus => {
-  if (isTest) {
-    return {
-      canPurchase: false,
-      stockText: STOCK_TEXT.testProduct,
-      badgeText: STOCK_TEXT.testProduct,
-      availabilityText: STOCK_TEXT.unavailable,
-      actionButtonStateText: '测试商品不支持购买',
-    };
-  }
-
   if (stock <= 0) {
     return {
       canPurchase: false,
@@ -44,7 +34,7 @@ export const getInventoryStatus = (stock: number, isTest: boolean): InventorySta
   return {
     canPurchase: true,
     stockText: STOCK_TEXT.inStock(stock),
-    badgeText: STOCK_TEXT.canOrder,
+    badgeText: isTest ? STOCK_TEXT.testProduct : STOCK_TEXT.canOrder,
     availabilityText: `可立即发货（库存 ${stock} 件）`,
     actionButtonStateText: STOCK_TEXT.canOrderNow,
   };

@@ -37,7 +37,7 @@ export function mapCanonicalProductPage(listingValue: unknown, offerValue: unkno
       priceCents: priceAvailable ? pricing!.amountMinor : 0,
       marketPriceCents: priceAvailable ? pricing!.compareMinor : null,
       availableStock,
-      supplierName: '供应方待服务端补全',
+      supplierName: optionalText(listing.supplier_name) ?? '供应方待服务端补全',
       isTest: boolean(listing.is_test),
       purchasable,
       qualification: {
