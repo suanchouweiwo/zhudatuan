@@ -56,7 +56,7 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
       ) select orders.*,shipment.tracking_no,coalesce(lines.items,'[]'::jsonb) lines,lines.summary product_summary,
         case when $1::boolean or ($15::boolean and $16::boolean) then (
           select jsonb_build_object('receiptNumber',receipt.receipt_number,'amountMinor',receipt.amount_minor::text,
-            'currency',receipt.currency,'verifiedAt',receipt.verified_at)
+            'currency',receipt.currency,'verifiedAt',receipt.verified_at,'trialMinor',receipt.trial_minor::float8,'trialAccount',receipt.trial_account)
           from ordering.paymentsimulationreceipt receipt where receipt.order_id=orders.id
         ) end simulation_receipt,
         case when $16::boolean then exists (
@@ -150,7 +150,7 @@ export function webOrderOperations(context: ModuleContext): ModuleOperations {
             'returns',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'state',r.state,'version',r.version,'tracking',r.tracking_number) order by r.id)
               from fulfillment.returnrecord r where r.aftersale_id=aftersale.id),'[]'::jsonb),
             'simulationRefund',(select jsonb_build_object('receiptNumber',receipt.receipt_number,'amountMinor',receipt.amount_minor::text,
-              'currency',receipt.currency,'verifiedAt',receipt.verified_at) from ordering.refundsimulationreceipt receipt where receipt.aftersale_id=aftersale.id))
+              'currency',receipt.currency,'verifiedAt',receipt.verified_at,'trialMinor',receipt.trial_minor::float8) from ordering.refundsimulationreceipt receipt where receipt.aftersale_id=aftersale.id))
           order by aftersale.created_at desc,aftersale.id desc) items
           from ordering.aftersale aftersale where $15::boolean and aftersale.order_id=orders.id) aftersales on true
         left join lateral(select jsonb_agg(jsonb_build_object('id',operation.id,'kind',operation.kind,

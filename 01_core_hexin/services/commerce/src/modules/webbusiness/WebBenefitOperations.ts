@@ -11,12 +11,15 @@ export function webBenefitOperations(context: ModuleContext): ModuleOperations {
     'benefit.accounts.read': async (request, database) => {
       const access = requireAccess(request);
       const page = queryPage(request);
-      const result = await database.query(`select account.id,account.kind,account.currency,balance.available_minor::float8 available_minor,
+      const result = await database.query(`select * from (select account.id,account.kind,account.currency,balance.available_minor::float8 available_minor,
         balance.reserved_minor::float8 reserved_minor,account.version,
         coalesce((select jsonb_agg(jsonb_build_object('id',lot.id,'remainingMinor',lot.remaining_minor,'effectiveAt',lot.effective_at,
           'expiresAt',lot.expires_at,'state',lot.state) order by lot.effective_at,lot.id) from benefit.lot lot where lot.account_id=account.id
-          and lot.state in('pending','active')),'[]'::jsonb) lots
+          and lot.state in('pending','active')),'[]'::jsonb) lots,null::jsonb trial
         from benefit.web_account_balance($1,$2) balance join benefit.account account on account.id=balance.account_id
+        union all select w.account_id,'welfare','CNY',w.available::float8,0,1,'[]'::jsonb,
+          jsonb_build_object('employee',w.employee_no,'enterprise',w.enterprise,'budget',w.budget,'stage',w.stage)
+          from benefit.trial_wallet($1,$2) w) account
         where ($3::text is null or (account.kind,account.id)>($3,$4))
         order by account.kind,account.id limit $5`, [access.membership.id, access.actor.session, page.sort, page.id, page.fetch]);
       return keysetResult(result, page, 'kind');
@@ -26,7 +29,9 @@ export function webBenefitOperations(context: ModuleContext): ModuleOperations {
       const page = queryPage(request);
       const result = await database.query(`select ledger.id,ledger.account_id account,ledger.kind,ledger.currency,
         ledger.amount_minor::float8 "amountMinor",ledger.reference_type "referenceType",ledger.reference_id "referenceId",
-        ledger.description,ledger.occurred_at "occurredAt" from benefit.web_ledger($1,$2) ledger
+        ledger.description,ledger.occurred_at "occurredAt" from (select * from benefit.web_ledger($1,$2)
+          union all select x->>'id',w.account_id,'welfare','CNY',(x->>'amountMinor')::bigint,x->>'referenceType',x->>'referenceId',
+          '测试员工福利券',(x->>'occurredAt')::timestamptz from benefit.trial_wallet($1,$2) w cross join lateral jsonb_array_elements(w.history) x) ledger
         where ($3::timestamptz is null or (ledger.occurred_at,ledger.id)<($3::timestamptz,$4))
         order by ledger.occurred_at desc,ledger.id desc limit $5`,
       [access.membership.id, access.actor.session, page.sort, page.id, page.fetch]);
