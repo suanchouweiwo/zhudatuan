@@ -97,8 +97,7 @@ export function orderOperations(context: ModuleContext): ModuleOperations {
       await database.query("update ordering.orderrecord set aftersale_state='requested',version=version+1,updated_at=clock_timestamp() where id=$1", [row.id]);
       return rowResult(result, 201);
     },
-    'order.aftersales.approve': review('approved'),
-    'order.aftersales.reject': review('rejected'),
+    ...aftersaleReviewOperations(),
   });
 }
 
@@ -106,12 +105,19 @@ function queryValue(value: string | readonly string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value)?.trim().slice(0, 255) ?? '';
 }
 
+export function aftersaleReviewOperations() {
+  return {
+    'order.aftersales.approve': review('approved'),
+    'order.aftersales.reject': review('rejected'),
+  };
+}
+
 function review(next: 'approved' | 'rejected') {
   return async (request: Parameters<ModuleOperations['invoke']>[0], database: OperationDatabase) => {
     const access = requireAccess(request);
     const body = bodyRecord(request);
     const result = await database.query<{ id: string; order_id: string; requested_by: string | null }>(`update ordering.aftersale set state=$2,version=version+1,updated_at=clock_timestamp()
-      where id=$1 and state='requested' and coalesce(requested_by,'')<>$3 and ($4::bigint is null or version=$4) returning id,order_id,requested_by`,
+      where id=$1 and state='requested' and coalesce(requested_by,'')<>$3 and ($4::bigint is null or version=$4) returning id,order_id,requested_by,state,version`,
     [request.input.path.aftersaleid!, next, access.actor.id, request.input.expectedVersion ?? null]);
     const aftersale = result.rows[0];
     if (!aftersale) throw new Error('AFTERSALE_REVIEW_CONFLICT_OR_SEPARATION');

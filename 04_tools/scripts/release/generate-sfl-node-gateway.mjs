@@ -128,6 +128,8 @@ export function gatewayConfiguration(manifest, nodeRoot, ports, options = {}) {
 `\thandle @paymentRead {\n${proxy(ports.purchase)}\n\t}\n\n` +
 `\t@ordersRead {\n\t\thost ${apiHost}\n\t\tmethod GET HEAD\n\t\tpath /api/v1/orders /api/v1/orders/*\n\t}\n` +
 `\thandle @ordersRead {\n${proxy(ports.web)}\n\t}\n\n` +
+`\t@aftersaleReview {\n\t\thost ${apiHost}\n\t\tmethod PUT DELETE OPTIONS\n\t\tpath_regexp aftersaleReview ^/api/v1/orders/aftersales/[^/]+/approval$\n\t}\n` +
+`\thandle @aftersaleReview {\n${proxy(ports.web)}\n\t}\n\n` +
 `\t@orderFulfillmentWrite {\n\t\thost ${apiHost}\n\t\tmethod POST OPTIONS\n\t\tpath_regexp orderFulfillmentWrite ^/api/v1/(orders/[^/]+/receive|fulfillments/[^/]+/shipments)$\n\t}\n` +
 `\thandle @orderFulfillmentWrite {\n${proxy(ports.web)}\n\t}\n\n` +
 `\t@storefrontPublicCatalog {\n\t\thost ${storefrontHosts.join(' ')}\n\t\tmethod GET HEAD OPTIONS\n\t\tpath /api/v1/catalog/public/products*\n\t}\n` +

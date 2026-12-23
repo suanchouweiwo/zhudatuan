@@ -2,7 +2,7 @@ import { checkAssurance, checkScope, permissionDefinition, precheck, type Member
 import { OperationCatalog, requiresFinancialActionProof, requiresFinancialExpectedVersion } from '@shop/contract';
 import type { Clock } from '@shop/kernel';
 import { DomainError } from '../domain/DomainError';
-import type { AccessContext } from './AccessContext';
+import type { AccessContext, Actor } from './AccessContext';
 import { requireMembershipConsumptionContext, type MembershipConsumptionContext } from './AccessContext';
 import type { ScopeResolver } from './ScopeResolver';
 import type { SessionResolver } from './SessionResolver';
@@ -47,7 +47,8 @@ export class AccessPipeline {
     private readonly decisions: DecisionSink,
     private readonly stepup = new StepupPolicy(),
     private readonly actionProof?: ActionProofVerifier,
-    private readonly governance?: GovernanceResolver
+    private readonly governance?: GovernanceResolver,
+    private readonly recentOperatorPassword?: (actor: Actor) => Promise<boolean>,
   ) {}
 
   async authorize(headers: Readonly<Record<string, string>>, operation: string, permission: string, resource?: string,
@@ -94,7 +95,13 @@ export class AccessPipeline {
       }
       if (requireStepUp ?? permissionDefinition(permission).stepup) {
         const assuranceFailure = checkAssurance(permission, { now, ...(actor.assurance.verified === undefined ? {} : { stepupAt: actor.assurance.verified }) });
-        if (assuranceFailure !== null || !this.stepup.accepts(true, actor.assurance, now)) throw new DomainError('STEPUP_REQUIRED');
+        const verified = assuranceFailure === null && this.stepup.accepts(true, actor.assurance, now);
+        if (!verified) {
+          const passwordAvailable = actor.target === 'console' && governance?.governanceLevel === 'administrator'
+            && !governance.isExactOwner && (scope.kind === 'mall' || scope.kind === 'tenant')
+            && ['order.aftersales.approve', 'order.aftersales.reject', 'payment.refunds.request'].includes(operation);
+          if (!passwordAvailable || !await this.recentOperatorPassword?.(actor)) throw new DomainError('STEPUP_REQUIRED');
+        }
       }
       const risk = await this.risk.evaluate({ actor, operation, scope, trace, ...(resource === undefined ? {} : { resource }) });
       assertRiskAllowed(risk.outcome);
