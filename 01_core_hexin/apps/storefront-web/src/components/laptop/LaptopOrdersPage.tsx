@@ -179,8 +179,8 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ selectedId, 
                       总额: <strong className="text-gray-900">¥{(order.payment.payableAmount ?? order.totalAmount).toFixed(2)}</strong>
                     </span>
                     <span>·</span>
-                    <span className="text-[var(--sw-brand-dark)] font-bold">福利卡扣减: {order.welfareDeduction > 0 ? '-' : ''}¥{order.welfareDeduction.toFixed(2)}</span>
-                    {order.paymentDeferred && <span>待收款 ¥{(order.payment.payableAmount ?? order.totalAmount).toFixed(2)}</span>}
+                    <span className="text-[var(--sw-brand-dark)] font-bold">{order.simulationReceipt && order.payment.mealDeducted>0 ? (order.welfareDeduction>0?'福利卡扣减: -¥'+order.welfareDeduction.toFixed(2)+' · ':'')+'餐卡扣减: -¥'+order.payment.mealDeducted.toFixed(2) : '福利卡扣减: '+(order.welfareDeduction>0?'-':'')+'¥'+order.welfareDeduction.toFixed(2)}</span>
+                    {order.paymentDeferred && !order.simulationReceipt && <span>待收款 ¥{(order.payment.payableAmount ?? order.totalAmount).toFixed(2)}</span>}
                   </div>
 
                   {order.status === 'pending_payment' ? (

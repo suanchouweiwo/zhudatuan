@@ -81,6 +81,10 @@ function confirmedCardDeductions(allocations: ApiOrder['benefitAllocations'], ac
   if (!allocations) return undefined;
   const deductions = { welfare: 0, meal: 0 };
   for (const { accountId, amountCents } of allocations) {
+    if(accountId==='pilot:meal'||accountId==='pilot:welfare'||accountId.startsWith('trial:')){
+      deductions[accountId==='pilot:meal'?'meal':'welfare']+=amountCents;
+      continue;
+    }
     const account = accounts.find(({ id }) => id === accountId);
     if (!account) return undefined;
     deductions[account.type] += amountCents;
