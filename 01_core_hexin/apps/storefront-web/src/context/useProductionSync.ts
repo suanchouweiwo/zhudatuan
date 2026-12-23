@@ -272,7 +272,7 @@ export function useProductionSync(setters: ProductionSyncSetters, enabled = true
     const meal = accounts.find((account) => account.type === 'meal');
     setters.setUser((previous) => ({
       ...previous,
-      ...(welfare?.trial ? {employeeId:welfare.trial.employee, department:welfare.trial.enterprise,jobTitle:welfare.trial.stage==='submitted'?'福利待审批':'测试员工'}:{}),
+      ...(welfare?.trial ? {employeeId:welfare.trial.employee, enterpriseName:welfare.trial.enterprise,department:"福利测试组 · "+welfare.trial.employee,jobTitle:welfare.trial.stage==='submitted'?'福利待审批':'测试员工'}:{}),
       welfareBalance: (welfare?.balanceCents ?? 0) / 100,
       mealBalance: (meal?.balanceCents ?? 0) / 100,
     }));
