@@ -11,6 +11,7 @@ import { OrderIcon } from './OrderIcon';
 import { aftersaleLabel, aftersaleTone, formatOrderTime, fulfillmentLabel, fulfillmentTone, lifecycleLabel, orderNumberLabel, paymentLabel, paymentTone } from './OrderPresentation';
 import { OrderPreviewAction } from './OrderPreviewAction';
 import { OrderShipmentAction } from './OrderShipmentAction';
+import { OrderAftersaleReview } from './OrderAftersaleReview';
 import type { OrderDetailTab, OrderRecord } from './OrderSchema';
 
 export function OrderDrawer({
@@ -46,6 +47,9 @@ export function OrderDrawer({
     staleTime: 30_000,
   });
   const order = query.data;
+  const reviewable = (order?.aftersales ?? []).filter(item => item.state === 'requested' && item.version !== undefined);
+  const canReview = reviewable.length > 0 && query.isSuccess && !query.isPlaceholderData
+    && context.session.capabilities.some(capability => capability === 'order.aftersales.approve' || capability === 'order.aftersales.reject');
   const error = safeQueryError(query.error);
 
   useEffect(() => {
@@ -151,10 +155,11 @@ export function OrderDrawer({
             <OrderPreviewAction
               ariaLabel="更多"
               title="更多订单操作"
-              disabled={!previewEnabled || order === undefined}
+              disabled={(!previewEnabled && !canReview) || order === undefined}
               describedBy="orderactionboundary"
               placement="top end"
-              triggerTitle={previewEnabled ? '打开更多订单操作预览' : '等待最终动作合同'}
+              triggerTitle={canReview ? '处理售后申请' : previewEnabled ? '打开更多订单操作预览' : '查看订单操作'}
+              {...(canReview ? { description: '请选择需要处理的售后申请。' } : {})}
               trigger="更多"
             >
               {(close) => (
@@ -168,6 +173,8 @@ export function OrderDrawer({
                   >
                     查看操作记录
                   </Button>
+                  {canReview && order ? <OrderAftersaleReview key={orderId} order={order} cases={reviewable}
+                    onReviewed={() => { close(); void query.refetch(); onTab('aftersale'); }} /> : null}
                 </div>
               )}
             </OrderPreviewAction>

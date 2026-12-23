@@ -137,6 +137,7 @@ export const OrderSchema = z.object({
         lineId: z.nullable(z.string()),
         kind: z.enum(['cancel', 'return', 'refund', 'exchange', 'claim']),
         state: z.enum(['requested', 'approved', 'rejected', 'processing', 'completed', 'cancelled']),
+          version: z.optional(DatabaseIntegerSchema),
         quantity: z.nullable(DatabaseIntegerSchema),
         amountMinor: z.nullable(DatabaseIntegerSchema),
         reason: z.string(),
