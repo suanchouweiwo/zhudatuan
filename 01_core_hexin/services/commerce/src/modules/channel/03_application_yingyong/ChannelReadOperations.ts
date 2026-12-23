@@ -1,12 +1,14 @@
+import { DomainError } from '../../../foundation/domain/DomainError';
 import type { OperationId } from '@shop/contract';
 import type { ModuleContext } from '../../../bootstrap/ModuleRegistry';
 import { AUDIT_SINK } from '../../../foundation/application/AuditSink';
-import { ModuleOperations, requireAccess, type OperationActions } from '../../../foundation/application/ModuleOperations';
+import { ModuleOperations, requireAccess, type OperationAction, type OperationActions } from '../../../foundation/application/ModuleOperations';
 import { keysetResult, queryPage } from '../../../foundation/interface/Validation';
 import { DATABASE_POOL } from '../../../foundation/persistence/Pool';
 
 export const CHANNEL_OPERATOR_READ_OPERATION_IDS = Object.freeze([
   'channel.connections.read',
+  'channel.syncruns.start',
   'channel.syncruns.read',
   'channel.operations.read',
 ] as const satisfies readonly OperationId[]);
@@ -33,7 +35,9 @@ export function channelOperatorReadActions(): OperationActions {
       result.rows = result.rows.map((row) => ({ ...row, ...byId.get(String(row.id)) }));
       return keysetResult(result, page, 'id');
     },
+    'channel.syncruns.start': supplierSync,
     'channel.syncruns.read': async (request, database) => {
+      if (request.input.query.supplier === 'partner:zhudatuan:test-supplier') return supplierSync(request, database);
       const access = requireAccess(request);
       const page = queryPage(request);
       const result = await database.query(`select run.*,coalesce(run.started_at,'infinity')::text cursor_sort
@@ -58,3 +62,37 @@ export function channelOperatorReadOperations(context: ModuleContext): ModuleOpe
   return new ModuleOperations('channel', context.container.get(DATABASE_POOL), context.container.get(AUDIT_SINK),
     channelOperatorReadActions(), CHANNEL_OPERATOR_READ_OPERATION_IDS);
 }
+
+// This channel synchronizes the isolated supplier simulator. No live payment instructions.
+const supplierSync: OperationAction = async (request, database) => {
+  const access = requireAccess(request);
+  const write = request.type === 'channel.syncruns.start';
+  const input = (write ? request.input.body : request.input.query) as Record<string, unknown> | null;
+  const action = input?.action;
+  if (!input || input.supplier !== 'partner:zhudatuan:test-supplier' ||
+      !(write ? action === 'stock' || action === 'settle' : action === 'inventory' || action === 'orders'))
+    throw new DomainError('VALIDATION_FAILED');
+  const required = action === 'inventory' ? ['inventory.imports.read']
+    : action === 'stock' ? ['inventory.imports.create']
+    : action === 'orders' ? ['order.orders.read', 'finance.statements.read']
+    : ['finance.statements.read', 'finance.settlements.decide'];
+  if (!['mall-zhudatuan','tenant-zhudatuan'].includes(access.scope.id) ||
+      access.governance?.governanceLevel !== 'administrator' || access.governance.isExactOwner ||
+      !required.every(id => access.capabilities.includes(id))) throw new DomainError('CAPABILITY_DENIED');
+  if (write && (typeof input.key !== 'string' || !input.key || input.key.length > 255))
+    throw new DomainError('VALIDATION_FAILED');
+  const stock = action === 'stock';
+  if (stock && (!Number.isSafeInteger(input.version) || !Number.isSafeInteger(input.quantity)
+      || Number(input.quantity) < 0 || Number(input.quantity) > 2147483647 || !request.input.idempotency))
+    throw new DomainError('VALIDATION_FAILED');
+  try {
+    const data = await database.query('select access.test_supplier_console($1,$2,$3,$4,$5) as payload',
+      [action, write ? input.key : null, stock ? input.version : null, stock ? input.quantity : null, request.input.idempotency ?? null]);
+    return { status: 200, body: data.rows[0]?.payload };
+  } catch (error) {
+    if (error instanceof Error && (error.message === 'SUPPLIER_STOCK_CONFLICT' || error.message === 'query returned no rows'))
+      throw new DomainError('VERSION_CONFLICT');
+    throw error;
+  }
+};
+
