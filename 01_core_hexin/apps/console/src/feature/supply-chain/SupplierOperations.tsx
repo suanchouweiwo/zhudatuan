@@ -38,7 +38,11 @@ export function SupplierOperations({ inventory, refresh }: { inventory:boolean; 
     },
     onSuccess:async () => { setQuantity(''); await query.refetch(); if (inventory) refresh(); },
   });
-  const rows = (query.data ?? []).filter(row => ('sku' in row ? row.title+' '+row.sku : row.number+' '+(row.tracking ?? '')).includes(filter.trim()));
+  const term = filter.trim();
+  const matches = (query.data ?? []).filter(row => 'sku' in row
+    ? row.title.includes(term) : row.number.includes(term) || row.tracking?.includes(term));
+  const rows = inventory && !matches.length
+    ? (query.data ?? []).filter(row => 'sku' in row && row.sku.includes(term)) : matches;
   const item = rows.find(row=>row.id===selected) ?? rows[0];
   const canWrite = session.capabilities.includes('channel.syncruns.start') &&
     session.capabilities.includes(inventory?'inventory.imports.create':'finance.settlements.decide');

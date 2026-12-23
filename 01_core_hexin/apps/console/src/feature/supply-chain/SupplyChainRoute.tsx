@@ -64,7 +64,7 @@ export function Component() {
       </header>
       <div className="supplysearch"><span aria-hidden="true">⌕</span><input value={queryText} onChange={(event) => setQueryText(event.target.value)}
         placeholder="搜索供应商、渠道商、品牌方或生产商" aria-label="搜索供应链伙伴" /></div>
-      <ResourceState condition={condition === 'loading' || unavailable ? 'ready' : condition}
+      <ResourceState condition={condition === 'loading' || unavailable || (activeTab === 'inventory' && condition === 'refreshing') ? 'ready' : condition}
         {...(error === undefined ? {} : { error })} retry={() => { void query.refetch(); }}>
         {unavailable ? <SupplyUnavailable retry={() => { void query.refetch(); }} />
           : query.data === undefined ? <SupplyLoadingState slow={slowLoading} /> : partners.length === 0 ? <SupplyEmpty onProducts={() => { void navigate(scopePath(context.scope, 'products')); }} /> : (
