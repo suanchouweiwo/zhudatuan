@@ -215,7 +215,7 @@ export function registrationOperations(runtime: RealmOperationContext): Operatio
             }
           }
           if (authorization !== null && registrationTarget.target_client !== 'storefront') throw new Error('AUTH_RETURN_TARGET_INVALID');
-          if (existing.rows[0] && authorization === null && registrationTarget.target_client !== 'operator') {
+          if (existing.rows[0] && (authorization === null || deferredPhoneVerification) && registrationTarget.target_client !== 'operator') {
             reject(409, 'IDENTITY_SUBJECT_EXISTS');
           }
           const organization = registrationTarget.organization_id;
