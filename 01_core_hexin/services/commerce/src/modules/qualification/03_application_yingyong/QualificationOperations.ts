@@ -1,13 +1,17 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { ModuleContext } from '../../../bootstrap/ModuleRegistry';
 import { AUDIT_SINK } from '../../../foundation/application/AuditSink';
-import { ModuleOperations, requireAccess, rowResult } from '../../../foundation/application/ModuleOperations';
+import { ModuleOperations, type OperationActions, requireAccess, rowResult } from '../../../foundation/application/ModuleOperations';
 import { bodyRecord, keysetResult, queryPage, textField } from '../../../foundation/interface/Validation';
 import { DATABASE_POOL } from '../../../foundation/persistence/Pool';
 
 export function qualificationOperations(context: ModuleContext): ModuleOperations {
   const pool = context.container.get(DATABASE_POOL);
-  return new ModuleOperations('qualification', pool, context.container.get(AUDIT_SINK), {
+  return new ModuleOperations('qualification', pool, context.container.get(AUDIT_SINK), qualificationActions());
+}
+
+export function qualificationActions(): OperationActions {
+  return {
     'qualification.center.read': async (request, database) => {
       const access = requireAccess(request);
       const page = queryPage(request, 200);
@@ -43,5 +47,5 @@ export function qualificationOperations(context: ModuleContext): ModuleOperation
       [id, access.scope.id, textField(body, 'name'), JSON.stringify(rule), hash, access.actor.id]);
       return rowResult(result);
     },
-  });
+  };
 }

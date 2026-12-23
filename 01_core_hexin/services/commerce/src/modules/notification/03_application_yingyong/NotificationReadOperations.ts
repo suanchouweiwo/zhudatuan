@@ -1,3 +1,6 @@
+import { saveTemplateOperations } from './command/SaveTemplate';
+import { saveAnnouncementOperations } from './command/SaveAnnouncement';
+import { PgNotificationRepository } from '../04_adapters_shixian/persistence/PgNotificationRepository';
 import type { OperationId } from '@shop/contract';
 import type { ModuleContext } from '../../../bootstrap/ModuleRegistry';
 import { AUDIT_SINK } from '../../../foundation/application/AuditSink';
@@ -6,12 +9,18 @@ import { keysetResult, queryPage } from '../../../foundation/interface/Validatio
 import { DATABASE_POOL } from '../../../foundation/persistence/Pool';
 
 export const NOTIFICATION_OPERATOR_READ_OPERATION_IDS = Object.freeze([
+  'notification.templates.manage',
+  'notification.announcements.manage',
+
   'notification.announcements.read',
   'notification.templates.read',
 ] as const satisfies readonly OperationId[]);
 
 export function notificationOperatorReadActions(): OperationActions {
+  const repo = (db: ConstructorParameters<typeof PgNotificationRepository>[0]) => new PgNotificationRepository(db);
   return {
+    ...saveTemplateOperations(repo),
+    ...saveAnnouncementOperations(repo),
     'notification.announcements.read': async (request, database) => {
       const access = requireAccess(request);
       const page = queryPage(request);

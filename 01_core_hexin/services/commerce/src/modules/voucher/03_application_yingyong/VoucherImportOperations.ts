@@ -13,14 +13,14 @@ interface CardLibraryPreparation {
 }
 
 export function voucherImportOperations(context: ModuleContext): OperationActions {
-  const objects = context.container.get(OBJECT_STORE);
+
   return {
     'voucher.cardlibraries.create': operationLifecycle({
       prepare: async (request): Promise<CardLibraryPreparation> => {
         const access = requireAccess(request); const body = bodyRecord(request);
         const mode = textField(body, 'mode', 16);
         if (mode !== 'generated' && mode !== 'imported') throw new Error('VOUCHER_CARD_LIBRARY_MODE_INVALID');
-        return { access, body, mode, ...(mode === 'imported' ? { source: await prepareImport(request, objects) } : {}) };
+        return { access, body, mode, ...(mode === 'imported' ? { source: await prepareImport(request, context.container.get(OBJECT_STORE)) } : {}) };
       },
       execute: async (_request, database, prepared) => {
         const cardpool = `cardpool:${randomUUID()}`;
@@ -47,7 +47,7 @@ export function voucherImportOperations(context: ModuleContext): OperationAction
             (select row_number,reason_code,field,detail from voucher.importerror where job_id=job.id order by row_number limit 100) errorrow),'[]'::jsonb) errors
           from voucher.importjob job where job.id=$1 and access.scope_allowed(job.scope_id)`, [request.input.path.importid!]));
       },
-      finalize: async (_request, result) => projectImport(result, objects),
+      finalize: async (_request, result) => projectImport(result, context.container.get(OBJECT_STORE)),
     }),
   };
 }

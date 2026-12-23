@@ -1,3 +1,4 @@
+import { voucherActions } from './VoucherOperations';
 import type { OperationId } from '@shop/contract';
 import type { ModuleContext } from '../../../bootstrap/ModuleRegistry';
 import { AUDIT_SINK } from '../../../foundation/application/AuditSink';
@@ -6,6 +7,15 @@ import { keysetResult, queryPage } from '../../../foundation/interface/Validatio
 import { DATABASE_POOL } from '../../../foundation/persistence/Pool';
 
 export const VOUCHER_OPERATOR_READ_OPERATION_IDS = Object.freeze([
+  'voucher.programs.manage',
+  'voucher.cardlibraries.create',
+  'voucher.cardlibraries.allocate',
+  'voucher.reserves.request',
+  'voucher.reserves.decide',
+  'voucher.batches.issue',
+  'voucher.batches.retry',
+  'voucher.status.batch',
+
   'voucher.cardlibraries.read',
   'voucher.programs.read',
   'voucher.reserves.read',
@@ -79,6 +89,16 @@ export function voucherOperatorReadActions(): OperationActions {
 }
 
 export function voucherOperatorReadOperations(context: ModuleContext): ModuleOperations {
+  const actions=voucherActions(context);
   return new ModuleOperations('voucher', context.container.get(DATABASE_POOL), context.container.get(AUDIT_SINK),
-    voucherOperatorReadActions(), VOUCHER_OPERATOR_READ_OPERATION_IDS);
+    { ...voucherOperatorReadActions(),
+      'voucher.programs.manage':actions['voucher.programs.manage']!,
+      'voucher.cardlibraries.create':actions['voucher.cardlibraries.create']!,
+      'voucher.cardlibraries.allocate':actions['voucher.cardlibraries.allocate']!,
+      'voucher.reserves.request':actions['voucher.reserves.request']!,
+      'voucher.reserves.decide':actions['voucher.reserves.decide']!,
+      'voucher.batches.issue':actions['voucher.batches.issue']!,
+      'voucher.batches.retry':actions['voucher.batches.retry']!,
+      'voucher.status.batch':actions['voucher.status.batch']!,
+    }, VOUCHER_OPERATOR_READ_OPERATION_IDS);
 }

@@ -1,3 +1,4 @@
+import { qualificationActions } from './QualificationOperations';
 import type { OperationId } from '@shop/contract';
 import type { ModuleContext } from '../../../bootstrap/ModuleRegistry';
 import { AUDIT_SINK } from '../../../foundation/application/AuditSink';
@@ -6,6 +7,9 @@ import { keysetResult, queryPage } from '../../../foundation/interface/Validatio
 import { DATABASE_POOL } from '../../../foundation/persistence/Pool';
 
 export const QUALIFICATION_OPERATOR_READ_OPERATION_IDS = Object.freeze([
+  'qualification.policies.manage',
+  'qualification.decisions.preview',
+
   'qualification.center.read',
 ] as const satisfies readonly OperationId[]);
 
@@ -25,6 +29,10 @@ export function qualificationOperatorReadActions(): OperationActions {
 }
 
 export function qualificationOperatorReadOperations(context: ModuleContext): ModuleOperations {
+  const actions=qualificationActions();
   return new ModuleOperations('qualification', context.container.get(DATABASE_POOL), context.container.get(AUDIT_SINK),
-    qualificationOperatorReadActions(), QUALIFICATION_OPERATOR_READ_OPERATION_IDS);
+    { ...qualificationOperatorReadActions(),
+      'qualification.policies.manage':actions['qualification.policies.manage']!,
+      'qualification.decisions.preview':actions['qualification.decisions.preview']!,
+    }, QUALIFICATION_OPERATOR_READ_OPERATION_IDS);
 }

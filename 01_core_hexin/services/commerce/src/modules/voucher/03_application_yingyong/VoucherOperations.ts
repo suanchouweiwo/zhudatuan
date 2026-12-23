@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { ModuleContext } from '../../../bootstrap/ModuleRegistry';
 import { AUDIT_SINK } from '../../../foundation/application/AuditSink';
-import { ModuleOperations, requireAccess, rowResult } from '../../../foundation/application/ModuleOperations';
+import { ModuleOperations, type OperationActions, requireAccess, rowResult } from '../../../foundation/application/ModuleOperations';
 import { bodyRecord, integerField, keysetResult, queryPage, textField } from '../../../foundation/interface/Validation';
 import { DATABASE_POOL } from '../../../foundation/persistence/Pool';
 import { voucherQueries } from './VoucherQueries';
@@ -9,7 +9,11 @@ import { voucherImportOperations } from './VoucherImportOperations';
 
 export function voucherOperations(context: ModuleContext): ModuleOperations {
   const pool = context.container.get(DATABASE_POOL);
-  return new ModuleOperations('voucher', pool, context.container.get(AUDIT_SINK), {
+  return new ModuleOperations('voucher', pool, context.container.get(AUDIT_SINK), voucherActions(context));
+}
+
+export function voucherActions(context: ModuleContext): OperationActions {
+  return {
     ...voucherImportOperations(context),
     'voucher.cardlibraries.read': async (request, database) => {
       requireAccess(request);
@@ -95,7 +99,7 @@ export function voucherOperations(context: ModuleContext): ModuleOperations {
       const body = bodyRecord(request);
       const decision = body.decision === 'approved' ? 'approved' : 'rejected';
       const result = await database.query<{ id: string; requested_by: string }>(`update voucher.reserverequest set state=$2,resolved_at=clock_timestamp(),resolved_by=$3,updated_at=clock_timestamp()
-        where id=$1 and state='submitted' and requested_by<>$3 returning id,requested_by`, [request.input.path.reserveid!, decision, access.actor.id]);
+        where id=$1 and state='submitted' and requested_by<>$3 and scope_id=$4 returning id,requested_by`, [request.input.path.reserveid!, decision, access.actor.id, access.scope.id]);
       if (!result.rows[0]) throw new Error('VOUCHER_DECISION_CONFLICT_OR_SEPARATION');
       await database.query(`insert into voucher.approval(id,request_id,sequence,decision,reason,evidence,actor_id,membership_id,grant_evidence,trace_id,occurred_at)
         values($1,$2,1,$3,$4,$5,$6,$7,$8::jsonb,$9,clock_timestamp())`, [`approval:${randomUUID()}`, request.input.path.reserveid!, decision,
@@ -255,5 +259,5 @@ export function voucherOperations(context: ModuleContext): ModuleOperations {
       return rowResult(result);
     },
     ...voucherQueries(),
-  });
+  };
 }

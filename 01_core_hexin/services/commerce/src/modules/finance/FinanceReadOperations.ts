@@ -1,3 +1,5 @@
+import { getFinanceAuditOperations } from './03_application_yingyong/query/GetFinanceAudit';
+import { getFinancePoliciesOperations } from './03_application_yingyong/query/GetFinancePolicies';
 import type { OperationId } from '@shop/contract';
 import type { ModuleContext } from '../../bootstrap/ModuleRegistry';
 import { AUDIT_SINK } from '../../foundation/application/AuditSink';
@@ -7,6 +9,9 @@ import { DATABASE_POOL } from '../../foundation/persistence/Pool';
 import { getFinanceOverviewOperations } from './03_application_yingyong/query/GetFinanceOverview';
 
 export const FINANCE_OPERATOR_READ_OPERATION_IDS = Object.freeze([
+  'finance.audit.read',
+  'finance.policies.read',
+
   'finance.overview.read',
   'finance.entries.read',
   'finance.statements.read',
@@ -18,7 +23,7 @@ export const FINANCE_OPERATOR_READ_OPERATION_IDS = Object.freeze([
 
 export function financeOperatorReadActions(): OperationActions {
   return {
-    ...getFinanceOverviewOperations(),
+    ...getFinanceOverviewOperations(), ...getFinancePoliciesOperations(), ...getFinanceAuditOperations(),
     'finance.entries.read': async (request, database) => {
       const access = requireAccess(request);
       const page = queryPage(request);
