@@ -57,6 +57,11 @@ export function voucherActions(context: ModuleContext): OperationActions {
       const access = requireAccess(request);
       const body = bodyRecord(request);
       const pid = request.input.path.programid!;
+      if(body.action==='employeeCard'){
+        if(!['tenant-zhudatuan','mall-zhudatuan'].includes(access.scope.id)) throw Error('MALL_REQUIRED');
+        return rowResult(await database.query('select voucher.pilot_change($1,$2,$3,$4,$5,$6,$7) id',
+          [pid,textField(body,'scope',32),textField(body,'name',32),textField(body,'status',16),textField(body,'reason',500),access.actor.id,textField(body,'member',80)]));
+      }
       if(body.action==='bindEmployee'){
         if(!['tenant-zhudatuan','mall-zhudatuan'].includes(access.scope.id)) throw Error('MALL_REQUIRED');
         return rowResult(await database.query('select voucher.pilot_bind($1,$2,$3,$4) id',
