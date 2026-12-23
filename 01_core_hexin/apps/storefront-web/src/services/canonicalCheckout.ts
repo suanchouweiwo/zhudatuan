@@ -13,6 +13,7 @@ export interface CanonicalPaymentProgress {
 
 export interface CanonicalCheckoutInput {
   readonly addressId: string;
+  readonly simulateTest?: boolean;
   readonly items: readonly Readonly<{ listingId: string; quantity: number }>[];
   readonly idempotencyKey: string;
   readonly onPaymentProgress?: (progress: CanonicalPaymentProgress) => void | Promise<void>;
@@ -21,7 +22,7 @@ export interface CanonicalCheckoutInput {
 export interface CanonicalCheckoutResult {
   readonly orderId: string;
   readonly paymentId: string;
-  readonly paymentState: 'captured' | 'authorizing' | 'reconciling';
+  readonly paymentState: 'captured' | 'authorizing' | 'reconciling' | 'simulated';
   readonly wechatOutcome?: WechatJsapiPaymentOutcome;
 }
 
@@ -64,7 +65,7 @@ export async function checkoutWithCanonicalPayment(input: CanonicalCheckoutInput
   }
   const orderId = text(order.id, 'order.create.id');
   await notify(input.onPaymentProgress, { stage: 'creating-payment', orderId, paymentId: null, amountMinor: personalMinor, currency: 'CNY' });
-  const paymentValue = await canonicalCall(() => client.payment.intentsCreate({ body: { order: orderId, scene: 'jsapi' } }, sessionContext({
+  const paymentValue = await canonicalCall(() => client.payment.intentsCreate({ body: { order: orderId, scene: input.simulateTest ? 'simulate_test' : 'jsapi' } }, sessionContext({
     write: true,
     idempotencyKey: `${input.idempotencyKey}:payment`,
   })));
@@ -91,6 +92,7 @@ async function resolvePaymentIntent(
 ): Promise<CanonicalCheckoutResult> {
   const payment = record(paymentValue, 'payment.intent');
   const paymentId = text(payment.intent, 'payment.intent.id');
+  if (payment.state === 'simulated') return Object.freeze({ orderId: input.orderId, paymentId, paymentState: 'simulated' });
   if (payment.state === 'captured') {
     await notify(input.onPaymentProgress, { ...input, stage: 'captured', paymentId });
     return Object.freeze({ orderId: input.orderId, paymentId, paymentState: 'captured' });

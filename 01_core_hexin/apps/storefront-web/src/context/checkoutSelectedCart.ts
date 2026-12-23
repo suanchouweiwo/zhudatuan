@@ -15,7 +15,7 @@ export interface CheckoutResult {
   selectedItems: CartItem[];
   orderId: string;
   paymentId: string;
-  paymentState: 'captured' | 'authorizing' | 'reconciling';
+  paymentState: 'captured' | 'authorizing' | 'reconciling' | 'simulated';
   wechatOutcome?: WechatJsapiPaymentOutcome;
 }
 
@@ -76,6 +76,7 @@ export async function checkoutSelectedCartRequest(
     addressId: selection.address.id,
     items: selection.items,
     idempotencyKey: options.idempotencyKey ?? `checkout-${createSecureId()}`,
+    simulateTest: selection.selectedItems.every(item => item.product.isTest === true),
     onPaymentProgress: options.onPaymentProgress,
   });
   return { selectedItems: selection.selectedItems, ...checkout };

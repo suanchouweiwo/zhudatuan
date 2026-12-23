@@ -766,7 +766,16 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
         idempotencyKey: recovery.idempotencyKey,
         onPaymentProgress: paymentProgress,
       });
-      if (checkout.paymentState === 'captured') completeCapturedPayment(checkout.paymentId);
+      if (checkout.paymentState === 'simulated') {
+        clearPaymentRecovery(recovery.scope);
+        activatePaymentSession(null);
+        const completedItems = new Set(checkout.selectedItems.map(item => item.id));
+        setCart(items => items.filter(item => !completedItems.has(item.id)));
+        const api = await loadProductionApi();
+        await Promise.allSettled([...completedItems].map(id => api.deleteCartItem(id)));
+        await Promise.allSettled([refreshServerCartRef.current(), refreshProductionDataRef.current()]);
+        showToast('模拟支付完成，订单已进入履约', 'success');
+      } else if (checkout.paymentState === 'captured') completeCapturedPayment(checkout.paymentId);
       else if (checkout.paymentState === 'reconciling') patchActivePaymentSession({ stage: 'recovery' });
       else await applyWechatOutcome(checkout.wechatOutcome, checkout.paymentId);
       return true;
