@@ -357,10 +357,15 @@ export const MallProvider: React.FC<MallProviderProps> = ({ children, showcaseSe
     void ensureCartQuantitySync();
     void refreshServerCart().catch(() => undefined);
   }, [ensureCartQuantitySync, refreshServerCart, showcaseService]);
+  const cartVisible = navigation.currentPage === 'cart'
+    || (navigation.appMode === 'pc' || navigation.appMode === 'laptop-web') && navigation.laptopPage === 'cart'
+    || navigation.appMode === 'mini-program' && navigation.mpPage === 'cart'
+    || navigation.appMode === 'android-app' && navigation.androidPage === 'checkout'
+    || navigation.appMode === 'tablet-app' && navigation.tabletPage === 'cart';
   useEffect(() => {
-    if (navigation.currentPage !== 'cart' || sessionStatus !== 'authenticated' || showcaseService) return;
+    if (!cartVisible || sessionStatus !== 'authenticated' || showcaseService) return;
     prepareCart();
-  }, [navigation.currentPage, sessionStatus, catalogSyncStatus, prepareCart, showcaseService]);
+  }, [cartVisible, sessionStatus, catalogSyncStatus, prepareCart, showcaseService]);
   useEffect(() => {
     if (sessionStatus !== 'authenticated') {
       activatePaymentSession(null);
