@@ -13,7 +13,7 @@ interface LaptopHomePage1440Props {
 }
 
 export const LaptopHomePage1440: React.FC<LaptopHomePage1440Props> = ({ onCategory, onProduct, onSelectTab, surface = 'laptop' }) => {
-  const { user, addToCart, triggerPendingFeature, showToast, presentationProducts: MOCK_PRODUCTS } = useMall();
+  const { currentMall, addToCart, showToast, presentationProducts: MOCK_PRODUCTS } = useMall();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
 
   // Categories list for left sidebar (extended for 1440)
@@ -101,7 +101,7 @@ export const LaptopHomePage1440: React.FC<LaptopHomePage1440Props> = ({ onCatego
               <div className="relative z-10">
                 <div className="inline-flex items-center gap-1.5 bg-yellow-400 text-gray-900 font-black text-xs px-2.5 py-0.5 rounded-full mb-2 shadow-2xs">
                   <Flame className="w-3.5 h-3.5 text-red-600 fill-red-600" />
-                  <span>国家电网 2026年二季度员工关怀专场</span>
+                  <span>{currentMall.mallName} · 员工关怀专场</span>
                 </div>
 
                 <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight text-white drop-shadow-xs">企业采购与福利兑换 · 极速送货上门</h1>

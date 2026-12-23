@@ -22,7 +22,7 @@ const orderFilters: ReadonlyArray<{ id: OrderFilter; name: string; statuses: rea
 ];
 
 export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ selectedId, onReturnToCheckout, surface = 'laptop' }) => {
-  const { presentationOrders, navigateTo, linkedOrderStatus, continueOrderPayment, receiveOrder,
+  const { presentationOrders, currentMall, navigateTo, linkedOrderStatus, continueOrderPayment, receiveOrder,
     isSubmittingOrder, isShowcase, sessionStatus, refreshProductionData, showToast } = useMall();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
   const [filterView, setFilterView] = useState<{
@@ -53,7 +53,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ selectedId, 
     ...filter,
     orders: filter.id === 'all'
       ? presentationOrders
-      : presentationOrders.filter((order) => filter.statuses.includes(order.status)),
+      : presentationOrders.filter((order) => filter.statuses.includes(order.status) || (filter.id === 'completed' && order.aftersaleResolved)),
   }));
   const activeTab = tabs.find((tab) => tab.id === activeStatus);
   const filteredOrders = selectedId && activeStatus === 'all' ? presentationOrders.filter(order => order.orderId === selectedId) : activeTab && receivedOrderIds.length > 0
@@ -73,7 +73,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ selectedId, 
         <div className="flex items-center justify-between text-xs border-b border-gray-200 pb-2">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-[var(--sw-brand)]" />
-            <h1 className="font-extrabold text-sm text-gray-900">国家电网员工福利订单中心</h1>
+            <h1 className="font-extrabold text-sm text-gray-900">{currentMall.mallName}订单中心</h1>
           </div>
           <span className="text-gray-400">{surfaceCopy.ordersLayoutLabel}</span>
         </div>
@@ -96,7 +96,7 @@ export const LaptopOrdersPage: React.FC<LaptopOrdersPageProps> = ({ selectedId, 
               </button>
             ))}
 
-            <div className="pt-2 border-t border-gray-100 text-[10px] text-gray-400">发票随订单自动下载开具电子专票</div>
+            <div className="pt-2 border-t border-gray-100 text-[10px] text-gray-400">开票方式请查看页脚的发票说明</div>
           </div>
 
           {/* 右侧订单卡片列表 (9列) */}

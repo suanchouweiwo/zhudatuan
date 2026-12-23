@@ -103,7 +103,8 @@ export function mapApiOrder(order: ApiOrder, scope: { enterpriseId: string; ente
   return {
     id: order.id,
     ...(order.version === undefined ? {} : { version: order.version }),
-    ...(order.paymentDeferred ? { paymentDeferred: true } : {}),
+    ...(order.status === 'refunded' ? { aftersaleResolved: true } : {}),
+    ...(order.paymentDeferred && order.status !== 'refunded' ? { paymentDeferred: true } : {}),
     orderNo: order.orderNo,
     ...(order.simulationReceipt ? { simulationReceipt: order.simulationReceipt } : {}),
     ...(order.shipmentSimulationReceipt ? { shipmentSimulationReceipt: order.shipmentSimulationReceipt } : {}),

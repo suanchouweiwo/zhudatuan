@@ -182,6 +182,7 @@ export interface Order {
   status: OrderStatus;
   createTime: string;
   items: OrderItem[];
+  aftersaleResolved?: boolean;
   hasAftersale?: boolean;
   address?: DeliveryAddress;
   payment: OrderPaymentDetail;

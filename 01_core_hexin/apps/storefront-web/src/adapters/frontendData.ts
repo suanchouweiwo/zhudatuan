@@ -191,7 +191,7 @@ export function toFrontendOrders(orders: Order[], products: FrontendProduct[]): 
     createdAt: order.createTime,
     totalAmount: order.payment.finalPaidAmount,
     welfareDeduction: order.payment.welfareDeducted,
-    statusText: statusText(order.status),
+    statusText: order.aftersaleResolved ? '售后已完成' : statusText(order.status),
     items: order.items.map((item) => {
       const product = products.find((candidate) => candidate.id === item.productId) ?? productFromOrderSnapshot(order, item);
       return {

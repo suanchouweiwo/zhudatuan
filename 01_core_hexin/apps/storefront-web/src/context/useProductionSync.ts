@@ -40,9 +40,10 @@ export async function loadProgressiveCatalog(
   loadPage: CatalogPageLoader,
   publish: CatalogPagePublisher,
   continueWhenIdle: CatalogContinuation = waitForCatalogIdle,
-  maximumPages = 1,
+  maximumPages = Infinity,
 ): Promise<ApiProduct[]> {
   const items = new Map<string, ApiProduct>();
+  const seenCursors = new Set<string>();
   let cursor: string | undefined;
 
   for (let pageCount = 0; pageCount < maximumPages; pageCount += 1) {
@@ -52,8 +53,9 @@ export async function loadProgressiveCatalog(
     });
     page.items.forEach((item) => items.set(item.id, item));
     publish([...items.values()]);
-    if (!page.pagination.nextCursor || page.pagination.nextCursor === cursor) break;
+    if (!page.pagination.nextCursor || seenCursors.has(page.pagination.nextCursor)) break;
     cursor = page.pagination.nextCursor;
+    seenCursors.add(cursor);
     await continueWhenIdle();
   }
   return [...items.values()];
