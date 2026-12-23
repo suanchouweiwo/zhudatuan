@@ -44,6 +44,7 @@ import {
 export const PURCHASE_OPERATION_IDS = Object.freeze([
   'checkout.quote.create',
   'order.orders.create',
+  'order.aftersales.apply',
   'payment.intents.create',
   'payment.intents.read',
 ] as const satisfies readonly OperationId[]);
@@ -97,7 +98,26 @@ export function purchaseOrderOperations(context: ModuleContext): ModuleOperation
         new PurchaseOrderQuoteStore(access.actor.session)).execute(request, database);
       return purchaseOrderResponse(result);
     },
-  }, ['order.orders.create']);
+    'order.aftersales.apply': async (request, database) => {
+      const access = requireAccess(request);
+      const body = bodyRecord(request);
+      const orderId = request.input.path.orderid!;
+      const loaded = await database.query<{ version: string }>(
+        'select version::text as version from ordering.orderrecord where id=$1 and member_id=$2',
+        [orderId, access.scope.id]);
+      const order = loaded.rows[0];
+      if (!order) reject(404, 'RESOURCE_NOT_FOUND');
+      const lines = body.lines;
+      if (lines !== undefined && (!Array.isArray(lines) || !lines.length ||
+        lines.some(line => typeof line !== 'string' || !line.trim()) || new Set(lines).size !== lines.length))
+        reject(400, 'VALIDATION_FAILED:lines');
+      const result = await database.query('select * from ordering.apply_aftersale($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
+        orderId, order.version, body.kind ?? 'refund', textField(body, 'reason', 1000), lines ?? null,
+        body.line ?? null, body.quantity ?? null, body.amountMinor ?? null, body.returnMethod ?? null,
+      ]);
+      return { status: 201, body: lines === undefined ? result.rows[0] : { items: result.rows } };
+    },
+  }, ['order.orders.create', 'order.aftersales.apply']);
 }
 
 interface InternalSettlement {
