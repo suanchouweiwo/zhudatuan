@@ -19,6 +19,7 @@ import { requestStepUp, completeStepUpAndReadSession } from '../entity/session/S
 
 const api = appConfig.apiBaseUrl;
 const actions = {
+  payroll:['企业开户与员工导入','voucher.programs.manage'], linkStaff:['绑定员工会员','voucher.programs.manage'], staffBook:['企业福利对账','voucher.programs.read'],
   programs:['卡券方案','voucher.programs.manage'], libraries:['卡号库','voucher.cardlibraries.create'],
   reserves:['备券申请','voucher.reserves.request'], decide:['备券审批','voucher.reserves.decide'],
   batches:['发行批次','voucher.batches.issue'], retry:['重试发行','voucher.batches.retry'],
@@ -34,10 +35,10 @@ const field = (name:string,label:string,value='',type='text',required=true) =>
   <label className="inlinefield">{label}<input type={type} name={name} defaultValue={value} required={required} min={type==='number'?1:undefined} /></label>;
 
 export function Operations({initial,close,refresh}:{initial:Mode;close:()=>void;refresh:()=>void}) {
-  const {session}=useConsoleContext();
+  const {session,scope}=useConsoleContext();
   const [mode,setMode]=useState(initial);
   const modes:Mode[]=initial==='policy'?['policy','preview']:initial==='templates'||initial==='announcements'?[initial]:
-    ['programs','libraries','reserves','decide','batches','retry','allocate','status'];
+    ['programs','libraries','reserves','decide','batches','retry','allocate','status',...(scope.id==='mall-zhudatuan'?['payroll','linkStaff','staffBook'] as const:[])];
   return <Dialog open title={actions[mode][0]} eyebrow="主打团" onClose={close}>
     {modes.length>1 && <label className="inlinefield">操作<select value={mode} onChange={e=>setMode(e.target.value as Mode)}>
       {modes.filter(k=>session.capabilities.includes(actions[k][1])).map(k=><option key={k} value={k}>{actions[k][0]}</option>)}</select></label>}
@@ -50,7 +51,7 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
   const {scope,session}=ctx;
   const [id,select]=useState('');
   const [challenge,setChallenge]=useState('');
-  const elevated=!['programs','reserves','preview'].includes(mode);
+  const elevated=!['programs','reserves','preview','payroll','staffBook'].includes(mode);
   const usePassword=session.governance?.level==='administrator' && !session.governance.exactOwner && ((scope.kind==='mall' && scope.id==='mall-zhudatuan') || (scope.kind==='tenant' && scope.id==='tenant-zhudatuan'));
   const send=useMutation({mutationFn:()=>requestStepUp(session),onSuccess:v=>setChallenge(v.id)});
   const source=useQuery({queryKey:['operations',scope.id,session.membership,session.accessVersion,mode],retry:false,refetchOnWindowFocus:false,
@@ -71,7 +72,8 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
         mode==='templates'?await rows(createFetchNotificationTemplatesRead(api)):
         mode==='decide'?(await vouchers('reserves')).filter(r=>r.state==='submitted' && r.requestedBy!==session.actor):
         mode==='retry'?(await vouchers('batches')).filter(r=>r.state==='failed'):
-        ['programs','batches','reserves'].includes(mode)?await rows(createFetchVoucherProgramsRead(api)):[];
+        ['programs','batches','reserves','linkStaff','staffBook'].includes(mode)?
+          (await rows(createFetchVoucherProgramsRead(api))).filter(r=>['linkStaff','staffBook'].includes(mode)?r.pilot:mode!=='programs'||!r.pilot):[];
       const pools=['allocate','batches'].includes(mode)?await vouchers('libraries'):[];
       const approvals=mode==='batches'?(await vouchers('reserves')).filter(r=>r.state==='approved'):[];
       return {records,pools,approvals};
@@ -88,6 +90,15 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
     const name=val('name'),count=Number(val('count')),reason=val('reason'),cardpool=val('pool');
     const key=id||crypto.randomUUID();
     switch(mode){
+      case 'payroll':{
+        const file=data.get('staff') as File;
+        const lines=(await file.text()).trim().split(/\r?\n/);
+        if(lines.shift()!=='企业编码,企业名称,部门,工号,姓名')throw Error('请按提示使用 UTF-8 CSV 表头');
+        const roster=lines.map(line=>line.split(',').map(cell=>cell.trim()));
+        if(!roster.length||roster.some(r=>r.length!==5||r.some(c=>!c)))throw Error('员工信息不完整');
+        return createFetchVoucherProgramsManage(api)({path:{programid:key},body:{action:'importEmployees',name,valueMinor:Math.round(Number(val('amount'))*100),validityDays:Number(val('days')),status:'active',approvalRequired:true,reason:val('kind'),evidence:roster}},req);
+      }
+      case 'linkStaff':return createFetchVoucherProgramsManage(api)({path:{programid:id},body:{action:'bindEmployee',scope:val('company'),name:val('employee'),member:val('member')}},req);
       case 'programs':return createFetchVoucherProgramsManage(api)({path:{programid:key},body:{name,valueMinor:Math.round(Number(val('amount'))*100),validityDays:Number(val('days')),status:val('status'),approvalRequired:val('approval')==='yes'}},req);
       case 'libraries':return createFetchVoucherCardlibrariesCreate(api)({body:{prefix:val('prefix'),mode:'generated'}},req);
       case 'allocate':return createFetchVoucherCardlibrariesAllocate(api)({path:{libraryid:cardpool},body:{scope:val('target'),count}},req);
@@ -108,11 +119,23 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
   if(!source.data)return <p role="alert">无法加载操作数据，请重新打开</p>;
   if(save.isSuccess)return <div className="featurestack"><p role="status">{mode==='preview'?'资格试算结果':'已提交，列表已刷新'}</p>
     {mode==='preview'?<pre>{JSON.stringify(save.data,null,2)}</pre>:<p>{String((save.data as Row)?.id??'')} {String((save.data as Row)?.state??(save.data as Row)?.status??'')}</p>}<Button onPress={close}>完成</Button></div>;
+  if(mode==='staffBook')return <div className="featurestack">
+    <label className="inlinefield">方案<select value={id} onChange={e=>select(e.target.value)}><option value="">请选择</option>{source.data.records.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+    {row?.pilot&&<StaffBook portfolio={row.pilot}/>}
+    <Button onPress={close}>完成</Button></div>;
   const date=(s:string)=>{const d=new Date(s||Date.now());return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
   return <form className="featurestack" onSubmit={e=>{e.preventDefault();save.mutate(new FormData(e.currentTarget))}}>
-    {(editable||['reserves','decide','batches','retry'].includes(mode))&&<label className="inlinefield">记录<select required={!editable} value={id} onChange={e=>{select(e.target.value);save.reset()}}>
+    {(editable||['reserves','decide','batches','retry','linkStaff'].includes(mode))&&<label className="inlinefield">记录<select required={!editable} value={id} onChange={e=>{select(e.target.value);save.reset()}}>
       <option value="">{editable?'新建':source.data.records.length?'请选择':mode==='decide'?'暂无其他人提交的待审批申请':mode==='retry'?'暂无失败批次':'暂无可选记录'}</option>{Object.entries(options(source.data.records.filter(r=>!['reserves','batches'].includes(mode)||r.status==='active'))).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
     <div className="featurestack" key={id}>
+      {mode==='payroll'&&<>
+        <p>仅供测试。上传 UTF-8 CSV，第一行为 企业编码,企业名称,部门,工号,姓名。首次导入建立企业和部门，重复使用相同编码与工号可为同一名册配置另一种卡。发行须双人审批。</p>
+        {field('name','方案名称')}{pick('kind','卡种',{welfare:'福利卡',meal:'餐卡'})}
+        {field('amount','每人额度（元）','','number')}{field('days','有效天数','90','number')}
+        <label className="inlinefield">员工名册<input type="file" name="staff" accept=".csv" required/></label>
+      </>}
+      {mode==='linkStaff'&&<>{field('company','企业编码')}{field('employee','工号')}{field('member','商城会员编号')}</>}
+      {row?.pilot&&<StaffBook portfolio={row.pilot}/>}
       {editable&&field('name','名称',row?.name??row?.title??row?.subject)}
       {mode==='programs'&&<>
         <label className="inlinefield">面值（元）<input required name="amount" type="number" min="0.01" step="0.01" defaultValue={row?Number(row.value_minor)/100:''}/></label>
@@ -124,7 +147,7 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
       {mode==='allocate'&&field('target','下级范围编号')}
       {['allocate','batches'].includes(mode)&&pick('pool','卡号库',options(source.data.pools))}
       {mode==='batches'&&pick('reserve','备券申请',{'':'无需审批的方案可留空',...options(source.data.approvals.filter(r=>r.programId===id))})}
-      {['reserves','batches','allocate'].includes(mode)&&field('count','数量','1','number')}
+      {['reserves','batches','allocate'].includes(mode)&&field('count','数量',String(row?.pilot?.count??1),'number')}
       {mode==='decide'&&pick('decision','审批意见',{approved:'通过',rejected:'驳回'})}
       {mode==='status'&&<>{field('ids','卡券编号（逗号分隔）')}{pick('action','操作类型',{activate:'启用',disable:'停用',extend:'延期',void:'作废'})}{field('expires','延期至','','datetime-local',false)}</>}
       {['reserves','decide','retry','status'].includes(mode)&&field('reason','原因')}
@@ -141,4 +164,26 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
     {save.isError&&<p role="alert">{save.error instanceof SyntaxError?'请检查 JSON 格式':(({NOTIFICATION_AUDIENCE_INVALID:'请指定会员受众，或用 {"kind":"all"} 表示全体。',VOUCHER_DECISION_CONFLICT_OR_SEPARATION:'本人提交的申请需另一人审批，或该申请已处理。',VOUCHER_APPROVED_RESERVE_REQUIRED:'请选择该方案已审批且与发行数量一致的申请。',CARD_LIBRARY_ALLOCATION_SCOPE_INVALID:'请填写当前范围下属的组织编号。',NOTIFICATION_TEMPLATE_IMMUTABLE_OR_TRANSITION_INVALID:'现有模板只能变更状态。修改内容请新建下一版本。'} as Record<string,string>)[(save.error as any).code]??String((save.error as any).code??save.error.message).slice(0,130))}</p>}
     <button className="financeprimarybutton" type="submit" disabled={save.isPending}>{mode==='preview'?'试算':mode==='policy'?'发布策略':'提交'}</button>
   </form>;
+}
+
+function StaffBook({portfolio:p}:{portfolio:Row}){
+  const money=(n:number)=>(n/100).toFixed(2);
+  const companies=new Map<string,number[]>();
+  const rows=p.rows.map((r:any[])=>{
+    const amounts=r.slice(6).map(Number);
+    const sums=companies.get(r[1])??[0,0,0,0,0,0];
+    sums[0]++;amounts.forEach((n,i)=>sums[i+1]+=n);companies.set(r[1],sums);
+    return [...r.slice(0,5),r[5]?'已绑定':'待绑定',...amounts.map(money)];
+  });
+  const download=()=>{
+    const quote=(v:unknown)=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
+    const csv=['企业编码,企业名称,部门,工号,姓名,会员,预算,发放,抵扣,退回,余额',...rows.map((r:unknown[])=>r.map(quote).join(','))].join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download=p.kind+'-员工对账.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  return <div className="featurestack">
+    <p>{p.kind==='meal'?'餐卡':'福利卡'} · {p.companies} 家企业 · {p.departments} 个部门 · {p.count} 人 · 已发 {p.issued} 张 · 已绑定到账 {p.bound} 张</p>
+    <p>预算 ¥{money(p.budget)} · 发放 ¥{money(p.grant)} · 抵扣 ¥{money(p.spent)} · 退回 ¥{money(p.returned)} · 余额 ¥{money(p.balance)} · 差额 ¥{money(p.difference)}</p>
+    {[...companies].map(([name,a])=><p key={name}>{name} · {a[0]} 人 · 预算 ¥{money(a[1])} · 发放 ¥{money(a[2])} · 抵扣 ¥{money(a[3])} · 退回 ¥{money(a[4])} · 余额 ¥{money(a[5])}</p>)}
+    <button type="button" onClick={download}>导出员工明细 CSV</button>
+  </div>
 }
