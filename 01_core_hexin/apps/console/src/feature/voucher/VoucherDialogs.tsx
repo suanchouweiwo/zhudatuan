@@ -30,7 +30,7 @@ export function VoucherRecordDrawer({ record, view, onClose }: Readonly<{
             <p>数据来自当前网站范围的服务端读模型；这里只展示已返回字段，不推断未返回的规则。</p>
           </section>
           <dl className="voucherfacts">
-            <div><dt>业务详情</dt><dd>{record.detail}</dd></div>
+            <div><dt>业务详情</dt><dd>{record.detail}{record.trial && ' · '+record.trial}</dd></div>
             <div><dt>数量</dt><dd>{record.quantity === null ? '—' : new Intl.NumberFormat('zh-CN').format(record.quantity)}</dd></div>
             <div><dt>金额</dt><dd>{formatRecordAmount(record)}</dd></div>
             <div><dt>服务端时间</dt><dd>{formatDate(record.occurredAt)}</dd></div>

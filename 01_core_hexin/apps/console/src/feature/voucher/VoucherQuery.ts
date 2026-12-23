@@ -37,7 +37,7 @@ export async function readVouchers(context: ConsoleContext, view: VoucherView, c
   }
   if (view === 'reserves') {
     const page = ReservePageSchema.parse(await reservesRead(input, request));
-    return mapPage(page, (row) => ({ id: row.id, name: row.name, state: row.state, detail: row.request_number, requestedBy: String(row.requested_by), programId: String(row.program_id),
+    return mapPage(page, (row) => ({ id: row.id, name: row.name, state: row.state, detail: row.request_number, ...(row.trial ? {trial:trialStatement(row.trial)} : {}), requestedBy: String(row.requested_by), programId: String(row.program_id),
       quantity: row.requested_count, amountMinor: row.requested_minor, currency: null, occurredAt: row.created_at, version: null }));
   }
   const page = IssueBatchPageSchema.parse(await batchesRead(input, request));
@@ -54,4 +54,11 @@ function operation(view: VoucherView): string {
 function mapPage<T>(page: Readonly<{ items: readonly T[]; count: number; nextCursor?: string | undefined }>, map: (value: T) => VoucherRecord): VoucherRecordPage {
   return Object.freeze({ items: Object.freeze(page.items.map(map)), count: page.count,
     ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }) });
+}
+
+function trialStatement(raw:unknown):string {
+  const t=raw as Record<string,unknown>;
+  const money=(key:string)=>'¥'+(Number(t[key])/100).toFixed(2);
+  return [t.enterprise,t.employee,'预算 '+money('budget'),'到账 '+money('grant'),'抵扣 '+money('spent'),
+    '退回 '+money('returned'),'余额 '+money('balance'),'差额 '+money('difference')].join(' · ');
 }
