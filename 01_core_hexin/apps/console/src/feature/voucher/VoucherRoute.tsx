@@ -5,7 +5,8 @@ import { useSearchParams } from 'react-router';
 import { useConsoleContext } from '../../entity/session/ConsoleContext';
 import { queryCondition, safeQueryError } from '../../shared/api/QueryState';
 import { pageCursor } from '../../shared/url/PageCursor';
-import { VoucherCreatorPreview, VoucherRecordDrawer } from './VoucherDialogs';
+import { Operations } from '../Operations';
+import { VoucherRecordDrawer } from './VoucherDialogs';
 import { voucherLifecycle, voucherStateLabel, voucherSummary, voucherViewMeta } from './VoucherPresentation';
 import { readVouchers, voucherKey, voucherViews } from './VoucherQuery';
 import type { VoucherRecord, VoucherView } from './VoucherSchema';
@@ -101,8 +102,8 @@ export function Component() {
 
           <section className="voucherboundarybanner" role="note">
             <span aria-hidden="true">!</span>
-            <div><strong>高风险写操作继续关闭</strong><p>创建、审批、发行、暂停、作废与冲正需完整 Preview / proof 旅程；当前预览不会改动会员资产。</p></div>
-            <button type="button" onClick={() => setCreatorOpen(true)}>查看流程</button>
+            <div><strong>卡券运营</strong><p>选择对应视图办理方案、卡号库、备券和发行。备券申请由另一位有审批权限的管理员处理。</p></div>
+            <button type="button" onClick={() => setCreatorOpen(true)}>办理业务</button>
           </section>
 
           <ol className="voucherlifecycle" aria-label="卡券生命周期">
@@ -147,7 +148,7 @@ export function Component() {
         </div>
       </ResourcePanel>
       <VoucherRecordDrawer record={selected} view={view} onClose={closeRecord} />
-      <VoucherCreatorPreview open={creatorOpen} onClose={() => setCreatorOpen(false)} />
+      {creatorOpen && <Operations initial={view} close={() => setCreatorOpen(false)} refresh={() => {void query.refetch()}} />}
     </div>
   );
 }

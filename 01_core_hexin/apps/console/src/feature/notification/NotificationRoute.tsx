@@ -1,3 +1,6 @@
+import { Operations } from '../Operations';
+import { Button } from '@shop/design';
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
@@ -42,11 +45,12 @@ export function Component() {
     return () => window.clearTimeout(timer);
   }, [context, query.data, query.isFetching, queryClient, view]);
   const select = (next: NotificationView) => { const params = new URLSearchParams(); params.set('view', next); setSearch(params); };
-  return <PagedResource title="通知管理" eyebrow="主打团 NOTIFICATION" description="模板和公告按 URL 选择独立读模型，不在浏览器合并发送状态。"
+  const [open,setOpen]=useState(false);
+  return <>{open && <Operations initial={view} close={()=>setOpen(false)} refresh={()=>{void query.refetch()}}/>}<PagedResource title="通知管理" eyebrow="主打团 NOTIFICATION" description="模板和公告按 URL 选择独立读模型，不在浏览器合并发送状态。"
     condition={state} {...(error === undefined ? {} : { error })} rows={data?.items ?? []} columns={columns} rowKey={(row) => row.id}
     count={data?.count ?? 0} {...(data?.nextCursor === undefined ? {} : { nextCursor: data.nextCursor })}
-    actions={<label className="inlinefield">查看<select value={view} onChange={(event) => select(event.target.value as NotificationView)}>
-      <option value="templates">通知模板</option><option value="announcements">公告</option></select></label>}
-    boundary={{ title: '通知发布保持关闭', message: '模板变量校验、Preview、Step-up、发送回执和受众重读未闭合前不写入。' }}
-    retry={() => { void query.refetch(); }} next={(next) => setSearch(pageCursor(search, next))} />;
+    actions={<><Button onPress={()=>setOpen(true)}>{view==='templates'?'管理通知模板':'管理公告'}</Button><label className="inlinefield">查看<select value={view} onChange={(event) => select(event.target.value as NotificationView)}>
+      <option value="templates">通知模板</option><option value="announcements">公告</option></select></label></>}
+
+    retry={() => { void query.refetch(); }} next={(next) => setSearch(pageCursor(search, next))} /></>;
 }

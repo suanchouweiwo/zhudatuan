@@ -38,7 +38,7 @@ export function VoucherRecordDrawer({ record, view, onClose }: Readonly<{
           </dl>
           <section className="voucherwriteboundary" role="note">
             <strong>操作边界</strong>
-            <p>编辑、审批、发行、暂停和冲正必须等待完整 Preview / proof 流程，本页不会直接提交写入。</p>
+            <p>在卡券治理台选择“办理业务”，选择对应记录后操作。</p>
           </section>
         </div>
         <footer><button type="button" onClick={onClose}>关闭</button></footer>

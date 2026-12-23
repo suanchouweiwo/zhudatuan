@@ -1,3 +1,5 @@
+import { Books, useBooks } from './Books';
+import { FinanceAuthorityTab } from './FinanceAuthorityTabs';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -25,7 +27,7 @@ import './FinanceDrawer.css';
 import './FinanceReview.css';
 import './FinanceResponsive.css';
 
-const simulationOrderId = 'order:6c952574-8773-45af-9fe5-5c08df2d54c4';
+
 const previewOnlyKeys = ['q', 'reconPeriod', 'channel', 'mall', 'status', 'difference'] as const;
 
 export function Component() {
@@ -54,19 +56,16 @@ export function Component() {
     queryFn: ({ signal }) => readFinance(context, signal),
     staleTime: FINANCE_PREFETCH_STALE_TIME_MS,
   });
-  const showSimulation = tab === 'payments' && !previewContext
-    && context.scope.kind === 'mall' && context.scope.id === 'mall-zhudatuan';
-  const simulationQuery = useQuery({
-    queryKey: orderDetailKey(context, simulationOrderId),
-    queryFn: ({ signal }) => readOrderDetail(context, simulationOrderId, signal),
-    enabled: showSimulation,
-  });
-  const simulationOrder = showSimulation ? simulationQuery.data : undefined;
-  const simulationReceipt = simulationOrder?.simulation_receipt;
+  const books=useBooks();
   const page = query.data;
   const previewEnabled = previewContext && page?.preview?.source === 'local-preview';
   const overviewPreview = previewContext && overviewQuery.data?.preview?.source === 'local-preview' ? overviewQuery.data.preview : undefined;
-  const statusSummary = overviewPreview ?? (previewEnabled ? page?.preview : undefined);
+  const watermark=overviewQuery.data?.items[0]?.watermark;
+  const statusSummary = overviewPreview ?? (previewEnabled ? page?.preview : books.data ? {
+    asOf:new Date(books.dataUpdatedAt).toISOString(),accountingDate:watermark?.slice(0,10)??'暂无入账',
+    lastReconciledAt:'',pendingDifferenceCount:books.data.payments.filter(r=>/不符|不平/.test(r.difference)).length,
+    pendingReviewCount:books.data.payments.filter(r=>r.difference==='待核实').length,
+  }:undefined);
   const selectedId = search.get('selected') ?? undefined;
   const selectedRow = page?.items.find((row) => row.id === selectedId);
 
@@ -153,57 +152,24 @@ export function Component() {
       <FinanceHeader
         summary={statusSummary}
         previewEnabled={previewContext}
-        fetching={query.isFetching || overviewQuery.isFetching || simulationQuery.isFetching}
+        fetching={query.isFetching || overviewQuery.isFetching || books.isFetching}
         action={headerAction}
-        onAction={setHeaderAction}
+        onAction={action=>{if(action==='start')void books.refetch(); setHeaderAction(action)}}
         onCloseAction={() => setHeaderAction(undefined)}
         onRefresh={() => {
           void query.refetch();
           void overviewQuery.refetch();
-          if (showSimulation) void simulationQuery.refetch();
+          void books.refetch();
         }}
       />
       <FinanceTabs context={context} active={tab} />
-      {tab !== 'payments' ? (
-        <UnavailableTab tab={tab} />
-      ) : (
+      {tab==='rules'||tab==='audit'?<FinanceAuthorityTab context={context} tab={tab} queryInput={{limit,...(cursor?{cursor}:{})}} previewContext={previewContext} onLimit={setLimit} onCursor={setCursor}/>:null}
+      {(tab==='payments'||tab==='refunds'||headerAction)&&<>
+        <Books key={tab} query={books} refunds={tab==='refunds'} action={headerAction} close={()=>setHeaderAction(undefined)} columns={columnsOpen} toggle={()=>setColumnsOpen(!columnsOpen)}/>
+        <FinanceColumnSettings open={columnsOpen} visible={visibleColumns} onToggle={toggleColumn} onClose={() => setColumnsOpen(false)} />
+      </>}
+      {tab!=='payments'?null:(
         <>
-          <div className="financetoolbararea">
-            <FinanceFilters value={filter} previewEnabled={previewContext} facets={previewEnabled ? page?.preview?.facets : undefined} columnsOpen={columnsOpen} onApply={applyFilters} onColumns={() => setColumnsOpen((open) => !open)} />
-            <FinanceColumnSettings open={columnsOpen} visible={visibleColumns} onToggle={toggleColumn} onClose={() => setColumnsOpen(false)} />
-          </div>
-          {!previewContext ? (
-            <p className="financeproductionboundary">
-              <FinanceIcon name="shield" />
-              生产范围仅展示服务端实际返回；关键词与业务筛选等待权威读合同。
-            </p>
-          ) : null}
-          {simulationOrder && simulationReceipt ? (
-            <section className="financetablewrap" aria-labelledby="financesimulationtitle">
-              <div className="financestatusrail">
-                <h2 id="financesimulationtitle">模拟付款记录</h2>
-                <span>不计入实收</span>
-              </div>
-              <table className="financetable">
-                <thead>
-                  <tr><th scope="col">原订单</th><th scope="col">模拟回执号</th><th scope="col">模拟金额</th><th scope="col">实收</th><th scope="col">原单状态</th></tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>
-                      <Link to={`${scopePath(context.scope, 'orders')}?selected=${encodeURIComponent(simulationOrder.id)}&tab=payment`}>
-                        {orderNumberLabel(simulationOrder)}
-                      </Link>
-                    </td>
-                    <td>{simulationReceipt.receiptNumber}</td>
-                    <td className="financemoney">{formatMinor(simulationReceipt.amountMinor, simulationReceipt.currency)}</td>
-                    <td className="financemoney">{formatMinor(0, simulationReceipt.currency)}</td>
-                    <td>{paymentLabel(simulationOrder.payment_state)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </section>
-          ) : null}
           {query.isPending ? (
             <div className="financequerystate" role="status">
               正在读取对账权威快照…
@@ -237,23 +203,6 @@ export function Component() {
         </>
       )}
       <ReconciliationDrawer row={selectedRow} previewEnabled={previewEnabled} onClose={closeDrawer} />
-    </section>
-  );
-}
-
-function UnavailableTab({ tab }: Readonly<{ tab: Exclude<FinanceTab, 'payments'> }>) {
-  const detail =
-    tab === 'refunds'
-      ? ['退款对账', '现有 reconciliation read 没有退款类型筛选或退款专用权威读模型。']
-      : tab === 'rules'
-        ? ['对账规则', '当前只有高风险策略写 Operation，没有可验证的规则读取合同。']
-        : ['审计记录', '当前没有财务审计记录的独立 read Operation。'];
-  return (
-    <section className="financeunavailabletab" role="status">
-      <FinanceIcon name="shield" />
-      <p>CAPABILITY UNAVAILABLE</p>
-      <h2>{detail[0]}</h2>
-      <span>{detail[1]} 本页不会用演示数据替代生产事实。</span>
     </section>
   );
 }

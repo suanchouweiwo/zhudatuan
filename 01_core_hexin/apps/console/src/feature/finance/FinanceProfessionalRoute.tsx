@@ -22,7 +22,7 @@ const columns: readonly DataColumn<FinanceRecord>[] = [
 
 const metadata: Readonly<Record<FinanceSection, Readonly<{ title: string; description: string }>>> = Object.freeze({
   entries: { title: '财务分录', description: '逐条展示服务端不可变借贷分录；前端不合计、不调账。' },
-  statements: { title: '账单', description: '展示服务端期间账单及最终状态；导出需单独高风险旅程。' },
+  statements: { title: '账单', description: '展示服务端期间账单及最终状态。' },
   reconciliations: { title: '对账', description: '展示服务端匹配结果、差异金额与处理状态。' },
   settlements: { title: '结算', description: '展示冻结结算和分账终态；前端不计算结算金额。' },
   withdrawals: { title: '提现', description: '展示提现申请和支付终态；不缓存或补交最终资金动作。' },
@@ -50,7 +50,7 @@ export function FinanceProfessionalRoute({ section }: Readonly<{ section: Financ
         rowKey={(row) => row.id}
         count={data?.count ?? 0}
         {...(data?.nextCursor === undefined ? {} : { nextCursor: data.nextCursor })}
-        boundary={{ title: '资金写操作保持关闭', message: '未闭合 Preview→Confirm→Step-up→Execute→Reread→Receipt 与 action-bound proof 前，本页只读。' }}
+
         retry={() => {
           void query.refetch();
         }}

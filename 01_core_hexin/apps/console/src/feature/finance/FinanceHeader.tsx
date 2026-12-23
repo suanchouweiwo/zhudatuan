@@ -20,7 +20,7 @@ export function FinanceHeader({
   onCloseAction: () => void;
   onRefresh: () => void;
 }>) {
-  const preview = previewEnabled ? summary : undefined;
+  const preview = summary;
   return (
     <>
       <header className="financepageheader">
@@ -30,11 +30,11 @@ export function FinanceHeader({
           <span>核对支付、退款、渠道账单与账本记录，确保每笔账款可追溯、可复核</span>
         </div>
         <div className="financepageactions" aria-describedby="financeactionboundary">
-          <button type="button" disabled={!previewEnabled} title={previewEnabled ? '查看导出安全边界' : '正式导出旅程尚未闭合'} onClick={() => onAction('export')}>
+          <button type="button"  onClick={() => onAction('export')}>
             <FinanceIcon name="download" />
             导出对账单
           </button>
-          <button className="financeprimarybutton" type="button" disabled={!previewEnabled} title={previewEnabled ? '查看发起对账安全边界' : '缺少受控创建 Operation'} onClick={() => onAction('start')}>
+          <button className="financeprimarybutton" type="button"  onClick={() => onAction('start')}>
             <FinanceIcon name="plus" />
             发起对账
           </button>
@@ -67,9 +67,9 @@ export function FinanceHeader({
         </div>
       </section>
       <p id="financeactionboundary" className="sr-only">
-        导出和发起对账缺少完整安全旅程，生产范围保持关闭。
+        按当前商城筛选范围核对订单与账本。
       </p>
-      <FinanceActionBoundaryDialog action={action} onClose={onCloseAction} />
+
     </>
   );
 }
@@ -82,26 +82,8 @@ export interface FinanceStatusSummary {
   readonly pendingReviewCount: number;
 }
 
-function FinanceActionBoundaryDialog({ action, onClose }: Readonly<{ action: FinanceHeaderAction | undefined; onClose: () => void }>) {
-  const exportAction = action === 'export';
-  return (
-    <Dialog open={action !== undefined} title={exportAction ? '导出对账单 · 安全预览' : '发起对账 · 安全预览'} eyebrow="LOCAL SAFE PREVIEW" onClose={onClose}>
-      <div className="financeactionpreview">
-        <FinanceIcon name="shield" />
-        <div>
-          <strong>{exportAction ? '当前不会生成或下载正式账单' : '当前不会创建对账批次'}</strong>
-          <p>{exportAction ? '正式导出需要服务端 Filter Snapshot、Level 3 二次验证与 Operation 回执。' : '系统尚无受控的对账创建 Operation；需由渠道账单同步与任务回执建立批次。'}</p>
-        </div>
-      </div>
-      <div className="financeactiondialogfooter">
-        <Button onPress={onClose}>我知道了</Button>
-      </div>
-    </Dialog>
-  );
-}
-
 function formatTime(value: string | undefined): string {
-  if (value === undefined) return '服务端未提供';
+  if (!value) return '暂无记录';
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value

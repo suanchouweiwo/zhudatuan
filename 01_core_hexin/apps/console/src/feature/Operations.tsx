@@ -1,0 +1,144 @@
+import { Button, Dialog } from '@shop/design';
+import { createFetchIdentityPasswordVerify } from '@shop/sdk/identity';
+import { createFetchVoucherProgramsManage, createFetchVoucherCardlibrariesCreate, createFetchVoucherReservesRequest,
+  createFetchVoucherReservesDecide, createFetchVoucherBatchesIssue, createFetchVoucherBatchesRetry,
+  createFetchVoucherStatusBatch, createFetchVoucherCardlibrariesAllocate } from '@shop/sdk/voucher';
+import { createFetchQualificationPoliciesManage, createFetchQualificationDecisionsPreview } from '@shop/sdk/qualification';
+import { createFetchNotificationTemplatesManage, createFetchNotificationAnnouncementsManage } from '@shop/sdk/notification';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useConsoleContext } from '../entity/session/ConsoleContext';
+import { consoleCommand, consoleRequest } from '../shared/api/Client';
+import { appConfig } from '../shared/config/AppConfig';
+import { PasswordVerificationSchema } from './access/OwnerTransferSchema';
+import { readVouchers } from './voucher/VoucherQuery';
+import { createFetchVoucherProgramsRead } from '@shop/sdk/voucher';
+import { createFetchNotificationTemplatesRead, createFetchNotificationAnnouncementsRead } from '@shop/sdk/notification';
+import { createFetchQualificationCenterRead } from '@shop/sdk/qualification';
+import { requestStepUp, completeStepUpAndReadSession } from '../entity/session/StepUpCommand';
+
+const api = appConfig.apiBaseUrl;
+const actions = {
+  programs:['卡券方案','voucher.programs.manage'], libraries:['卡号库','voucher.cardlibraries.create'],
+  reserves:['备券申请','voucher.reserves.request'], decide:['备券审批','voucher.reserves.decide'],
+  batches:['发行批次','voucher.batches.issue'], retry:['重试发行','voucher.batches.retry'],
+  allocate:['卡号分配','voucher.cardlibraries.allocate'], status:['卡券状态','voucher.status.batch'],
+  templates:['通知模板','notification.templates.manage'], announcements:['公告','notification.announcements.manage'],
+  policy:['资格策略','qualification.policies.manage'], preview:['资格试算','qualification.decisions.preview'],
+} as const;
+type Mode = keyof typeof actions;
+type Row = Record<string,any>;
+const pick = (name:string,label:string,options:Record<string,string>,initial?:string) =>
+  <label className="inlinefield">{label}<select required={name!=='reserve'} name={name} defaultValue={initial}>{Object.entries(options).map(([key,value])=><option key={key} value={key}>{value}</option>)}</select></label>;
+const field = (name:string,label:string,value='',type='text',required=true) =>
+  <label className="inlinefield">{label}<input type={type} name={name} defaultValue={value} required={required} min={type==='number'?1:undefined} /></label>;
+
+export function Operations({initial,close,refresh}:{initial:Mode;close:()=>void;refresh:()=>void}) {
+  const {session}=useConsoleContext();
+  const [mode,setMode]=useState(initial);
+  const modes:Mode[]=initial==='policy'?['policy','preview']:initial==='templates'||initial==='announcements'?[initial]:
+    ['programs','libraries','reserves','decide','batches','retry','allocate','status'];
+  return <Dialog open title={actions[mode][0]} eyebrow="主打团" onClose={close}>
+    {modes.length>1 && <label className="inlinefield">操作<select value={mode} onChange={e=>setMode(e.target.value as Mode)}>
+      {modes.filter(k=>session.capabilities.includes(actions[k][1])).map(k=><option key={k} value={k}>{actions[k][0]}</option>)}</select></label>}
+    {session.capabilities.includes(actions[mode][1]) ? <Editor key={mode} mode={mode} refresh={refresh} close={close}/> : <p>当前账号无此操作权限</p>}
+  </Dialog>;
+}
+
+function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}) {
+  const ctx=useConsoleContext(), client=useQueryClient();
+  const {scope,session}=ctx;
+  const [id,select]=useState('');
+  const [challenge,setChallenge]=useState('');
+  const elevated=!['programs','reserves','preview'].includes(mode);
+  const usePassword=session.governance?.level==='administrator' && !session.governance.exactOwner && ['mall','tenant'].includes(scope.kind);
+  const send=useMutation({mutationFn:()=>requestStepUp(session),onSuccess:v=>setChallenge(v.id)});
+  const source=useQuery({queryKey:['operations',scope.id,session.membership,session.accessVersion,mode],retry:false,refetchOnWindowFocus:false,
+    queryFn:async({signal})=>{
+      const req=consoleRequest(scope,signal,session.accessVersion);
+      const rows=async (fn:any)=>{
+        const list:Row[]=[];let cursor;
+        do {const result=await fn({query:{limit:50,...(cursor?{cursor}:{})}},req);list.push(...result.items);cursor=result.nextCursor;}while(cursor);
+        return list;
+      };
+      const vouchers=async (view:'libraries'|'reserves'|'batches')=>{
+        const list:Row[]=[];let cursor;
+        do {const result=await readVouchers(ctx,view,cursor,signal);list.push(...result.items);cursor=result.nextCursor;}while(cursor);
+        return list;
+      };
+      const records=mode==='policy'?await rows(createFetchQualificationCenterRead(api)):
+        mode==='announcements'?await rows(createFetchNotificationAnnouncementsRead(api)):
+        mode==='templates'?await rows(createFetchNotificationTemplatesRead(api)):
+        mode==='decide'?(await vouchers('reserves')).filter(r=>r.state==='submitted'):
+        mode==='retry'?await vouchers('batches'):
+        ['programs','batches','reserves'].includes(mode)?await rows(createFetchVoucherProgramsRead(api)):[];
+      const pools=['allocate','batches'].includes(mode)?await vouchers('libraries'):[];
+      const approvals=mode==='batches'?(await vouchers('reserves')).filter(r=>r.state==='approved'):[];
+      return {records,pools,approvals};
+    }});
+  const row=source.data?.records.find(r=>r.id===id);
+  const save=useMutation({retry:false,mutationFn:async (data:FormData)=>{
+    const val=(key:string)=>String(data.get(key)??'').trim();
+    const json=(key:string)=>JSON.parse(val(key)||'{}');
+    const opts={accessVersion:session.accessVersion,...(session.csrf?{csrfToken:session.csrf}:{})};
+    let active=session;
+    if(elevated && usePassword) PasswordVerificationSchema.parse(await createFetchIdentityPasswordVerify(api)({body:{password:String(data.get('password'))}},consoleCommand(undefined,opts)));
+    else if(elevated) active=await completeStepUpAndReadSession(session,challenge,val('code'));
+    const req=consoleCommand(scope,{...opts,...(active.csrf?{csrfToken:active.csrf}:{}),...(row?.version!=null && ['programs','announcements'].includes(mode)?{expectedVersion:Number(row.version)}:{})});
+    const name=val('name'),count=Number(val('count')),reason=val('reason'),cardpool=val('pool');
+    const key=id||crypto.randomUUID();
+    switch(mode){
+      case 'programs':return createFetchVoucherProgramsManage(api)({path:{programid:key},body:{name,valueMinor:Math.round(Number(val('amount'))*100),validityDays:Number(val('days')),status:val('status'),approvalRequired:val('approval')==='yes'}},req);
+      case 'libraries':return createFetchVoucherCardlibrariesCreate(api)({body:{prefix:val('prefix'),mode:'generated'}},req);
+      case 'allocate':return createFetchVoucherCardlibrariesAllocate(api)({path:{libraryid:cardpool},body:{scope:val('target'),count}},req);
+      case 'reserves':return createFetchVoucherReservesRequest(api)({body:{program:id,count,reason}},req);
+      case 'decide':return createFetchVoucherReservesDecide(api)({path:{reserveid:id},body:{decision:val('decision'),reason}},req);
+      case 'batches':return createFetchVoucherBatchesIssue(api)({body:{program:id,count,cardpool,...(val('reserve')?{reserve:val('reserve')}:{})}},req);
+      case 'retry':return createFetchVoucherBatchesRetry(api)({path:{batchid:id},body:{reason}},req);
+      case 'status':return createFetchVoucherStatusBatch(api)({body:{ids:val('ids').split(/[,，\s]+/),reason,action:val('action'),...(val('expires')?{expiresAt:new Date(val('expires')).toISOString()}:{})}},req);
+      case 'policy':return createFetchQualificationPoliciesManage(api)({path:{policyid:key},body:{name,rule:json('rule')}},req);
+      case 'preview':return createFetchQualificationDecisionsPreview(api)({body:{member:val('member'),resource:val('resource')}},req);
+      case 'templates':return createFetchNotificationTemplatesManage(api)({path:{templateid:key},body:{channel:val('channel'),eventType:val('event'),version:Number(val('version')),variables:json('variables'),providerTemplate:val('provider')||null,subject:name,body:val('body'),status:val('status')}},req);
+      case 'announcements':return createFetchNotificationAnnouncementsManage(api)({path:{announcementid:key},body:{title:name,body:val('body'),audience:json('audience'),startsAt:new Date(val('start')).toISOString(),endsAt:val('end')?new Date(val('end')).toISOString():null,state:val('state')}},req);
+    }
+  },onSuccess:async()=>{await client.invalidateQueries({predicate:q=>q.queryKey.some(k=>typeof k==='string'&&/^(voucher|qualification|notification)\./.test(k))});await source.refetch();refresh();}});
+  const editable=['programs','policy','announcements','templates'].includes(mode);
+  const options=(records:Row[])=>Object.fromEntries(records.map(r=>[r.id,(r.name||r.title||r.subject||r.event_type||r.id)+' · '+(r.detail||r.status||r.state||r.id)]));
+  if(source.isPending)return <p>读取中…</p>;
+  if(!source.data)return <p role="alert">无法加载操作数据，请重新打开</p>;
+  if(save.isSuccess)return <div className="featurestack"><p role="status">{mode==='preview'?'资格试算结果':'已提交，列表已刷新'}</p>
+    {mode==='preview'?<pre>{JSON.stringify(save.data,null,2)}</pre>:<p>{String((save.data as Row)?.id??'')} {String((save.data as Row)?.state??(save.data as Row)?.status??'')}</p>}<Button onPress={close}>完成</Button></div>;
+  const date=(s:string)=>{const d=new Date(s||Date.now());return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+  return <form className="featurestack" onSubmit={e=>{e.preventDefault();save.mutate(new FormData(e.currentTarget))}}>
+    {(editable||['reserves','decide','batches','retry'].includes(mode))&&<label className="inlinefield">记录<select required={!editable} value={id} onChange={e=>{select(e.target.value);save.reset()}}>
+      <option value="">{editable?'新建':'请选择'}</option>{Object.entries(options(source.data.records.filter(r=>!['reserves','batches'].includes(mode)||r.status==='active'))).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
+    <div className="featurestack" key={id}>
+      {editable&&field('name','名称',row?.name??row?.title??row?.subject)}
+      {mode==='programs'&&<>
+        <label className="inlinefield">面值（元）<input required name="amount" type="number" min="0.01" step="0.01" defaultValue={row?Number(row.value_minor)/100:''}/></label>
+        {field('days','有效天数',row?.default_valid_days??'30','number')}
+        {pick('status','状态',{draft:'草稿',active:'启用',paused:'暂停',retired:'退役'},row?.status)}
+        {pick('approval','发行审批',{yes:'需要审批',no:'无需审批'},row?.approval_required===false?'no':'yes')}
+      </>}
+      {mode==='libraries'&&field('prefix','卡号前缀')}
+      {mode==='allocate'&&field('target','下级范围编号')}
+      {['allocate','batches'].includes(mode)&&pick('pool','卡号库',options(source.data.pools))}
+      {mode==='batches'&&pick('reserve','备券申请',{'':'无需审批的方案可留空',...options(source.data.approvals)})}
+      {['reserves','batches','allocate'].includes(mode)&&field('count','数量','1','number')}
+      {mode==='decide'&&pick('decision','审批意见',{approved:'通过',rejected:'驳回'})}
+      {mode==='status'&&<>{field('ids','卡券编号（逗号分隔）')}{pick('action','操作类型',{activate:'启用',disable:'停用',extend:'延期',void:'作废'})}{field('expires','延期至','','datetime-local',false)}</>}
+      {['reserves','decide','retry','status'].includes(mode)&&field('reason','原因')}
+      {mode==='policy'&&<label>资格规则 JSON<textarea required name="rule" defaultValue={JSON.stringify(row?.rule??{})}/></label>}
+      {mode==='preview'&&<>{field('member','会员编号')}{field('resource','资源编号')}</>}
+      {mode==='templates'&&<>{field('event','事件类型',row?.event_type)}{field('version','版本',row?.version??'1','number')}
+        {pick('channel','渠道',{inapp:'站内',sms:'短信',email:'邮件',wechat:'微信'},row?.channel)}
+        {field('variables','变量 JSON',JSON.stringify(row?.variable_schema??{}))}{field('provider','服务商模板',row?.provider_template,'text',false)}
+        {pick('status','状态',{draft:'草稿',active:'启用',retired:'退役'},row?.status)}</>}
+      {mode==='announcements'&&<>{field('audience','受众 JSON',JSON.stringify(row?.audience??{}))}{field('start','开始',date(row?.starts_at),'datetime-local')}{field('end','结束',row?.ends_at?date(row.ends_at):'','datetime-local',false)}{pick('state','状态',{draft:'草稿',published:'发布',retired:'退役'},row?.state)}</>}
+      {['announcements','templates'].includes(mode)&&<label>正文<textarea name="body" required defaultValue={row?.body??''}/></label>}
+    </div>
+    {elevated&&(usePassword?field('password','管理员密码','','password'):<><Button onPress={()=>send.mutate()}>获取验证码</Button>{field('code','验证码')}{send.isError&&<p>验证码发送失败</p>}</>)}
+    {save.isError&&<p role="alert">{save.error instanceof SyntaxError?'请检查 JSON 格式':String((save.error as any).code??save.error.message).slice(0,130)}</p>}
+    <button className="financeprimarybutton" type="submit" disabled={save.isPending}>{mode==='preview'?'试算':mode==='policy'?'发布策略':'提交'}</button>
+  </form>;
+}
