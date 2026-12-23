@@ -1,3 +1,4 @@
+import { webSupplierSync } from './WebSupplierSync';
 import { defineSelectedModule } from '../../bootstrap/DefinedModule';
 import { cartOperations } from '../cart';
 import { fulfillmentOperations } from '../fulfillment/03_application_yingyong/FulfillmentOperations';
@@ -11,6 +12,7 @@ import { webPricingOperations } from './WebPricingOperations';
 import { webReportingOperations } from './WebReportingOperations';
 import {
   WEB_BENEFIT_OPERATION_IDS,
+  WEB_SYNC_IDS,
   WEB_CART_OPERATION_IDS,
   WEB_CATALOG_OPERATION_IDS,
   WEB_INVENTORY_OPERATION_IDS,
@@ -46,4 +48,5 @@ export const WEB_BUSINESS_MODULES = Object.freeze([
   WebOrderModule,
   WebFulfillmentModule,
   WebBenefitModule,
+  defineSelectedModule('channel', WEB_SYNC_IDS, webSupplierSync),
 ]);
