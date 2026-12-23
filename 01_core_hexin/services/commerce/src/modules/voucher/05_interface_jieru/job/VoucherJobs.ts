@@ -102,6 +102,8 @@ export class VoucherJobProcessor implements JobProcessor {
       await enqueue(database, 'voucherissue', scope, { batch: batchid });
       return false;
     }
+    // An approved pilot grant is recorded solely in the isolated trial ledger.
+    if((scope==='mall-zhudatuan'||scope==='tenant-zhudatuan') && (await database.query('select benefit.deliver_trial($1) delivered',[batchid])).rows[0]?.delivered === true) return true;
     const accounting = await database.query(`select batch.program_id,coalesce(sum(voucher.initial_minor),0)::float8 amount_minor
       from voucher.issuebatch batch join voucher.voucher voucher on voucher.batch_id=batch.id where batch.id=$1 group by batch.program_id`, [batchid]);
     const fact = accounting.rows[0] as { program_id: string; amount_minor: number } | undefined;
