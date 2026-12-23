@@ -1,3 +1,5 @@
+import { KmsClient } from '../foundation/infrastructure/KmsClient';
+import { VoucherJobProcessor } from '../modules/voucher/05_interface_jieru/job/VoucherJobs';
 import {
   CONTRACT_SCHEMA_HEAD,
   RUNTIME_CONTRACT_CHECKSUM,
@@ -31,6 +33,8 @@ export interface CatalogJobsEnvironment {
   readonly APP_ENV: string;
   readonly DATABASE_JOB_CONNECTION_REF: string;
   readonly DATABASE_JOB_ROLE: string;
+  readonly KMS_ENDPOINT?: string;
+  readonly KMS_BEARER_TOKEN?: string;
   readonly JOB_WORKER_ID: string;
   readonly OBJECT_STORE_ENDPOINT: string;
   readonly OBJECT_STORE_BEARER_TOKEN: string;
@@ -86,6 +90,7 @@ export function catalogJobsEnvironment(source: NodeJS.ProcessEnv = process.env):
     APP_ENV: required(source.APP_ENV, 'APP_ENV_MISSING'),
     DATABASE_JOB_CONNECTION_REF: required(source.DATABASE_JOB_CONNECTION_REF, 'DATABASE_JOB_CONNECTION_REF_MISSING'),
     DATABASE_JOB_ROLE: required(source.DATABASE_JOB_ROLE, 'DATABASE_JOB_ROLE_MISSING'),
+    ...(source.KMS_ENDPOINT && source.KMS_BEARER_TOKEN ? { KMS_ENDPOINT: source.KMS_ENDPOINT, KMS_BEARER_TOKEN: source.KMS_BEARER_TOKEN } : {}),
     JOB_WORKER_ID: required(source.JOB_WORKER_ID, 'JOB_WORKER_ID_MISSING'),
     OBJECT_STORE_ENDPOINT: required(source.OBJECT_STORE_ENDPOINT, 'OBJECT_STORE_ENDPOINT_MISSING'),
     OBJECT_STORE_BEARER_TOKEN: required(source.OBJECT_STORE_BEARER_TOKEN, 'OBJECT_STORE_BEARER_TOKEN_MISSING'),
@@ -140,7 +145,8 @@ export async function createCatalogJobsRuntime(environment: CatalogJobsEnvironme
     }
     return Object.freeze({
       jobs: createCatalogJobs(pool, objects, required(environment.JOB_WORKER_ID, 'JOB_WORKER_ID_MISSING'),
-        manifest.data_scope_ref.ref, mediaProcessor, manifest.signed_level === 'L0' ? manifest.mall_id : null),
+        manifest.data_scope_ref.ref, mediaProcessor, manifest.signed_level === 'L0' ? manifest.mall_id : null,
+        environment.KMS_ENDPOINT && environment.KMS_BEARER_TOKEN ? new KmsClient(environment.KMS_ENDPOINT, environment.KMS_BEARER_TOKEN) : undefined),
       manifest,
       close: () => pool.end(),
     });
@@ -157,6 +163,7 @@ export function createCatalogJobs(
   scope: string,
   mediaProcessor?: JobProcessor,
   mallScope?: string | null,
+  voucherKms?: KmsClient,
 ): readonly Job<void>[] {
   const configuration: JobRunnerConfig = Object.freeze({
     worker,
@@ -224,6 +231,17 @@ export function createCatalogJobs(
       new QueueJob('experiencepublish', pool, { ...configuration, worker: publicationWorker, owner: 'experience', scope: mallScope, concurrency: 1 },
         new ExperienceJobProcessor(pool, objects, undefined, mallScope), undefined, new JobMetrics(commerceTelemetry())),
     );
+  }
+  if (voucherKms && mallScope === 'mall-zhudatuan') {
+    for (const kind of ['voucherissue','voucherstatus'] as const) {
+      jobs.push(new QueueJob(kind,pool,{ ...configuration,scope:mallScope,worker:worker+':'+kind,owner:'voucher',concurrency:2 },
+        new VoucherJobProcessor(pool,voucherKms,kind),{
+          async record(database,job) {
+            const batch=(job.payload as {batch:string}).batch;
+            if(kind==='voucherissue') await database.query("update voucher.issuebatch set state='failed' where id=$1 and state='issuing'",[batch]);
+          }
+        },new JobMetrics(commerceTelemetry())));
+    }
   }
   return Object.freeze(jobs);
 }

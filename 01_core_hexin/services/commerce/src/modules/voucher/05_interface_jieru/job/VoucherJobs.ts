@@ -16,10 +16,10 @@ export class VoucherJobProcessor implements JobProcessor {
     if (signal.aborted) throw signal.reason;
     if (this.kind === 'voucherexpiry') return this.expire();
     const batch = identifier(job.payload, 'batch', 'VOUCHER_BATCH_REQUIRED');
-    return this.kind === 'voucherstatus' ? this.status(batch) : this.issue(batch);
+    return this.kind === 'voucherstatus' ? this.status(batch) : this.issue(batch, job.scope_id);
   }
 
-  private async issue(batchid: string): Promise<void> {
+  private async issue(batchid: string, issuingScope: string | null): Promise<void> {
     const reserved = await this.pool.connect();
     let values: readonly { id: string; code: string; program: string; version: number; value: number; days: number }[];
     let scope: string;
@@ -34,9 +34,9 @@ export class VoucherJobProcessor implements JobProcessor {
         where batch.id=$1 and batch.state='issuing' and pool.status='ready' for update of batch,pool`, [batchid]);
       const selected = batch.rows[0];
       if (!selected) throw new Error('VOUCHER_ISSUE_BATCH_NOT_RUNNABLE');
-      scope = selected.scope_id;
+      scope = issuingScope ?? selected.scope_id;
       if (selected.mode === 'imported') {
-        await this.issueImported(reserved, batchid, selected);
+        await this.issueImported(reserved, batchid, {...selected,scope_id:scope});
         await reserved.query('commit');
         return;
       }
@@ -110,7 +110,7 @@ export class VoucherJobProcessor implements JobProcessor {
       description: 'Voucher batch issued', debit: { code: 'voucher.issue', kind: 'expense' },
       credit: { code: `voucher.program.${fact.program_id}`, kind: 'liability' }, amountMinor: fact.amount_minor });
     await database.query(`insert into runtime.outbox(id,event_type,event_version,aggregate_type,aggregate_id,scope_id,payload,trace_id,occurred_at,available_at)
-      values($1,'voucher.issued',1,'issuebatch',$2,$3,jsonb_build_object('batch',$2,'count',$4,'amountMinor',$5),$1,
+      values($1,'voucher.issued',1,'issuebatch',$2,$3,jsonb_build_object('batch',$2,'count',$4::integer,'amountMinor',$5::bigint),$1,
       clock_timestamp(),clock_timestamp()) on conflict(id) do nothing`,
     [`event:voucher:issued:${batchid}`, batchid, scope, batch.issued_count, fact.amount_minor]);
     return true;
@@ -162,7 +162,7 @@ export class VoucherJobProcessor implements JobProcessor {
     try {
       const selected = await client.query<{ state: string; member_id: string | null; remaining_minor: number; expires_at: string }>(`select voucher.state,
         voucher.member_id,voucher.remaining_minor::float8 remaining_minor,voucher.expires_at from voucher.voucher voucher
-        join voucher.program program on program.id=voucher.program_id where voucher.id=$1 and program.scope_id=$2 for update`, [voucherid, batch.scope_id]);
+        join voucher.program program on program.id=voucher.program_id where voucher.id=$1 and (program.scope_id=$2 or exists(select 1 from runtime.job j where j.owner='voucher' and j.kind='voucherissue' and j.scope_id=$2 and j.payload->>'batch'=voucher.batch_id)) for update of voucher`, [voucherid, batch.scope_id]);
       const voucher = selected.rows[0];
       if (!voucher) throw new Error('VOUCHER_NOT_FOUND');
       const next = batch.action === 'activate' ? (voucher.member_id === null ? 'active' : 'bound')
@@ -172,7 +172,7 @@ export class VoucherJobProcessor implements JobProcessor {
         if (batch.expires_at === null || new Date(batch.expires_at).getTime() <= new Date(voucher.expires_at).getTime()) throw new Error('VOUCHER_EXTENSION_NOT_LATER');
       } else this.policy.assertTransition(voucherState(voucher.state), voucherState(next));
       if (batch.action === 'void' && voucher.remaining_minor > 0) await client.query(`insert into voucher.hold(id,voucher_id,amount_minor,state,reason,evidence,created_at)
-        values($1,$2,$3,'open',$4,jsonb_build_object('actor',$5,'batch',$6),clock_timestamp()) on conflict(voucher_id) do nothing`,
+        values($1,$2,$3,'open',$4,jsonb_build_object('actor',$5::text,'batch',$6::text),clock_timestamp()) on conflict(voucher_id) do nothing`,
       [`hold:${voucherid}`, voucherid, voucher.remaining_minor, batch.reason, batch.actor_id, batchid]);
       await client.query(`update voucher.voucher set state=$2,expires_at=case when $3='extend' then $4::timestamptz else expires_at end,
         version=version+1 where id=$1`, [voucherid, next, batch.action, batch.expires_at]);
