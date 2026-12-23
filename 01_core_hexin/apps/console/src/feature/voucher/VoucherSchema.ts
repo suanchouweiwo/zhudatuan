@@ -26,6 +26,7 @@ export const ReservePageSchema = pageEnvelope(ReserveSchema);
 export const IssueBatchPageSchema = pageEnvelope(IssueBatchSchema);
 export type VoucherView = 'libraries' | 'programs' | 'reserves' | 'batches';
 export interface VoucherRecord {
+  readonly requestedBy?: string; readonly programId?: string;
   readonly id: string; readonly name: string; readonly state: string; readonly detail: string;
   readonly quantity: number | null; readonly amountMinor: number | null; readonly currency: string | null;
   readonly occurredAt: string | null; readonly version: number | null;

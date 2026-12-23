@@ -69,8 +69,8 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
       const records=mode==='policy'?await rows(createFetchQualificationCenterRead(api)):
         mode==='announcements'?await rows(createFetchNotificationAnnouncementsRead(api)):
         mode==='templates'?await rows(createFetchNotificationTemplatesRead(api)):
-        mode==='decide'?(await vouchers('reserves')).filter(r=>r.state==='submitted'):
-        mode==='retry'?await vouchers('batches'):
+        mode==='decide'?(await vouchers('reserves')).filter(r=>r.state==='submitted' && r.requestedBy!==session.actor):
+        mode==='retry'?(await vouchers('batches')).filter(r=>r.state==='failed'):
         ['programs','batches','reserves'].includes(mode)?await rows(createFetchVoucherProgramsRead(api)):[];
       const pools=['allocate','batches'].includes(mode)?await vouchers('libraries'):[];
       const approvals=mode==='batches'?(await vouchers('reserves')).filter(r=>r.state==='approved'):[];
@@ -111,7 +111,7 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
   const date=(s:string)=>{const d=new Date(s||Date.now());return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
   return <form className="featurestack" onSubmit={e=>{e.preventDefault();save.mutate(new FormData(e.currentTarget))}}>
     {(editable||['reserves','decide','batches','retry'].includes(mode))&&<label className="inlinefield">记录<select required={!editable} value={id} onChange={e=>{select(e.target.value);save.reset()}}>
-      <option value="">{editable?'新建':'请选择'}</option>{Object.entries(options(source.data.records.filter(r=>!['reserves','batches'].includes(mode)||r.status==='active'))).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
+      <option value="">{editable?'新建':source.data.records.length?'请选择':mode==='decide'?'暂无其他人提交的待审批申请':mode==='retry'?'暂无失败批次':'暂无可选记录'}</option>{Object.entries(options(source.data.records.filter(r=>!['reserves','batches'].includes(mode)||r.status==='active'))).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
     <div className="featurestack" key={id}>
       {editable&&field('name','名称',row?.name??row?.title??row?.subject)}
       {mode==='programs'&&<>
@@ -123,7 +123,7 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
       {mode==='libraries'&&field('prefix','卡号前缀')}
       {mode==='allocate'&&field('target','下级范围编号')}
       {['allocate','batches'].includes(mode)&&pick('pool','卡号库',options(source.data.pools))}
-      {mode==='batches'&&pick('reserve','备券申请',{'':'无需审批的方案可留空',...options(source.data.approvals)})}
+      {mode==='batches'&&pick('reserve','备券申请',{'':'无需审批的方案可留空',...options(source.data.approvals.filter(r=>r.programId===id))})}
       {['reserves','batches','allocate'].includes(mode)&&field('count','数量','1','number')}
       {mode==='decide'&&pick('decision','审批意见',{approved:'通过',rejected:'驳回'})}
       {mode==='status'&&<>{field('ids','卡券编号（逗号分隔）')}{pick('action','操作类型',{activate:'启用',disable:'停用',extend:'延期',void:'作废'})}{field('expires','延期至','','datetime-local',false)}</>}
@@ -134,11 +134,11 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
         {pick('channel','渠道',{inapp:'站内',sms:'短信',email:'邮件',wechat:'微信'},row?.channel)}
         {field('variables','变量 JSON',JSON.stringify(row?.variable_schema??{}))}{field('provider','服务商模板',row?.provider_template,'text',false)}
         {pick('status','状态',{draft:'草稿',active:'启用',retired:'退役'},row?.status)}</>}
-      {mode==='announcements'&&<>{field('audience','受众 JSON',JSON.stringify(row?.audience??{}))}{field('start','开始',date(row?.starts_at),'datetime-local')}{field('end','结束',row?.ends_at?date(row.ends_at):'','datetime-local',false)}{pick('state','状态',{draft:'草稿',published:'发布',retired:'退役'},row?.state)}</>}
+      {mode==='announcements'&&<><label className="inlinefield">受众 JSON<input name="audience" required placeholder='{"kind":"members","members":["会员编号"]}' defaultValue={row?JSON.stringify(row.audience):''}/></label>{field('start','开始',date(row?.starts_at),'datetime-local')}{field('end','结束',row?.ends_at?date(row.ends_at):'','datetime-local',false)}{pick('state','状态',{draft:'草稿',published:'发布',retired:'退役'},row?.state)}</>}
       {['announcements','templates'].includes(mode)&&<label>正文<textarea name="body" required defaultValue={row?.body??''}/></label>}
     </div>
     {elevated&&(usePassword?<label className="inlinefield">管理员密码<input type="password" autoComplete="current-password" required name="password" /></label>:<><Button onPress={()=>send.mutate()}>获取验证码</Button>{field('code','验证码')}{send.isError&&<p>验证码发送失败</p>}</>)}
-    {save.isError&&<p role="alert">{save.error instanceof SyntaxError?'请检查 JSON 格式':String((save.error as any).code??save.error.message).slice(0,130)}</p>}
+    {save.isError&&<p role="alert">{save.error instanceof SyntaxError?'请检查 JSON 格式':(({NOTIFICATION_AUDIENCE_INVALID:'请指定会员受众，或用 {"kind":"all"} 表示全体。',VOUCHER_DECISION_CONFLICT_OR_SEPARATION:'本人提交的申请需另一人审批，或该申请已处理。',VOUCHER_APPROVED_RESERVE_REQUIRED:'请选择该方案已审批且与发行数量一致的申请。',CARD_LIBRARY_ALLOCATION_SCOPE_INVALID:'请填写当前范围下属的组织编号。',NOTIFICATION_TEMPLATE_IMMUTABLE_OR_TRANSITION_INVALID:'现有模板只能变更状态。修改内容请新建下一版本。'} as Record<string,string>)[(save.error as any).code]??String((save.error as any).code??save.error.message).slice(0,130))}</p>}
     <button className="financeprimarybutton" type="submit" disabled={save.isPending}>{mode==='preview'?'试算':mode==='policy'?'发布策略':'提交'}</button>
   </form>;
 }

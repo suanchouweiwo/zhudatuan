@@ -37,7 +37,7 @@ export async function readVouchers(context: ConsoleContext, view: VoucherView, c
   }
   if (view === 'reserves') {
     const page = ReservePageSchema.parse(await reservesRead(input, request));
-    return mapPage(page, (row) => ({ id: row.id, name: row.name, state: row.state, detail: row.request_number,
+    return mapPage(page, (row) => ({ id: row.id, name: row.name, state: row.state, detail: row.request_number, requestedBy: String(row.requested_by), programId: String(row.program_id),
       quantity: row.requested_count, amountMinor: row.requested_minor, currency: null, occurredAt: row.created_at, version: null }));
   }
   const page = IssueBatchPageSchema.parse(await batchesRead(input, request));
