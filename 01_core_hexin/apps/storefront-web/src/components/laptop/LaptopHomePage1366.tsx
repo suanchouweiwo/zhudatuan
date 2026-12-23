@@ -6,11 +6,12 @@ import { Sparkles, CreditCard, Gift, ChevronRight, TrendingUp, ShieldCheck, Zap,
 
 interface LaptopHomePage1366Props {
   onCategory: (category: string) => void;
+  openShortcut: (label: string) => void;
   onProduct: (product: FrontendProduct) => void;
   onSelectTab: (tab: LaptopPage) => void;
 }
 
-export const LaptopHomePage1366: React.FC<LaptopHomePage1366Props> = ({ onCategory, onProduct, onSelectTab }) => {
+export const LaptopHomePage1366: React.FC<LaptopHomePage1366Props> = ({ onCategory, onProduct, openShortcut, onSelectTab }) => {
   const { currentMall, addToCart, showToast, presentationProducts: MOCK_PRODUCTS } = useMall();
 
   // Categories list for left sidebar
@@ -25,15 +26,6 @@ export const LaptopHomePage1366: React.FC<LaptopHomePage1366Props> = ({ onCatego
 
   // Pick top featured products
   const hotProducts = MOCK_PRODUCTS.slice(0, 6);
-
-  const openShortcut = (label: string) => {
-    const shortcuts: Record<string, string> = {
-      园区咖啡: 'coffee', 企采数码: 'cat_digital', 电影通兑: 'cat_movie', 米面粮油: 'cat_food',
-      虚拟卡券: 'cat_virtual', 劳保用品: 'cat_home', 劳保关怀: 'cat_home',
-    };
-    if (shortcuts[label]) onCategory(shortcuts[label]);
-    else window.location.assign('/help#benefits');
-  };
 
   const handleAddToCart = (product: any, e: React.MouseEvent) => {
     e.stopPropagation();

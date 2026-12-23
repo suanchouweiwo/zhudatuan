@@ -7,12 +7,13 @@ import { STOREFRONT_WEB_SURFACE_COPY, type StorefrontWebSurface } from './Storef
 
 interface LaptopHomePage1440Props {
   onCategory: (category: string) => void;
+  openShortcut: (label: string) => void;
   onProduct: (product: FrontendProduct) => void;
   onSelectTab: (tab: LaptopPage) => void;
   surface?: StorefrontWebSurface;
 }
 
-export const LaptopHomePage1440: React.FC<LaptopHomePage1440Props> = ({ onCategory, onProduct, onSelectTab, surface = 'laptop' }) => {
+export const LaptopHomePage1440: React.FC<LaptopHomePage1440Props> = ({ onCategory, onProduct, openShortcut, onSelectTab, surface = 'laptop' }) => {
   const { currentMall, addToCart, showToast, presentationProducts: MOCK_PRODUCTS } = useMall();
   const surfaceCopy = STOREFRONT_WEB_SURFACE_COPY[surface];
 
@@ -28,15 +29,6 @@ export const LaptopHomePage1440: React.FC<LaptopHomePage1440Props> = ({ onCatego
   ];
 
   const products = MOCK_PRODUCTS.slice(0, surfaceCopy.wideHomeProductCount);
-
-  const openShortcut = (label: string) => {
-    const shortcuts: Record<string, string> = {
-      园区咖啡: 'coffee', 企采数码: 'cat_digital', 电影通兑: 'cat_movie', 米面粮油: 'cat_food',
-      虚拟卡券: 'cat_virtual', 劳保用品: 'cat_home', 劳保关怀: 'cat_home',
-    };
-    if (shortcuts[label]) onCategory(shortcuts[label]);
-    else window.location.assign('/help#benefits');
-  };
 
   const handleAddToCart = (product: any, e: React.MouseEvent) => {
     e.stopPropagation();

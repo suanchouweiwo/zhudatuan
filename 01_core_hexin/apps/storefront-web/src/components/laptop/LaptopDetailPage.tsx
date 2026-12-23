@@ -15,10 +15,10 @@ export const LaptopDetailPage: React.FC<LaptopDetailPageProps> = ({ onSelectTab,
   const { user, addToCart, showToast, presentationProducts: MOCK_PRODUCTS } = useMall();
   const homePage = defaultStorefrontWebPage(surface);
 
-  // Selected product (default to Lenovo ThinkPad or first product)
   const product = selectedProduct ?? MOCK_PRODUCTS[0];
   const [quantity, setQuantity] = useState<number>(1);
-  const [selectedSpec, setSelectedSpec] = useState<string>('i7-13700H / 32G / 1TB');
+  const options = Object.values(product.specOptions).flat();
+  const [selectedSpec, setSelectedSpec] = useState(options[0] ?? '标准规格');
   const [activeTab, setActiveTab] = useState<'detail' | 'spec' | 'reviews' | 'aftersale'>('detail');
 
   const handleAddToCart = () => {
@@ -34,12 +34,12 @@ export const LaptopDetailPage: React.FC<LaptopDetailPageProps> = ({ onSelectTab,
   return (
     <div className="w-full bg-[#F5F7FA] min-h-[80vh] pb-8 font-sans">
       <div className="sw-web-container max-w-[1240px] mx-auto pt-3 px-3 space-y-3">
-        <LaptopBreadcrumb productTitle={product.title} onSelectTab={onSelectTab} homePage={homePage} />
+        <LaptopBreadcrumb categoryName={product.categoryName} productTitle={product.title} onSelectTab={onSelectTab} homePage={homePage} />
 
         <div className="sw-web-detail-grid bg-white border border-gray-200 rounded-lg p-4 shadow-2xs grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-3">
             <div className="sw-web-detail-media w-full h-[300px] bg-gray-50 rounded-lg border border-gray-200 p-4 flex items-center justify-center relative overflow-hidden">
-              <span className="absolute top-2 left-2 bg-[#E5484D] text-white text-[10px] font-black px-2 py-0.5 rounded shadow-2xs">企业特惠补贴 20%</span>
+              <span className="absolute top-2 left-2 bg-[#E5484D] text-white text-[10px] font-black px-2 py-0.5 rounded shadow-2xs">{product.isTest ? '测试商品' : product.categoryName}</span>
               <img src={product.image} alt={product.title} className="max-h-full max-w-full object-contain" />
             </div>
 
@@ -58,11 +58,11 @@ export const LaptopDetailPage: React.FC<LaptopDetailPageProps> = ({ onSelectTab,
               </div>
               <div className="flex items-center justify-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span>全国联保质保</span>
+                <span>售后服务</span>
               </div>
               <div className="flex items-center justify-center gap-1">
                 <Truck className="w-3.5 h-3.5 text-amber-600" />
-                <span>京东极速送达</span>
+                <span>配送说明</span>
               </div>
             </div>
           </div>
@@ -75,7 +75,7 @@ export const LaptopDetailPage: React.FC<LaptopDetailPageProps> = ({ onSelectTab,
               </div>
 
               <h1 className="text-base sm:text-lg font-black text-gray-900 leading-snug">{product.title}</h1>
-              <p className="text-xs text-gray-500 mt-1">高性能企业办公标配，支持福利卡全额扣减与对公专票直开。</p>
+              <p className="text-xs text-gray-500 mt-1">{product.subtitle}</p>
 
               <div className="bg-gradient-to-r from-red-50 via-orange-50 to-blue-50 border border-red-200/80 rounded-lg p-3 mt-3 space-y-1">
                 <div className="flex items-baseline gap-2">
@@ -103,7 +103,7 @@ export const LaptopDetailPage: React.FC<LaptopDetailPageProps> = ({ onSelectTab,
               <div className="mt-3 space-y-2 text-xs">
                 <div className="font-bold text-gray-800">选择规格配置:</div>
                 <div className="flex flex-wrap gap-2">
-                  {['i7-13700H / 32G / 1TB', 'i5-13500H / 16G / 512G', 'i9-13900H / 64G / 2TB'].map((spec) => (
+                  {options.map((spec) => (
                     <button
                       key={spec}
                       onClick={() => setSelectedSpec(spec)}
@@ -118,7 +118,7 @@ export const LaptopDetailPage: React.FC<LaptopDetailPageProps> = ({ onSelectTab,
               <div className="mt-3 text-xs flex items-center gap-2 text-gray-700">
                 <MapPin className="w-4 h-4 text-[var(--sw-brand)] flex-shrink-0" />
                 <span>配送至：</span>
-                <span className="font-bold text-gray-800">北京市东城区国家电网总部大楼 (员工专送)</span>
+                <span className="font-bold text-gray-800">以结算页所选地址为准</span>
               </div>
 
               <div className="mt-3 flex items-center gap-3 text-xs">
@@ -157,7 +157,7 @@ export const LaptopDetailPage: React.FC<LaptopDetailPageProps> = ({ onSelectTab,
             {[
               { id: 'detail', name: '商品详情' },
               { id: 'spec', name: '规格参数' },
-              { id: 'reviews', name: '企采评价 (99%好评)' },
+              { id: 'reviews', name: '企采评价' },
               { id: 'aftersale', name: '售后与专票规则' },
             ].map((tab) => (
               <button
@@ -173,19 +173,19 @@ export const LaptopDetailPage: React.FC<LaptopDetailPageProps> = ({ onSelectTab,
           <div className="p-4 text-xs text-gray-700 leading-relaxed">
             {activeTab === 'detail' && (
               <div className="space-y-3">
-                <p>本商品为国家电网及央国企定制采购标配产品，经过集团质量检测认证，保障办公与日常使用体验。</p>
+                <p>{product.description || product.title}</p>
                 <div className="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded border border-gray-200">
                   <div>
-                    <strong>品牌：</strong>联想/戴尔官方授权
+                    <strong>供应商：</strong>{product.supplierName}
                   </div>
                   <div>
-                    <strong>质保：</strong>3年企业级现场上门服务
+                    <strong>质保：</strong>以供应商承诺为准
                   </div>
                   <div>
-                    <strong>发票：</strong>开具13%增值税专用发票
+                    <strong>发票：</strong>请查看开票说明
                   </div>
                   <div>
-                    <strong>支付：</strong>支持企业福利卡/餐卡/对公转账
+                    <strong>支付：</strong>以结算页为准
                   </div>
                 </div>
               </div>
@@ -195,16 +195,16 @@ export const LaptopDetailPage: React.FC<LaptopDetailPageProps> = ({ onSelectTab,
               <table className="w-full border-collapse text-left border border-gray-200">
                 <tbody>
                   <tr className="border-b border-gray-200 bg-gray-50">
-                    <th className="p-2 w-1/4 font-bold">处理器</th>
-                    <td className="p-2">Intel Core i7-13700H 标压处理器</td>
+                    <th className="p-2 w-1/4 font-bold">商品分类</th>
+                    <td className="p-2">{product.categoryName}</td>
                   </tr>
                   <tr className="border-b border-gray-200">
-                    <th className="p-2 font-bold">内存容量</th>
-                    <td className="p-2">32GB DDR5 5200MHz 双通道</td>
+                    <th className="p-2 font-bold">所选规格</th>
+                    <td className="p-2">{selectedSpec}</td>
                   </tr>
                   <tr className="border-b border-gray-200 bg-gray-50">
-                    <th className="p-2 font-bold">存储硬盘</th>
-                    <td className="p-2">1TB PCIe 4.0 高速固态硬盘</td>
+                    <th className="p-2 font-bold">可用库存</th>
+                    <td className="p-2">{product.stock}</td>
                   </tr>
                 </tbody>
               </table>
@@ -213,16 +213,16 @@ export const LaptopDetailPage: React.FC<LaptopDetailPageProps> = ({ onSelectTab,
             {activeTab === 'reviews' && (
               <div className="space-y-2">
                 <div className="p-2 bg-blue-50/50 rounded border border-blue-100">
-                  <div className="font-bold text-gray-800">李** (华北分部)：</div>
-                  <p className="text-gray-600 mt-0.5">直接用福利卡额度下的单，第二天京东就送到了，发票自动合并上传集团财务，非常方便！</p>
+                  <div className="font-bold text-gray-800">{product.title}</div>
+                  <p className="text-gray-600 mt-0.5">暂无可展示的评价</p>
                 </div>
               </div>
             )}
 
             {activeTab === 'aftersale' && (
               <div className="space-y-1.5">
-                <p>1. 支持全国7天无理由退换货（须不影响二次销售）。</p>
-                <p>2. 发票在确认收货后3个工作日内自动开具电子专票。</p>
+                <p>1. 退换货请在对应订单中申请。</p>
+                <p>2. 开票方式请查看页脚发票说明。</p>
               </div>
             )}
           </div>

@@ -123,6 +123,15 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
     handleSelectTab('category');
   };
 
+  const openShortcut = (label: string) => {
+    const shortcuts: Record<string, string> = {
+      园区咖啡: 'coffee', 企采数码: 'cat_digital', 电影通兑: 'cat_movie', 米面粮油: 'cat_food',
+      虚拟卡券: 'cat_virtual', 劳保用品: 'cat_home', 劳保关怀: 'cat_home',
+    };
+    if (shortcuts[label]) openCategory(shortcuts[label]);
+    else window.location.assign('/help#benefits');
+  };
+
   const openSearchProduct = (product: FrontendProduct) => {
     handleSelectTab('detail');
     setSearchProduct(product);
@@ -134,9 +143,9 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
     const visiblePage = isMemberPage && sessionStatus !== 'authenticated' ? defaultStorefrontWebPage(surface) : laptopPage;
     switch (visiblePage) {
       case 'home-1366':
-        return <LaptopHomePage1366 onSelectTab={handleHeaderTab} onCategory={openCategory} onProduct={openSearchProduct} />;
+        return <LaptopHomePage1366 onSelectTab={handleHeaderTab} onCategory={openCategory} onProduct={openSearchProduct} openShortcut={openShortcut} />;
       case 'home-1440':
-        return <LaptopHomePage1440 onSelectTab={handleHeaderTab} onCategory={openCategory} onProduct={openSearchProduct} surface={surface} />;
+        return <LaptopHomePage1440 onSelectTab={handleHeaderTab} onCategory={openCategory} onProduct={openSearchProduct} openShortcut={openShortcut} surface={surface} />;
       case 'category':
         return <LaptopCategoryPage
           onSelectTab={handleSelectTab}
@@ -158,7 +167,7 @@ export const StorefrontWebFrame: React.FC<StorefrontWebFrameProps> = ({ surface 
       case 'account-security':
         return <LaptopAccountSecurityPage onSelectTab={handleSelectTab} />;
       default:
-        return <LaptopHomePage1366 onSelectTab={handleHeaderTab} onCategory={openCategory} onProduct={openSearchProduct} />;
+        return <LaptopHomePage1366 onSelectTab={handleHeaderTab} onCategory={openCategory} onProduct={openSearchProduct} openShortcut={openShortcut} />;
     }
   };
 
