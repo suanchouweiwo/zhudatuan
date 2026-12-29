@@ -36,9 +36,10 @@ const field = (name:string,label:string,value='',type='text',required=true) =>
 
 export function Operations({initial,close,refresh}:{initial:Mode;close:()=>void;refresh:()=>void}) {
   const {session,scope}=useConsoleContext();
-  const [mode,setMode]=useState(initial);
+  const enterprise = scope.kind==='enterprise' && scope.id.startsWith('enterprise:pilot:mall-zhudatuan:');
+  const [mode,setMode]=useState<Mode>(enterprise && initial==='programs'?'staffBook':initial);
   const modes:Mode[]=initial==='policy'?['policy','preview']:initial==='templates'||initial==='announcements'?[initial]:
-    ['programs','libraries','reserves','decide','batches','retry','allocate','status',...(scope.id==='mall-zhudatuan'?['payroll','linkStaff','staffBook','monthly','employeeCard'] as const:[])];
+    enterprise?['staffBook','monthly','linkStaff','employeeCard']:['programs','libraries','reserves','decide','batches','retry','allocate','status',...(scope.id==='mall-zhudatuan'?['payroll','linkStaff','staffBook','monthly','employeeCard'] as const:[])];
   return <Dialog open title={actions[mode][0]} eyebrow="主打团" onClose={close}>
     {modes.length>1 && <label className="inlinefield">操作<select value={mode} onChange={e=>setMode(e.target.value as Mode)}>
       {modes.filter(k=>session.capabilities.includes(actions[k][1])).map(k=><option key={k} value={k}>{actions[k][0]}</option>)}</select></label>}
@@ -72,13 +73,26 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
         mode==='templates'?await rows(createFetchNotificationTemplatesRead(api)):
         mode==='decide'?(await vouchers('reserves')).filter(r=>r.state==='submitted' && r.requestedBy!==session.actor):
         mode==='retry'?(await vouchers('batches')).filter(r=>r.state==='failed'):
-        ['programs','batches','reserves','linkStaff','staffBook','monthly','employeeCard'].includes(mode)?
-          (await rows(createFetchVoucherProgramsRead(api))).filter(r=>['linkStaff','staffBook','monthly','employeeCard'].includes(mode)?r.pilot:mode!=='programs'||!r.pilot):[];
+        ['programs','payroll','batches','reserves','linkStaff','staffBook','monthly','employeeCard'].includes(mode)?
+          (await rows(createFetchVoucherProgramsRead(api))).filter(r=>['payroll','linkStaff','staffBook','monthly','employeeCard'].includes(mode)?r.pilot:mode!=='programs'||!r.pilot):[];
       const pools=['allocate','batches'].includes(mode)?await vouchers('libraries'):[];
       const approvals=mode==='batches'?(await vouchers('reserves')).filter(r=>r.state==='approved'):[];
       return {records,pools,approvals};
     }});
   const row=source.data?.records.find(r=>r.id===id);
+  const groups=new Map<string,{label:string,staff:string[][]}>();
+  if(mode==='payroll'){
+    for(const plan of source.data?.records??[])for(const row of plan.pilot?.rows??[]){
+      const [code,company,department,no,name]=row;
+      if(row[11]==='departed')continue;
+      for(const [key,label] of [[JSON.stringify([code,department]),company+' · '+department],[JSON.stringify([code,department,no]),code+' · '+department+' · '+no+' · '+name]] as const){
+        const group=groups.get(key)??{label,staff:[] as string[][]};
+        if(!group.staff.some(r=>r[3]===no))group.staff.push([code,company,department,no,name]);
+        groups.set(key,group);
+      }
+    }
+  }
+  const [recipient,setRecipient]=useState('');
   const save=useMutation({retry:false,mutationFn:async (data:FormData)=>{
     const val=(key:string)=>String(data.get(key)??'').trim();
     const json=(key:string)=>JSON.parse(val(key)||'{}');
@@ -92,9 +106,9 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
     switch(mode){
       case 'payroll':{
         const file=data.get('staff') as File;
-        const lines=(await file.text()).trim().split(/\r?\n/);
-        if(lines.shift()!=='企业编码,企业名称,部门,工号,姓名')throw Error('请按提示使用 UTF-8 CSV 表头');
-        const roster=lines.map(line=>line.split(',').map(cell=>cell.trim()));
+        const lines=recipient?[]:(await file.text()).trim().split(/\r?\n/);
+        if(!recipient && lines.shift()!=='企业编码,企业名称,部门,工号,姓名')throw Error('请按提示使用 UTF-8 CSV 表头');
+        const roster=recipient?(groups.get(recipient)?.staff??[]):lines.map(line=>line.split(',').map(cell=>cell.trim()));
         if(!roster.length||roster.some(r=>r.length!==5||r.some(c=>!c)))throw Error('员工信息不完整');
         return createFetchVoucherProgramsManage(api)({path:{programid:key},body:{action:'importEmployees',name,valueMinor:Math.round(Number(val('amount'))*100),validityDays:Number(val('days')),status:'active',approvalRequired:true,reason:val('kind'),evidence:roster}},req);
       }
@@ -137,13 +151,14 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
         <p>仅供测试。上传 UTF-8 CSV，第一行为 企业编码,企业名称,部门,工号,姓名。首次导入建立企业和部门，重复使用相同编码与工号可为同一名册配置另一种卡。发行须双人审批。</p>
         {field('name','方案名称')}{pick('kind','卡种',{welfare:'福利卡',meal:'餐卡'})}
         {field('amount','每人额度（元）','','number')}{field('days','有效天数','90','number')}
-        <label className="inlinefield">员工名册<input type="file" name="staff" accept=".csv" required/></label>
+        <label className="inlinefield">员工名册<select value={recipient} onChange={e=>setRecipient(e.target.value)}><option value="">上传 CSV</option>{[...groups].map(([key,g])=><option key={key} value={key}>{g.label} · {g.staff.length} 人</option>)}</select></label>
+        {!recipient&&<label className="inlinefield">员工名册<input type="file" name="staff" accept=".csv" required/></label>}
       </>}
       {mode==='employeeCard'&&<>
        <label className="inlinefield">员工卡<select name="serial" required key={id}><option value="">请选择</option>{row?.pilot?.rows.map((r:any[])=><option key={r[12]} value={r[12]}>{r[0]} · {r[2]} · {r[3]} · {r[4]} · {({normal:'正常',frozen:'冻结',lost:'挂失',expired:'过期',departed:'离职冻结'} as Record<string,string>)[r[11]]} · {r[12]?.slice(-8)}</option>)}</select></label>
-       {pick('operation','办理事项',{freeze:'冻结',thaw:'解冻',lost:'挂失',replace:'补发电子卡号',expire:'测试到期',depart:'离职冻结全部卡'})}
+       {pick('operation','办理事项',{freeze:'冻结',thaw:'解冻',lost:'挂失',replace:'补发电子卡号',expire:'测试到期',depart:'离职冻结全部卡',reinstate:'复职并按原状态恢复'})}
        {field('reason','办理原因')}
-       <p>补发更换测试电子卡号并保留余额；离职会冻结该员工全部测试卡，余额不回收。测试到期立即生效。</p>
+       <p>补发更换测试电子卡号并保留余额；离职会冻结该员工全部测试卡，余额不回收。复职保留原有冻结、挂失和过期状态，原状态不明的卡仍冻结。测试到期立即生效。</p>
       </>}
       {mode==='linkStaff'&&<>{field('company','企业编码')}{field('employee','工号')}{field('member','商城会员编号')}</>}
       {row?.pilot&&<StaffBook portfolio={row.pilot}/>}
