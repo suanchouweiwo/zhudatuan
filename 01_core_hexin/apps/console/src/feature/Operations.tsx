@@ -136,7 +136,7 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
   const options=(records:Row[])=>Object.fromEntries(records.map(r=>[r.id,(r.name||r.code_prefix||r.title||r.subject||r.event_type||r.id)+' · '+(r.detail||r.status||r.state||r.id)]));
   if(source.isPending)return <p>读取中…</p>;
   if(!source.data)return <p role="alert">无法加载操作数据，请重新打开</p>;
-  if(save.isSuccess)return <div className="featurestack"><p role="status">{mode==='preview'?'资格试算结果':'已提交，列表已刷新'}</p>
+  if(save.isSuccess)return <div className="featurestack"><p role="status">{mode==='preview'?'资格试算结果':mode==='libraries'?'卡号库已创建，列表已刷新':'已提交，列表已刷新'}</p>
     {mode==='preview'?<pre>{JSON.stringify(save.data,null,2)}</pre>:<p>{String((save.data as Row)?.id??'')} {String((save.data as Row)?.state??(save.data as Row)?.status??'')}</p>}<Button onPress={close}>完成</Button></div>;
   if(mode==='staffBook'||mode==='monthly')return <div className="featurestack">
     <label className="inlinefield">方案<select value={id} onChange={e=>select(e.target.value)}><option value="">请选择</option>{source.data.records.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
@@ -186,8 +186,8 @@ function Editor({mode,refresh,close}:{mode:Mode;refresh:()=>void;close:()=>void}
       {mode==='announcements'&&<><label className="inlinefield">受众 JSON<input name="audience" required placeholder='{"kind":"members","members":["会员编号"]}' defaultValue={row?JSON.stringify(row.audience):''}/></label>{field('start','开始',date(row?.starts_at),'datetime-local')}{field('end','结束',row?.ends_at?date(row.ends_at):'','datetime-local',false)}{pick('state','状态',{draft:'草稿',published:'发布',retired:'退役'},row?.state)}</>}
       {['announcements','templates'].includes(mode)&&<label>正文<textarea name="body" required defaultValue={row?.body??''}/></label>}
     </div>
-    {elevated&&(usePassword?<label className="inlinefield">管理员密码<input type="password" autoComplete="current-password" required name="password" /></label>:<><Button onPress={()=>send.mutate()}>获取验证码</Button>{field('code','验证码')}{send.isError&&<p>验证码发送失败</p>}</>)}
-    {save.isError&&<p role="alert">{save.error instanceof SyntaxError?'请检查 JSON 格式':(({NOTIFICATION_AUDIENCE_INVALID:'请指定会员受众，或用 {"kind":"all"} 表示全体。',VOUCHER_DECISION_CONFLICT_OR_SEPARATION:'本人提交的申请需另一人审批，或该申请已处理。',VOUCHER_APPROVED_RESERVE_REQUIRED:'请选择该方案已审批且与发行数量一致的申请。',CARD_LIBRARY_ALLOCATION_SCOPE_INVALID:'请填写当前范围下属的组织编号。',NOTIFICATION_TEMPLATE_IMMUTABLE_OR_TRANSITION_INVALID:'现有模板只能变更状态。修改内容请新建下一版本。'} as Record<string,string>)[(save.error as any).code]??String((save.error as any).code??save.error.message).slice(0,130))}</p>}
+    {elevated&&(usePassword?<label className="inlinefield">当前管理员登录密码<input type="password" autoComplete="current-password" required name="password" /></label>:<><Button onPress={()=>send.mutate()}>获取验证码</Button>{field('code','验证码')}{send.isError&&<p>验证码发送失败</p>}</>)}
+    {save.isError&&<p role="alert">{save.error instanceof SyntaxError?'请检查 JSON 格式':(({CREDENTIAL_INVALID:'当前管理员登录密码验证失败，请重新输入当前账号的登录密码。',NOTIFICATION_AUDIENCE_INVALID:'请指定会员受众，或用 {"kind":"all"} 表示全体。',VOUCHER_DECISION_CONFLICT_OR_SEPARATION:'本人提交的申请需另一人审批，或该申请已处理。',VOUCHER_APPROVED_RESERVE_REQUIRED:'请选择该方案已审批且与发行数量一致的申请。',CARD_LIBRARY_ALLOCATION_SCOPE_INVALID:'请填写当前范围下属的组织编号。',NOTIFICATION_TEMPLATE_IMMUTABLE_OR_TRANSITION_INVALID:'现有模板只能变更状态。修改内容请新建下一版本。'} as Record<string,string>)[(save.error as any).code]??String((save.error as any).code??save.error.message).slice(0,130))}</p>}
     <button className="financeprimarybutton" type="submit" disabled={save.isPending}>{mode==='preview'?'试算':mode==='policy'?'发布策略':'提交'}</button>
   </form>;
 }
