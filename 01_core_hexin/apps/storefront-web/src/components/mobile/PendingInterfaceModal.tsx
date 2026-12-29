@@ -1,5 +1,6 @@
 import React from 'react';
-import { canonicalClient, currentCanonicalSession, sessionContext } from '../../services/canonicalApiClient';
+import { currentCanonicalSession } from '../../services/canonicalApiClient';
+import { loadProductionApi } from '../../services/productionApiLoader';
 import { useMall } from '../../context/MallContext';
 import { AlertTriangle, X, ShieldAlert, Cpu } from 'lucide-react';
 
@@ -16,10 +17,10 @@ export const PendingInterfaceModal: React.FC = () => {
       const owner=user.id;
       (async()=>{
         const membership=currentCanonicalSession().membership;
-        const result=await canonicalClient().notification.notificationsRead({query:{limit:100}},sessionContext());
+        const result=await (await loadProductionApi()).listAccounts();
         if(!active || currentCanonicalSession().membership!==membership)return;
-        const items=(result as unknown as {items:{kind:string;id:string;subject:string;body:string}[]}).items;
-        setBulletin({owner,items:items.filter(m=>m.kind==='announcement')});
+        const items=result.items.find(account=>account.trial?.pilot)?.trial?.announcements??[];
+        setBulletin({owner,items});
       })().catch(()=>{if(active)setBulletin({owner,items:[],error:true})});
     }
     return ()=>{active=false};
