@@ -42,8 +42,12 @@ export function voucherOperatorReadActions(): OperationActions {
       return keysetResult(result, page, 'id');
     },
     'voucher.programs.read': async (request, database) => {
-      requireAccess(request);
+      const access = requireAccess(request);
       const page = queryPage(request);
+      if (access.scope.id.startsWith('enterprise:pilot:mall-zhudatuan:')) {
+        const programs = await database.query('select * from voucher.enterprise_programs($1,$2)', [page.id, page.fetch]);
+        return keysetResult(programs, page, 'id');
+      }
       const result = await database.query(`select program.id,program.scope_id,program.name,voucher.pilot_roster(program.id) pilot,program.value_minor,program.currency,program.default_valid_days,
         program.status,program.approval_required,program.version,coalesce((select jsonb_agg(jsonb_build_object('version',version.version,
           'valueMinor',version.value_minor,'validityDays',version.default_valid_days,'approvalRequired',version.approval_required,'status',version.status,
