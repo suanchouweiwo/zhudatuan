@@ -21,7 +21,7 @@ export function webBenefitOperations(context: ModuleContext): ModuleOperations {
           jsonb_build_object('employee',w.employee_no,'enterprise',w.enterprise,'budget',w.budget,'stage',w.stage)
           from benefit.trial_wallet($1,$2) w
         union all select w.account_id,w.kind,'CNY',w.available::float8,0,1,'[]'::jsonb,
-         jsonb_build_object('employee',w.employee_no,'enterprise',w.enterprise,'department',w.department,'pilot',true,'stage','bound')
+         jsonb_build_object('employee',w.employee_no,'enterprise',w.enterprise,'department',w.department,'announcements',benefit.employee_announcements($1,$2),'pilot',true,'stage','bound')
          from benefit.pilot_wallet($1,$2) w) account
         where ($3::text is null or (account.kind,account.id)>($3,$4))
         order by account.kind,account.id limit $5`, [access.membership.id, access.actor.session, page.sort, page.id, page.fetch]);
